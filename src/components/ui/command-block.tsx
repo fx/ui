@@ -16,7 +16,7 @@ function CommandBlock({ commands, label, copy, className, ...props }: CommandBlo
   return (
     <div
       data-slot="command-block"
-      className={cn('group relative border border-border bg-card', className)}
+      className={cn('group relative border border-border bg-card text-card-foreground', className)}
       {...props}
     >
       {label && (

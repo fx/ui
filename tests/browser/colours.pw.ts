@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
 import { colors } from '../../src/tokens/tokens'
 import { test } from './fixtures'
 
@@ -66,6 +67,58 @@ async function expectComponents(scope: Locator, mode: Mode) {
   await expectColour(button(scope, 'Outline'), 'background-color', token('background', mode))
   await expectDestructiveRing(scope.getByRole('textbox', { name: 'Invalid' }), mode)
   await expectColour(dateField(scope), 'border-top-color', token('input', mode))
+}
+
+/** Controls that set their own fill and text colour, on whatever they are placed. */
+const controls = (scope: Locator) => [
+  button(scope, 'Outline'),
+  button(scope, 'Outline toggle'),
+  scope.getByRole('textbox', { name: 'Invalid' }),
+  scope.getByRole('textbox', { name: 'Notes' }),
+  scope.getByRole('combobox', { name: 'Size' }),
+  scope.locator('[data-slot=combobox-anchor]').first(),
+  scope.locator('[data-slot=combobox-anchor]').last(),
+  scope.locator('[data-slot=command-block]'),
+]
+
+/** A computed colour as `#rrggbbaa`. */
+function hex(element: Locator, property: 'color' | 'backgroundColor'): Promise<string> {
+  return element.evaluate((node, name) => {
+    const context = document.createElement('canvas').getContext('2d')
+    if (!context) throw new Error('No canvas')
+    context.fillStyle = getComputedStyle(node)[name]
+    context.fillRect(0, 0, 1, 1)
+    const bytes = [...context.getImageData(0, 0, 1, 1).data]
+    return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
+  }, property)
+}
+
+/** Waits for colour transitions, which the page's own stylesheet starts too. */
+async function settle(element: Locator) {
+  await element.evaluate(async (node) => {
+    getComputedStyle(node).backgroundColor
+    await Promise.all(node.getAnimations().map((animation) => animation.finished))
+  })
+}
+
+/** The contrast of an element's text on its own fill, which must be opaque. */
+async function measure(element: Locator): Promise<{ fill: string; ratio: number }> {
+  await settle(element)
+  const fill = await hex(element, 'backgroundColor')
+  expect(fill).toMatch(/ff$/)
+  const text = await hex(element, 'color')
+  return { fill, ratio: contrastRatio(hexLuminance(text), hexLuminance(fill)) }
+}
+
+async function expectReadableControls(scope: Locator, mode: Mode) {
+  for (const control of controls(scope)) {
+    expect((await measure(control)).ratio).toBeGreaterThanOrEqual(4.5)
+    await control.hover()
+    expect((await measure(control)).ratio).toBeGreaterThanOrEqual(4.5)
+  }
+  const toggle = button(scope, 'Outline toggle')
+  await toggle.click()
+  await expectSurface(toggle, 'accent', 'accent-foreground', mode)
 }
 
 async function openSelect(scope: Locator): Promise<Locator> {
@@ -143,15 +196,27 @@ for (const [root, nested] of [
       await expect(dateField(section)).toHaveCSS('color-scheme', nested)
     }
 
+    for (const control of [...controls(plain), ...controls(painted)]) {
+      await expectColour(control, 'color', token('foreground', nested))
+    }
+    await expectReadableControls(plain, nested)
+
     // Inherited text keeps the colour computed outside the section, unless the section sets it.
-    await expectColour(button(plain, 'Outline'), 'color', token('foreground', root))
-    await expectColour(button(painted, 'Outline'), 'color', token('foreground', nested))
+    await expectColour(plain.locator('legend'), 'color', token('foreground', root))
+    await expectColour(painted.locator('legend'), 'color', token('foreground', nested))
     await expectSurface(painted, 'background', 'foreground', nested)
 
     // A popup is drawn in the body, so it follows the root.
     await expectSurface(await openSelect(painted), 'popover', 'popover-foreground', root)
   })
 }
+
+test('keeps controls readable in a card with its own colours', async ({ page }) => {
+  await open(page, '#in-card { --card: #111; --card-foreground: #eee }')
+  const section = page.locator('#in-card')
+  await expectColour(section.locator('legend'), 'color', '#eee')
+  await expectReadableControls(section, 'light')
+})
 
 test("takes the page's own background and text colours", async ({ page }) => {
   await open(
@@ -171,6 +236,50 @@ test("takes the page's own background and text colours", async ({ page }) => {
 test('takes the content colour for page text without a foreground colour', async ({ page }) => {
   await open(page, ':root { color-scheme: dark; --tx-content: #abcdef }')
   await expectColour(page.locator('body'), 'color', '#abcdef')
+})
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const host of [
+    '',
+    '--tx-danger: #ff9999',
+    '--tx-danger: #757575',
+    '--tx-danger: #600000',
+    '--destructive: #000080; --destructive-foreground: #ff00c0',
+    '--destructive: #200020; --destructive-foreground: #2a9030',
+  ]) {
+    test(`keeps a destructive button readable on a ${mode} page with ${host || 'its own colours'}`, async ({
+      page,
+    }) => {
+      await open(page, `:root { color-scheme: ${mode}; ${host} }`)
+      const remove = button(page.getByRole('main'), 'Delete')
+      const rest = await measure(remove)
+      expect(rest.ratio).toBeGreaterThanOrEqual(4.5)
+
+      await remove.hover()
+      const hovered = await measure(remove)
+      expect(hovered.fill).not.toBe(rest.fill)
+      expect(hovered.ratio).toBeGreaterThanOrEqual(rest.ratio)
+    })
+  }
+
+  test(`draws the edge of a key in prose on a ${mode} page`, async ({ page }) => {
+    await open(page, `:root { color-scheme: ${mode} }`)
+    const key = page.getByRole('main').locator('kbd')
+    const edge = await computed(page, token('border', mode))
+    await expect
+      .poll(() => key.evaluate((node) => getComputedStyle(node).boxShadow))
+      .toBe(`${edge} 0px 0px 0px 1px, ${edge} 0px 3px 0px 0px`)
+  })
+}
+
+test('marks the item of an open submenu', async ({ page }) => {
+  await open(page, '')
+  await button(page.getByRole('main'), 'Menu').press('Enter')
+  const item = page.getByRole('menuitem', { name: 'Share' })
+  await item.press('ArrowRight')
+  await expect(page.getByRole('menuitem', { name: 'By link' })).toBeFocused()
+  await expect(item).not.toHaveAttribute('data-highlighted')
+  await expectSurface(item, 'accent', 'accent-foreground', 'light')
 })
 
 test('lets the page override a token for both schemes', async ({ page }) => {

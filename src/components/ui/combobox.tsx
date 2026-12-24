@@ -19,7 +19,7 @@ const iconVariants = cva('shrink-0', { variants: { size: { default: 'size-4', xs
 
 const boxVariants = cva(
   [
-    'relative items-center border transition-colors',
+    'relative items-center border bg-background text-foreground transition-colors',
     'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 data-popup-open:ring-0',
     'has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive data-popup-open:has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive',
     // Without pointer events, a press on the box cannot open the list of a disabled input.
@@ -29,8 +29,11 @@ const boxVariants = cva(
     variants: {
       variant: {
         default: 'flex flex-wrap border-input data-popup-open:border-ring',
-        dropdown:
-          'inline-flex rounded-md border-transparent hover:border-border hover:bg-muted/50 data-popup-open:border-border data-popup-open:bg-muted/50',
+        dropdown: [
+          'inline-flex rounded-md border-transparent hover:border-border data-popup-open:border-border',
+          // Half of `muted`, but opaque, so that the text never depends on what is behind the box.
+          'hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] data-popup-open:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]',
+        ],
       },
       size: { default: '', xs: '' },
     },

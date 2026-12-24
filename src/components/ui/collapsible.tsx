@@ -20,7 +20,7 @@ interface CollapsibleContentProps
 
 function CollapsibleContent({ className, ...props }: CollapsibleContentProps) {
   const mergedClassName = cn(
-    'overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up',
+    'overflow-hidden motion-safe:data-open:animate-collapsible-down motion-safe:data-closed:animate-collapsible-up',
     className,
   )
   return (

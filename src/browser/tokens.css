@@ -24,7 +24,7 @@
       --tx-danger,
       light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216))
     );
-    --destructive-foreground: var(--on-tx-danger, oklch(0.985 0 0));
+    --destructive-foreground: var(--on-tx-danger, light-dark(oklch(0.985 0 0), oklch(0.145 0 0)));
     --border: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%)));
     --input: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%)));
     --ring: var(--tx-cursor, light-dark(oklch(0.708 0 0), oklch(0.556 0 0)));

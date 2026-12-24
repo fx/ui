@@ -120,14 +120,20 @@ describe('CollapsibleContent', () => {
     expect(screen.getByTestId('content')).toHaveAttribute('data-slot', 'collapsible-content')
   })
 
-  it('has animation classes', () => {
+  it('animates by the attributes that Base UI sets', () => {
     render(
       <Collapsible defaultOpen>
         <CollapsibleTrigger>Toggle</CollapsibleTrigger>
         <CollapsibleContent data-testid="content">Panel content</CollapsibleContent>
       </Collapsible>,
     )
-    expect(screen.getByTestId('content').className).toContain('overflow-hidden')
+    const content = screen.getByTestId('content')
+    expect(content).toHaveAttribute('data-open')
+    expect(content).toHaveClass(
+      'overflow-hidden',
+      'motion-safe:data-open:animate-collapsible-down',
+      'motion-safe:data-closed:animate-collapsible-up',
+    )
   })
 })
 

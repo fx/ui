@@ -72,6 +72,7 @@ describe('Button', () => {
     render(<Button variant="destructive">Delete</Button>)
     const button = screen.getByRole('button')
     expect(button.className).toContain('bg-destructive')
+    expect(button.className).toContain('hover:bg-destructive-hover')
   })
 
   it('applies outline variant', () => {
