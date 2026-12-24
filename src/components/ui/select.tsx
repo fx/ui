@@ -1,3 +1,4 @@
+import { CSPProvider } from '@base-ui/react/csp-provider'
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
@@ -109,16 +110,19 @@ function SelectContent({
         align={align}
         alignItemWithTrigger={position === 'item-aligned'}
       >
-        <BaseSelect.Popup
-          data-slot="select-content"
-          className={cn(
-            'relative z-[60] max-h-[min(var(--available-height),24rem)] w-[var(--anchor-width)] overflow-y-auto overflow-x-hidden border bg-popover p-1 text-popover-foreground shadow-md',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </BaseSelect.Popup>
+        {/* The popup's own inline style sheet breaks a strict CSP; globals.css has its rule. */}
+        <CSPProvider disableStyleElements>
+          <BaseSelect.Popup
+            data-slot="select-content"
+            className={cn(
+              'relative z-[60] max-h-[min(var(--available-height),24rem)] w-[var(--anchor-width)] overflow-y-auto overflow-x-hidden border bg-popover p-1 text-popover-foreground shadow-md',
+              className,
+            )}
+            {...props}
+          >
+            {children}
+          </BaseSelect.Popup>
+        </CSPProvider>
       </BaseSelect.Positioner>
     </BaseSelect.Portal>
   )

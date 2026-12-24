@@ -1,0 +1,26 @@
+{
+  "charts.js": {
+    "raw": 451885,
+    "gzip": 127785,
+    "brotli": 106182
+  },
+  "core.js": {
+    "raw": 357448,
+    "gzip": 117401,
+    "brotli": 97336
+  },
+  "index.css": {
+    "raw": 95841,
+    "gzip": 15176,
+    "brotli": 12496
+  },
+  "shared.js": {
+    "raw": 27126,
+    "gzip": 8653,
+    "brotli": 7560
+  },
+  "fonts": {
+    "files": 6,
+    "raw": 43144
+  }
+}

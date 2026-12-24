@@ -39,6 +39,14 @@
     "lint:fix": "biome check --write .",
     "tokens": "bun scripts/generate-tokens.ts",
     "tokens:check": "bun scripts/generate-tokens.ts --check",
+    "utilities": "bun scripts/generate-utilities.ts",
+    "utilities:check": "bun scripts/generate-utilities.ts --check",
+    "build:browser": "bun scripts/build-browser.ts",
+    "build:react": "bun scripts/build-react-modules.ts",
+    "size": "bun run build:browser && node scripts/browser-size.mjs",
+    "size:check": "node scripts/browser-size.mjs --check",
+    "test:browser-types": "node scripts/test-browser-types.mjs",
+    "test:browser": "bun run build:browser && bun run build:react && playwright test --config tests/browser/playwright.config.ts",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -63,6 +71,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.13",
+    "@playwright/test": "1.66.1",
     "@storybook/react": "10.2.13",
     "@storybook/react-vite": "10.2.13",
     "@tailwindcss/node": "4.2.1",
@@ -79,6 +88,7 @@
     "lint-staged": "^16",
     "react": "^19",
     "react-dom": "^19",
+    "recharts": "^3.7",
     "rollup": "4.59.0",
     "rollup-plugin-dts": "^6.5.1",
     "storybook": "10.2.13",
@@ -86,8 +96,7 @@
     "typescript": "^5.7",
     "vite": "^7",
     "vite-plugin-dts": "^4",
-    "vitest": "^3",
-    "recharts": "^3.7"
+    "vitest": "^3"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json}": [

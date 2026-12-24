@@ -110,6 +110,10 @@ Text and line colours can come from the theme of the application around yours. T
 - Give each variable one opaque CSS colour, or do not set it. An empty or invalid value does not fall back.
 - Your own `:root` and `.dark` overrides still win.
 
+## Without a bundler
+
+The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them.
+
 ## Components
 
 | Category | Components |
@@ -201,6 +205,7 @@ bun run build        # Build library
 bun run test         # Run tests
 bun run lint         # Lint with Biome
 bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
+bun run utilities    # Regenerate the utility class reference from src/browser/utilities.ts
 bun run storybook    # Start Storybook dev server
 ```
 

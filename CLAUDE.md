@@ -22,12 +22,20 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (911 tests across 50 suites)
+bun run test             # Run all tests (932 tests across 53 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
 bun run tokens           # Generate tokens.css and docs/tokens.md from src/tokens/tokens.ts
 bun run tokens:check     # Fail if either generated file is out of date
+bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
+bun run utilities:check  # Fail if it is out of date
+bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
+bun run build:react      # Build React as browser modules into dist-react/
+bun run size             # Build browser modules and record their sizes in browser-size.json
+bun run size:check       # Fail if the current dist-browser/ differs from the record by more than 1%
+bun run test:browser-types # Type-check a consumer of dist-browser/
+bun run test:browser     # Build both, then test a plain page in Chromium, Firefox and WebKit
 bun run storybook        # Storybook dev server on port 6006
 bun run build-storybook  # Build static Storybook
 ```
@@ -36,7 +44,9 @@ bun run build-storybook  # Build static Storybook
 
 **Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM (`dist/index.js`) + CJS (`dist/index.cjs`) + rolled-up types (`dist/index.d.ts`). `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
-**Barrel export:** `src/index.ts` re-exports everything. Every public component, type, and variant function must be exported here.
+**Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/browser/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+
+**Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those. `src/index.ts` and the browser build use both. Every public component, type, and variant function must be exported from one of the two lists.
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css` and `docs/tokens.md` from it; never edit those two by hand, and commit them with the source change. `tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`.
 

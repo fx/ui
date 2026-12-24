@@ -293,4 +293,21 @@ describe('Select', () => {
     expect(screen.getByText('Apple')).toBeInTheDocument()
     expect(screen.getByText('Banana')).toBeInTheDocument()
   })
+
+  it('renders no inline style element, which a strict content security policy would block', async () => {
+    const user = userEvent.setup()
+    render(
+      <Select>
+        <SelectTrigger aria-label="Pick fruit">
+          <SelectValue placeholder="Select a fruit" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="apple">Apple</SelectItem>
+        </SelectContent>
+      </Select>,
+    )
+    await user.click(screen.getByRole('combobox'))
+    expect(await screen.findByRole('option', { name: 'Apple' })).toBeInTheDocument()
+    expect(document.querySelector('style')).toBeNull()
+  })
 })

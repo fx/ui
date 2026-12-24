@@ -44,6 +44,16 @@
   }
 }
 
+/* Base UI puts this class on a select popup that is aligned with its trigger. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+@supports not (scrollbar-width: none) {
+  .base-ui-disable-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Map typography colours onto the theme tokens so Prose follows light/dark without prose-invert. */
 [data-slot="prose"] {
   --tw-prose-body: var(--foreground);
