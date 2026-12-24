@@ -89,8 +89,27 @@ async function buildStylesheet(): Promise<string[]> {
     ],
   })
   const css = compiler.build([...components.scan(), ...utilityClasses()])
-  writeFileSync(join(outDir, 'index.css'), copyFonts(optimize(css, { minify: true }).code))
+  const minified = optimize(css, { minify: true }).code
+  checkColorScheme(minified)
+  writeFileSync(join(outDir, 'index.css'), copyFonts(minified))
   return sources
+}
+
+/** The colours follow the page's `color-scheme`, and the page alone sets it and `--tx-*`. */
+function checkColorScheme(css: string): void {
+  assert(css.includes('--card:light-dark('), 'The minifier replaced light-dark().')
+  assert(
+    css.includes('.dark\\:scheme-dark{color-scheme:var(--fx-none,inherit)}'),
+    'Date fields do not inherit color-scheme.',
+  )
+  const hostVariable = css.match(/--tx-[\w-]+\s*:/)?.[0]
+  assert(!hostVariable, `The stylesheet sets ${hostVariable}`)
+  for (const [, selectors = ''] of css.matchAll(/([^{};]+)\{[^{}]*(?<![\w-])color-scheme:/g))
+    for (const selector of selectors.split(','))
+      assert(
+        !/^(:root|html|:host|body|\.dark)$/.test(selector.trim()),
+        `The stylesheet sets color-scheme on ${selector}`,
+      )
 }
 
 /** Puts the fonts beside the stylesheet. Every browser with import maps reads woff2. */

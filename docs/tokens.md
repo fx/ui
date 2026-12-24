@@ -4,6 +4,8 @@
 
 Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.
 
+This page describes the package stylesheet, where the `dark` class selects the dark values. In the stylesheet of the browser modules `color-scheme` selects them, and the page can also supply its background; see [Colour scheme](browser-modules.md#colour-scheme).
+
 ## Colours
 
 The values shown apply when the host sets no `--tx-*` variable. "Host role" is the role a token follows when the host does; see [Host theme](#host-theme).
@@ -93,8 +95,8 @@ An application drawn inside a host can take its text and line colours from the h
 
 - Every variable is optional. A token whose variable is not set keeps its own value.
 - Each value is one opaque CSS colour. An empty or invalid value does not count as unset: the tokens that use it become invalid instead of falling back.
-- Surfaces do not follow the host, because no role names one. A host with a dark theme must also put the `dark` class on the root element; a host with a light theme must not. Three small fills do follow, because their token takes a role: the `destructive` fill (`danger`), the track of an unchecked switch (`chrome`) and the inverse avatar (`content`).
-- Text is drawn on the surfaces listed above, not on the host's own background. Choose text colours that reach 4.5:1 on those too: in the dark theme, `muted`, `secondary` and `accent` are the lightest.
+- Surfaces do not follow the host, because no role names one. The exception is `--background` in the browser stylesheet, which takes `--tx-background`. With the package stylesheet, a host with a dark theme must also put the `dark` class on the root element; a host with a light theme must not. With the browser stylesheet, the host sets `color-scheme` instead. Three small fills do follow, because their token takes a role: the `destructive` fill (`danger`), the track of an unchecked switch (`chrome`) and the inverse avatar (`content`).
+- Text is drawn on the surfaces listed above, not on the host's own background, unless the host supplies it to the browser stylesheet. Choose text colours that reach 4.5:1 on those too: in the dark theme, `muted`, `secondary` and `accent` are the lightest.
 - Set the variables on the root element, or on the element that carries `dark`. The tokens are resolved there, so a variable set further down has no effect on them.
 - With `--tx-danger` set, `--destructive-foreground` becomes black or white, whichever reads better on that colour. Browsers without relative colour syntax keep its own value.
 - A `:root` or `.dark` override in the consumer's own CSS still wins over the host. Override a fill and its `-foreground` together.

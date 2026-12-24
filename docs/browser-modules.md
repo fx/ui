@@ -75,7 +75,39 @@ Take the Recharts parts from this module, not from another copy of Recharts: cha
 
 ## Styles
 
-The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours and `--radius` in your own `:root` and `.dark` rules. The theme is light unless an ancestor, normally the root element, has the `dark` class.
+The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours and `--radius` in your own `:root` rule.
+
+## Colour scheme
+
+The colours follow the `color-scheme` of your page. The stylesheet never sets it on the root element, and without it the colours are light. The `dark` class alone has no effect.
+
+```css
+:root {
+  color-scheme: light dark; /* or only one of them */
+}
+```
+
+If your page switches with a class, as `ThemeProvider` does, connect the class to `color-scheme`:
+
+```css
+:root { color-scheme: light }
+.dark { color-scheme: dark }
+```
+
+To override a colour for both schemes, use `light-dark()` instead of a `.dark` rule:
+
+```css
+:root { --card: light-dark(#fafafa, #202020) }
+```
+
+The page background and text take `--tx-background` and `--tx-foreground` when your page sets them on the root element. Set both together with a matching `color-scheme`, because the other colours still follow that. Everything drawn with `background` takes the background too, such as dialogs, sheets, toasts and outline buttons. Without `--tx-foreground`, the text takes `--tx-content`; the other `--tx-*` variables work as described under [Host theme](tokens.md#host-theme).
+
+An element inside the page can have its own `color-scheme`, with two limits:
+
+- Text that a component inherits keeps the colour of the page around the element. This affects outline buttons, menubars, command blocks and inputs, for example. Put `class="bg-background text-foreground"` on the element to give it matching text.
+- Popups and dialogs are drawn in the body, so they follow the root element.
+
+Browsers without `light-dark()` use the `dark` class instead: the colours are light unless the root element has it, and `--tx-background` and `--tx-foreground` have no effect.
 
 ## Types
 

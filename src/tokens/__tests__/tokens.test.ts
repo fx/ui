@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { renderDocs } from '../render'
+import { renderBrowserCss, renderDocs } from '../render'
 import {
   animations,
   colors,
@@ -142,6 +142,28 @@ describe.each(modes)('host theme (%s)', (mode) => {
         expect(value).toBe('color(xyz-d65 0.9505 1 1.089)')
       else expect(value).toBe(oklchText(color[mode]))
     }
+  })
+})
+
+describe('browser stylesheet', () => {
+  const browserCss = renderBrowserCss()
+    .replace(/\s+/g, ' ')
+    .replace(/\( | (?=\))/g, (space) => space.trim())
+  const lightDark = (name: string) =>
+    `light-dark(${oklchText(token(name).light)}, ${oklchText(token(name).dark)})`
+
+  it.each(entries)('has both values of %s', (name, { light, dark }) => {
+    const value = browserCss.match(new RegExp(`--${name}: (.+?);`))?.[1]
+    expect(value).toContain(
+      oklchText(light) === oklchText(dark) ? oklchText(light) : lightDark(name),
+    )
+  })
+
+  it("prefers the page's own background and text colours", () => {
+    expect(browserCss).toContain(`--background: var(--tx-background, ${lightDark('background')});`)
+    expect(browserCss).toContain(
+      `--foreground: var(--tx-foreground, var(--tx-content, ${lightDark('foreground')}));`,
+    )
   })
 })
 

@@ -1,3 +1,20 @@
 @import "../styles/globals.css";
+@import "./tokens.css";
 
 /* Theme rules for the browser build only go below. */
+
+/* What `dark:` classes in components do, by `color-scheme` instead of the `dark` class. */
+@supports (color: light-dark(red, red)) {
+  /* Follows the parent. The variable is never set; the minifier turns a bare `inherit` into `normal`. */
+  .dark\:scheme-dark {
+    color-scheme: var(--fx-none, inherit);
+  }
+
+  .dark\:aria-invalid\:ring-destructive\/40[aria-invalid="true"],
+  .dark\:focus-visible\:ring-destructive\/40:focus-visible {
+    --tw-ring-color: light-dark(
+      color-mix(in oklab, var(--destructive) 20%, transparent),
+      color-mix(in oklab, var(--destructive) 40%, transparent)
+    );
+  }
+}
