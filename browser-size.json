@@ -1,8 +1,8 @@
 {
   "charts.js": {
-    "raw": 451904,
-    "gzip": 127793,
-    "brotli": 106176
+    "raw": 451885,
+    "gzip": 127785,
+    "brotli": 106182
   },
   "core.js": {
     "raw": 357448,

@@ -25,4 +25,4 @@ export {
   XAxis,
   YAxis,
 } from 'recharts'
-export * from '../components/ui/chart'
+export * from '../charts'
