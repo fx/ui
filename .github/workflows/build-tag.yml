@@ -132,6 +132,13 @@ jobs:
       - name: Push the tag
         run: |
           git fetch --no-tags "$RUNNER_TEMP/build.bundle" "refs/tags/v$VERSION:refs/tags/v$VERSION"
+          # Another build may have been published since this one was made.
+          for tag in $(git for-each-ref --format='%(refname)' 'refs/tags/v*'); do
+            if git cat-file -e "$tag:dist-browser" 2> /dev/null && ! git merge-base --is-ancestor "$tag" "refs/tags/v$VERSION"; then
+              echo "::error::$tag was published after this build was made. Run Build Tag again for $VERSION."
+              exit 1
+            fi
+          done
           git push origin "refs/tags/v$VERSION"
 
   record:

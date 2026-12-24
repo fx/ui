@@ -35,6 +35,8 @@ GitHub allows a re-run only for a limited time, and the built files are kept bet
 gh workflow run build-tag.yml --ref main -f version=2.0.0
 ```
 
+Do the same if the job says that another version was published after the build was made.
+
 This does steps 2 and 3 from the tag `ui-v2.0.0`. If the tag `v2.0.0` is there and only step 3 is missing, run `git fetch --tags && bun scripts/release-build.ts record 2.0.0` and open a pull request with the change.
 
 ## The manifest on main
