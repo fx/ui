@@ -1,0 +1,13 @@
+{block,inline-block,inline,flex,inline-flex,grid,hidden,contents,sr-only}
+flex-{row,col,wrap,1,none} grow shrink-0 
+items-{start,center,end,baseline,stretch} justify-{start,center,end,between} self-{start,center,end,stretch}
+grid-cols-{1,2,3,4,5,6,12} col-span-{1,2,3,4,5,6,12,full}
+gap-{0,1,2,3,4,6,8} gap-x-{0,1,2,3,4,6,8} gap-y-{0,1,2,3,4,6,8}
+{p,px,py,pt,pr,pb,pl}-{0,1,2,3,4,6,8} {m,mx,my,mt,mr,mb,ml}-{0,1,2,3,4,6,8,auto}
+w-{full,auto,fit} h-{full,auto,fit} min-w-0 min-h-0 min-h-dvh max-w-{xs,sm,md,lg,xl,2xl,4xl,6xl,full,prose}
+overflow-{auto,hidden,x-auto,y-auto} {relative,absolute,sticky} inset-0 top-0
+text-{xs,sm,base,lg,xl,2xl} text-{left,center,right} font-{normal,medium,semibold,bold} font-mono tabular-nums
+truncate whitespace-{nowrap,pre-wrap} break-words
+text-{foreground,muted-foreground,destructive} bg-{background,card,muted}
+border border-{t,r,b,l} divide-y
+{sm,md,lg}:{block,flex,grid,hidden,flex-row,flex-col} {sm,md,lg}:grid-cols-{1,2,3,4,5,6,12} {sm,md,lg}:col-span-{1,2,3,4,5,6,12,full}
