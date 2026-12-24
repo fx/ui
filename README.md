@@ -35,11 +35,11 @@ Create a CSS file (e.g. `src/index.css`) with the following:
 @source './';
 @source '../index.html';
 
-/* Required: tell Tailwind to scan @fx/ui's compiled ESM entry for utility
+/* Required: tell Tailwind to scan @fx/ui's compiled ESM files for utility
    classes (bg-primary, text-muted-foreground, etc.). Without this,
-   utilities used only inside pre-compiled components are never generated. */
-@source '../node_modules/@fx/ui/dist/index.js';
-
+   utilities used only inside pre-compiled components are never generated.
+   The pattern includes charts.js, the file behind @fx/ui/charts. */
+@source '../node_modules/@fx/ui/dist/*.js';
 ```
 
 ### 2. Import it in your app entry
@@ -188,10 +188,64 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | Category | Components |
 |---|---|
 | **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
-| **Form** | Checkbox, Switch, Select, Slider, Toggle, ToggleGroup, Progress |
+| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
-| **Complex** | Toast, Chart, Thread |
+| **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
+
+### Charts
+
+The chart components have their own entry point and need [Recharts](https://recharts.github.io), an optional peer dependency. The main entry point never loads it.
+
+```sh
+bun add recharts
+```
+
+`ChartContainer` turns each colour in its `config` into a CSS variable, `--color-<key>`, and names the series in the tooltip and legend:
+
+```tsx
+import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip, XAxis } from '@fx/ui/charts'
+
+const config: ChartConfig = { rain: { label: 'Rain (mm)', color: 'var(--chart-1)' } }
+const data = [
+  { month: 'Jan', rain: 40 },
+  { month: 'Feb', rain: 65 },
+]
+
+export function RainChart() {
+  return (
+    <ChartContainer config={config}>
+      <BarChart data={data}>
+        <XAxis dataKey="month" />
+        <ChartTooltip />
+        <Bar dataKey="rain" fill="var(--color-rain)" />
+      </BarChart>
+    </ChartContainer>
+  )
+}
+```
+
+`@fx/ui/charts` also exports the common Recharts parts. Import any other part from `recharts`.
+
+### Combobox
+
+`ComboboxInput` is the whole control: a box with the input and the button that opens the list. Its `className` goes to the box, and its `ref` and other props to the input. With `multiple`, put `ComboboxChips` in it to show the chosen values. Each `ComboboxChip` has its own remove button.
+
+```tsx
+<Combobox items={['Apple', 'Banana', 'Cherry']} multiple>
+  <ComboboxInput aria-label="Fruit" placeholder="Search fruit" className="w-80">
+    <ComboboxChips>{(fruit) => <ComboboxChip key={String(fruit)}>{String(fruit)}</ComboboxChip>}</ComboboxChips>
+  </ComboboxInput>
+  <ComboboxContent>
+    <ComboboxEmpty />
+    <ComboboxList>
+      {(fruit: string) => <ComboboxItem key={fruit} value={fruit}>{fruit}</ComboboxItem>}
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+With `variant="dropdown"`, `ComboboxInput` is a button that shows the value; put `ComboboxSearch` in the content to filter the list. Set `disabled` on `Combobox` to disable every part.
 
 ### Toasts
 

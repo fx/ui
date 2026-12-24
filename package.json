@@ -17,6 +17,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./charts": {
+      "import": {
+        "types": "./dist/charts.d.ts",
+        "default": "./dist/charts.js"
+      },
+      "require": {
+        "types": "./dist/charts.d.cts",
+        "default": "./dist/charts.cjs"
+      }
+    },
     "./styles/globals.css": "./dist/styles/globals.css"
   },
   "files": [
@@ -57,6 +67,11 @@
     "react": "^19",
     "react-dom": "^19",
     "recharts": "^3.7"
+  },
+  "peerDependenciesMeta": {
+    "recharts": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

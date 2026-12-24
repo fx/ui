@@ -18,7 +18,7 @@ const { default: userEvent } = await import('@testing-library/user-event')
 configure({ getElementError: (message) => new Error(String(message).trim().split('\n')[0]) })
 const ui =
   process.argv[2] === 'cjs' ? createRequire(import.meta.url)('@fx/ui') : await import('@fx/ui')
-const { Combobox, ComboboxAnchor, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem } = ui
+const { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem } = ui
 const h = React.createElement
 render(
   h(
@@ -28,7 +28,7 @@ render(
     h(
       Combobox,
       { items: [{ label: 'Apple', value: 'apple' }] },
-      h(ComboboxAnchor, null, h(ComboboxInput, { 'aria-labelledby': 'fruit-label' })),
+      h(ComboboxInput, { 'aria-labelledby': 'fruit-label' }),
       h(
         ComboboxContent,
         null,

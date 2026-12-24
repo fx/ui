@@ -1,12 +1,15 @@
-import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import type { Meta, StoryObj } from 'storybook'
 import {
+  Bar,
+  BarChart,
   type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartTooltip,
   ChartTooltipContent,
-} from './chart'
+  XAxis,
+  YAxis,
+} from '../../charts'
 
 const data = [
   { month: 'Jan', desktop: 186, mobile: 80 },

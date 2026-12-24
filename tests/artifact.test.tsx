@@ -3,9 +3,12 @@ import { createRequire } from 'node:module'
 import { render, screen, waitFor } from '@testing-library/react'
 import { Bar, BarChart, XAxis } from 'recharts'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import * as esmCharts from '../dist/charts.js'
 import * as esm from '../dist/index.js'
 
-const cjs = createRequire(import.meta.url)('../dist/index.cjs') as typeof esm
+const require = createRequire(import.meta.url)
+const cjs = require('../dist/index.cjs') as typeof esm
+const cjsCharts = require('../dist/charts.cjs') as typeof esmCharts
 
 class ResizeObserverMock {
   constructor(private callback: ResizeObserverCallback) {}
@@ -41,29 +44,29 @@ afterAll(() => {
 })
 
 describe.each([
-  ['ESM', esm],
-  ['CJS', cjs],
-] as const)('%s built package', (_, ui) => {
+  ['ESM', esm, esmCharts],
+  ['CJS', cjs, cjsCharts],
+] as const)('%s built package', (_, ui, charts) => {
   it('shares the real Recharts context with a consumer chart', async () => {
     const { container } = render(
-      <ui.ChartContainer config={{ value: { label: 'Total', color: 'red' } }}>
+      <charts.ChartContainer config={{ value: { label: 'Total', color: 'red' } }}>
         <BarChart data={[{ category: 'A', value: 0 }]}>
           <XAxis dataKey="category" />
-          <ui.ChartTooltip
+          <charts.ChartTooltip
             active
             defaultIndex={0}
             isAnimationActive={false}
             content={
-              <ui.ChartTooltipContent
+              <charts.ChartTooltipContent
                 labelFormatter={(label) => `Category: ${label}`}
                 formatter={(value) => `Value: ${value}`}
               />
             }
           />
-          <ui.ChartLegend />
+          <charts.ChartLegend />
           <Bar dataKey="value" fill="var(--color-value)" isAnimationActive={false} />
         </BarChart>
-      </ui.ChartContainer>,
+      </charts.ChartContainer>,
     )
     await waitFor(() => expect(container.querySelector('.recharts-bar-rectangle')).toBeTruthy())
     expect(
@@ -105,6 +108,6 @@ describe.each([
 })
 
 it('leaves Recharts external in both artifacts', () => {
-  expect(readFileSync('dist/index.js', 'utf8')).toMatch(/from\s*["']recharts["']/)
-  expect(readFileSync('dist/index.cjs', 'utf8')).toMatch(/require\(["']recharts["']\)/)
+  expect(readFileSync('dist/charts.js', 'utf8')).toMatch(/from\s*["']recharts["']/)
+  expect(readFileSync('dist/charts.cjs', 'utf8')).toMatch(/require\(["']recharts["']\)/)
 })

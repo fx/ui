@@ -49,6 +49,9 @@
         "react-dom": "^19",
         "recharts": "^3.7",
       },
+      "optionalPeers": [
+        "recharts",
+      ],
     },
   },
   "packages": {

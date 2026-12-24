@@ -115,7 +115,15 @@ test('draws a chart with its tooltip', async ({ page }) => {
   const bars = page.locator('.recharts-bar-rectangle')
   await expect(bars).toHaveCount(3)
   await bars.nth(1).hover()
-  await expect(page.locator('[data-slot=chart-tooltip-content]')).toHaveText(/Feb.*Rain.*65/)
+  const tooltip = page.locator('[data-slot=chart-tooltip-content]')
+  await expect(tooltip).toHaveText(/Feb.*Rain.*65/)
+
+  const colour = await bars
+    .nth(1)
+    .locator('path')
+    .evaluate((bar) => getComputedStyle(bar).fill)
+  const indicator = tooltip.locator('[style*="--indicator-color"]')
+  await expect(indicator).toHaveCSS('background-color', colour)
 })
 
 // Proves that the other tests would notice a blocked inline style.
