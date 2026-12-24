@@ -70,7 +70,8 @@ function ResourceFilters<Item>({
           type="search"
           aria-label={`Search ${label}`}
           placeholder="Search"
-          className="w-full sm:w-56"
+          // Without the browser's own button to clear it, which has its own colours.
+          className="w-full sm:w-56 [&::-webkit-search-cancel-button]:hidden"
           value={view.search ?? ''}
           onValueChange={changeSearch}
         />

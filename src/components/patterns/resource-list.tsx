@@ -91,7 +91,7 @@ function ResourceList<Item extends ResourceItem>({
         </TableHeader>
         <TableBody>
           {pending ? (
-            <SkeletonRows columns={columns.length} />
+            <SkeletonRows columns={columns} />
           ) : (
             shown.map((item) => (
               <ItemRow key={item.id} item={item} columns={columns} href={itemHref?.(item)} />
@@ -126,7 +126,11 @@ function ResourceList<Item extends ResourceItem>({
       className={cn('flex min-w-0 flex-col gap-3', className)}
       {...props}
     >
-      <div data-slot="resource-list-toolbar" className="flex flex-wrap items-center gap-2">
+      <div
+        data-slot="resource-list-toolbar"
+        // Takes no space, not even a gap, while there is nothing in it.
+        className="flex flex-wrap items-center gap-2 has-[>output:only-child:empty]:absolute"
+      >
         {(items.length > 0 || narrowed || loading) && (
           <ResourceFilters
             label={label}
@@ -248,13 +252,14 @@ function ItemRow<Item>({ item, columns, href }: ItemRowProps<Item>) {
   )
 }
 
-function SkeletonRows({ columns }: { columns: number }) {
+function SkeletonRows<Item>({ columns }: Pick<ItemRowProps<Item>, 'columns'>) {
   return ['w-48', 'w-36', 'w-44', 'w-32', 'w-40'].map((width) => (
     <TableRow key={width} aria-hidden="true">
-      {Array.from({ length: columns }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: The cells are all alike.
-        <TableCell key={index} className={cn(index === 0 && 'w-full')}>
-          <Skeleton className={cn('my-0.5 h-4', index === 0 ? width : 'w-16')} />
+      {columns.map(({ id, align }, index) => (
+        <TableCell key={id} className={cn(index === 0 && 'w-full')}>
+          <Skeleton
+            className={cn('my-0.5 h-4', index === 0 ? width : 'w-16', align === 'end' && 'ml-auto')}
+          />
         </TableCell>
       ))}
     </TableRow>
