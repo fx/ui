@@ -1,8 +1,8 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { X } from 'lucide-react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Sheet Root
 function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
@@ -22,7 +22,7 @@ function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof 
 }
 
 const sheetContentVariants = cva(
-  'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-background p-6 shadow-lg transition-transform ease-in-out duration-500 data-[ending-style]:duration-300 motion-reduce:transition-none',
+  'fixed z-50 flex flex-col gap-4 overflow-clip bg-background p-6 shadow-lg transition-transform ease-in-out duration-500 data-[ending-style]:duration-300 motion-reduce:transition-none',
   {
     variants: {
       side: {
@@ -41,9 +41,14 @@ const sheetContentVariants = cva(
 )
 
 // SheetContent
+/**
+ * When the content is taller than the sheet, the content itself takes the initial focus, so that
+ * the sheet opens at its beginning. Set `initialFocus` to focus something else.
+ */
 interface SheetContentProps
   extends React.ComponentPropsWithRef<typeof BaseDialog.Popup>,
     VariantProps<typeof sheetContentVariants> {
+  /** Removes the padding and the gap, for content that reaches the edges. */
   flush?: boolean
   showCloseButton?: boolean
 }
@@ -54,8 +59,11 @@ function SheetContent({
   children,
   flush = false,
   showCloseButton = true,
+  initialFocus,
   ...props
 }: SheetContentProps) {
+  const region = useScrollRegion(initialFocus)
+
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop
@@ -64,6 +72,7 @@ function SheetContent({
       />
       <BaseDialog.Popup
         data-slot="sheet-content"
+        initialFocus={region.initialFocus}
         className={cn(
           sheetContentVariants({ side }),
           flush && 'gap-0 p-0',
@@ -72,16 +81,15 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <BaseDialog.Close
-            data-slot="sheet-close"
-            className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-none opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none"
-          >
-            <X className="size-4" />
-            <span className="sr-only">Close</span>
-          </BaseDialog.Close>
-        )}
+        <ScrollRegion
+          ref={region.ref}
+          tabbable
+          data-slot="sheet-body"
+          className={cn(inheritedLayout, flush && 'm-0 p-0 ring-inset')}
+        >
+          {children}
+        </ScrollRegion>
+        {showCloseButton && <OverlayCloseButton data-slot="sheet-close" />}
       </BaseDialog.Popup>
     </BaseDialog.Portal>
   )
@@ -114,7 +122,12 @@ function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof 
   return (
     <BaseDialog.Title
       data-slot="sheet-title"
-      className={cn('text-lg font-semibold text-foreground', className)}
+      className={cn(
+        'text-lg font-semibold text-foreground',
+        // Keeps a long title clear of the close button.
+        'in-[:has(>[data-slot=sheet-close])]:pr-6',
+        className,
+      )}
       {...props}
     />
   )

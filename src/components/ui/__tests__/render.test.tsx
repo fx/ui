@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef, type ReactElement, type Ref } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AlertDialog, AlertDialogTrigger } from '../alert-dialog'
 import { Badge } from '../badge'
 import { Button } from '../button'
 import { Collapsible, CollapsibleTrigger } from '../collapsible'
@@ -18,6 +17,7 @@ import {
 import { Popover, PopoverTrigger } from '../popover'
 import { Select, SelectTrigger } from '../select'
 import { Sheet, SheetTrigger } from '../sheet'
+import { Toggle } from '../toggle'
 import { Tooltip, TooltipProvider, TooltipTrigger } from '../tooltip'
 
 interface ComposedProps {
@@ -32,15 +32,8 @@ const button = (native: boolean) => (native ? {} : { nativeButton: false as cons
 
 const components: [string, Ui][] = [
   ['Button', (props, ref, native) => <Button {...props} {...button(native)} ref={ref} />],
+  ['Toggle', (props, ref, native) => <Toggle {...props} {...button(native)} ref={ref} />],
   ['Badge', (props, ref) => <Badge {...props} ref={ref} />],
-  [
-    'AlertDialogTrigger',
-    (props, ref, native) => (
-      <AlertDialog>
-        <AlertDialogTrigger {...props} {...button(native)} ref={ref} />
-      </AlertDialog>
-    ),
-  ],
   [
     'CollapsibleTrigger',
     (props, ref, native) => (

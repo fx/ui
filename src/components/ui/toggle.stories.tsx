@@ -1,3 +1,4 @@
+import * as React from 'react'
 import type { Meta, StoryObj } from 'storybook'
 import { Toggle } from './toggle'
 
@@ -27,6 +28,20 @@ export default meta
 type Story = StoryObj<typeof Toggle>
 
 export const Default: Story = {}
+
+export const Controlled: Story = {
+  render: (args) => {
+    const [pressed, setPressed] = React.useState(true)
+    return (
+      <div className="flex items-center gap-2">
+        <Toggle {...args} pressed={pressed} onPressedChange={setPressed}>
+          Mute
+        </Toggle>
+        <span className="text-sm">{pressed ? 'Sound is off' : 'Sound is on'}</span>
+      </div>
+    )
+  },
+}
 
 const variants = ['default', 'outline'] as const
 const sizes = ['default', 'sm', 'lg'] as const

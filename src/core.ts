@@ -15,20 +15,6 @@ export {
   type AlertTitleProps,
   alertVariants,
 } from './components/ui/alert'
-// Overlay
-export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  type AlertDialogContentProps,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  type AlertDialogTriggerProps,
-} from './components/ui/alert-dialog'
 // Foundation
 export {
   Avatar,
@@ -236,16 +222,7 @@ export {
   type UseCollapsedRangeOptions,
   useCollapsedRange,
 } from './components/ui/thread'
-export {
-  ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastRoot,
-  type ToastRootProps,
-  ToastTitle,
-  ToastViewport,
-  useToastManager,
-} from './components/ui/toast'
+export { Toaster, type ToasterProps, type ToastOptions, toast } from './components/ui/toast'
 export { Toggle, type ToggleProps, toggleVariants } from './components/ui/toggle'
 export {
   ToggleGroup,

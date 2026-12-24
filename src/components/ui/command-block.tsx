@@ -1,6 +1,6 @@
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
-import { CopyButton } from './copy-button'
+import { CopyButton, type CopyButtonProps } from './copy-button'
 
 type CommandBlockProps = Omit<
   React.ComponentProps<'div'>,
@@ -8,9 +8,11 @@ type CommandBlockProps = Omit<
 > & {
   commands: string[]
   label?: string
+  /** Copies the commands instead of the browser's clipboard, as in `CopyButton`. */
+  copy?: CopyButtonProps['copy']
 }
 
-function CommandBlock({ commands, label, className, ...props }: CommandBlockProps) {
+function CommandBlock({ commands, label, copy, className, ...props }: CommandBlockProps) {
   return (
     <div
       data-slot="command-block"
@@ -34,6 +36,7 @@ function CommandBlock({ commands, label, className, ...props }: CommandBlockProp
       </pre>
       <CopyButton
         text={commands.join('\n')}
+        copy={copy}
         className="absolute right-2 top-2 opacity-60 transition-opacity hover:opacity-100"
       />
     </div>

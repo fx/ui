@@ -48,3 +48,32 @@ export const WithError: Story = {
     error: 'The action could not be completed.',
   },
 }
+
+export const LongContent: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The dialog stays inside the viewport. The content scrolls, and the actions and the close button stay in place.',
+      },
+    },
+  },
+  args: {
+    open: true,
+    onOpenChange: () => {},
+    title: 'Remove 40 plants from the greenhouse?',
+    description: 'Their notes and photos are removed too.',
+    onConfirm: () => {},
+    confirmLabel: 'Remove',
+    variant: 'destructive',
+    showCloseButton: true,
+    error: 'The last attempt failed.',
+    children: (
+      <ul className="list-disc space-y-1 pl-6 text-sm">
+        {Array.from({ length: 40 }, (_, index) => `Plant ${index + 1}`).map((plant) => (
+          <li key={plant}>{plant}</li>
+        ))}
+      </ul>
+    ),
+  },
+}

@@ -25,16 +25,16 @@ describe('Toggle', () => {
     render(<Toggle>Bold</Toggle>)
     const button = screen.getByRole('button')
     expect(button).toHaveAttribute('aria-pressed', 'false')
-    expect(button).toHaveAttribute('data-state', 'off')
+    expect(button).not.toHaveAttribute('data-pressed')
     await user.click(button)
     expect(button).toHaveAttribute('aria-pressed', 'true')
-    expect(button).toHaveAttribute('data-state', 'on')
+    expect(button).toHaveAttribute('data-pressed')
   })
 
   it('supports controlled pressed state', () => {
     render(<Toggle pressed>Bold</Toggle>)
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button')).toHaveAttribute('data-state', 'on')
+    expect(screen.getByRole('button')).toHaveAttribute('data-pressed')
   })
 
   it('calls onPressedChange when toggled', async () => {
@@ -42,7 +42,7 @@ describe('Toggle', () => {
     const onPressedChange = vi.fn()
     render(<Toggle onPressedChange={onPressedChange}>Bold</Toggle>)
     await user.click(screen.getByRole('button'))
-    expect(onPressedChange).toHaveBeenCalledWith(true)
+    expect(onPressedChange).toHaveBeenCalledWith(true, expect.anything())
   })
 
   it('applies default variant classes', () => {
@@ -81,30 +81,7 @@ describe('Toggle', () => {
     expect(ref.current).toBeInstanceOf(HTMLButtonElement)
   })
 
-  describe('Radix compat: data-state attribute', () => {
-    it('has data-state="off" when not pressed', () => {
-      render(<Toggle>Bold</Toggle>)
-      expect(screen.getByRole('button')).toHaveAttribute('data-state', 'off')
-    })
-
-    it('has data-state="on" when pressed', () => {
-      render(<Toggle pressed>Bold</Toggle>)
-      expect(screen.getByRole('button')).toHaveAttribute('data-state', 'on')
-    })
-
-    it('toggles data-state between on/off on click', async () => {
-      const user = userEvent.setup()
-      render(<Toggle>Bold</Toggle>)
-      const button = screen.getByRole('button')
-      expect(button).toHaveAttribute('data-state', 'off')
-      await user.click(button)
-      expect(button).toHaveAttribute('data-state', 'on')
-      await user.click(button)
-      expect(button).toHaveAttribute('data-state', 'off')
-    })
-  })
-
-  describe('Radix compat: pressed/defaultPressed/onPressedChange', () => {
+  describe('pressed state', () => {
     it('accepts pressed prop for controlled mode', () => {
       render(<Toggle pressed>Bold</Toggle>)
       expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
@@ -115,10 +92,10 @@ describe('Toggle', () => {
       render(<Toggle defaultPressed>Bold</Toggle>)
       const button = screen.getByRole('button')
       expect(button).toHaveAttribute('aria-pressed', 'true')
-      expect(button).toHaveAttribute('data-state', 'on')
+      expect(button).toHaveAttribute('data-pressed')
       await user.click(button)
       expect(button).toHaveAttribute('aria-pressed', 'false')
-      expect(button).toHaveAttribute('data-state', 'off')
+      expect(button).not.toHaveAttribute('data-pressed')
     })
 
     it('calls onPressedChange with false when unpressing', async () => {
@@ -130,7 +107,7 @@ describe('Toggle', () => {
         </Toggle>,
       )
       await user.click(screen.getByRole('button'))
-      expect(onPressedChange).toHaveBeenCalledWith(false)
+      expect(onPressedChange).toHaveBeenCalledWith(false, expect.anything())
     })
 
     it('does not toggle in controlled mode without handler', async () => {

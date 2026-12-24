@@ -1,70 +1,70 @@
 import type { Meta, StoryObj } from 'storybook'
 import { Button } from './button'
-import {
-  ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastRoot,
-  ToastTitle,
-  ToastViewport,
-  useToastManager,
-} from './toast'
+import { Toaster, toast } from './toast'
 
-function ToastDemo() {
-  const manager = useToastManager()
-
-  return (
-    <>
-      <Button
-        variant="outline"
-        onClick={() => {
-          manager.add({
-            title: 'Hello!',
-            description: 'This is a toast notification.',
-          })
-        }}
-      >
-        Show Toast
-      </Button>
-      <ToastViewport>
-        {manager.toasts.map((toast) => (
-          <ToastRoot key={toast.id} toast={toast}>
-            <div className="flex flex-col gap-1">
-              <ToastTitle>{String(toast.title)}</ToastTitle>
-              <ToastDescription>{String(toast.description)}</ToastDescription>
-            </div>
-            <ToastClose />
-          </ToastRoot>
-        ))}
-      </ToastViewport>
-    </>
-  )
-}
-
-function ToastStory() {
-  return (
-    <ToastProvider>
-      <ToastDemo />
-    </ToastProvider>
-  )
-}
-
-const meta: Meta<typeof ToastRoot> = {
+const meta = {
   title: 'Complex/Toast',
-  component: ToastRoot,
-}
-
-export default meta
-type Story = StoryObj<typeof ToastRoot>
-
-export const Default: Story = {
+  component: Toaster,
   parameters: {
     docs: {
       description: {
-        story:
-          'The viewport lets pointer events pass through empty space while notifications remain interactive.',
+        component:
+          'Mount one `Toaster` and call `toast()` from anywhere. Empty space around the toasts lets the pointer through while they fit the screen; a taller stack scrolls and takes the pointer.',
       },
     },
   },
-  render: () => <ToastStory />,
+} satisfies Meta<typeof Toaster>
+
+export default meta
+type Story = StoryObj<typeof Toaster>
+
+export const Default: Story = {
+  render: (args) => (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => toast('Saved')}>
+          Title only
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() =>
+            toast({
+              title: 'Plant removed',
+              description: 'The fern is no longer in the greenhouse.',
+              action: { label: 'Undo', onClick: () => toast('Plant restored') },
+            })
+          }
+        >
+          With an action
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            const id = toast({ title: 'Uploading…', timeout: 0 })
+            setTimeout(() => toast({ id, title: 'Uploaded' }), 1500)
+          }}
+        >
+          Replaced in place
+        </Button>
+        <Button variant="outline" onClick={() => toast.close()}>
+          Close all
+        </Button>
+      </div>
+      <Toaster {...args} />
+    </>
+  ),
+}
+
+export const LongText: Story = {
+  render: (args) => (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => toast({ title: 'Export failed', description: 'plants-'.repeat(30) })}
+      >
+        Show toast
+      </Button>
+      <Toaster {...args} />
+    </>
+  ),
 }
