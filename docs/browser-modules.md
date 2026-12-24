@@ -13,6 +13,29 @@
 
 Serve the files from one directory and keep their names. `core.js` never loads `charts.js`, so a page without a chart does not download it.
 
+## Install with tx
+
+[tx](https://github.com/fx/tx) 3.4.0 or a later 3.x can install the built files, so you do not need to build them:
+
+```sh
+tx marketplace add fx/ui               # The newest release, from 2.0.0 on
+tx marketplace add fx/ui@2.0.0         # One release
+tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
+```
+
+Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
+
+This adds two plugins for whatever serves your page:
+
+| Plugin | Module | Types |
+| --- | --- | --- |
+| `ui` | `core.js` | `core.d.ts` |
+| `ui-charts` | `charts.js` | `charts.d.ts` |
+
+Load `ui-charts` only on a page with a chart. Both plugins name the same `index.css`, so link it once. Serve the two modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
+
+The files are also in the commit behind each version tag from 2.0.0 on, in `dist-browser/`.
+
 ## React
 
 The page provides React 19: `react`, `react/jsx-runtime` and `react-dom` for the library, and `react-dom/client` for the page itself. React publishes no browser modules, so run `bun run build:react`: it builds these four entries into `dist-react/`, where they share one copy of React, and adds a `THIRD-PARTY-LICENSES.txt` for them. Your page may use its own build of React instead if that also shares one copy. Two copies break every component that uses a hook.

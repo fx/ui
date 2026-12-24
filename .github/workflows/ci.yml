@@ -87,6 +87,12 @@ jobs:
       - name: Test in browsers
         run: bun run test:browser
 
+      - name: Check that a release can commit the build
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bun scripts/release-build.ts commit 0.0.0-ci
+
       - name: Upload test report
         if: failure()
         uses: actions/upload-artifact@v4

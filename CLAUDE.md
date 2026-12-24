@@ -36,6 +36,7 @@ bun run size             # Build browser modules and record their sizes in brows
 bun run size:check       # Fail if the current dist-browser/ differs from the record by more than 1%
 bun run test:browser-types # Type-check a consumer of dist-browser/
 bun run test:browser     # Build both, then test a plain page in Chromium, Firefox and WebKit
+bun scripts/release-build.ts commit <version> # Commit and tag dist-browser/ locally, beside the branch
 bun run storybook        # Storybook dev server on port 6006
 bun run build-storybook  # Build static Storybook
 ```
@@ -45,6 +46,8 @@ bun run build-storybook  # Build static Storybook
 **Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for two entries: `@fx/ui` (`dist/index.*`) and `@fx/ui/charts` (`dist/charts.*`). `dist/shared.*` holds the code both use. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
 **Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+
+**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui` and `ui-charts`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
 
 **Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
 
