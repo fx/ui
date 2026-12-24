@@ -1,0 +1,195 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { builtFiles, commitBuild, recordRelease } from '../release-build'
+
+const root = join(import.meta.dirname, '../..')
+const manifestPath = '.tx/config.json'
+const sourceManifest = readFileSync(join(root, manifestPath), 'utf8')
+const font = 'dist-browser/fonts/mono.woff2'
+
+// The tests run many Git commands, which take long on a busy machine.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+
+let repo: string
+
+const git = (...args: string[]) =>
+  execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe' }).trim()
+
+function write(path: string, content: string): void {
+  mkdirSync(dirname(join(repo, path)), { recursive: true })
+  writeFileSync(join(repo, path), content)
+}
+
+function commitSource(message: string): string {
+  git('add', '--all')
+  git('commit', '--quiet', '--allow-empty', '--message', message)
+  return git('rev-parse', 'HEAD')
+}
+
+/** Commits get their dates from here, because two in one second have no order. */
+const setDay = (day: number) => vi.stubEnv('GIT_COMMITTER_DATE', `2026-01-0${day}T00:00:00Z`)
+
+const parents = (ref: string) => git('show', '--no-patch', '--format=%P', ref).split(' ')
+const manifestAt = (ref: string) => JSON.parse(git('show', `${ref}:${manifestPath}`))
+const readManifest = () => readFileSync(join(repo, manifestPath), 'utf8')
+
+beforeEach(() => {
+  repo = mkdtempSync(join(tmpdir(), 'fx-ui-release-build-'))
+  setDay(1)
+  git('init', '--quiet', '--initial-branch=main')
+  git('config', 'user.name', 'Example')
+  git('config', 'user.email', 'dev@example.com')
+  git('config', 'commit.gpgsign', 'false')
+  write('.gitignore', 'dist-browser/\n')
+  write('.github/workflows/ci.yml', 'name: CI\n')
+  write('.github/notes.txt', 'notes\n')
+  write('src/core.ts', 'export {}\n')
+  write(manifestPath, sourceManifest)
+  commitSource('source')
+  for (const file of builtFiles) write(file, `${file}\n`)
+  write('dist-browser/index.css', '@font-face{src:url(fonts/mono.woff2)}')
+  write(font, 'font')
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(repo, { recursive: true, force: true })
+})
+
+describe('commitBuild', () => {
+  it('tags a commit with the source, the build and no workflows', () => {
+    commitBuild(repo, '2.0.0-rc.1')
+    expect(git('ls-tree', '-r', '--name-only', 'v2.0.0-rc.1').split('\n').sort()).toEqual(
+      ['.github/notes.txt', '.gitignore', manifestPath, 'src/core.ts', font, ...builtFiles].sort(),
+    )
+    expect(git('show', 'v2.0.0-rc.1:dist-browser/core.js')).toBe('dist-browser/core.js')
+    expect(git('show', '--no-patch', '--format=%B', 'v2.0.0-rc.1')).toBe('build: 2.0.0-rc.1')
+    expect(git('cat-file', '-t', 'v2.0.0-rc.1')).toBe('commit')
+  })
+
+  it('writes the version and the supported tx versions to the manifest', () => {
+    commitBuild(repo, '2.0.0')
+    const { plugins } = JSON.parse(sourceManifest)
+    expect(manifestAt('v2.0.0')).toEqual({
+      version: '2.0.0',
+      tx: '^3.4.0',
+      plugins: plugins.map((plugin: object) => ({ ...plugin, provides: { version: '2.0.0' } })),
+    })
+  })
+
+  it('leaves the branch, the index and the working tree alone', () => {
+    write('src/staged.ts', 'export {}\n')
+    git('add', 'src/staged.ts')
+    write('src/core.ts', 'changed\n')
+    const state = () => [git('rev-parse', 'main'), git('status', '--porcelain')]
+    const before = state()
+    commitBuild(repo, '2.0.0')
+    expect(state()).toEqual(before)
+    expect(git('ls-tree', '--name-only', 'v2.0.0', 'src/')).toBe('src/core.ts')
+    expect(git('show', 'v2.0.0:src/core.ts')).toBe('export {}')
+  })
+
+  it('follows the previous build, whether a pre-release or a release', () => {
+    git('tag', 'v1.0.0')
+    commitBuild(repo, '2.0.0-rc.1')
+    expect(parents('v2.0.0-rc.1')).toEqual([git('rev-parse', 'main')])
+
+    for (const [day, version, previous] of [
+      [2, '2.0.0', 'v2.0.0-rc.1'],
+      [3, '2.1.0-rc.1', 'v2.0.0'],
+      [4, '2.0.1', 'v2.1.0-rc.1'],
+    ] as const) {
+      setDay(day)
+      const source = commitSource(`change ${day}`)
+      commitBuild(repo, version)
+      expect(parents(`v${version}`)).toEqual([git('rev-parse', previous), source])
+    }
+  })
+
+  it.each([
+    '',
+    '2.0',
+    'v2.0.0',
+    '2.0.0-01',
+    '2.0.0-',
+    '2.0.0+build',
+    '2.0.0\n',
+  ])('refuses the version %j', (version) => {
+    expect(() => commitBuild(repo, version)).toThrow('is not a version')
+    expect(git('tag')).toBe('')
+  })
+
+  it('refuses a version that has a tag', () => {
+    git('tag', 'v2.0.0')
+    expect(() => commitBuild(repo, '2.0.0')).toThrow('already exists')
+    expect(git('rev-parse', 'v2.0.0')).toBe(git('rev-parse', 'main'))
+  })
+
+  it.each([...builtFiles, font])('refuses a build without %s', (file) => {
+    rmSync(join(repo, file))
+    expect(() => commitBuild(repo, '2.0.0')).toThrow(`${file} is missing`)
+    expect(git('tag')).toBe('')
+  })
+})
+
+describe('recordRelease', () => {
+  it('adds releases to the manifest, newest first', () => {
+    commitBuild(repo, '2.0.0')
+    setDay(2)
+    commitBuild(repo, '2.1.0')
+    recordRelease(repo, '2.0.0')
+    recordRelease(repo, '2.1.0')
+    expect(JSON.parse(readManifest())).toEqual({
+      ...JSON.parse(sourceManifest),
+      versions: [
+        { version: '2.1.0', ref: git('rev-parse', 'v2.1.0'), tx: '^3.4.0' },
+        { version: '2.0.0', ref: git('rev-parse', 'v2.0.0'), tx: '^3.4.0' },
+      ],
+    })
+  })
+
+  it('keeps the format the linter expects', () => {
+    commitBuild(repo, '2.0.0')
+    recordRelease(repo, '2.0.0')
+    const recorded = readManifest()
+    const formatted = execFileSync(
+      join(root, 'node_modules/.bin/biome'),
+      ['format', `--stdin-file-path=${manifestPath}`],
+      { cwd: root, encoding: 'utf8', input: recorded },
+    )
+    expect(formatted).toBe(recorded)
+  })
+
+  it('refuses a pre-release, a second record and a version without a tag', () => {
+    commitBuild(repo, '2.0.0-rc.1')
+    commitBuild(repo, '2.0.0')
+    recordRelease(repo, '2.0.0')
+    const recorded = readManifest()
+    expect(() => recordRelease(repo, '2.0.0-rc.1')).toThrow('is a pre-release')
+    expect(() => recordRelease(repo, '2.0.0')).toThrow('is already recorded')
+    expect(() => recordRelease(repo, '2.1.0')).toThrow('v2.1.0')
+    expect(readManifest()).toBe(recorded)
+  })
+})
+
+describe('the manifest on the main branch', () => {
+  const manifest = JSON.parse(sourceManifest)
+
+  it('offers the components and the charts, from files the build makes', () => {
+    expect(manifest.plugins.map(({ name }: { name: string }) => name)).toEqual(['ui', 'ui-charts'])
+    for (const { web } of manifest.plugins)
+      for (const file of [web.module, web.types, ...web.styles]) expect(builtFiles).toContain(file)
+  })
+
+  it('supports no version of tx, because the branch has no build', () => {
+    expect(manifest.tx).toBe('<0.0.0-0')
+  })
+
+  it('has the format that a record writes', () => {
+    expect(sourceManifest).toBe(`${JSON.stringify(manifest, null, 2)}\n`)
+  })
+})

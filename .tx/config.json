@@ -1,0 +1,28 @@
+{
+  "tx": "<0.0.0-0",
+  "versions": [],
+  "plugins": [
+    {
+      "name": "ui",
+      "description": "React components for web pages",
+      "web": {
+        "module": "dist-browser/core.js",
+        "styles": [
+          "dist-browser/index.css"
+        ],
+        "types": "dist-browser/core.d.ts"
+      }
+    },
+    {
+      "name": "ui-charts",
+      "description": "React chart components for web pages",
+      "web": {
+        "module": "dist-browser/charts.js",
+        "styles": [
+          "dist-browser/index.css"
+        ],
+        "types": "dist-browser/charts.d.ts"
+      }
+    }
+  ]
+}
