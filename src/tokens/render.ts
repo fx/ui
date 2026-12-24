@@ -1,0 +1,210 @@
+import {
+  type AnimationToken,
+  animations,
+  type ColorToken,
+  colors,
+  fonts,
+  type HostRole,
+  hostRoles,
+  type Oklch,
+  radius,
+  radiusScale,
+} from './tokens'
+
+type Mode = 'light' | 'dark'
+
+/**
+ * CSS for 1 when the relative luminance `y` is below 0.179, else 0. At 0.179,
+ * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05: white and black read equally well.
+ * A finite factor would leave a narrow ramp of unreadable greys around that point.
+ * At exactly 0.179 the product is NaN, which CSS turns into 0.
+ */
+const WHITE_IF_DARK = 'clamp(0, (0.179 - y) * infinity, 1)'
+
+function oklch({ l, c, h, alpha }: Oklch): string {
+  return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
+}
+
+/** The role behind a token's `legibleOn` fill. */
+function fillRole(token: ColorToken): HostRole | undefined {
+  if (token.legibleOn === undefined) return undefined
+  const role = colors[token.legibleOn]?.role
+  if (!role) throw new Error(`legibleOn: "${token.legibleOn}" takes no host role`)
+  return role
+}
+
+function colorValue(token: ColorToken, mode: Mode): string {
+  const own = oklch(token[mode])
+  if (token.role) return `var(--tx-${token.role}, ${own})`
+  const role = fillRole(token)
+  return role ? `var(--on-tx-${role}, ${own})` : own
+}
+
+function colorDeclarations(mode: Mode): string[] {
+  return Object.entries(colors).map(([name, token]) => `  --${name}: ${colorValue(token, mode)};`)
+}
+
+/**
+ * Black or white, whichever reads on the role's colour. While the role is unset
+ * the variable is invalid, so a `var()` naming it uses its fallback.
+ */
+function legibleRules(): string[] {
+  const roles = [...new Set(Object.values(colors).map(fillRole))].filter(
+    (role) => role !== undefined,
+  )
+  return [
+    '@supports (color: color(from red xyz-d65 x y z)) {',
+    '  :root,',
+    '  .dark {',
+    ...roles.flatMap((role) => [
+      `    --on-tx-${role}: color(`,
+      `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${WHITE_IF_DARK})`,
+      `        ${WHITE_IF_DARK} calc(1.089 * ${WHITE_IF_DARK})`,
+      '    );',
+    ]),
+    '  }',
+    '}',
+  ]
+}
+
+function radiusStep(offsetPx: number): string {
+  if (offsetPx === 0) return 'var(--radius)'
+  return `calc(var(--radius) ${offsetPx < 0 ? '-' : '+'} ${Math.abs(offsetPx)}px)`
+}
+
+function fontStack(families: readonly string[]): string {
+  return families.map((name) => (name.includes(' ') ? `"${name}"` : name)).join(', ')
+}
+
+function animationValue({ keyframes, durationMs, easing }: AnimationToken): string {
+  return `${keyframes} ${durationMs / 1000}s ${easing}`
+}
+
+export function renderCss(): string {
+  return [
+    '/* Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. */',
+    '',
+    ':root {',
+    ...colorDeclarations('light'),
+    `  --radius: ${radius.rem}rem;`,
+    '}',
+    '',
+    '.dark {',
+    ...colorDeclarations('dark'),
+    '}',
+    '',
+    '/* Black or white text, whichever reads on the host colour behind it. */',
+    ...legibleRules(),
+    '',
+    '@theme inline {',
+    ...Object.keys(colors).map((name) => `  --color-${name}: var(--${name});`),
+    ...Object.entries(radiusScale).map(
+      ([name, { offsetPx }]) => `  --${name}: ${radiusStep(offsetPx)};`,
+    ),
+    ...Object.entries(fonts).map(([name, { families }]) => `  --${name}: ${fontStack(families)};`),
+    ...Object.entries(animations).map(([name, token]) => `  --${name}: ${animationValue(token)};`),
+    '}',
+    '',
+  ].join('\n')
+}
+
+function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
+  return [header, header.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`)
+}
+
+function hostCell(token: ColorToken): string {
+  if (token.role) return `\`${token.role}\``
+  const role = fillRole(token)
+  return role ? `legible on \`${role}\`` : 'none'
+}
+
+function tokensTaking(role: HostRole): string {
+  return Object.entries(colors)
+    .filter(([, token]) => token.role === role)
+    .map(([name]) => `\`--${name}\``)
+    .join(', ')
+}
+
+export function renderDocs(): string {
+  return [
+    '<!-- Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. -->',
+    '',
+    '# Design tokens',
+    '',
+    'Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.',
+    '',
+    '## Colours',
+    '',
+    'The values shown apply when the host sets no `--tx-*` variable. "Host role" is the role a token follows when the host does; see [Host theme](#host-theme).',
+    '',
+    ...table(
+      ['Token', 'Light', 'Dark', 'Description', 'Host role', 'Why'],
+      Object.entries(colors).map(([name, token]) => [
+        `\`--${name}\``,
+        `\`${oklch(token.light)}\``,
+        `\`${oklch(token.dark)}\``,
+        token.description,
+        hostCell(token),
+        token.reason,
+      ]),
+    ),
+    '',
+    '## Radius',
+    '',
+    ...table(
+      ['Token', 'Value', 'Description'],
+      [
+        ['`--radius`', `\`${radius.rem}rem\``, radius.description],
+        ...Object.entries(radiusScale).map(([name, { description, offsetPx }]) => [
+          `\`--${name}\``,
+          `\`${radiusStep(offsetPx)}\``,
+          description,
+        ]),
+      ],
+    ),
+    '',
+    '## Fonts',
+    '',
+    ...table(
+      ['Token', 'Value', 'Description'],
+      Object.entries(fonts).map(([name, { description, families }]) => [
+        `\`--${name}\``,
+        `\`${fontStack(families)}\``,
+        description,
+      ]),
+    ),
+    '',
+    '## Animations',
+    '',
+    ...table(
+      ['Token', 'Value', 'Description'],
+      Object.entries(animations).map(([name, token]) => [
+        `\`--${name}\``,
+        `\`${animationValue(token)}\``,
+        token.description,
+      ]),
+    ),
+    '',
+    '## Host theme',
+    '',
+    'An application drawn inside a host can take its text and line colours from the host. The host sets one `--tx-<role>` variable per role it wants to supply. The roles are those of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md), and tokens map to them by meaning, not by name.',
+    '',
+    ...table(
+      ['Variable', 'Meaning', 'Tokens'],
+      Object.entries(hostRoles).map(([role, { meaning, unused }]) => [
+        `\`--tx-${role}\``,
+        meaning,
+        unused === undefined ? tokensTaking(role as HostRole) : `None. ${unused}`,
+      ]),
+    ),
+    '',
+    '- Every variable is optional. A token whose variable is not set keeps its own value.',
+    '- Each value is one opaque CSS colour. An empty or invalid value does not count as unset: the tokens that use it become invalid instead of falling back.',
+    '- Surfaces do not follow the host, because no role names one. A host with a dark theme must also put the `dark` class on the root element; a host with a light theme must not. Three small fills do follow, because their token takes a role: the `destructive` fill (`danger`), the track of an unchecked switch (`chrome`) and the inverse avatar (`content`).',
+    "- Text is drawn on the surfaces listed above, not on the host's own background. Choose text colours that reach 4.5:1 on those too: in the dark theme, `muted`, `secondary` and `accent` are the lightest.",
+    '- Set the variables on the root element, or on the element that carries `dark`. The tokens are resolved there, so a variable set further down has no effect on them.',
+    '- With `--tx-danger` set, `--destructive-foreground` becomes black or white, whichever reads better on that colour. Browsers without relative colour syntax keep its own value.',
+    "- A `:root` or `.dark` override in the consumer's own CSS still wins over the host. Override a fill and its `-foreground` together.",
+    '',
+  ].join('\n')
+}

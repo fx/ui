@@ -86,6 +86,30 @@ dependency of `@fx/ui`, so no extra install is needed.
 `--collapsible-panel-height`, because the versions bundled with
 `tw-animate-css` target Radix, Bits, and Reka variables instead.
 
+## Design tokens
+
+Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
+
+### Following a host theme
+
+Text and line colours can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
+
+```css
+:root {
+  --tx-content: #d4d4d4; /* text */
+  --tx-muted: #9a9a9a; /* secondary text */
+  --tx-chrome: #8a8a8a; /* borders */
+  --tx-cursor: #d4d4d4; /* focus ring */
+  --tx-danger: #e06c75; /* errors and destructive actions */
+}
+```
+
+- Set them on the root element, or on the element that carries the `dark` class.
+- Backgrounds do not follow the host, except the destructive fill, the track of an unchecked switch and the inverse avatar. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
+- Pick text colours that are readable on this library's surfaces, not only on the host's background.
+- Give each variable one opaque CSS colour, or do not set it. An empty or invalid value does not fall back.
+- Your own `:root` and `.dark` overrides still win.
+
 ## Components
 
 | Category | Components |
@@ -145,7 +169,7 @@ function Comments({ comments }) {
 
 ### Identity colours
 
-`globals.css` defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in both themes; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
+The theme defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in both themes; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
 
 ### Avatar
 
@@ -176,6 +200,7 @@ bun install          # Install dependencies
 bun run build        # Build library
 bun run test         # Run tests
 bun run lint         # Lint with Biome
+bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
 bun run storybook    # Start Storybook dev server
 ```
 

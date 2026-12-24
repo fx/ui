@@ -33,10 +33,12 @@
     "url": "git+https://github.com/fx/ui.git"
   },
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/build-types.mjs && mkdir -p dist/styles && cp src/styles/globals.css dist/styles/globals.css",
+    "build": "tsc --noEmit && vite build && node scripts/build-types.mjs && mkdir -p dist/styles && cp src/styles/*.css dist/styles/",
     "test": "vitest run --exclude tests/artifact.test.tsx",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "tokens": "bun scripts/generate-tokens.ts",
+    "tokens:check": "bun scripts/generate-tokens.ts --check",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
