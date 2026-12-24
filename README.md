@@ -192,7 +192,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, EmptyState |
 
 ### Patterns
 
@@ -253,7 +253,19 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
 
-**Loading and errors.** `ResourceList` takes `loading`, `error`, `onRetry` and `empty`. Items that are already there stay visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+**DetailView.** The visible fields of one item as a list of properties, with your content beside it, or below it where space is short:
+
+```tsx
+<Page title={plant.name} breadcrumbs={[{ label: 'Plants', href: '/plants' }]}>
+  <DetailView item={plant} fields={fields.slice(1)}>
+    <PageSection title="Notes">…</PageSection>
+  </DetailView>
+</Page>
+```
+
+`fields.slice(1)` leaves out the title, which the page shows already. The layout follows the space the view has, not the window, so it also fits in a `Sheet`.
+
+**Loading and errors.** `ResourceList` and `DetailView` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 

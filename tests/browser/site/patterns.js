@@ -1,5 +1,5 @@
 // Screens made of patterns alone. The address decides which one is open.
-import { Badge, Button, EmptyState, Page, PageSection, ResourceList } from '@fx/ui'
+import { Badge, Button, DetailView, EmptyState, Page, PageSection, ResourceList } from '@fx/ui'
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -74,8 +74,12 @@ function PlantScreen({ plant, ...props }) {
   return h(
     Page,
     { title: plant.name, breadcrumbs: [{ label: 'Plants', href: '?' }], ...props },
-    h(PageSection, { title: 'Care' }, h('p', { className: 'text-sm' }, 'Water it twice a week.')),
-    h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
+    h(
+      DetailView,
+      { item: plant, fields: fields.slice(1) },
+      h(PageSection, { title: 'Care' }, h('p', { className: 'text-sm' }, 'Water it twice a week.')),
+      h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
+    ),
   )
 }
 
@@ -92,6 +96,14 @@ function BrokenScreen() {
       error: tries < 2 && `The garden is closed (${tries})`,
       onRetry: () => setTries(tries + 1),
     }),
+  )
+}
+
+function LoadingScreen() {
+  return h(
+    Page,
+    { title: 'Fern' },
+    h(DetailView, { item: null, loading: true, fields: fields.slice(1) }, 'Water it twice a week.'),
   )
 }
 
@@ -126,6 +138,7 @@ function Garden() {
     setAddress(href)
   }
   if (address === '?broken') return h(BrokenScreen)
+  if (address === '?loading') return h(LoadingScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)

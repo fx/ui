@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1125 tests across 53 suites)
+bun run test             # Run all tests (1142 tests across 54 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -52,7 +52,7 @@ bun run build-storybook  # Build static Storybook
 
 **Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
 
-**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList` and `ResourceFilters`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
+**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters` and `DetailView`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 

@@ -122,6 +122,12 @@ describe.each([
       screen.getByRole('link', { name: 'Fern' }),
     )
   })
+
+  it('renders a detail view', () => {
+    render(<ui.DetailView item={{ name: 'Fern' }} fields={[{ id: 'name', label: 'Name' }]} />)
+    expect(screen.getByRole('term')).toHaveTextContent('Name')
+    expect(screen.getByRole('definition')).toHaveTextContent('Fern')
+  })
 })
 
 it('leaves Recharts external in both artifacts', () => {

@@ -1,6 +1,7 @@
 import {
   Button,
   type ButtonProps,
+  DetailView,
   Page,
   type ResourceField,
   ResourceList,
@@ -62,5 +63,8 @@ export const screen = (
       fields={fields}
       itemHref={(plant) => `/plants/${plant.id}`}
     />
+    <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
+      Water it twice a week.
+    </DetailView>
   </Page>
 )

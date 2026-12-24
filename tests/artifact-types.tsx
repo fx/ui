@@ -1,5 +1,12 @@
 import { ChartTooltipContent } from '../dist/charts.js'
-import { CollapsibleTrigger, Page, Progress, ResourceList, SheetContent } from '../dist/index.js'
+import {
+  CollapsibleTrigger,
+  DetailView,
+  Page,
+  Progress,
+  ResourceList,
+  SheetContent,
+} from '../dist/index.js'
 
 const example = (
   <>
@@ -20,6 +27,10 @@ const example = (
           { id: 'name', label: 'Name', filter: true },
           { id: 'bed', label: 'Bed', value: (plant) => plant.bed.name },
         ]}
+      />
+      <DetailView
+        item={{ id: 1, name: 'Fern', bed: { name: 'North' } }}
+        fields={[{ id: 'bed', label: 'Bed', value: (plant) => plant.bed.name }]}
       />
     </Page>
     <CollapsibleTrigger nativeButton={false} render={<div />}>
