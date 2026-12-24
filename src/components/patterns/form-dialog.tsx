@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import {
+  type FormDefaultValues,
   FormDialogField,
   type FormField,
   type FormValues,
@@ -34,7 +35,7 @@ interface FormDialogProps<Fields extends readonly FormField[]> {
   description?: React.ReactNode
   fields: Fields
   /** The values at each opening. */
-  defaultValues?: Partial<FormValues<NoInfer<Fields>>>
+  defaultValues?: FormDefaultValues<NoInfer<Fields>>
   /** Return messages by field name, or throw, to keep the dialog open with the error. */
   onSubmit: (
     values: FormValues<NoInfer<Fields>>,

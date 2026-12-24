@@ -14,6 +14,7 @@ export {
 } from './components/patterns/form-dialog'
 export type {
   FormControl,
+  FormDefaultValues,
   FormField,
   FormValue,
   FormValues,

@@ -67,6 +67,31 @@ describe('FormDialog', () => {
     expectTypeOf<Disabled<boolean>>().toEqualTypeOf<Empty>()
   })
 
+  it('can start without a value in a required field', () => {
+    assertType(
+      <FormDialog
+        title="Plant"
+        fields={[
+          { name: 'height', label: 'Height', type: 'number', required: true },
+          { name: 'light', label: 'Light', type: 'select', required: true, options: light },
+          { name: 'name', label: 'Name', required: true },
+        ]}
+        defaultValues={{ height: null, light: '' }}
+        onSubmit={(values) => {
+          expectTypeOf(values).toEqualTypeOf<{
+            height: number
+            light: 'low' | 'high'
+            name: string
+          }>()
+        }}
+      />,
+    )
+    const props = { title: 'Plant', onSubmit: () => {} }
+    const fields = [{ name: 'name', label: 'Name' }] as const
+    // @ts-expect-error a text starts with ''
+    assertType(<FormDialog {...props} fields={fields} defaultValues={{ name: null }} />)
+  })
+
   it('rejects other default values', () => {
     const fields = [{ name: 'light', label: 'Light', type: 'select', options: light }] as const
     const props = { title: 'Plant', fields, onSubmit: () => {} }

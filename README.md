@@ -290,7 +290,7 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 | `date` | text such as `2026-03-14` | `min`, `max` |
 | `textarea` | text | `rows`, `minLength`, `maxLength` |
 | `number` | a number, or `null` if it is empty | `min`, `max`, `step` |
-| `select` | the value of an option, or `''` if there is none | `options` |
+| `select` | the value of an option, or `''`, which always means no value | `options` |
 | `multiselect` | a list of option values | `options` |
 | `checkbox` | `true` or `false`; `required` means that it must be checked | |
 | `custom` | what you pass to `onValueChange` | `render` |

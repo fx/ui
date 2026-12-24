@@ -91,6 +91,13 @@ type FormValues<Fields extends readonly FormField[]> = {
   [Field in Fields[number] as Field['name']]: FormValue<Field>
 }
 
+/** The values a form can start with: also no value in a required field. */
+type FormDefaultValues<Fields extends readonly FormField[]> = {
+  [Field in Fields[number] as Field['name']]?:
+    | FormValue<Field>
+    | (Field extends { type: 'number' } ? null : Field extends { type: 'select' } ? '' : never)
+}
+
 /** Own properties only, for a field called `constructor`. */
 function ownValue(record: Readonly<Record<string, unknown>> | undefined, name: string): unknown {
   return record && Object.hasOwn(record, name) ? record[name] : undefined
@@ -367,4 +374,4 @@ function CustomControl({
 }
 
 export { FormDialogField, initialValue, ownValue, submittedValue }
-export type { FormControl, FormField, FormValue, FormValues }
+export type { FormControl, FormDefaultValues, FormField, FormValue, FormValues }
