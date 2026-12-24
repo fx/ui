@@ -20,3 +20,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Move to the stable Base UI package, keep long dialogs inside the viewport, and distinguish chosen select values from placeholders.
 - [x] Keep design tokens as typed data, generate the CSS and token reference from it, and let tokens follow host theme variables.
 - [x] Build browser modules with one compiled stylesheet for pages without a bundler, and test them in three browsers.
+- [x] Make the browser stylesheet follow the page's `color-scheme`, background and text colours.

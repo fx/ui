@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { renderDocs } from '../render'
+import { renderBrowserCss, renderCss, renderDocs } from '../render'
 import {
   animations,
   colors,
@@ -142,6 +142,46 @@ describe.each(modes)('host theme (%s)', (mode) => {
         expect(value).toBe('color(xyz-d65 0.9505 1 1.089)')
       else expect(value).toBe(oklchText(color[mode]))
     }
+  })
+})
+
+describe('browser stylesheet', () => {
+  const browserCss = renderBrowserCss()
+    .replace(/\s+/g, ' ')
+    .replace(/\( | (?=\))/g, (space) => space.trim())
+  const lightDark = (name: string) =>
+    `light-dark(${oklchText(token(name).light)}, ${oklchText(token(name).dark)})`
+
+  const declaration = (selector: string, name: string) => {
+    const start = browserCss.indexOf(`${selector} {`)
+    const block = start < 0 ? '' : browserCss.slice(start, browserCss.indexOf('}', start))
+    return block.match(new RegExp(` --${name}: (.+?);`))?.[1]
+  }
+
+  it.each(entries)('has both values of %s, behind the host colours it takes', (name, color) => {
+    let value =
+      oklchText(color.light) === oklchText(color.dark) ? oklchText(color.light) : lightDark(name)
+    if (color.role) value = `var(--tx-${color.role}, ${value})`
+    if (color.legibleOn) value = `var(--on-tx-${token(color.legibleOn).role}, ${value})`
+    if (color.canvas) value = `var(--tx-${color.canvas}, ${value})`
+    expect(declaration(':root', name)).toBe(value)
+  })
+
+  it.each(entries)('inherits %s below the root element', (name) => {
+    expect(declaration('.dark:where(:not(:root))', name)).toBe('inherit')
+  })
+
+  it('inherits every legible text colour below the root element', () => {
+    const names = [...renderCss().matchAll(/--(on-tx-[\w-]+):/g)].map(([, name = '']) => name)
+    expect(names).not.toHaveLength(0)
+    for (const name of names) expect(declaration('.dark:where(:not(:root))', name)).toBe('inherit')
+  })
+
+  it("prefers the page's own background and text colours", () => {
+    expect(browserCss).toContain(`--background: var(--tx-background, ${lightDark('background')});`)
+    expect(browserCss).toContain(
+      `--foreground: var(--tx-foreground, var(--tx-content, ${lightDark('foreground')}));`,
+    )
   })
 })
 

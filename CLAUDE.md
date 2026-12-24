@@ -26,8 +26,8 @@ bun run test             # Run all tests (932 tests across 53 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
-bun run tokens           # Generate tokens.css and docs/tokens.md from src/tokens/tokens.ts
-bun run tokens:check     # Fail if either generated file is out of date
+bun run tokens           # Generate both tokens.css files and docs/tokens.md from src/tokens/tokens.ts
+bun run tokens:check     # Fail if a generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
 bun run utilities:check  # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
@@ -48,7 +48,7 @@ bun run build-storybook  # Build static Storybook
 
 **Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those. `src/index.ts` and the browser build use both. Every public component, type, and variant function must be exported from one of the two lists.
 
-**Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css` and `docs/tokens.md` from it; never edit those two by hand, and commit them with the source change. `tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`.
+**Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 

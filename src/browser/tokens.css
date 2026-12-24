@@ -1,0 +1,98 @@
+/* Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. */
+
+/* Colours follow `color-scheme`. Without light-dark(), the `dark` class still switches them. */
+@supports (color: light-dark(red, red)) {
+  :root {
+    --background: var(--tx-background, light-dark(oklch(1 0 0), oklch(0.145 0 0)));
+    --foreground: var(
+      --tx-foreground,
+      var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)))
+    );
+    --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+    --card-foreground: var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)));
+    --popover: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+    --popover-foreground: var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)));
+    --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+    --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+    --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --secondary-foreground: var(--tx-content, light-dark(oklch(0.205 0 0), oklch(0.985 0 0)));
+    --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --muted-foreground: var(--tx-muted, light-dark(oklch(0.556 0 0), oklch(0.708 0 0)));
+    --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --accent-foreground: var(--tx-content, light-dark(oklch(0.205 0 0), oklch(0.985 0 0)));
+    --destructive: var(
+      --tx-danger,
+      light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216))
+    );
+    --destructive-foreground: var(--on-tx-danger, oklch(0.985 0 0));
+    --border: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%)));
+    --input: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%)));
+    --ring: var(--tx-cursor, light-dark(oklch(0.708 0 0), oklch(0.556 0 0)));
+    --chart-1: light-dark(oklch(0.646 0.222 41.116), oklch(0.488 0.243 264.376));
+    --chart-2: light-dark(oklch(0.6 0.118 184.704), oklch(0.696 0.17 162.48));
+    --chart-3: light-dark(oklch(0.398 0.07 227.392), oklch(0.769 0.188 70.08));
+    --chart-4: light-dark(oklch(0.828 0.189 84.429), oklch(0.627 0.265 303.9));
+    --chart-5: light-dark(oklch(0.769 0.188 70.08), oklch(0.645 0.246 16.439));
+    --identity-1: light-dark(oklch(0.52 0.13 25), oklch(0.78 0.11 25));
+    --identity-1-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-2: light-dark(oklch(0.52 0.13 70), oklch(0.78 0.11 70));
+    --identity-2-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-3: light-dark(oklch(0.52 0.13 140), oklch(0.78 0.11 140));
+    --identity-3-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-4: light-dark(oklch(0.52 0.13 185), oklch(0.78 0.11 185));
+    --identity-4-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-5: light-dark(oklch(0.52 0.13 230), oklch(0.78 0.11 230));
+    --identity-5-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-6: light-dark(oklch(0.52 0.13 265), oklch(0.78 0.11 265));
+    --identity-6-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-7: light-dark(oklch(0.52 0.13 300), oklch(0.78 0.11 300));
+    --identity-7-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-8: light-dark(oklch(0.52 0.13 345), oklch(0.78 0.11 345));
+    --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+  }
+
+  /* Undoes the `.dark` rules of globals.css, so that the root element's values apply here too. */
+  .dark:where(:not(:root)) {
+    --background: inherit;
+    --foreground: inherit;
+    --card: inherit;
+    --card-foreground: inherit;
+    --popover: inherit;
+    --popover-foreground: inherit;
+    --primary: inherit;
+    --primary-foreground: inherit;
+    --secondary: inherit;
+    --secondary-foreground: inherit;
+    --muted: inherit;
+    --muted-foreground: inherit;
+    --accent: inherit;
+    --accent-foreground: inherit;
+    --destructive: inherit;
+    --destructive-foreground: inherit;
+    --border: inherit;
+    --input: inherit;
+    --ring: inherit;
+    --chart-1: inherit;
+    --chart-2: inherit;
+    --chart-3: inherit;
+    --chart-4: inherit;
+    --chart-5: inherit;
+    --identity-1: inherit;
+    --identity-1-foreground: inherit;
+    --identity-2: inherit;
+    --identity-2-foreground: inherit;
+    --identity-3: inherit;
+    --identity-3-foreground: inherit;
+    --identity-4: inherit;
+    --identity-4-foreground: inherit;
+    --identity-5: inherit;
+    --identity-5-foreground: inherit;
+    --identity-6: inherit;
+    --identity-6-foreground: inherit;
+    --identity-7: inherit;
+    --identity-7-foreground: inherit;
+    --identity-8: inherit;
+    --identity-8-foreground: inherit;
+    --on-tx-danger: inherit;
+  }
+}

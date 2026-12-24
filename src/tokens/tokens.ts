@@ -1,6 +1,7 @@
 /**
  * Every design token, as data. `bun run tokens` renders this file to
- * `src/styles/tokens.css` and `docs/tokens.md`; edit this file, never those two.
+ * `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md`; edit this
+ * file, never those three.
  *
  * Colours are numbers rather than CSS strings, so a renderer for something other
  * than CSS can convert them without parsing.
@@ -46,6 +47,11 @@ export interface ColorToken {
    * on the host's colour. Never set together with `role`.
    */
   readonly legibleOn?: string
+  /**
+   * In the browser stylesheet, takes the page's own `--tx-background` or
+   * `--tx-foreground` before anything else. The two belong together.
+   */
+  readonly canvas?: 'background' | 'foreground'
   /** Why it takes the role, or why no role fits. */
   readonly reason: string
 }
@@ -103,6 +109,7 @@ export const colors: Readonly<Record<string, ColorToken>> = {
     description: 'The page behind everything.',
     light: grey(1),
     dark: grey(0.145),
+    canvas: 'background',
     reason: SURFACE,
   },
   foreground: {
@@ -110,6 +117,7 @@ export const colors: Readonly<Record<string, ColorToken>> = {
     light: grey(0.145),
     dark: grey(0.985),
     on: ['background', 'muted'],
+    canvas: 'foreground',
     role: 'content',
     reason: "The page's own text.",
   },
