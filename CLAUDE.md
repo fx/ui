@@ -21,22 +21,24 @@ All documentation, comments, and commit messages must be written as if for a pub
 
 ```sh
 bun install              # Install dependencies
-bun run build            # Build library (ESM + CJS + types + globals.css)
-bun run test             # Run all tests (694 tests across 49 suites)
+bun run build            # Build library (ESM + CJS + types + CSS)
+bun run test             # Run all tests (902 tests across 50 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
+bun run tokens           # Generate tokens.css and docs/tokens.md from src/tokens/tokens.ts
+bun run tokens:check     # Fail if either generated file is out of date
 bun run storybook        # Storybook dev server on port 6006
 bun run build-storybook  # Build static Storybook
 ```
 
 ## Architecture
 
-**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM (`dist/index.js`) + CJS (`dist/index.cjs`) + rolled-up types (`dist/index.d.ts`). `globals.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
+**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM (`dist/index.js`) + CJS (`dist/index.cjs`) + rolled-up types (`dist/index.d.ts`). `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
 **Barrel export:** `src/index.ts` re-exports everything. Every public component, type, and variant function must be exported here.
 
-**Theming:** `src/styles/globals.css` defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`.
+**Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css` and `docs/tokens.md` from it; never edit those two by hand, and commit them with the source change. `tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 

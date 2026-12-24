@@ -18,3 +18,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Match native date input controls to the active theme.
 - [x] Add avatar, prose, clamped content, comment and thread components with identity colour tokens.
 - [x] Move to the stable Base UI package, keep long dialogs inside the viewport, and distinguish chosen select values from placeholders.
+- [x] Keep design tokens as typed data, generate the CSS and token reference from it, and let tokens follow host theme variables.
