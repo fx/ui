@@ -192,6 +192,39 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
+| **Patterns** | Page, PageSection, EmptyState |
+
+### Patterns
+
+Patterns are larger blocks made of the components: whole parts of a screen. They take data and report what the user does. Fetching, routing and storing stay in your code.
+
+```tsx
+import { Button, EmptyState, Page, PageSection } from '@fx/ui'
+
+function Plant({ navigate }: { navigate: (href: string) => void }) {
+  return (
+    <Page
+      title="Fern"
+      breadcrumbs={[{ label: 'Plants', href: '/plants' }]}
+      actions={<Button>Add note</Button>}
+      onNavigate={(href, event) => {
+        event.preventDefault()
+        navigate(href)
+      }}
+    >
+      <PageSection title="Notes">
+        <EmptyState title="No notes yet" />
+      </PageSection>
+    </Page>
+  )
+}
+```
+
+**Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
+
+**Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`.
+
+**Empty state.** `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 ### Charts
 

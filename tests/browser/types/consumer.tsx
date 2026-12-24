@@ -1,4 +1,13 @@
-import { Button, type ButtonProps, Select, SelectContent, SelectItem, SelectTrigger } from '@fx/ui'
+import {
+  Button,
+  type ButtonProps,
+  Page,
+  type PageLink,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
 
 const button: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
@@ -29,4 +38,18 @@ export const chart = (
       <Bar dataKey="rain" legendType="unknown" />
     </BarChart>
   </ChartContainer>
+)
+
+const views: PageLink[] = [
+  { label: 'List', href: '/plants', current: true },
+  // @ts-expect-error a link needs an address
+  { label: 'Beds' },
+]
+
+export const screen = (
+  <Page
+    title="Plants"
+    navigation={views}
+    onNavigate={(href, event) => href && event.preventDefault()}
+  />
 )

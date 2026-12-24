@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 35 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 35 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1012 tests across 49 suites)
+bun run test             # Run all tests (1040 tests across 50 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -52,6 +52,8 @@ bun run build-storybook  # Build static Storybook
 
 **Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
 
+**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection` and `EmptyState`. They take data and report events, without fetching, routing or browser storage. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
+
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
@@ -71,7 +73,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 
 ## Testing Pattern
 
-Tests live in `src/components/ui/__tests__/[component].test.tsx`. Pattern:
+Tests live in `src/components/ui/__tests__/[component].test.tsx`, and those of patterns in `src/components/patterns/__tests__/`. Pattern:
 - Import from `@testing-library/react` and `vitest`
 - Test: renders, has `data-slot`, applies variants, merges className, forwards ref, handles disabled/interactive states
 - Vitest globals are enabled (`describe`, `it`, `expect` available without import, but convention is to import them)
@@ -79,9 +81,9 @@ Tests live in `src/components/ui/__tests__/[component].test.tsx`. Pattern:
 
 ## Stories Pattern
 
-Stories live alongside components at `src/components/ui/[component].stories.tsx`. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`, imported from `@storybook/react-vite`. Organized by category: Foundation, Form, Container, Overlay, Complex.
+Stories live alongside components at `src/components/ui/[component].stories.tsx`, and alongside patterns. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`, imported from `@storybook/react-vite`. Organized by category: Foundation, Form, Container, Overlay, Complex, Patterns.
 
-**Every component MUST have a corresponding Storybook story.** When adding a new component, always create its story file. When modifying a component's API or visual behavior, update its story to reflect the changes.
+**Every component and pattern MUST have a corresponding Storybook story.** When adding a new component, always create its story file. When modifying a component's API or visual behavior, update its story to reflect the changes.
 
 ## Code Style
 
