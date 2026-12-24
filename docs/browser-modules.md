@@ -97,8 +97,12 @@ If your page switches with a class, as `ThemeProvider` does, connect the class t
 To override a colour for both schemes, use `light-dark()` instead of a `.dark` rule:
 
 ```css
-:root { --card: light-dark(#fafafa, #202020) }
+@supports (color: light-dark(red, red)) {
+  :root { --card: light-dark(#fafafa, #202020) }
+}
 ```
+
+Without the `@supports` rule, browsers that do not know `light-dark()` would lose the colour.
 
 The page background and text take `--tx-background` and `--tx-foreground` when your page sets them on the root element. Set both together with a matching `color-scheme`, because the other colours still follow that. Everything drawn with `background` takes the background too, such as dialogs, sheets, toasts and outline buttons. Without `--tx-foreground`, the text takes `--tx-content`; the other `--tx-*` variables work as described under [Host theme](tokens.md#host-theme).
 
