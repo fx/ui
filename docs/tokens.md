@@ -2,7 +2,7 @@
 
 # Design tokens
 
-Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps and fonts in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md` and `font-mono` use them.
+Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.
 
 ## Colours
 
@@ -67,6 +67,13 @@ The values shown apply when the host sets no `--tx-*` variable. "Host role" is t
 | --- | --- | --- |
 | `--font-sans` | `"JetBrains Mono", monospace` | Interface text. Monospaced on purpose. |
 | `--font-mono` | `"JetBrains Mono", monospace` | Code. |
+
+## Animations
+
+| Token | Value | Description |
+| --- | --- | --- |
+| `--animate-collapsible-down` | `collapsible-down 0.2s ease-out` | Opens a collapsible panel. |
+| `--animate-collapsible-up` | `collapsible-up 0.2s ease-out` | Closes a collapsible panel. |
 
 ## Host theme
 

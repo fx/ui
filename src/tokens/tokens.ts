@@ -310,3 +310,26 @@ export const fonts: Readonly<Record<string, { description: string; families: rea
       families: ['JetBrains Mono', 'monospace'],
     },
   }
+
+export interface AnimationToken {
+  readonly description: string
+  readonly keyframes: string
+  readonly durationMs: number
+  readonly easing: string
+}
+
+/** Animations. The `@keyframes` they name are not tokens and live in `src/styles/globals.css`. */
+export const animations: Readonly<Record<string, AnimationToken>> = {
+  'animate-collapsible-down': {
+    description: 'Opens a collapsible panel.',
+    keyframes: 'collapsible-down',
+    durationMs: 200,
+    easing: 'ease-out',
+  },
+  'animate-collapsible-up': {
+    description: 'Closes a collapsible panel.',
+    keyframes: 'collapsible-up',
+    durationMs: 200,
+    easing: 'ease-out',
+  },
+}

@@ -44,11 +44,6 @@
   }
 }
 
-@theme inline {
-  --animate-collapsible-down: collapsible-down 0.2s ease-out;
-  --animate-collapsible-up: collapsible-up 0.2s ease-out;
-}
-
 /* Map typography colours onto the theme tokens so Prose follows light/dark without prose-invert. */
 [data-slot="prose"] {
   --tw-prose-body: var(--foreground);

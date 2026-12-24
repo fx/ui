@@ -1,4 +1,6 @@
 import {
+  type AnimationToken,
+  animations,
   type ColorToken,
   colors,
   fonts,
@@ -73,6 +75,10 @@ function fontStack(families: readonly string[]): string {
   return families.map((name) => (name.includes(' ') ? `"${name}"` : name)).join(', ')
 }
 
+function animationValue({ keyframes, durationMs, easing }: AnimationToken): string {
+  return `${keyframes} ${durationMs / 1000}s ${easing}`
+}
+
 export function renderCss(): string {
   return [
     '/* Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. */',
@@ -95,6 +101,7 @@ export function renderCss(): string {
       ([name, { offsetPx }]) => `  --${name}: ${radiusStep(offsetPx)};`,
     ),
     ...Object.entries(fonts).map(([name, { families }]) => `  --${name}: ${fontStack(families)};`),
+    ...Object.entries(animations).map(([name, token]) => `  --${name}: ${animationValue(token)};`),
     '}',
     '',
   ].join('\n')
@@ -123,7 +130,7 @@ export function renderDocs(): string {
     '',
     '# Design tokens',
     '',
-    'Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps and fonts in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md` and `font-mono` use them.',
+    'Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.',
     '',
     '## Colours',
     '',
@@ -163,6 +170,17 @@ export function renderDocs(): string {
         `\`--${name}\``,
         `\`${fontStack(families)}\``,
         description,
+      ]),
+    ),
+    '',
+    '## Animations',
+    '',
+    ...table(
+      ['Token', 'Value', 'Description'],
+      Object.entries(animations).map(([name, token]) => [
+        `\`--${name}\``,
+        `\`${animationValue(token)}\``,
+        token.description,
       ]),
     ),
     '',

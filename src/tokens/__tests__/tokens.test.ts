@@ -3,11 +3,20 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { renderDocs } from '../render'
-import { colors, fonts, type HostRole, hostRoles, type Oklch, radiusScale } from '../tokens'
+import {
+  animations,
+  colors,
+  fonts,
+  type HostRole,
+  hostRoles,
+  type Oklch,
+  radiusScale,
+} from '../tokens'
 import { contrastRatio, hexLuminance, oklchLuminance } from './contrast'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const css = readFileSync(join(here, '../../styles/tokens.css'), 'utf8')
+const globalsCss = readFileSync(join(here, '../../styles/globals.css'), 'utf8')
 
 type Mode = 'light' | 'dark'
 type Host = Partial<Record<HostRole, string>>
@@ -38,15 +47,27 @@ function oklchText({ l, c, h, alpha }: Oklch): string {
   return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
 }
 
-/** The luminance below which the generated rule picks white. */
-function whiteThreshold(): number {
-  const match = css.match(/--on-tx-danger: color\(\s*from var\(--tx-danger\)[^;]*\(([\d.]+) - y\)/)
-  if (!match) throw new Error('Missing the --on-tx-danger rule')
-  return Number(match[1])
-}
-
-function legibleHex(fill: string): string {
-  return hexLuminance(fill) < whiteThreshold() ? '#ffffff' : '#000000'
+/** Evaluates the generated rule for text on the host's danger colour. */
+function legibleOnDanger(fill: string): string {
+  const number = '(-?[\\d.]+)'
+  const clamp = `clamp\\(0, \\(${number} - y\\) \\* ${number}, 1\\)`
+  const scaled = `calc\\(${number} \\* ${clamp}\\)`
+  const rule = `--on-tx-danger: color\\( from var\\(--tx-danger\\) xyz-d65 ${scaled} ${clamp} ${scaled} \\);`
+  const found = css.replace(/\s+/g, ' ').match(new RegExp(rule))
+  if (!found) throw new Error('The --on-tx-danger rule does not have the expected form')
+  const [
+    xFactor = 0,
+    xLimit = 0,
+    xSlope = 0,
+    yLimit = 0,
+    ySlope = 0,
+    zFactor = 0,
+    zLimit = 0,
+    zSlope = 0,
+  ] = found.slice(1).map(Number)
+  const y = hexLuminance(fill)
+  const channel = (limit: number, slope: number) => Math.min(1, Math.max(0, (limit - y) * slope))
+  return `color(xyz-d65 ${xFactor * channel(xLimit, xSlope)} ${channel(yLimit, ySlope)} ${zFactor * channel(zLimit, zSlope)})`
 }
 
 /** What the generated declaration computes to when the host sets `host`. */
@@ -59,11 +80,13 @@ function resolve(name: string, mode: Mode, host: Host = {}): string {
   if (!reference) return value
   const supplied = host[reference[2] as HostRole]
   if (supplied === undefined) return reference[3] ?? ''
-  return reference[1] ? legibleHex(supplied) : supplied
+  return reference[1] ? legibleOnDanger(supplied) : supplied
 }
 
 function luminance(name: string, mode: Mode, host: Host = {}): number {
   const value = resolve(name, mode, host)
+  // The Y of an XYZ colour is its relative luminance.
+  if (value.startsWith('color(xyz')) return Number(value.split(' ')[2])
   return value.startsWith('#') ? hexLuminance(value) : oklchLuminance(token(name)[mode])
 }
 
@@ -78,11 +101,16 @@ describe('token data', () => {
       ...entries,
       ...Object.entries(radiusScale),
       ...Object.entries(fonts),
+      ...Object.entries(animations),
     ]) {
       expect(description, name).not.toBe('')
       expect(docs).toContain(`\`--${name}\``)
       expect(docs).toContain(description)
     }
+  })
+
+  it.each(Object.entries(animations))('names existing keyframes for %s', (_, { keyframes }) => {
+    expect(globalsCss).toContain(`@keyframes ${keyframes} {`)
   })
 
   it('refers only to tokens that exist, and gives each at most one way to follow the host', () => {
@@ -113,7 +141,7 @@ describe.each(modes)('host theme (%s)', (mode) => {
       const value = resolve(name, mode, { [role]: '#123456' })
       if (color.role === role) expect(value).toBe('#123456')
       else if (color.legibleOn && token(color.legibleOn).role === role)
-        expect(value).toBe('#ffffff')
+        expect(value).toBe('color(xyz-d65 0.9505 1 1.089)')
       else expect(value).toBe(oklchText(color[mode]))
     }
   })
