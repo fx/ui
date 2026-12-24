@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -224,7 +224,6 @@ describe('Sheet', () => {
       </Sheet>,
     )
     expect(screen.getByTestId('content')).toHaveClass(
-      'overflow-y-auto',
       'max-h-[85dvh]',
       'p-0',
       'pb-[env(safe-area-inset-bottom)]',
@@ -251,7 +250,7 @@ describe('Sheet', () => {
         </SheetContent>
       </Sheet>,
     )
-    expect(screen.getByTestId('content')).toHaveClass('overflow-y-auto', 'max-h-dvh')
+    expect(screen.getByTestId('content')).toHaveClass('max-h-dvh')
     rerender(
       <Sheet open>
         <SheetContent side="top" className="max-h-[50dvh]" data-testid="content">
@@ -271,7 +270,7 @@ describe('Sheet', () => {
         </SheetContent>
       </Sheet>,
     )
-    expect(screen.getByTestId('content')).toHaveClass('overflow-y-auto', 'h-full', 'inset-y-0')
+    expect(screen.getByTestId('content')).toHaveClass('h-full', 'inset-y-0')
   })
   it('allows bottom and side height overrides', () => {
     const { rerender } = render(
@@ -292,5 +291,53 @@ describe('Sheet', () => {
     )
     expect(screen.getByTestId('content')).toHaveClass('h-[50dvh]')
     expect(screen.getByTestId('content')).not.toHaveClass('h-full')
+  })
+
+  it('scrolls the children, not the close button', () => {
+    render(
+      <Sheet open>
+        <SheetContent className="gap-8">
+          <p>Content</p>
+        </SheetContent>
+      </Sheet>,
+    )
+    const popup = screen.getByRole('dialog')
+    const body = screen.getByText('Content').parentElement
+    expect(body).toHaveAttribute('data-slot', 'sheet-body')
+    expect(body?.parentElement).toBe(popup)
+    expect(body).toHaveClass('overflow-y-auto', '[display:inherit]', '[flex-flow:inherit]')
+    expect(popup).toHaveClass('flex', 'flex-col', 'gap-8')
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(body).not.toContainElement(close)
+    expect(close).toHaveAttribute('data-slot', 'sheet-close')
+    expect(close).toHaveClass('absolute', 'bg-background')
+  })
+
+  it('lets flush content reach the edges', () => {
+    render(
+      <Sheet open>
+        <SheetContent flush>
+          <p>Content</p>
+        </SheetContent>
+      </Sheet>,
+    )
+    const body = screen.getByText('Content').parentElement
+    expect(body).toHaveClass('m-0', 'p-0')
+    expect(body).not.toHaveClass('p-[3px]')
+  })
+
+  it('puts the initial focus where initialFocus points', async () => {
+    const ref = createRef<HTMLButtonElement>()
+    render(
+      <Sheet open>
+        <SheetContent initialFocus={ref}>
+          <input aria-label="Name" />
+          <button type="button" ref={ref}>
+            Save
+          </button>
+        </SheetContent>
+      </Sheet>,
+    )
+    await waitFor(() => expect(ref.current === document.activeElement).toBe(true))
   })
 })

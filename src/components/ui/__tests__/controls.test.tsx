@@ -161,4 +161,77 @@ describe('copy controls', () => {
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(fallback).not.toHaveBeenCalled()
   })
+
+  describe('with a copy function', () => {
+    const status = () => screen.getByRole('status')
+
+    it('calls it within the click instead of the clipboard, and reports success', async () => {
+      const writeText = vi.fn()
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+      const copy = vi.fn()
+      render(<CommandBlock commands={['first', 'second']} copy={copy} />)
+      fireEvent.click(screen.getByRole('button'))
+      expect(copy.mock.calls).toEqual([['first\nsecond']])
+      await waitFor(() => expect(status()).toHaveTextContent('Copied'))
+      expect(writeText).not.toHaveBeenCalled()
+    })
+
+    it('stops an older clipboard copy of another button from falling back', async () => {
+      let reject!: (reason: Error) => void
+      const writeText = vi.fn(
+        () =>
+          new Promise<void>((_, fail) => {
+            reject = fail
+          }),
+      )
+      const fallback = vi.fn().mockReturnValue(true)
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: fallback })
+      const copy = vi.fn()
+      render(
+        <>
+          <CopyButton text="old" />
+          <CopyButton text="new" copy={copy} />
+        </>,
+      )
+      const [older, newer] = screen.getAllByRole('button') as [HTMLElement, HTMLElement]
+      fireEvent.click(older)
+      fireEvent.click(newer)
+      expect(copy).toHaveBeenCalledExactlyOnceWith('new')
+      await act(async () => reject(new Error()))
+      expect(fallback).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [
+        'throws',
+        () => {
+          throw new Error()
+        },
+      ],
+      ['rejects', () => Promise.reject(new Error())],
+    ])('reports a failure when it %s', async (_, copy) => {
+      render(<CopyButton text="example" copy={copy} />)
+      fireEvent.click(screen.getByRole('button'))
+      await waitFor(() => expect(status()).toHaveTextContent('Copy failed'))
+    })
+
+    it('does not wait for other copies, and shows the result of the last click', async () => {
+      const settle: (() => void)[] = []
+      const copy = vi.fn(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            settle.push(settle.length === 0 ? () => reject(new Error()) : resolve)
+          }),
+      )
+      render(<CopyButton text="example" copy={copy} />)
+      fireEvent.click(screen.getByRole('button'))
+      fireEvent.click(screen.getByRole('button'))
+      expect(copy).toHaveBeenCalledTimes(2)
+      await act(async () => settle[0]?.())
+      expect(status()).toBeEmptyDOMElement()
+      await act(async () => settle[1]?.())
+      expect(status()).toHaveTextContent('Copied')
+    })
+  })
 })

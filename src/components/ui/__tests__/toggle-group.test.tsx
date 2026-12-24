@@ -2,284 +2,157 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ToggleGroup, ToggleGroupItem } from '../toggle-group'
+import { ToggleGroup, ToggleGroupItem, type ToggleGroupProps } from '../toggle-group'
+
+function renderGroup(props: ToggleGroupProps = {}) {
+  return render(
+    <ToggleGroup {...props}>
+      <ToggleGroupItem value="a">A</ToggleGroupItem>
+      <ToggleGroupItem value="b">B</ToggleGroupItem>
+      <ToggleGroupItem value="c">C</ToggleGroupItem>
+    </ToggleGroup>,
+  )
+}
+
+const item = (name: string) => screen.getByRole('button', { name })
+const pressed = () =>
+  screen
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent)
 
 describe('ToggleGroup', () => {
-  it('renders a group with items', () => {
-    render(
-      <ToggleGroup type="single">
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-        <ToggleGroupItem value="b">B</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(screen.getByRole('group')).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(2)
-  })
-
-  it('has data-slot attributes', () => {
-    render(
-      <ToggleGroup type="single">
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-      </ToggleGroup>,
-    )
+  it('renders a group with items and data-slots', () => {
+    renderGroup()
     expect(screen.getByRole('group')).toHaveAttribute('data-slot', 'toggle-group')
-    expect(screen.getByRole('button')).toHaveAttribute('data-slot', 'toggle-group-item')
+    expect(screen.getAllByRole('button')).toHaveLength(3)
+    expect(item('A')).toHaveAttribute('data-slot', 'toggle-group-item')
   })
 
-  it('handles single selection', async () => {
-    const user = userEvent.setup()
-    const onValueChange = vi.fn()
+  it('merges className and forwards refs', () => {
+    const group = createRef<HTMLDivElement>()
+    const button = createRef<HTMLButtonElement>()
     render(
-      <ToggleGroup type="single" onValueChange={onValueChange}>
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-        <ToggleGroupItem value="b">B</ToggleGroupItem>
+      <ToggleGroup ref={group} className="gap-0 custom-group">
+        <ToggleGroupItem ref={button} value="a" className="custom-item">
+          A
+        </ToggleGroupItem>
       </ToggleGroup>,
     )
-    await user.click(screen.getByRole('button', { name: 'A' }))
-    expect(onValueChange).toHaveBeenCalledWith('a')
+    expect(group.current).toBe(screen.getByRole('group'))
+    expect(group.current).toHaveClass('custom-group', 'gap-0')
+    expect(group.current).not.toHaveClass('gap-1')
+    expect(button.current).toBe(item('A'))
+    expect(button.current).toHaveClass('custom-item')
   })
 
-  it('handles multiple selection', async () => {
-    const user = userEvent.setup()
-    const onValueChange = vi.fn()
-    render(
-      <ToggleGroup type="multiple" onValueChange={onValueChange}>
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-        <ToggleGroupItem value="b">B</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    await user.click(screen.getByRole('button', { name: 'A' }))
-    expect(onValueChange).toHaveBeenCalledWith(['a'])
-    await user.click(screen.getByRole('button', { name: 'B' }))
-    expect(onValueChange).toHaveBeenCalledWith(['a', 'b'])
-  })
-
-  it('deselects in single mode', async () => {
-    const user = userEvent.setup()
-    const onValueChange = vi.fn()
-    render(
-      <ToggleGroup type="single" onValueChange={onValueChange}>
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    await user.click(screen.getByRole('button', { name: 'A' }))
-    await user.click(screen.getByRole('button', { name: 'A' }))
-    expect(onValueChange).toHaveBeenLastCalledWith('')
-  })
-
-  it('inherits variant from group context', () => {
-    render(
-      <ToggleGroup type="single" variant="outline">
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(screen.getByRole('button').className).toContain('border')
-  })
-
-  it('inherits size from group context', () => {
-    render(
-      <ToggleGroup type="single" size="sm">
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(screen.getByRole('button').className).toContain('px-1.5')
-  })
-
-  it('supports controlled value', () => {
-    render(
-      <ToggleGroup type="single" value="a">
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-        <ToggleGroupItem value="b">B</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  it('forwards ref on group', () => {
-    const ref = createRef<HTMLDivElement>()
-    render(
-      <ToggleGroup type="single" ref={ref}>
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(ref.current).toBeInstanceOf(HTMLDivElement)
-  })
-
-  describe('Radix compat: type prop', () => {
-    it('accepts type="single"', () => {
-      render(
-        <ToggleGroup type="single">
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('group')).toBeInTheDocument()
-    })
-
-    it('accepts type="multiple"', () => {
-      render(
-        <ToggleGroup type="multiple">
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('group')).toBeInTheDocument()
-    })
-  })
-
-  describe('Radix compat: value/defaultValue/onValueChange', () => {
-    it('accepts defaultValue as string for single mode', async () => {
-      const user = userEvent.setup()
-      render(
-        <ToggleGroup type="single" defaultValue="a">
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'false')
-      await user.click(screen.getByRole('button', { name: 'B' }))
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'false')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'true')
-    })
-
-    it('accepts defaultValue as array for multiple mode', () => {
-      render(
-        <ToggleGroup type="multiple" defaultValue={['a', 'b']}>
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-          <ToggleGroupItem value="c">C</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'C' })).toHaveAttribute('aria-pressed', 'false')
-    })
-
-    it('calls onValueChange with string in single mode', async () => {
+  describe('value', () => {
+    it('presses one item at a time and can release it', async () => {
       const user = userEvent.setup()
       const onValueChange = vi.fn()
-      render(
-        <ToggleGroup type="single" onValueChange={onValueChange}>
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      await user.click(screen.getByRole('button', { name: 'A' }))
-      expect(onValueChange).toHaveBeenCalledWith('a')
+      renderGroup({ defaultValue: ['a'], onValueChange })
+      expect(pressed()).toEqual(['A'])
+      await user.click(item('B'))
+      expect(onValueChange).toHaveBeenLastCalledWith(['b'], expect.anything())
+      expect(pressed()).toEqual(['B'])
+      expect(item('B')).toHaveAttribute('data-pressed')
+      expect(item('A')).not.toHaveAttribute('data-pressed')
+      await user.click(item('B'))
+      expect(onValueChange).toHaveBeenLastCalledWith([], expect.anything())
+      expect(pressed()).toEqual([])
     })
 
-    it('calls onValueChange with array in multiple mode', async () => {
+    it('presses several items with multiple', async () => {
       const user = userEvent.setup()
       const onValueChange = vi.fn()
-      render(
-        <ToggleGroup type="multiple" onValueChange={onValueChange}>
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      await user.click(screen.getByRole('button', { name: 'A' }))
-      expect(onValueChange).toHaveBeenCalledWith(['a'])
+      renderGroup({ multiple: true, defaultValue: ['a'], onValueChange })
+      await user.click(item('B'))
+      expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b'], expect.anything())
+      expect(pressed()).toEqual(['A', 'B'])
+      await user.click(item('A'))
+      expect(onValueChange).toHaveBeenLastCalledWith(['b'], expect.anything())
+      expect(pressed()).toEqual(['B'])
     })
 
-    it('supports controlled value as string in single mode', () => {
+    it('follows a controlled value', async () => {
+      const user = userEvent.setup()
       const { rerender } = render(
-        <ToggleGroup type="single" value="a">
+        <ToggleGroup value={['a']}>
           <ToggleGroupItem value="a">A</ToggleGroupItem>
           <ToggleGroupItem value="b">B</ToggleGroupItem>
         </ToggleGroup>,
       )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(item('B'))
+      expect(pressed()).toEqual(['A'])
       rerender(
-        <ToggleGroup type="single" value="b">
+        <ToggleGroup value={['b']}>
           <ToggleGroupItem value="a">A</ToggleGroupItem>
           <ToggleGroupItem value="b">B</ToggleGroupItem>
         </ToggleGroup>,
       )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'false')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'true')
+      expect(pressed()).toEqual(['B'])
     })
 
-    it('supports controlled value as array in multiple mode', () => {
-      render(
-        <ToggleGroup type="multiple" value={['a', 'b']}>
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-          <ToggleGroupItem value="c">C</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'C' })).toHaveAttribute('aria-pressed', 'false')
-    })
-  })
-
-  describe('Radix compat: data-state on items', () => {
-    it('items have data-state="on" when selected', () => {
-      render(
-        <ToggleGroup type="single" value="a">
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('data-state', 'on')
-      expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('data-state', 'off')
-    })
-
-    it('items toggle data-state on click', async () => {
-      const user = userEvent.setup()
-      render(
-        <ToggleGroup type="single">
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      const buttonA = screen.getByRole('button', { name: 'A' })
-      const buttonB = screen.getByRole('button', { name: 'B' })
-      expect(buttonA).toHaveAttribute('data-state', 'off')
-      expect(buttonB).toHaveAttribute('data-state', 'off')
-      await user.click(buttonA)
-      expect(buttonA).toHaveAttribute('data-state', 'on')
-      expect(buttonB).toHaveAttribute('data-state', 'off')
-      await user.click(buttonB)
-      expect(buttonA).toHaveAttribute('data-state', 'off')
-      expect(buttonB).toHaveAttribute('data-state', 'on')
-    })
-  })
-
-  describe('Radix compat: deselection in multiple mode', () => {
-    it('removes item from selection when clicked again', async () => {
+    it('does not change while disabled', async () => {
       const user = userEvent.setup()
       const onValueChange = vi.fn()
-      render(
-        <ToggleGroup type="multiple" defaultValue={['a', 'b']} onValueChange={onValueChange}>
-          <ToggleGroupItem value="a">A</ToggleGroupItem>
-          <ToggleGroupItem value="b">B</ToggleGroupItem>
-        </ToggleGroup>,
-      )
-      await user.click(screen.getByRole('button', { name: 'A' }))
-      expect(onValueChange).toHaveBeenCalledWith(['b'])
+      renderGroup({ disabled: true, onValueChange })
+      expect(item('A')).toBeDisabled()
+      await user.click(item('A'))
+      expect(onValueChange).not.toHaveBeenCalled()
     })
   })
 
-  it('forwards ref on item', () => {
-    const ref = createRef<HTMLButtonElement>()
-    render(
-      <ToggleGroup type="single">
-        <ToggleGroupItem value="a" ref={ref}>
-          A
-        </ToggleGroupItem>
-      </ToggleGroup>,
-    )
-    expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+  describe('keyboard', () => {
+    it('is one tab stop and moves with the arrow keys, around the ends', async () => {
+      const user = userEvent.setup()
+      renderGroup()
+      await user.tab()
+      expect(item('A')).toHaveFocus()
+      await user.keyboard('{ArrowRight}')
+      expect(item('B')).toHaveFocus()
+      await user.keyboard('{End}{ArrowRight}')
+      expect(item('A')).toHaveFocus()
+      await user.keyboard('{ArrowLeft}')
+      expect(item('C')).toHaveFocus()
+      expect(pressed()).toEqual([])
+      await user.keyboard(' ')
+      expect(pressed()).toEqual(['C'])
+      await user.tab()
+      expect(document.body).toHaveFocus()
+    })
+
+    it('stops at the end without loopFocus', async () => {
+      const user = userEvent.setup()
+      renderGroup({ loopFocus: false })
+      await user.tab()
+      await user.keyboard('{End}{ArrowRight}')
+      expect(item('C')).toHaveFocus()
+    })
+
+    it('moves with the vertical arrow keys in a vertical group', async () => {
+      const user = userEvent.setup()
+      renderGroup({ orientation: 'vertical' })
+      expect(screen.getByRole('group')).toHaveAttribute('data-orientation', 'vertical')
+      await user.tab()
+      await user.keyboard('{ArrowRight}')
+      expect(item('A')).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+      expect(item('B')).toHaveFocus()
+    })
   })
 
-  it('item overrides group variant', () => {
+  it('passes variant and size to its items, which can override them', () => {
     render(
-      <ToggleGroup type="single" variant="default">
-        <ToggleGroupItem value="a" variant="outline">
-          A
+      <ToggleGroup variant="outline" size="sm">
+        <ToggleGroupItem value="a">A</ToggleGroupItem>
+        <ToggleGroupItem value="b" variant="default" size="lg">
+          B
         </ToggleGroupItem>
       </ToggleGroup>,
     )
-    expect(screen.getByRole('button').className).toContain('border')
+    expect(item('A')).toHaveClass('border', 'px-1.5')
+    expect(item('B')).toHaveClass('h-10')
+    expect(item('B')).not.toHaveClass('border')
   })
 })

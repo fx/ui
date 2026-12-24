@@ -9,16 +9,31 @@ const meta: Meta<typeof ToggleGroup> = {
 export default meta
 type Story = StoryObj<typeof ToggleGroup>
 
+const items = (
+  <>
+    <ToggleGroupItem value="left">Left</ToggleGroupItem>
+    <ToggleGroupItem value="centre">Centre</ToggleGroupItem>
+    <ToggleGroupItem value="right">Right</ToggleGroupItem>
+  </>
+)
+
 export const Default: Story = {
-  args: {
-    type: 'single',
-    defaultValue: 'b',
-    children: (
-      <>
-        <ToggleGroupItem value="a">A</ToggleGroupItem>
-        <ToggleGroupItem value="b">B</ToggleGroupItem>
-        <ToggleGroupItem value="c">C</ToggleGroupItem>
-      </>
-    ),
+  parameters: {
+    docs: { description: { story: 'One tab stop. The arrow keys move between the items.' } },
   },
+  args: { 'aria-label': 'Alignment', defaultValue: ['centre'], children: items },
+}
+
+export const Multiple: Story = {
+  args: {
+    'aria-label': 'Columns',
+    multiple: true,
+    defaultValue: ['left', 'right'],
+    variant: 'outline',
+    children: items,
+  },
+}
+
+export const Vertical: Story = {
+  args: { 'aria-label': 'Alignment', orientation: 'vertical', children: items },
 }

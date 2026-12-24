@@ -3,8 +3,10 @@ import { Button } from './button'
 import type { SheetContentProps } from './sheet'
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -65,7 +67,14 @@ export const FlushBottom: Story = {
 }
 
 export const TallContent: Story = {
-  args: { side: 'top' },
+  parameters: {
+    docs: {
+      description: {
+        story: 'The content scrolls and the close button stays in place.',
+      },
+    },
+  },
+  args: { side: 'right' },
   render: ({ side }) => (
     <Sheet>
       <SheetTrigger render={<Button variant="outline" />}>Open tall sheet</SheetTrigger>
@@ -77,6 +86,9 @@ export const TallContent: Story = {
         {Array.from({ length: 30 }, (_, index) => `Item ${index + 1}`).map((item) => (
           <p key={item}>{item}</p>
         ))}
+        <SheetFooter className="mt-auto">
+          <SheetClose render={<Button variant="outline" />}>Done</SheetClose>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   ),

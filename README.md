@@ -190,8 +190,60 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
 | **Form** | Checkbox, Switch, Select, Slider, Toggle, ToggleGroup, Progress |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
-| **Overlay** | Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu |
+| **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart, Thread |
+
+### Toasts
+
+Render `<Toaster />` once, anywhere in the page, and call `toast()` from any code:
+
+```tsx
+import { Toaster, toast } from '@fx/ui'
+
+<Toaster />
+
+toast('Saved')
+toast({
+  title: 'Plant removed',
+  description: 'Its notes are gone too.',
+  action: { label: 'Undo', onClick: restorePlant },
+})
+```
+
+`toast()` returns an id. Pass the same `id` again to replace a toast that is still open, and close one with `toast.close(id)` or all of them with `toast.close()`. A toast closes by itself after five seconds; set `timeout` on the toast or on the `Toaster` to change that, and use `0` to keep it open. `priority: 'high'` announces it at once. `limit` on the `Toaster` sets how many are visible, three by default.
+
+### Confirmations and sheets
+
+`ConfirmDialog` asks before an action. It is an `alertdialog`: a click outside does not close it. Control it with `open` and `onOpenChange`, and close it yourself in `onConfirm`, so that it can stay open with `pending` or `error`.
+
+```tsx
+<ConfirmDialog
+  open={open}
+  onOpenChange={setOpen}
+  title="Remove this plant?"
+  description="Its notes are removed too."
+  confirmLabel="Remove"
+  variant="destructive"
+  onConfirm={removePlant}
+/>
+```
+
+When the content is taller than the popup, it scrolls inside. The actions and the close button of a `ConfirmDialog` stay in place, and so does the close button of a `Sheet`.
+
+### Toggle groups
+
+The value of a `ToggleGroup` is always an array. One item can be pressed at a time, or several with `multiple`.
+
+```tsx
+<ToggleGroup aria-label="Alignment" value={value} onValueChange={setValue}>
+  <ToggleGroupItem value="left">Left</ToggleGroupItem>
+  <ToggleGroupItem value="right">Right</ToggleGroupItem>
+</ToggleGroup>
+```
+
+### Copy buttons
+
+`CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
 
 ## Comment threads
 

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createRef } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialog } from '../confirm-dialog'
 
 describe('ConfirmDialog', () => {
@@ -69,5 +69,150 @@ describe('ConfirmDialog', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(change).toHaveBeenCalledWith(false)
+  })
+
+  it('scrolls everything but the actions and the close button', () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Proceed?"
+        description="Check first"
+        error="Failed"
+        onConfirm={() => {}}
+        showCloseButton
+      >
+        <p>Details</p>
+      </ConfirmDialog>,
+    )
+    const body = document.querySelector('[data-slot=confirm-dialog-body]')
+    expect(body).toHaveClass('overflow-y-auto')
+    for (const text of ['Proceed?', 'Check first', 'Details', 'Failed']) {
+      expect(body).toContainElement(screen.getByText(text))
+    }
+    for (const name of ['Cancel', 'Confirm', 'Close']) {
+      expect(body).not.toContainElement(screen.getByRole('button', { name }))
+    }
+    expect(screen.getByRole('alertdialog')).toHaveClass('max-h-[calc(100dvh-2rem)]')
+  })
+
+  it('has a data-slot on every part', () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Proceed?"
+        description="Check first"
+        error="Failed"
+        onConfirm={() => {}}
+        showCloseButton
+      />,
+    )
+    for (const part of [
+      'overlay',
+      'body',
+      'header',
+      'title',
+      'description',
+      'error',
+      'footer',
+      'cancel',
+      'confirm',
+      'close',
+    ]) {
+      expect(document.querySelectorAll(`[data-slot=confirm-dialog-${part}]`)).toHaveLength(1)
+    }
+  })
+
+  it('applies the size and hides the close button by default and while pending', () => {
+    const dialog = (props: object) => (
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Proceed?"
+        onConfirm={() => {}}
+        {...props}
+      />
+    )
+    const { rerender } = render(dialog({}))
+    const close = () => screen.queryByRole('button', { name: 'Close' })
+    expect(screen.getByRole('alertdialog')).toHaveClass('max-w-lg')
+    expect(close()).toBeNull()
+    rerender(dialog({ size: 'sm', showCloseButton: true }))
+    expect(screen.getByRole('alertdialog')).toHaveClass('max-w-sm')
+    expect(close()).toBeInTheDocument()
+    rerender(dialog({ showCloseButton: true, pending: true }))
+    expect(close()).toBeNull()
+  })
+
+  describe('overflowing content', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    // jsdom has no layout: gives every element a height of 100px and content of `contentHeight`.
+    function mockLayout(contentHeight: number) {
+      const layout = { contentHeight, resize: () => {} }
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(
+        () => layout.contentHeight,
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100)
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            layout.resize = callback
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      )
+      return layout
+    }
+
+    const getBody = () =>
+      document.querySelector<HTMLElement>('[data-slot=confirm-dialog-body]') as HTMLElement
+    const dialog = (error?: string) => (
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Proceed?"
+        onConfirm={() => {}}
+        error={error}
+      />
+    )
+
+    it('takes the initial focus, and stays in the tab order while it overflows', async () => {
+      const layout = mockLayout(500)
+      render(dialog())
+      await waitFor(() => expect(getBody() === document.activeElement).toBe(true))
+      act(() => layout.resize())
+      expect(getBody().tabIndex).toBe(0)
+      layout.contentHeight = 100
+      act(() => layout.resize())
+      expect(getBody().tabIndex).toBe(-1)
+    })
+
+    it('leaves the initial focus to the first control when it fits', async () => {
+      mockLayout(100)
+      render(dialog())
+      const cancel = screen.getByRole('button', { name: 'Cancel' })
+      await waitFor(() => expect(cancel === document.activeElement).toBe(true))
+    })
+
+    it('scrolls an error into view when it appears', () => {
+      const scrollIntoView = vi.fn()
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        configurable: true,
+        value: scrollIntoView,
+      })
+      const { rerender } = render(dialog())
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      rerender(dialog('Failed'))
+      expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('alert')])
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
   })
 })

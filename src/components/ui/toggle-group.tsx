@@ -1,126 +1,56 @@
+import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
 import type { VariantProps } from 'class-variance-authority'
-import { createContext, useCallback, useContext, useState } from 'react'
+import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { Toggle, type toggleVariants } from './toggle'
+import { Toggle, type ToggleProps, type toggleVariants } from './toggle'
 
-interface ToggleGroupContextValue {
-  type: 'single' | 'multiple'
-  value: string[]
-  onToggle: (value: string) => void
-  variant?: VariantProps<typeof toggleVariants>['variant']
-  size?: VariantProps<typeof toggleVariants>['size']
+const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({})
+
+// ToggleGroup
+interface ToggleGroupProps<Value extends string = string>
+  extends Omit<BaseToggleGroup.Props<Value>, 'className'>,
+    VariantProps<typeof toggleVariants> {
+  className?: string | undefined
+  ref?: React.Ref<HTMLDivElement> | undefined
 }
 
-const ToggleGroupContext = createContext<ToggleGroupContextValue | null>(null)
-
-function useToggleGroup() {
-  const context = useContext(ToggleGroupContext)
-  if (!context) {
-    throw new Error('ToggleGroupItem must be used within a ToggleGroup')
-  }
-  return context
-}
-
-interface ToggleGroupProps extends React.HTMLAttributes<HTMLDivElement> {
-  type: 'single' | 'multiple'
-  value?: string | string[]
-  defaultValue?: string | string[]
-  onValueChange?: (value: string | string[]) => void
-  variant?: VariantProps<typeof toggleVariants>['variant']
-  size?: VariantProps<typeof toggleVariants>['size']
-  ref?: React.Ref<HTMLDivElement>
-}
-
-function ToggleGroup({
+function ToggleGroup<Value extends string>({
   className,
-  type,
-  value: controlledValue,
-  defaultValue,
-  onValueChange,
   variant,
   size,
-  ref,
-  children,
   ...props
-}: ToggleGroupProps) {
-  const [uncontrolledValue, setUncontrolledValue] = useState<string[]>(() => {
-    if (defaultValue === undefined) return []
-    return Array.isArray(defaultValue) ? defaultValue : [defaultValue]
-  })
-
-  const isControlled = controlledValue !== undefined
-  const value = isControlled
-    ? Array.isArray(controlledValue)
-      ? controlledValue
-      : [controlledValue]
-    : uncontrolledValue
-
-  const onToggle = useCallback(
-    (itemValue: string) => {
-      let next: string[]
-      if (type === 'single') {
-        next = value.includes(itemValue) ? [] : [itemValue]
-      } else {
-        next = value.includes(itemValue)
-          ? value.filter((v) => v !== itemValue)
-          : [...value, itemValue]
-      }
-      if (!isControlled) {
-        setUncontrolledValue(next)
-      }
-      onValueChange?.(type === 'single' ? (next[0] ?? '') : next)
-    },
-    [type, value, isControlled, onValueChange],
-  )
-
+}: ToggleGroupProps<Value>) {
+  const context = React.useMemo(() => ({ variant, size }), [variant, size])
   return (
-    <ToggleGroupContext.Provider value={{ type, value, onToggle, variant, size }}>
-      {/* biome-ignore lint/a11y/useSemanticElements: div with role="group" is standard for toggle groups */}
-      <div
-        ref={ref}
+    <ToggleGroupContext.Provider value={context}>
+      <BaseToggleGroup
         data-slot="toggle-group"
-        role="group"
-        className={cn('flex items-center gap-1', className)}
+        className={cn(
+          'flex items-center gap-1 data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-start',
+          className,
+        )}
         {...props}
-      >
-        {children}
-      </div>
+      />
     </ToggleGroupContext.Provider>
   )
 }
 
-interface ToggleGroupItemProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
-    VariantProps<typeof toggleVariants> {
+// ToggleGroupItem
+interface ToggleGroupItemProps extends Omit<ToggleProps, 'pressed' | 'defaultPressed'> {
   value: string
-  ref?: React.Ref<HTMLButtonElement>
 }
 
-function ToggleGroupItem({
-  className,
-  value,
-  variant: itemVariant,
-  size: itemSize,
-  ref,
-  ...props
-}: ToggleGroupItemProps) {
-  const context = useToggleGroup()
-  const pressed = context.value.includes(value)
-  const variant = itemVariant ?? context.variant
-  const size = itemSize ?? context.size
-
-  const toggleProps = {
-    'data-slot': 'toggle-group-item' as const,
-    variant,
-    size,
-    pressed,
-    onPressedChange: () => context.onToggle(value),
-    className: cn('flex-shrink-0', className),
-    ...props,
-    ...(ref ? { ref } : {}),
-  }
-
-  return <Toggle {...toggleProps} />
+function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItemProps) {
+  const group = React.useContext(ToggleGroupContext)
+  return (
+    <Toggle
+      data-slot="toggle-group-item"
+      variant={variant ?? group.variant}
+      size={size ?? group.size}
+      className={cn('shrink-0', className)}
+      {...props}
+    />
+  )
 }
 
 export { ToggleGroup, ToggleGroupItem }

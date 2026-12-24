@@ -1,8 +1,7 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
-import { X } from 'lucide-react'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
-import { buttonVariants } from './button'
+import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Dialog Root
 function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
@@ -24,26 +23,6 @@ function DialogClose({
   return <BaseDialog.Close data-slot="dialog-close" className={cn(className)} {...props} />
 }
 
-// Icon button in the top right corner of the popup. Opaque, because content scrolls beneath it.
-function DialogCloseButton() {
-  return (
-    <DialogClose
-      className={cn(
-        buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
-        'absolute top-3 right-3 bg-background text-muted-foreground',
-      )}
-    >
-      <X className="size-4" />
-      <span className="sr-only">Close</span>
-    </DialogClose>
-  )
-}
-
-// Rounding can make content that fits measure one pixel taller than its container.
-function overflows(element: HTMLElement) {
-  return element.scrollHeight > element.clientHeight + 1
-}
-
 // DialogContent (Portal + Backdrop + Popup)
 /**
  * When the content is taller than the dialog, the content itself takes the initial focus, so that
@@ -60,19 +39,7 @@ function DialogContent({
   initialFocus,
   ...props
 }: DialogContentProps) {
-  const bodyRef = React.useRef<HTMLDivElement>(null)
-
-  const focusOverflowingBody: typeof initialFocus = (interaction) => {
-    const body = bodyRef.current
-    // On touch, focusing an input would open the virtual keyboard. Null is the default focus.
-    if (!body || (interaction !== 'touch' && !overflows(body))) return null
-    // An autofocused child keeps the focus, so scrolling to the top would move it out of view.
-    const { activeElement } = body.ownerDocument
-    if (activeElement !== body && body.contains(activeElement)) return null
-    // A popup that stayed mounted would otherwise reopen where it was last scrolled to.
-    body.scrollTop = 0
-    return body
-  }
+  const region = useScrollRegion(initialFocus)
 
   return (
     <BaseDialog.Portal>
@@ -82,7 +49,7 @@ function DialogContent({
       />
       <BaseDialog.Popup
         data-slot="dialog-content"
-        initialFocus={initialFocus === undefined ? focusOverflowingBody : initialFocus}
+        initialFocus={region.initialFocus}
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] auto-rows-[minmax(0,1fr)]! gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
@@ -91,22 +58,10 @@ function DialogContent({
         )}
         {...props}
       >
-        {/*
-          Scrolls the content while the close button stays in place. It fills the popup and inherits
-          the grid or flex layout that `className` configures there, except for the implicit rows:
-          those of the popup are set to limit the height of this element. It must not be positioned:
-          absolute descendants and local popups are placed against the dialog, so the scroller does
-          not clip them. The 3px of padding leave room for focus rings.
-        */}
-        <div
-          ref={bodyRef}
-          data-slot="dialog-body"
-          tabIndex={-1}
-          className="col-span-full row-span-full -m-[3px] flex-1 place-self-stretch auto-rows-auto! gap-[inherit] [display:inherit] [flex-flow:inherit] [grid:inherit] [place-content:inherit] [place-items:inherit] overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px]"
-        >
+        <ScrollRegion ref={region.ref} data-slot="dialog-body" className={inheritedLayout}>
           {children}
-        </div>
-        {showCloseButton && <DialogCloseButton />}
+        </ScrollRegion>
+        {showCloseButton && <OverlayCloseButton data-slot="dialog-close" />}
       </BaseDialog.Popup>
     </BaseDialog.Portal>
   )
@@ -141,7 +96,7 @@ function DialogFooter({
       {...props}
     >
       {children}
-      {showCloseButton && <DialogCloseButton />}
+      {showCloseButton && <OverlayCloseButton data-slot="dialog-close" />}
     </div>
   )
 }

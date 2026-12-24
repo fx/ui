@@ -9,3 +9,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof CommandBlock>
 export const Default: Story = {}
+
+export const CustomCopy: Story = {
+  parameters: {
+    docs: {
+      description: { story: 'Pass `copy` to do something else with the commands.' },
+    },
+  },
+  args: { copy: (text) => window.alert(text) },
+}

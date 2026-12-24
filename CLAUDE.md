@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 36 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 35 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (978 tests across 49 suites)
+bun run test             # Run all tests (976 tests across 48 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -63,7 +63,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 5. Apply `cn(variants({ variant, size }), className)` for class merging
 6. Export component, variants, and types as named exports
 
-**17 components use Base UI primitives**, 19 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies.
+**19 components use Base UI primitives**, 16 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the scrolling and close button that the popups share, and is not exported.
 
 ## Testing Pattern
 

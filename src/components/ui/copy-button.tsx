@@ -7,6 +7,8 @@ type CopyButtonProps = Omit<
   'children' | 'dangerouslySetInnerHTML' | 'onClick' | 'aria-label' | 'render' | 'nativeButton'
 > & {
   text: string
+  /** Copies the text instead of the browser's clipboard. A throw or rejection shows as a failure. */
+  copy?: ((text: string) => void | Promise<void>) | undefined
 }
 
 // Serialize writes across controls so an older native write cannot finish after a newer one.
@@ -43,7 +45,29 @@ async function writeToClipboard(text: string, isCurrent: () => boolean): Promise
   }
 }
 
-function CopyButton({ text, variant = 'ghost', size = 'icon', ...props }: CopyButtonProps) {
+async function queueWrite(text: string, isWanted: () => boolean): Promise<boolean | null> {
+  const intent = ++latestIntent
+  const isCurrent = () => isWanted() && intent === latestIntent
+  const write = () => writeToClipboard(text, isCurrent)
+  const operation = pendingWrite ? pendingWrite.then(write) : write()
+  pendingWrite = operation
+  void operation.then(() => {
+    if (pendingWrite === operation) pendingWrite = undefined
+  })
+  const success = await operation
+  return isCurrent() ? success : null
+}
+
+async function succeeds(action: () => void | Promise<void>): Promise<boolean> {
+  try {
+    await action()
+    return true
+  } catch {
+    return false
+  }
+}
+
+function CopyButton({ text, copy, variant = 'ghost', size = 'icon', ...props }: CopyButtonProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const attempt = useRef(0)
@@ -58,20 +82,15 @@ function CopyButton({ text, variant = 'ghost', size = 'icon', ...props }: CopyBu
     }
   }, [])
 
-  async function copy() {
+  async function handleClick() {
     const current = ++attempt.current
     clearTimeout(timer.current)
     setStatus('idle')
-    const intent = ++latestIntent
-    const isCurrent = () =>
-      mounted.current && current === attempt.current && intent === latestIntent
-    const write = () => writeToClipboard(text, isCurrent)
-    const operation = pendingWrite ? pendingWrite.then(write) : write()
-    pendingWrite = operation
-    void operation.then(() => {
-      if (pendingWrite === operation) pendingWrite = undefined
-    })
-    const success = await operation
+    const isCurrent = () => mounted.current && current === attempt.current
+    // Keeps an older copy to the clipboard from finishing after this one.
+    if (copy) latestIntent++
+    // Starts within the click, because browsers only allow copying then.
+    const success = await (copy ? succeeds(() => copy(text)) : queueWrite(text, isCurrent))
     if (!isCurrent() || success === null) return
     setStatus(success ? 'copied' : 'failed')
     timer.current = setTimeout(() => setStatus('idle'), 1500)
@@ -87,7 +106,7 @@ function CopyButton({ text, variant = 'ghost', size = 'icon', ...props }: CopyBu
         variant={variant}
         size={size}
         aria-label={label}
-        onClick={copy}
+        onClick={handleClick}
       >
         {status === 'copied' ? <Check /> : status === 'failed' ? <X /> : <Copy />}
       </Button>
