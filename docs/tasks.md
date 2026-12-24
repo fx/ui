@@ -26,3 +26,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Move charts to their own entry point and trim the combobox to twelve parts.
 - [x] Improve the contrast of destructive actions and give controls their own text colour.
 - [x] Offer the browser modules as tx plugins, with the built files in release tags.
+- [x] Type-check the stories and the Storybook config in CI.

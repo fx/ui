@@ -40,6 +40,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Type check
+        run: bun run typecheck
+
       - name: Check generated files
         run: bun run tokens:check && bun run utilities:check
 
