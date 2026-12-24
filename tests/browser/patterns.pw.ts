@@ -1,0 +1,186 @@
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures'
+
+const rose = 'Climbing rose that has covered most of the wall behind the shed since last summer'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search plants' })
+const option = (page: Page, name: string) =>
+  page.getByRole('menuitemcheckbox', { name, exact: true })
+const names = (page: Page) => page.getByRole('rowheader')
+const count = (page: Page) => page.getByRole('status')
+
+test.beforeEach(({ page }) => page.goto('/patterns.html'))
+
+test('names the page and the table', async ({ page }) => {
+  await expect(page.getByRole('main')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants')
+  await expect(page.getByRole('navigation', { name: 'Views' }).getByRole('link')).toHaveText([
+    'List',
+    'Fern',
+  ])
+  const table = page.getByRole('table', { name: 'plants' })
+  await expect(table.getByRole('columnheader')).toHaveCount(5)
+  await expect(table.getByRole('row', { name: /Basil/ })).toContainText('May 2, 2026')
+  await expect(count(page)).toHaveText('5')
+})
+
+test('filters with the mouse and clears', async ({ page }) => {
+  await button(page, 'Filter Status').click()
+  await option(page, 'Growing').click()
+  await option(page, 'Resting').click()
+  await expect(option(page, 'Resting')).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(names(page)).toHaveText(['Fern', rose, 'Lavender', 'Moss'])
+  await expect(count(page)).toHaveText('4 of 5')
+
+  await button(page, 'Filter Spot').click()
+  await option(page, 'Spot 2').click()
+  await page.keyboard.press('Escape')
+  await expect(names(page)).toHaveText(['Fern', 'Moss'])
+
+  await button(page, 'Clear').click()
+  await expect(names(page)).toHaveCount(5)
+  await expect(search(page)).toBeFocused()
+  await expect(button(page, 'Clear')).toHaveCount(0)
+})
+
+test('filters with the keyboard', async ({ page }) => {
+  await button(page, 'Filter Spot').focus()
+  await page.keyboard.press('Enter')
+  await expect(option(page, 'Spot 1')).toBeFocused()
+  // Past the options, for plants without a spot.
+  await page.keyboard.press('End')
+  await expect(option(page, 'None')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(option(page, 'None')).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(names(page)).toHaveText(['Basil'])
+  await expect(button(page, 'Filter Spot (1)')).toBeFocused()
+})
+
+test('sorts with the mouse and the keyboard', async ({ page }) => {
+  const height = page.getByRole('columnheader', { name: 'Height (cm)' })
+  await button(page, 'Height (cm)').click()
+  await expect(height).toHaveAttribute('aria-sort', 'ascending')
+  await expect(names(page)).toHaveText(['Moss', 'Basil', 'Lavender', 'Fern', rose])
+  await page.keyboard.press('Enter')
+  await expect(height).toHaveAttribute('aria-sort', 'descending')
+  await expect(names(page)).toHaveText([rose, 'Fern', 'Lavender', 'Basil', 'Moss'])
+  await page.keyboard.press('Space')
+  await expect(height).not.toHaveAttribute('aria-sort')
+  await expect(names(page)).toHaveText(['Fern', rose, 'Basil', 'Lavender', 'Moss'])
+
+  // By the order of the options, not of the letters.
+  await button(page, 'Status').focus()
+  await page.keyboard.press('Enter')
+  await expect(names(page)).toHaveText(['Basil', 'Fern', 'Lavender', 'Moss', rose])
+})
+
+test('searches what is shown', async ({ page }) => {
+  await search(page).focus()
+  await page.keyboard.type('growing 2026')
+  await expect(names(page)).toHaveText(['Fern'])
+  await page.keyboard.type(' cactus')
+  await expect(page.getByText('No matches')).toBeVisible()
+  await expect(count(page)).toHaveText('0 of 5')
+  await button(page, 'Clear search and filters').click()
+  await expect(names(page)).toHaveCount(5)
+  await expect(search(page)).toBeFocused()
+})
+
+for (const width of [1280, 360])
+  test(`wraps only the title at a width of ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    // A date has several words, so it would wrap if it could.
+    const cells = page.getByRole('row', { name: /Climbing/ }).getByRole('cell')
+    const lines = await cells.last().evaluate((cell) => {
+      const range = document.createRange()
+      range.selectNodeContents(cell)
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
+    })
+    expect(lines).toBe(1)
+    const title = names(page).filter({ hasText: 'Climbing' }).locator('div')
+    expect((await title.boundingBox())?.width).toBeGreaterThanOrEqual(192)
+    if (width === 360) expect((await title.boundingBox())?.height).toBeGreaterThan(40)
+    // The table scrolls, not the page.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+
+test('scrolls a long filter menu inside the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 420 })
+  await button(page, 'Filter Spot').click()
+  const menu = page.getByRole('menu', { name: 'Filter Spot' })
+  await expect(menu).toBeVisible()
+  const box = (await menu.boundingBox()) ?? expect.fail()
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(420)
+  await option(page, 'Spot 60').click()
+  await expect(option(page, 'Spot 60')).toBeInViewport()
+  await expect(option(page, 'Spot 60')).toBeChecked()
+})
+
+test('navigates without loading the page again', async ({ page }) => {
+  await page.evaluate(() => document.body.setAttribute('data-kept', ''))
+  await page.getByRole('link', { name: rose }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(rose)
+  await expect(page.getByRole('region', { name: 'Care' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click()
+  await expect(names(page)).toHaveCount(5)
+  await expect(page.locator('body')).toHaveAttribute('data-kept')
+})
+
+test('leaves a modified click to the browser', async ({ page, context }) => {
+  const opened = context.waitForEvent('page')
+  await names(page)
+    .getByRole('link', { name: 'Fern' })
+    .click({ modifiers: ['ControlOrMeta'] })
+  const tab = await opened
+  await expect(tab).toHaveURL(/\?plant=1$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants')
+})
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`follows the ${colorScheme} colour scheme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    const lightness = (property: 'color' | 'backgroundColor') =>
+      page.locator('body').evaluate((body, name) => {
+        const context = document.createElement('canvas').getContext('2d')
+        if (!context) throw new Error('No canvas')
+        context.fillStyle = getComputedStyle(body)[name]
+        context.fillRect(0, 0, 1, 1)
+        return context.getImageData(0, 0, 1, 1).data[0]
+      }, property)
+    const [text, background] = [await lightness('color'), await lightness('backgroundColor')]
+    if (colorScheme === 'dark') expect(text).toBeGreaterThan(200)
+    else expect(text).toBeLessThan(50)
+    if (colorScheme === 'dark') expect(background).toBeLessThan(50)
+    else expect(background).toBeGreaterThan(200)
+  })
+
+test('works when the browser blocks storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException('Blocked', 'SecurityError')
+        },
+      })
+  })
+  await page.reload()
+  expect(
+    await page.evaluate(() => {
+      try {
+        return Boolean(localStorage)
+      } catch {
+        return false
+      }
+    }),
+  ).toBe(false)
+  await search(page).fill('fern')
+  await expect(names(page)).toHaveText(['Fern'])
+  await button(page, 'Name').click()
+  await names(page).getByRole('link').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fern')
+})

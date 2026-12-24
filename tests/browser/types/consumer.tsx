@@ -1,4 +1,14 @@
-import { Button, type ButtonProps, Select, SelectContent, SelectItem, SelectTrigger } from '@fx/ui'
+import {
+  Button,
+  type ButtonProps,
+  Page,
+  type ResourceField,
+  ResourceList,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
 
 const button: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
@@ -29,4 +39,28 @@ export const chart = (
       <Bar dataKey="rain" legendType="unknown" />
     </BarChart>
   </ChartContainer>
+)
+
+interface Plant {
+  id: number
+  name: string
+  bed: { name: string }
+}
+const plants: Plant[] = []
+const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  { id: 'bed', label: 'Bed', value: (plant) => plant.bed.name },
+  // @ts-expect-error an object cannot be shown without `value`
+  { id: 'bed', label: 'Bed' },
+]
+
+export const screen = (
+  <Page title="Plants" onNavigate={(href, event) => href && event.preventDefault()}>
+    <ResourceList
+      label="plants"
+      items={plants}
+      fields={fields}
+      itemHref={(plant) => `/plants/${plant.id}`}
+    />
+  </Page>
 )

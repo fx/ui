@@ -105,6 +105,23 @@ describe.each([
     expect(screen.getByRole('article')).toHaveTextContent('Lorem ipsum')
     expect(ui.identityIndex('a', 0xffffffff)).toBe(0xe40c292c + 1)
   })
+
+  it('renders a list screen', () => {
+    render(
+      <ui.Page title="Plants">
+        <ui.ResourceList
+          label="plants"
+          items={[{ id: 1, name: 'Fern' }]}
+          fields={[{ id: 'name', label: 'Name' }]}
+          itemHref={({ id }) => `/plants/${id}`}
+        />
+      </ui.Page>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Plants' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'plants' })).toContainElement(
+      screen.getByRole('link', { name: 'Fern' }),
+    )
+  })
 })
 
 it('leaves Recharts external in both artifacts', () => {
