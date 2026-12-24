@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-browser/
+playwright-report/
+test-results/
 .turbo/
 *.tsbuildinfo
 storybook-static/

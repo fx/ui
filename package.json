@@ -45,6 +45,7 @@
     "size": "node scripts/browser-size.mjs",
     "size:check": "node scripts/browser-size.mjs --check",
     "test:browser-types": "node scripts/test-browser-types.mjs",
+    "test:browser": "bun run build:browser && playwright test --config tests/browser/playwright.config.ts",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -69,6 +70,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.13",
+    "@playwright/test": "1.66.1",
     "@storybook/react": "10.2.13",
     "@storybook/react-vite": "10.2.13",
     "@tailwindcss/node": "4.2.1",
