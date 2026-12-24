@@ -54,16 +54,26 @@ interface ScrollRegionProps extends React.ComponentPropsWithRef<'div'> {
  * them. The 3px of padding leave room for focus rings.
  */
 function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegionProps) {
-  // Runs after every render, because the children to observe may have changed.
   React.useEffect(() => {
     const region = ref.current
     if (!tabbable || !region || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
+    const resizes = new ResizeObserver(() => {
       region.tabIndex = overflows(region) ? 0 : -1
     })
-    for (const element of [region, ...region.children]) observer.observe(element)
-    return () => observer.disconnect()
-  })
+    // Reports the size of each element at once, and again whenever it changes.
+    const update = () => {
+      resizes.disconnect()
+      for (const element of [region, ...region.children]) resizes.observe(element)
+    }
+    // The content can change without a render or a resize of what is observed here.
+    const changes = new MutationObserver(update)
+    changes.observe(region, { childList: true, subtree: true, characterData: true })
+    update()
+    return () => {
+      changes.disconnect()
+      resizes.disconnect()
+    }
+  }, [ref, tabbable])
 
   return (
     <div

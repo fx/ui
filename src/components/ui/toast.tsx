@@ -26,6 +26,8 @@ const manager = BaseToast.createToastManager()
 // before the Toaster's own, so those toasts wait here.
 const waiting = new Map<string, ToastOptions>()
 let toasters = 0
+// The random part keeps the generated ids apart from those that callers choose.
+const idPrefix = `fx-ui-toast-${Math.random().toString(36).slice(2, 8)}`
 let lastId = 0
 
 function show(
@@ -53,7 +55,7 @@ function show(
 /** Shows a toast in the mounted `Toaster`, or in the next one to mount, and returns its id. */
 function toast(options: string | ToastOptions): string {
   const resolved = typeof options === 'string' ? { title: options } : options
-  const id = resolved.id || `fx-ui-toast-${++lastId}`
+  const id = resolved.id || `${idPrefix}-${++lastId}`
   if (toasters > 0) show(id, resolved)
   else waiting.set(id, resolved)
   return id

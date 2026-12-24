@@ -88,9 +88,8 @@ describe('toast', () => {
 
   it('keeps generated ids apart from given ones', () => {
     render(<Toaster />)
-    const ids = Array.from({ length: 3 }, (_, index) => show(`Toast ${index}`))
-    const last = Number(ids[2]?.match(/\d+$/)?.[0])
-    show({ id: `toast-${last + 1}`, title: 'Given' })
+    const last = Number(show('First').match(/\d+$/)?.[0])
+    show({ id: `fx-ui-toast-${last + 1}`, title: 'Given' })
     show('Generated')
     expect(getToast('Given')).toBeInTheDocument()
     expect(getToast('Generated')).toBeInTheDocument()

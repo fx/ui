@@ -87,6 +87,8 @@ function CopyButton({ text, copy, variant = 'ghost', size = 'icon', ...props }: 
     clearTimeout(timer.current)
     setStatus('idle')
     const isCurrent = () => mounted.current && current === attempt.current
+    // Keeps an older copy to the clipboard from finishing after this one.
+    if (copy) latestIntent++
     // Starts within the click, because browsers only allow copying then.
     const success = await (copy ? succeeds(() => copy(text)) : queueWrite(text, isCurrent))
     if (!isCurrent() || success === null) return

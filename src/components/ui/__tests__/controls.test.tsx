@@ -176,6 +176,32 @@ describe('copy controls', () => {
       expect(writeText).not.toHaveBeenCalled()
     })
 
+    it('stops an older clipboard copy of another button from falling back', async () => {
+      let reject!: (reason: Error) => void
+      const writeText = vi.fn(
+        () =>
+          new Promise<void>((_, fail) => {
+            reject = fail
+          }),
+      )
+      const fallback = vi.fn().mockReturnValue(true)
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: fallback })
+      const copy = vi.fn()
+      render(
+        <>
+          <CopyButton text="old" />
+          <CopyButton text="new" copy={copy} />
+        </>,
+      )
+      const [older, newer] = screen.getAllByRole('button') as [HTMLElement, HTMLElement]
+      fireEvent.click(older)
+      fireEvent.click(newer)
+      expect(copy).toHaveBeenCalledExactlyOnceWith('new')
+      await act(async () => reject(new Error()))
+      expect(fallback).not.toHaveBeenCalled()
+    })
+
     it.each([
       [
         'throws',

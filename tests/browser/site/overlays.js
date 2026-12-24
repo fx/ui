@@ -84,6 +84,25 @@ function TestSheet({ name, count, ...props }) {
   )
 }
 
+/** Adds rows next to its button, without a render of the sheet around it. */
+function Rows() {
+  const [count, setCount] = useState(0)
+  return [
+    h(Button, { key: 'add', onClick: () => setCount(60) }, 'Add rows'),
+    h(Button, { key: 'remove', onClick: () => setCount(0) }, 'Remove rows'),
+    ...lines(count),
+  ]
+}
+
+function GrowingSheet() {
+  return h(
+    Sheet,
+    null,
+    h(SheetTrigger, { render: h(Button) }, 'Growing'),
+    h(SheetContent, null, h(SheetTitle, null, 'Rows in the greenhouse'), h(Rows)),
+  )
+}
+
 /** Its effect runs before the one of the Toaster. */
 function ToastOnMount() {
   useEffect(() => {
@@ -146,6 +165,7 @@ function Page() {
     sides.map((side) => h(TestSheet, { key: side, name: `Long ${side}`, side, count: 60 })),
     sides.map((side) => h(TestSheet, { key: side, name: `Short ${side}`, side, count: 2 })),
     h(TestSheet, { name: 'Flush', side: 'bottom', flush: true, count: 60 }),
+    h(GrowingSheet),
     h(Alignment),
     h(Copies),
     h(Button, { onClick: () => toast({ title: 'Saved', timeout: 1000 }) }, 'Save'),

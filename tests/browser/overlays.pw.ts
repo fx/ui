@@ -161,6 +161,16 @@ test('scrolls a sheet with the keyboard, also after visiting the close button', 
   await expect.poll(() => scrollTop(body)).toBe(0)
 })
 
+test('puts a sheet in the tab order while its content has grown too tall', async ({ page }) => {
+  const sheet = await open(page, 'Growing', 'dialog')
+  const body = sheet.locator('[data-slot=sheet-body]')
+  await expect(body).toHaveAttribute('tabindex', '-1')
+  await button(sheet, 'Add rows').click()
+  await expect(body).toHaveAttribute('tabindex', '0')
+  await button(sheet, 'Remove rows').click()
+  await expect(body).toHaveAttribute('tabindex', '-1')
+})
+
 test('shows an error that appears at the end of a confirmation', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 400 })
   const dialog = await open(page, 'Long confirmation', 'alertdialog')
