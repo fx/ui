@@ -10,7 +10,7 @@ describe('Tooltip', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger nativeButton={false} render={<a href="/info">Info Link</a>} />
+            <TooltipTrigger render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -25,7 +25,7 @@ describe('Tooltip', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger nativeButton={false} render={<a href="/info">Info Link</a>} />
+            <TooltipTrigger render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -38,11 +38,7 @@ describe('Tooltip', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger
-              className="custom-trigger"
-              nativeButton={false}
-              render={<a href="/info">Info Link</a>}
-            />
+            <TooltipTrigger className="custom-trigger" render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -56,7 +52,7 @@ describe('Tooltip', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger ref={ref} nativeButton={false} render={<a href="/info">Info Link</a>} />
+            <TooltipTrigger ref={ref} render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
