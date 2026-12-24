@@ -2,6 +2,7 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { buttonVariants } from './button'
 
 // Dialog Root
 function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
@@ -41,6 +42,39 @@ function DialogClose({
   return <BaseDialog.Close data-slot="dialog-close" className={cn(className)} {...props} />
 }
 
+// Icon button in the top right corner of the popup. Opaque, because content scrolls beneath it.
+function DialogCloseButton() {
+  return (
+    <DialogClose
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+        'absolute top-3 right-3 bg-background text-muted-foreground',
+      )}
+    >
+      <X className="size-4" />
+      <span className="sr-only">Close</span>
+    </DialogClose>
+  )
+}
+
+const FOCUSABLE =
+  ':is(a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]):not(:disabled, [tabindex="-1"])'
+
+/**
+ * Focusing the first control would scroll a long text to its end when the only controls are in the
+ * footer. In that case the scroller takes the focus, so that the dialog opens at its beginning and
+ * the arrow keys scroll it. Otherwise returns null, which keeps the default behavior.
+ */
+function overflowingBody(body: HTMLElement | null) {
+  if (!body || body.scrollHeight <= body.clientHeight) return null
+  const first = body.querySelector(FOCUSABLE)
+  if (first && first.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom) {
+    return null
+  }
+  body.tabIndex = 0
+  return body
+}
+
 // DialogContent (Portal + Backdrop + Popup)
 interface DialogContentProps extends React.ComponentPropsWithRef<typeof BaseDialog.Popup> {
   showCloseButton?: boolean
@@ -52,6 +86,7 @@ function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
+  const bodyRef = React.useRef<HTMLDivElement>(null)
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop
@@ -60,24 +95,34 @@ function DialogContent({
       />
       <BaseDialog.Popup
         data-slot="dialog-content"
+        initialFocus={(interaction) =>
+          // Focusing the popup keeps the virtual keyboard closed, as Base UI does by default.
+          interaction === 'touch'
+            ? (bodyRef.current?.parentElement ?? null)
+            : overflowingBody(bodyRef.current)
+        }
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
+          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg auto-rows-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
           'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           className,
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <BaseDialog.Close
-            data-slot="dialog-close"
-            className="absolute top-4 right-4 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none"
-          >
-            <X className="size-4" />
-            <span className="sr-only">Close</span>
-          </BaseDialog.Close>
-        )}
+        {/*
+          Scrolls the content while the close button stays in place. It takes over the grid that
+          `className` configures on the popup. It must not be positioned: absolute descendants
+          and local popups are placed against the dialog, so the scroller does not clip them.
+          The 3px of padding leave room for focus rings.
+        */}
+        <div
+          ref={bodyRef}
+          data-slot="dialog-body"
+          className="col-span-full row-span-full -m-[3px] grid min-h-0 grid-cols-[inherit] grid-rows-[inherit] place-self-stretch gap-[inherit] [place-items:inherit] overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px]"
+        >
+          {children}
+        </div>
+        {showCloseButton && <DialogCloseButton />}
       </BaseDialog.Popup>
     </BaseDialog.Portal>
   )
@@ -112,15 +157,7 @@ function DialogFooter({
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <BaseDialog.Close
-          data-slot="dialog-close"
-          className="absolute top-4 right-4 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none"
-        >
-          <X className="size-4" />
-          <span className="sr-only">Close</span>
-        </BaseDialog.Close>
-      )}
+      {showCloseButton && <DialogCloseButton />}
     </div>
   )
 }

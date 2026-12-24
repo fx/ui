@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   Dialog,
   DialogClose,
@@ -186,6 +186,112 @@ describe('Dialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }))
     expect(screen.getByTestId('content').className).toContain('custom-class')
+  })
+
+  describe('scrolling content', () => {
+    it('limits the height and scrolls the children, not the close button', () => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      const popup = screen.getByRole('dialog')
+      const body = screen.getByText('Content').parentElement
+      expect(popup).toHaveClass('max-h-[calc(100dvh-2rem)]')
+      expect(body).toHaveAttribute('data-slot', 'dialog-body')
+      expect(body?.parentElement).toBe(popup)
+      expect(body).toHaveClass('overflow-y-auto', 'min-h-0')
+      expect(body).not.toContainElement(screen.getByRole('button', { name: 'Close' }))
+    })
+
+    it('leaves the scroller unpositioned so that it does not clip local popups', () => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      const body = screen.getByText('Content').parentElement
+      expect(body).not.toHaveClass('relative')
+      expect(body).not.toHaveClass('absolute')
+      expect(body).not.toHaveClass('sticky')
+    })
+
+    it('passes the grid that className configures on to the children', () => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent className="grid-cols-2 gap-8">
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      expect(screen.getByRole('dialog')).toHaveClass('grid-cols-2', 'gap-8')
+      expect(screen.getByText('Content').parentElement).toHaveClass(
+        'grid',
+        'grid-cols-[inherit]',
+        'grid-rows-[inherit]',
+        'gap-[inherit]',
+      )
+    })
+  })
+
+  describe('initial focus', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    /** jsdom has no layout: 500px of content in a 100px body, with the button at `buttonBottom`. */
+    function renderOverflowing(buttonBottom: number) {
+      const isBody = (element: Element) => element.getAttribute('data-slot') === 'dialog-body'
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return isBody(this) ? 500 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return isBody(this) ? 100 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return new DOMRect(0, 0, 100, isBody(this) ? 100 : buttonBottom)
+      })
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <p>Content</p>
+            <button type="button">Accept</button>
+          </DialogContent>
+        </Dialog>,
+      )
+    }
+
+    it('stays at the top when the first control is out of view', async () => {
+      renderOverflowing(500)
+      const body = screen.getByText('Content').parentElement
+      await waitFor(() => expect(body === document.activeElement).toBe(true))
+      expect(body).toHaveAttribute('tabindex', '0')
+    })
+
+    it('goes to the first control when it is in view', async () => {
+      renderOverflowing(50)
+      const button = screen.getByRole('button', { name: 'Accept' })
+      await waitFor(() => expect(button === document.activeElement).toBe(true))
+    })
+  })
+
+  it('styles the close button like a ghost icon button on an opaque background', () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>Content</DialogContent>
+      </Dialog>,
+    )
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveAttribute('data-slot', 'dialog-close')
+    expect(close).toHaveClass('absolute', 'size-6', 'bg-background', 'hover:bg-accent')
   })
 
   it('DialogFooter does not render close button by default', async () => {
