@@ -47,27 +47,27 @@ function oklchText({ l, c, h, alpha }: Oklch): string {
   return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
 }
 
+/** Relative luminance of a `#rrggbb` or `color(xyz-d65 …)` colour; for the latter it is Y. */
+function colorLuminance(value: string): number {
+  return value.startsWith('#') ? hexLuminance(value) : Number(value.split(' ')[2])
+}
+
 /** Evaluates the generated rule for text on the host's danger colour. */
 function legibleOnDanger(fill: string): string {
-  const number = '(-?[\\d.]+)'
-  const clamp = `clamp\\(0, \\(${number} - y\\) \\* ${number}, 1\\)`
-  const scaled = `calc\\(${number} \\* ${clamp}\\)`
-  const rule = `--on-tx-danger: color\\( from var\\(--tx-danger\\) xyz-d65 ${scaled} ${clamp} ${scaled} \\);`
+  const limit = '([\\d.]+)'
+  const step = `round\\((\\w+), max\\(0, ${limit} - y\\), 1\\)`
+  const scaled = `calc\\(([\\d.]+) \\* ${step}\\)`
+  const rule = `--on-tx-danger: color\\( from var\\(--tx-danger\\) xyz-d65 ${scaled} ${step} ${scaled} \\);`
   const found = css.replace(/\s+/g, ' ').match(new RegExp(rule))
   if (!found) throw new Error('The --on-tx-danger rule does not have the expected form')
-  const [
-    xFactor = 0,
-    xLimit = 0,
-    xSlope = 0,
-    yLimit = 0,
-    ySlope = 0,
-    zFactor = 0,
-    zLimit = 0,
-    zSlope = 0,
-  ] = found.slice(1).map(Number)
-  const y = hexLuminance(fill)
-  const channel = (limit: number, slope: number) => Math.min(1, Math.max(0, (limit - y) * slope))
-  return `color(xyz-d65 ${xFactor * channel(xLimit, xSlope)} ${channel(yLimit, ySlope)} ${zFactor * channel(zLimit, zSlope)})`
+  const [, xFactor, xRound, xLimit, yRound, yLimit, zFactor, zRound, zLimit] = found
+  const y = colorLuminance(fill)
+  const channel = (rounding = '', limit = '', factor = '1') => {
+    const round = { up: Math.ceil, down: Math.floor }[rounding]
+    if (!round) throw new Error(`Unknown rounding ${rounding}`)
+    return Number(factor) * round(Math.max(0, Number(limit) - y))
+  }
+  return `color(xyz-d65 ${channel(xRound, xLimit, xFactor)} ${channel(yRound, yLimit)} ${channel(zRound, zLimit, zFactor)})`
 }
 
 /** What the generated declaration computes to when the host sets `host`. */
@@ -85,9 +85,7 @@ function resolve(name: string, mode: Mode, host: Host = {}): string {
 
 function luminance(name: string, mode: Mode, host: Host = {}): number {
   const value = resolve(name, mode, host)
-  // The Y of an XYZ colour is its relative luminance.
-  if (value.startsWith('color(xyz')) return Number(value.split(' ')[2])
-  return value.startsWith('#') ? hexLuminance(value) : oklchLuminance(token(name)[mode])
+  return value.startsWith('oklch') ? oklchLuminance(token(name)[mode]) : colorLuminance(value)
 }
 
 function contrast(text: string, surface: string, mode: Mode, host: Host = {}): number {
@@ -189,5 +187,15 @@ describe('readability with a host theme', () => {
         danger,
       ).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  it.each([
+    0, 0.178, 0.1789995, 0.179, 0.1790005, 0.18, 1,
+  ])('picks exactly black or white for a danger luminance of %d', (y) => {
+    const host = { danger: `color(xyz-d65 ${0.9505 * y} ${y} ${1.089 * y})` }
+    expect([0, 1]).toContain(luminance('destructive-foreground', 'dark', host))
+    expect(contrast('destructive-foreground', 'destructive', 'dark', host)).toBeGreaterThanOrEqual(
+      4.5,
+    )
   })
 })

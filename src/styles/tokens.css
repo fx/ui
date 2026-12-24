@@ -88,12 +88,12 @@
 }
 
 /* Black or white text, whichever reads on the host colour behind it. */
-@supports (color: color(from red xyz-d65 x y z)) {
+@supports (color: color(from red xyz-d65 x round(up, max(0, 0.179 - y), 1) z)) {
   :root,
   .dark {
     --on-tx-danger: color(
-      from var(--tx-danger) xyz-d65 calc(0.9505 * clamp(0, (0.179 - y) * 1000000, 1))
-        clamp(0, (0.179 - y) * 1000000, 1) calc(1.089 * clamp(0, (0.179 - y) * 1000000, 1))
+      from var(--tx-danger) xyz-d65 calc(0.9505 * round(up, max(0, 0.179 - y), 1))
+        round(up, max(0, 0.179 - y), 1) calc(1.089 * round(up, max(0, 0.179 - y), 1))
     );
   }
 }
