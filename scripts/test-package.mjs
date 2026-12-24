@@ -38,6 +38,8 @@ try {
   ])
   const files = await readdir(join(destination, 'dist'))
   assert.deepEqual(files.sort(), ['index.cjs', 'index.d.cts', 'index.d.ts', 'index.js', 'styles'])
+  const styles = await readdir(join(destination, 'dist/styles'))
+  assert.deepEqual(styles.sort(), ['globals.css', 'tokens.css'])
 
   const declared = Object.keys({ ...dependencies, ...peerDependencies })
   function inspectImports(node, file) {
@@ -244,6 +246,12 @@ void [ui.Button, props]
   assert.ok(!output.includes('hsl(var(--primary))'), 'Invalid nested theme color')
   assert.ok(output.includes('background-color:var(--primary)'), 'Missing usable primary background')
   assert.ok(output.includes('background-color:var(--identity-1)'), 'Missing identity background')
+  assert.ok(output.includes('var(--tx-danger'), 'Missing host theme variables')
+  assert.match(
+    output,
+    /--on-tx-danger:\s*color\(\s*from var\(--tx-danger\) xyz-d65/,
+    'Missing legible text on the host danger colour',
+  )
   assert.ok(output.includes('[data-slot=prose]'), 'Missing Prose token mapping')
   assert.deepEqual(
     transform({ filename: 'consumer.css', code: css, errorRecovery: true }).warnings,

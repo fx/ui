@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
 import { describe, expect, it } from 'vitest'
 import packageJson from '../../../package.json'
+import { contrastRatio, oklchLuminance } from '../../tokens/__tests__/contrast'
+import type { Oklch } from '../../tokens/tokens'
 
 /**
- * `globals.css` is published and re-parsed inside the consumer's Tailwind
+ * `globals.css` and the `tokens.css` it imports are published and re-parsed inside the consumer's Tailwind
  * build, so every bare specifier it names is resolved from the *consumer's*
  * `node_modules`. Anything it references therefore has to reach them as a
  * runtime dependency; a devDependency fails their build outright with
@@ -19,6 +21,7 @@ const CONSUMER_PROVIDED = new Set(['tailwindcss'])
 
 const here = dirname(fileURLToPath(import.meta.url))
 const globalsCss = readFileSync(join(here, '..', 'globals.css'), 'utf8')
+const tokensCss = readFileSync(join(here, '..', 'tokens.css'), 'utf8')
 
 function packageNameOf(specifier: string): string {
   const segments = specifier.split('/')
@@ -26,7 +29,9 @@ function packageNameOf(specifier: string): string {
 }
 
 function referencedPackages(): string[] {
-  const references = globalsCss.matchAll(/^\s*@(?:import|plugin)\s+["']([^"']+)["']/gm)
+  const references = `${globalsCss}\n${tokensCss}`.matchAll(
+    /^\s*@(?:import|plugin)\s+["']([^"']+)["']/gm,
+  )
   const names = [...references]
     .map((match) => match[1] ?? '')
     .filter(
@@ -37,40 +42,20 @@ function referencedPackages(): string[] {
   return [...new Set(names)]
 }
 
-function themeBlock(selector: string): string {
-  const start = globalsCss.indexOf(`${selector} {`)
+function ruleBlock(css: string, selector: string): string {
+  const start = css.indexOf(`${selector} {`)
   if (start === -1) throw new Error(`Missing ${selector} block`)
-  return globalsCss.slice(start, globalsCss.indexOf('}', start))
+  return css.slice(start, css.indexOf('}', start))
 }
 
-function oklchVar(block: string, name: string): [number, number, number] {
+function oklchVar(block: string, name: string): Oklch {
   const match = block.match(new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\);`))
   if (!match) throw new Error(`Missing opaque oklch value for --${name}`)
-  return [Number(match[1]), Number(match[2]), Number(match[3])]
+  return { l: Number(match[1]), c: Number(match[2]), h: Number(match[3]) }
 }
 
-/** OKLCH → gamut-clipped linear sRGB (Björn Ottosson's OKLab matrices). */
-function oklchToLinearSrgb([l, c, h]: [number, number, number]): [number, number, number] {
-  const a = c * Math.cos((h * Math.PI) / 180)
-  const b = c * Math.sin((h * Math.PI) / 180)
-  const lp = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const mp = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const sp = (l - 0.0894841775 * a - 1.291485548 * b) ** 3
-  const clip = (v: number) => Math.min(1, Math.max(0, v))
-  return [
-    clip(4.0767416621 * lp - 3.3077115913 * mp + 0.2309699292 * sp),
-    clip(-1.2684380046 * lp + 2.6097574011 * mp - 0.3413193965 * sp),
-    clip(-0.0041960863 * lp - 0.7034186147 * mp + 1.707614701 * sp),
-  ]
-}
-
-function contrast(x: [number, number, number], y: [number, number, number]): number {
-  const luminance = (color: [number, number, number]) => {
-    const [r, g, b] = oklchToLinearSrgb(color)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  const [hi, lo] = [luminance(x), luminance(y)].sort((p, q) => q - p) as [number, number]
-  return (hi + 0.05) / (lo + 0.05)
+function contrast(x: Oklch, y: Oklch): number {
+  return contrastRatio(oklchLuminance(x), oklchLuminance(y))
 }
 
 const identityTones = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -79,10 +64,10 @@ describe.each([
   ['light', ':root'],
   ['dark', '.dark'],
 ])('identity tokens (%s)', (_, selector) => {
-  const block = themeBlock(selector)
+  const block = ruleBlock(tokensCss, selector)
 
   it('calibrates its contrast maths against known values', () => {
-    expect(contrast([1, 0, 0], [0, 0, 0])).toBeCloseTo(21, 1)
+    expect(contrast({ l: 1, c: 0, h: 0 }, { l: 0, c: 0, h: 0 })).toBeCloseTo(21, 1)
   })
 
   it.each(identityTones)('keeps identity-%i foreground text at 4.5:1 or more', (tone) => {
@@ -122,7 +107,7 @@ describe('globals.css', () => {
   })
 
   it('maps Prose typography colours onto theme tokens', () => {
-    const block = themeBlock('[data-slot="prose"]')
+    const block = ruleBlock(globalsCss, '[data-slot="prose"]')
     for (const [name, token] of [
       ['body', 'foreground'],
       ['headings', 'foreground'],
