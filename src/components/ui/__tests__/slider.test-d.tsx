@@ -1,4 +1,4 @@
-import type { Slider as BaseSlider } from '@base-ui-components/react/slider'
+import type { Slider as BaseSlider } from '@base-ui/react/slider'
 import { createRef } from 'react'
 import { assertType, describe, expectTypeOf, it } from 'vitest'
 import { Slider, type SliderProps } from '@/index'

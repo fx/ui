@@ -1,4 +1,4 @@
-import { Checkbox as BaseCheckbox } from '@base-ui-components/react/checkbox'
+import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check, Minus } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { cn } from '@/lib/utils'

@@ -60,6 +60,36 @@ export const AsChildTrigger: Story = {
   ),
 }
 
+export const LongContent: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The dialog stays inside the viewport. Its content scrolls beneath the close button and takes the initial focus.',
+      },
+    },
+  },
+  render: () => (
+    <Dialog>
+      <DialogTrigger render={<Button />}>Open Dialog</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Terms of use</DialogTitle>
+          <DialogDescription>Read to the end before you accept.</DialogDescription>
+        </DialogHeader>
+        <ol className="list-decimal space-y-3 pl-6">
+          {Array.from({ length: 40 }, (_, index) => `Clause ${index + 1}`).map((clause) => (
+            <li key={clause}>{clause} describes one more condition in a full sentence of text.</li>
+          ))}
+        </ol>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Accept</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+}
+
 export const FooterWithCloseButton: Story = {
   render: () => (
     <Dialog>

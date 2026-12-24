@@ -11,7 +11,7 @@ const manifest = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'ut
 const externalPackages = Object.keys({
   ...manifest.dependencies,
   ...manifest.peerDependencies,
-}).filter((name) => name !== '@base-ui-components/react')
+})
 
 export default defineConfig({
   plugins: [
@@ -34,9 +34,6 @@ export default defineConfig({
     rollupOptions: {
       external: (id) => externalPackages.some((name) => id === name || id.startsWith(`${name}/`)),
       output: {
-        manualChunks(id) {
-          if (id.includes('/node_modules/')) return 'base-ui'
-        },
         globals: {
           react: 'React',
           'react-dom': 'ReactDOM',

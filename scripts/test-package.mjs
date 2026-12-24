@@ -13,13 +13,8 @@ const run = (command, args, cwd = fixture) =>
 
 try {
   run('npm', ['pack', '--ignore-scripts', '--pack-destination', fixture], root)
-  const { version, patchedDependencies, dependencies, peerDependencies } = JSON.parse(
+  const { version, dependencies, peerDependencies } = JSON.parse(
     await readFile(join(root, 'package.json'), 'utf8'),
-  )
-  assert.deepEqual(
-    Object.keys(patchedDependencies ?? {}),
-    ['@base-ui-components/react@1.0.0-rc.0'],
-    'Review bundling when patched dependencies change',
   )
   const tarballs = (await readdir(fixture)).filter((name) => name.endsWith('.tgz'))
   assert.deepEqual(tarballs, [`fx-ui-${version}.tgz`])
@@ -42,15 +37,7 @@ try {
     '--no-fund',
   ])
   const files = await readdir(join(destination, 'dist'))
-  assert.equal(files.filter((file) => /^base-ui-.*\.js$/.test(file)).length, 1)
-  assert.equal(files.filter((file) => /^base-ui-.*\.cjs$/.test(file)).length, 1)
-  assert.deepEqual(files.filter((file) => !file.startsWith('base-ui-')).sort(), [
-    'index.cjs',
-    'index.d.cts',
-    'index.d.ts',
-    'index.js',
-    'styles',
-  ])
+  assert.deepEqual(files.sort(), ['index.cjs', 'index.d.cts', 'index.d.ts', 'index.js', 'styles'])
 
   const declared = Object.keys({ ...dependencies, ...peerDependencies })
   function inspectImports(node, file) {
