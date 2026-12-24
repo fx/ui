@@ -1,57 +1,51 @@
-// Screens made of patterns. The address decides which one is open.
-import {
-  Button,
-  EmptyState,
-  Page,
-  PageSection,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@fx/ui'
+// Screens made of patterns alone. The address decides which one is open.
+import { Badge, Button, EmptyState, Page, PageSection, ResourceList } from '@fx/ui'
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+const statuses = [
+  { value: 'seedling', label: 'Seedling' },
+  { value: 'growing', label: 'Growing' },
+  { value: 'resting', label: 'Resting' },
+]
+
 const plants = [
-  { id: 1, name: 'Fern', spot: 'Spot 2' },
+  { id: 1, name: 'Fern', status: 'growing', height: 45, spot: 'Spot 2', planted: '2026-03-14' },
   {
     id: 2,
     name: 'Climbing rose that has covered most of the wall behind the shed since last summer',
+    status: 'resting',
+    height: 210,
     spot: 'Spot 10',
+    planted: '2024-10-03',
   },
-  { id: 3, name: 'Basil', spot: 'Spot 1' },
+  { id: 3, name: 'Basil', status: 'seedling', height: 6, planted: '2026-05-02' },
+  { id: 4, name: 'Lavender', status: 'growing', height: 38, spot: 'Spot 1', planted: '2025-04-21' },
+  { id: 5, name: 'Moss', status: 'growing', height: 2, spot: 'Spot 2', planted: '2025-11-09' },
 ]
 
-function PlantTable() {
-  return h(
-    Table,
-    { 'aria-label': 'plants' },
-    h(
-      TableHeader,
-      null,
-      h(
-        TableRow,
-        null,
-        h(TableHead, { scope: 'col' }, 'Name'),
-        h(TableHead, { scope: 'col' }, 'Spot'),
-      ),
-    ),
-    h(
-      TableBody,
-      null,
-      plants.map(({ id, name, spot }) =>
-        h(
-          TableRow,
-          { key: id },
-          h(TableHead, { scope: 'row' }, h('a', { href: `?plant=${id}` }, name)),
-          h(TableCell, null, spot),
-        ),
-      ),
-    ),
-  )
-}
+const fields = [
+  { id: 'name', label: 'Name' },
+  {
+    id: 'status',
+    label: 'Status',
+    filter: true,
+    options: statuses,
+    render: ({ status }) =>
+      h(Badge, { variant: 'outline' }, statuses.find(({ value }) => value === status).label),
+  },
+  {
+    id: 'spot',
+    label: 'Spot',
+    filter: true,
+    options: Array.from({ length: 60 }, (_, index) => ({
+      value: `Spot ${index + 1}`,
+      label: `Spot ${index + 1}`,
+    })),
+  },
+  { id: 'height', label: 'Height (cm)', align: 'end' },
+  { id: 'planted', label: 'Planted', value: ({ planted }) => new Date(`${planted}T12:00`) },
+]
 
 function ListScreen(props) {
   return h(
@@ -67,7 +61,12 @@ function ListScreen(props) {
       actions: h(Button, null, 'New plant'),
       ...props,
     },
-    h(PlantTable),
+    h(ResourceList, {
+      label: 'plants',
+      items: plants,
+      fields,
+      itemHref: ({ id }) => `?plant=${id}`,
+    }),
   )
 }
 
@@ -77,6 +76,22 @@ function PlantScreen({ plant, ...props }) {
     { title: plant.name, breadcrumbs: [{ label: 'Plants', href: '?' }], ...props },
     h(PageSection, { title: 'Care' }, h('p', { className: 'text-sm' }, 'Water it twice a week.')),
     h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
+  )
+}
+
+// The first new try fails too.
+function BrokenScreen() {
+  const [tries, setTries] = useState(0)
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: plants,
+      fields,
+      error: tries < 2 && `The garden is closed (${tries})`,
+      onRetry: () => setTries(tries + 1),
+    }),
   )
 }
 
@@ -94,6 +109,7 @@ function Garden() {
     event.preventDefault()
     setAddress(href)
   }
+  if (address === '?broken') return h(BrokenScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const props = { ref: page, tabIndex: -1, onNavigate }

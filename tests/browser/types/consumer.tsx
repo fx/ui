@@ -2,7 +2,8 @@ import {
   Button,
   type ButtonProps,
   Page,
-  type PageLink,
+  type ResourceField,
+  ResourceList,
   Select,
   SelectContent,
   SelectItem,
@@ -40,16 +41,26 @@ export const chart = (
   </ChartContainer>
 )
 
-const views: PageLink[] = [
-  { label: 'List', href: '/plants', current: true },
-  // @ts-expect-error a link needs an address
-  { label: 'Beds' },
+interface Plant {
+  id: number
+  name: string
+  bed: { name: string }
+}
+const plants: Plant[] = []
+const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  { id: 'bed', label: 'Bed', value: (plant) => plant.bed.name },
+  // @ts-expect-error an object cannot be shown without `value`
+  { id: 'bed', label: 'Bed' },
 ]
 
 export const screen = (
-  <Page
-    title="Plants"
-    navigation={views}
-    onNavigate={(href, event) => href && event.preventDefault()}
-  />
+  <Page title="Plants" onNavigate={(href, event) => href && event.preventDefault()}>
+    <ResourceList
+      label="plants"
+      items={plants}
+      fields={fields}
+      itemHref={(plant) => `/plants/${plant.id}`}
+    />
+  </Page>
 )

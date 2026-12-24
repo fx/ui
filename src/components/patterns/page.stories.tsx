@@ -1,15 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { type Plant, plantFields, plants } from './__tests__/story-plants'
 import { EmptyState } from './empty-state'
 import { Page, PageSection } from './page'
+import { ResourceList } from './resource-list'
 
 const meta: Meta<typeof Page> = {
   title: 'Patterns/Page',
@@ -64,30 +58,23 @@ export const Default: Story = {
 export const Narrow: Story = { args: { ...Default.args, width: 'narrow' } }
 
 export const WithNavigation: Story = {
+  args: { title: 'Garden', navigation: views, children: <EmptyState title="Nothing here yet" /> },
+}
+
+/** A whole screen: the frame and a list, with a link to every plant. */
+export const ListScreen: Story = {
   args: {
     title: 'Plants',
     description: 'Everything that grows in the garden',
     navigation: views,
     actions: <Button>New plant</Button>,
     children: (
-      <Table aria-label="plants">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Name</TableHead>
-            <TableHead scope="col">Bed</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell>Fern</TableCell>
-            <TableCell>North</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell>Lavender</TableCell>
-            <TableCell>South</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+      <ResourceList<Plant>
+        label="plants"
+        items={plants}
+        fields={plantFields}
+        itemHref={({ id }) => `#plants/${id}`}
+      />
     ),
   },
 }
