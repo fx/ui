@@ -15,7 +15,7 @@ const root = join(import.meta.dirname, '..')
 const src = join(root, 'src')
 const outDir = join(root, 'dist-browser')
 
-const entries = { core: join(src, 'core.ts'), charts: join(src, 'browser/charts.ts') }
+const entries = { core: join(src, 'core.ts'), charts: join(src, 'charts.ts') }
 
 /** The page provides React, so that it and the library share one copy. */
 const isReact = (id: string) => /^react(-dom)?(\/|$)/.test(id)

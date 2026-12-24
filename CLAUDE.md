@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (976 tests across 48 suites)
+bun run test             # Run all tests (969 tests across 48 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -42,11 +42,11 @@ bun run build-storybook  # Build static Storybook
 
 ## Architecture
 
-**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM (`dist/index.js`) + CJS (`dist/index.cjs`) + rolled-up types (`dist/index.d.ts`). `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
+**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for two entries: `@fx/ui` (`dist/index.*`) and `@fx/ui/charts` (`dist/charts.*`). `dist/shared.*` holds the code both use. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
-**Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/browser/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+**Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
 
-**Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those. `src/index.ts` and the browser build use both. Every public component, type, and variant function must be exported from one of the two lists.
+**Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 

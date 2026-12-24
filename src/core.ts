@@ -54,14 +54,12 @@ export {
 } from './components/ui/collapsible'
 export {
   Combobox,
-  ComboboxAnchor,
   ComboboxChip,
-  ComboboxChipRemove,
+  type ComboboxChipProps,
   ComboboxChips,
   type ComboboxChipsProps,
   ComboboxContent,
   type ComboboxContentProps,
-  type ComboboxContextValue,
   ComboboxEmpty,
   ComboboxGroup,
   ComboboxInput,
@@ -75,19 +73,7 @@ export {
   type ComboboxSearchProps,
   ComboboxSeparator,
   type ComboboxSize,
-  ComboboxTrigger,
-  type ComboboxTriggerProps,
   type ComboboxVariant,
-  comboboxAnchorVariants,
-  comboboxChipRemoveVariants,
-  comboboxChipsVariants,
-  comboboxChipVariants,
-  comboboxDropdownTriggerVariants,
-  comboboxGroupLabelVariants,
-  comboboxInputVariants,
-  comboboxItemVariants,
-  comboboxTriggerVariants,
-  useComboboxContext,
 } from './components/ui/combobox'
 export { CommandBlock, type CommandBlockProps } from './components/ui/command-block'
 export {

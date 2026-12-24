@@ -71,7 +71,7 @@ An import map is an inline script and needs a nonce or a hash. Make a new random
 import { Bar, BarChart, ChartContainer, ChartTooltip, XAxis } from '@fx/ui/charts'
 ```
 
-Take the Recharts parts from this module, not from another copy of Recharts: chart parts only work with the copy that drew the chart. [`src/browser/charts.ts`](../src/browser/charts.ts) lists them.
+Take the Recharts parts from this module, not from another copy of Recharts: chart parts only work with the copy that drew the chart. [`src/charts.ts`](../src/charts.ts) lists them.
 
 ## Styles
 

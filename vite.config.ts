@@ -27,18 +27,17 @@ export default defineConfig({
   ],
   build: {
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
-      formats: ['es', 'cjs'],
-      fileName: (format) => `index.${format === 'es' ? 'js' : 'cjs'}`,
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        charts: resolve(__dirname, 'src/charts.ts'),
+      },
     },
     rollupOptions: {
       external: (id) => externalPackages.some((name) => id === name || id.startsWith(`${name}/`)),
-      output: {
-        globals: {
-          react: 'React',
-          'react-dom': 'ReactDOM',
-        },
-      },
+      output: [
+        { format: 'es', entryFileNames: '[name].js', chunkFileNames: 'shared.js' },
+        { format: 'cjs', entryFileNames: '[name].cjs', chunkFileNames: 'shared.cjs' },
+      ],
     },
     cssCodeSplit: false,
   },

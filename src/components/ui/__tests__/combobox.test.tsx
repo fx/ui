@@ -1,34 +1,25 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createRef } from 'react'
+import { type ComponentProps, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
   Combobox,
-  ComboboxAnchor,
   ComboboxChip,
-  ComboboxChipRemove,
   ComboboxChips,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxGroup,
   ComboboxInput,
+  type ComboboxInputProps,
   ComboboxItem,
   ComboboxLabel,
   ComboboxList,
+  type ComboboxProps,
   ComboboxSearch,
   ComboboxSeparator,
-  ComboboxTrigger,
-  useComboboxContext,
 } from '../combobox'
 import { Dialog, DialogContent, DialogTitle } from '../dialog'
 import { Sheet, SheetContent, SheetTitle } from '../sheet'
-
-/** Query helper: find an element by its data-slot attribute */
-function getBySlot(slot: string): HTMLElement {
-  const el = document.querySelector(`[data-slot="${slot}"]`)
-  if (!el) throw new Error(`Could not find element with data-slot="${slot}"`)
-  return el as HTMLElement
-}
 
 interface Fruit {
   label: string
@@ -40,6 +31,59 @@ const fruits: Fruit[] = [
   { label: 'Banana', value: 'banana' },
   { label: 'Cherry', value: 'cherry' },
 ]
+const appleAndCherry: Fruit[] = [
+  { label: 'Apple', value: 'apple' },
+  { label: 'Cherry', value: 'cherry' },
+]
+
+type FruitProps<Multiple extends boolean> = Omit<ComboboxProps<Fruit, Multiple>, 'children'> & {
+  input?: ComboboxInputProps
+  content?: ComponentProps<typeof ComboboxContent>
+}
+
+function FruitCombobox<Multiple extends boolean = false>({
+  input,
+  content,
+  ...props
+}: FruitProps<Multiple>) {
+  return (
+    <Combobox items={fruits} {...props}>
+      <ComboboxInput {...input} />
+      <ComboboxContent {...content}>
+        {props.variant === 'dropdown' && <ComboboxSearch placeholder="Search..." />}
+        <ComboboxEmpty />
+        <ComboboxList>
+          {(item: Fruit) => (
+            <ComboboxItem key={item.value} value={item}>
+              {item.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+function FruitChips(props: Omit<FruitProps<true>, 'multiple'>) {
+  const chips = (
+    <ComboboxChips>
+      {(value) => {
+        const { label, value: key } = value as Fruit
+        return <ComboboxChip key={key}>{label}</ComboboxChip>
+      }}
+    </ComboboxChips>
+  )
+  return <FruitCombobox multiple {...props} input={{ children: chips, ...props.input }} />
+}
+
+function getBySlot(slot: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`)
+  if (!element) throw new Error(`Could not find element with data-slot="${slot}"`)
+  return element
+}
+
+const chipTexts = () =>
+  [...document.querySelectorAll('[data-slot="combobox-chip"]')].map((chip) => chip.textContent)
 
 describe('Combobox', () => {
   it('keeps non-portaled content within its container and supports keyboard selection', async () => {
@@ -47,20 +91,11 @@ describe('Combobox', () => {
     const onValueChange = vi.fn()
     render(
       <div data-testid="container">
-        <Combobox items={fruits} onValueChange={onValueChange}>
-          <ComboboxAnchor>
-            <ComboboxInput aria-label="Fruit" />
-          </ComboboxAnchor>
-          <ComboboxContent portal={false}>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
+        <FruitCombobox
+          onValueChange={onValueChange}
+          input={{ 'aria-label': 'Fruit' }}
+          content={{ portal: false }}
+        />
       </div>,
     )
     const input = screen.getByRole('combobox', { name: 'Fruit' })
@@ -81,20 +116,7 @@ describe('Combobox', () => {
     const user = userEvent.setup()
     render(
       <div data-testid="container">
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput aria-label="Fruit" />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
+        <FruitCombobox />
       </div>,
     )
     await user.click(screen.getByRole('combobox'))
@@ -108,20 +130,7 @@ describe('Combobox', () => {
         <SheetContent>
           <SheetTitle>Pick a fruit</SheetTitle>
           <label htmlFor="fruit-input">Fruit</label>
-          <Combobox items={fruits}>
-            <ComboboxAnchor>
-              <ComboboxInput id="fruit-input" />
-            </ComboboxAnchor>
-            <ComboboxContent portal={false}>
-              <ComboboxList>
-                {(item: Fruit) => (
-                  <ComboboxItem key={item.value} value={item}>
-                    {item.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
+          <FruitCombobox input={{ id: 'fruit-input' }} content={{ portal: false }} />
         </SheetContent>
       </Sheet>,
     )
@@ -142,20 +151,7 @@ describe('Combobox', () => {
     render(
       <div>
         <span id="fruit-label">Choose fruit</span>
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput aria-labelledby="fruit-label" />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
+        <FruitCombobox input={{ 'aria-labelledby': 'fruit-label' }} />
       </div>,
     )
     const input = screen.getByRole('combobox', { name: 'Choose fruit' })
@@ -171,20 +167,7 @@ describe('Combobox', () => {
       <Dialog defaultOpen>
         <DialogContent>
           <DialogTitle>Choose fruit</DialogTitle>
-          <Combobox items={fruits}>
-            <ComboboxAnchor>
-              <ComboboxInput aria-label="Fruit" />
-            </ComboboxAnchor>
-            <ComboboxContent portal={false}>
-              <ComboboxList>
-                {(item: Fruit) => (
-                  <ComboboxItem key={item.value} value={item}>
-                    {item.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
+          <FruitCombobox content={{ portal: false }} />
         </DialogContent>
       </Dialog>,
     )
@@ -195,164 +178,26 @@ describe('Combobox', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('renders an input', () => {
+  it('says so when nothing matches', async () => {
+    const user = userEvent.setup()
+    render(<FruitCombobox />)
+    await user.type(screen.getByRole('combobox'), 'zzz')
+    expect(await screen.findByText('No results found.')).toHaveAttribute(
+      'data-slot',
+      'combobox-empty',
+    )
+  })
+
+  it('says so too when the message is null', async () => {
     render(
-      <Combobox items={fruits}>
-        <ComboboxAnchor>
-          <ComboboxInput placeholder="Search..." />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
+      <Combobox items={[]} defaultOpen>
+        <ComboboxInput />
         <ComboboxContent>
-          <ComboboxList>
-            {(item: Fruit) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
+          <ComboboxEmpty>{null}</ComboboxEmpty>
         </ComboboxContent>
       </Combobox>,
     )
-    expect(screen.getByRole('combobox')).toBeInTheDocument()
-  })
-
-  it('has data-slot on input', () => {
-    render(
-      <Combobox items={fruits}>
-        <ComboboxAnchor>
-          <ComboboxInput placeholder="Search..." />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
-        <ComboboxContent>
-          <ComboboxList>
-            {(item: Fruit) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>,
-    )
-    expect(screen.getByRole('combobox')).toHaveAttribute('data-slot', 'combobox-input')
-  })
-
-  it('merges custom className on input', () => {
-    render(
-      <Combobox items={fruits}>
-        <ComboboxAnchor>
-          <ComboboxInput placeholder="Search..." className="custom-class" />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
-        <ComboboxContent>
-          <ComboboxList>
-            {(item: Fruit) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>,
-    )
-    expect(screen.getByRole('combobox').className).toContain('custom-class')
-  })
-
-  it('forwards ref on input', () => {
-    const ref = createRef<HTMLInputElement>()
-    render(
-      <Combobox items={fruits}>
-        <ComboboxAnchor>
-          <ComboboxInput ref={ref} placeholder="Search..." />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
-        <ComboboxContent>
-          <ComboboxList>
-            {(item: Fruit) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>,
-    )
-    expect(ref.current).toBeInstanceOf(HTMLInputElement)
-  })
-
-  describe('ComboboxTrigger render', () => {
-    it('renders the given element instead of the default', () => {
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger render={<button type="button" data-testid="custom-btn" />}>
-              Custom
-            </ComboboxTrigger>
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const btn = screen.getByTestId('custom-btn')
-      expect(btn).toBeInTheDocument()
-      expect(btn.textContent).toBe('Custom')
-    })
-
-    it('keeps data-slot', () => {
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger render={<button type="button" data-testid="custom-btn" />}>
-              Custom
-            </ComboboxTrigger>
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const btn = screen.getByTestId('custom-btn')
-      expect(btn).toHaveAttribute('data-slot', 'combobox-trigger')
-    })
-
-    it('forwards ref to the given element', () => {
-      const ref = createRef<HTMLButtonElement>()
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger ref={ref} render={<button type="button" />}>
-              Custom
-            </ComboboxTrigger>
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      expect(ref.current).toBeInstanceOf(HTMLButtonElement)
-    })
+    expect(await screen.findByText('No results found.')).toBeInTheDocument()
   })
 
   it('renders separator with data-slot', () => {
@@ -360,38 +205,114 @@ describe('Combobox', () => {
     expect(screen.getByTestId('sep')).toHaveAttribute('data-slot', 'combobox-separator')
   })
 
-  it('renders anchor with data-slot', () => {
-    render(
-      <Combobox items={fruits}>
-        <ComboboxAnchor data-testid="anchor">
-          <ComboboxInput placeholder="Search..." />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
-        <ComboboxContent>
-          <ComboboxList>
-            {(item: Fruit) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>,
-    )
-    expect(screen.getByTestId('anchor')).toHaveAttribute('data-slot', 'combobox-anchor')
+  describe('input', () => {
+    it('puts className on the box, and other props and the ref on the input', () => {
+      const ref = createRef<HTMLInputElement>()
+      render(<FruitCombobox input={{ ref, className: 'w-80', placeholder: 'Search...' }} />)
+      const input = screen.getByPlaceholderText('Search...')
+      expect(input).toBeInstanceOf(HTMLInputElement)
+      expect(ref.current).toBe(input)
+      expect(input).toHaveAttribute('data-slot', 'combobox-input')
+      expect(input).not.toHaveClass('w-80')
+      const box = getBySlot('combobox-anchor')
+      expect(box).toHaveClass('w-80', 'border-input')
+      expect(box).toContainElement(input)
+    })
+
+    it('opens the list with a named arrow button that is not a tab stop', async () => {
+      const user = userEvent.setup()
+      render(<FruitCombobox />)
+      const arrow = screen.getByRole('button', { name: 'Show options' })
+      await user.tab()
+      expect(screen.getByRole('combobox')).toHaveFocus()
+      await user.tab()
+      expect(arrow).not.toHaveFocus()
+      await user.click(arrow)
+      expect(await screen.findByRole('listbox')).toBeInTheDocument()
+      expect(screen.getByRole('combobox')).toHaveFocus()
+      expect(getBySlot('combobox-anchor')).toHaveAttribute('data-popup-open')
+    })
+
+    it('disables the arrow button with the input', () => {
+      render(<FruitCombobox input={{ disabled: true }} />)
+      expect(screen.getByRole('combobox')).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Show options' })).toBeDisabled()
+    })
+
+    it('takes the focus when the empty space in the box is pressed', async () => {
+      const user = userEvent.setup()
+      render(<FruitCombobox />)
+      await user.click(getBySlot('combobox-anchor'))
+      expect(screen.getByRole('combobox')).toHaveFocus()
+    })
+
+    it('applies the xs size to the input, the box and the items', () => {
+      render(<FruitCombobox size="xs" defaultOpen input={{ className: 'custom-xs' }} />)
+      expect(getBySlot('combobox-input')).toHaveClass('h-5', 'text-xs')
+      expect(getBySlot('combobox-anchor')).toHaveClass('min-h-6', 'custom-xs')
+      expect(getBySlot('combobox-item')).toHaveClass('text-xs')
+    })
   })
 
-  it('renders empty with data-slot', () => {
-    render(
-      <Combobox items={fruits}>
-        <ComboboxEmpty data-testid="empty">No results</ComboboxEmpty>
-      </Combobox>,
-    )
-    expect(screen.getByTestId('empty')).toHaveAttribute('data-slot', 'combobox-empty')
+  it('loads its items while the consumer controls the value and the text', async () => {
+    const user = userEvent.setup()
+    function RemoteFruit() {
+      const [items, setItems] = useState<Fruit[]>([])
+      const [value, setValue] = useState<Fruit | null>(null)
+      return (
+        <>
+          <FruitCombobox
+            items={items}
+            filter={null}
+            value={value}
+            onValueChange={setValue}
+            onInputValueChange={async (text) => {
+              await Promise.resolve()
+              setItems(fruits.filter((fruit) => fruit.value.includes(text.toLowerCase())))
+            }}
+          />
+          <output>{value?.value}</output>
+        </>
+      )
+    }
+    render(<RemoteFruit />)
+    await user.type(screen.getByRole('combobox'), 'che')
+    await user.click(await screen.findByRole('option', { name: 'Cherry' }))
+    expect(screen.getByRole('status')).toHaveTextContent('cherry')
+    expect(screen.getByRole('combobox')).toHaveValue('Cherry')
+  })
+
+  it('keeps a controlled value that the consumer does not change', async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(<FruitChips value={appleAndCherry} onValueChange={onValueChange} />)
+    await user.click(screen.getByRole('button', { name: 'Remove Apple' }))
+    expect(onValueChange).toHaveBeenCalledWith([appleAndCherry[1]], expect.anything())
+    expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+  })
+
+  it('disables every part', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
+    render(<FruitChips disabled defaultValue={appleAndCherry} />)
+    expect(screen.getByRole('combobox')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Show options' })).toBeDisabled()
+    const remove = screen.getByRole('button', { name: 'Remove Apple' })
+    expect(remove).toHaveAttribute('aria-disabled', 'true')
+    await user.click(remove)
+    expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+  })
+
+  it('disables the dropdown button', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
+    render(<FruitCombobox variant="dropdown" disabled />)
+    const trigger = getBySlot('combobox-input')
+    expect(trigger).toBeDisabled()
+    await user.click(trigger)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
   describe('groups', () => {
-    function renderGroup() {
+    it('names the group after its label', () => {
       render(
         <Combobox defaultOpen>
           <ComboboxInput aria-label="Food" />
@@ -405,684 +326,173 @@ describe('Combobox', () => {
           </ComboboxContent>
         </Combobox>,
       )
-    }
-
-    it('names the group after its label', () => {
-      renderGroup()
       const group = screen.getByRole('group', { name: 'Fruits' })
       expect(group).toHaveAttribute('data-slot', 'combobox-group')
       expect(group).toContainElement(screen.getByRole('option', { name: 'Apple' }))
-    })
-
-    it('renders label with data-slot', () => {
-      renderGroup()
       expect(screen.getByText('Fruits')).toHaveAttribute('data-slot', 'combobox-label')
     })
   })
 
-  // ---------------------------------------------------------------------------
-  // xs size variant
-  // ---------------------------------------------------------------------------
-
-  describe('xs size', () => {
-    it('renders an input with xs size classes', () => {
-      render(
-        <Combobox items={fruits} size="xs">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const input = screen.getByRole('combobox')
-      expect(input).toBeInTheDocument()
-      expect(input.className).toContain('h-5')
-      expect(input.className).toContain('text-xs')
-    })
-
-    it('has data-slot on input with xs size', () => {
-      render(
-        <Combobox items={fruits} size="xs">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      expect(screen.getByRole('combobox')).toHaveAttribute('data-slot', 'combobox-input')
-    })
-
-    it('applies xs classes on items', () => {
-      render(
-        <Combobox items={fruits} size="xs" defaultOpen>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item} data-testid={`item-${item.value}`}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const item = screen.getByTestId('item-apple')
-      expect(item.className).toContain('text-xs')
-    })
-
-    it('merges custom className with xs size', () => {
-      render(
-        <Combobox items={fruits} size="xs">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." className="custom-xs" />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const input = screen.getByRole('combobox')
-      expect(input.className).toContain('custom-xs')
-      expect(input.className).toContain('h-5')
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // dropdown variant
-  // ---------------------------------------------------------------------------
-
   describe('dropdown variant', () => {
-    it('renders a trigger button instead of an input', () => {
+    it('renders one button instead of an input', () => {
+      const ref = createRef<HTMLButtonElement>()
       render(
-        <Combobox items={fruits} variant="dropdown">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
+        <FruitCombobox
+          variant="dropdown"
+          input={{ ref, className: 'max-w-40', 'aria-label': 'Fruit' }}
+        />,
       )
-      // In dropdown variant, ComboboxInput renders a trigger (button), not an input
-      const trigger = getBySlot('combobox-input')
-      expect(trigger).toBeInTheDocument()
-      expect(trigger.tagName).toBe('BUTTON')
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' })
+      expect(trigger).toBeInstanceOf(HTMLButtonElement)
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+      expect(trigger).toHaveAttribute('data-slot', 'combobox-input')
+      expect(ref.current).toBe(trigger)
+      expect(getBySlot('combobox-anchor')).toHaveClass('max-w-40', 'border-transparent')
     })
 
-    it('shows placeholder text in trigger', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
+    it('shows the placeholder without a value', () => {
+      render(<FruitCombobox variant="dropdown" input={{ placeholder: 'Select fruit...' }} />)
       expect(screen.getByText('Select fruit...')).toBeInTheDocument()
     })
 
-    it('has data-slot on dropdown trigger', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      expect(getBySlot('combobox-input')).toHaveAttribute('data-slot', 'combobox-input')
+    it('has a default placeholder, also for no values', () => {
+      render(<FruitCombobox variant="dropdown" multiple defaultValue={[]} />)
+      expect(screen.getByText('Select...')).toBeInTheDocument()
     })
 
-    it('applies transparent border on anchor by default', () => {
+    it.each([
+      ['a value', false, { label: '', value: 'none' }],
+      ['values', true, [{ label: '', value: 'none' }]],
+    ])('shows no placeholder for %s with an empty label', (_, multiple, value) => {
       render(
-        <Combobox items={fruits} variant="dropdown">
-          <ComboboxAnchor data-testid="anchor">
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
+        <Combobox items={fruits} variant="dropdown" multiple={multiple} defaultValue={value}>
+          <ComboboxInput />
         </Combobox>,
       )
-      const anchor = screen.getByTestId('anchor')
-      expect(anchor.className).toContain('border-transparent')
-    })
-
-    it('hides ComboboxTrigger in dropdown variant', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger data-testid="trigger" />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      // ComboboxTrigger returns null in dropdown variant
-      expect(screen.queryByTestId('trigger')).not.toBeInTheDocument()
+      expect(getBySlot('combobox-input')).toHaveTextContent(/^$/)
     })
 
     it('matches defaultValue by structural equality (not referential)', () => {
       render(
-        <Combobox
-          items={fruits}
+        <FruitCombobox
           variant="dropdown"
-          defaultValue={{ label: 'Cherry', value: 'cherry' }}
-        >
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      // A new object with matching shape should resolve to the selected value
-      expect(screen.getByText('Cherry')).toBeInTheDocument()
-    })
-
-    it('renders ComboboxSearch with data-slot', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown" defaultOpen>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." data-testid="search" />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      // ComboboxSearch wrapper has data-slot
-      const searchWrapper = getBySlot('combobox-search')
-      expect(searchWrapper).toBeInTheDocument()
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // dropdown-xs (dropdown variant + xs size)
-  // ---------------------------------------------------------------------------
-
-  describe('dropdown-xs', () => {
-    it('renders dropdown trigger with xs sizing', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown" size="xs">
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const trigger = getBySlot('combobox-input')
-      expect(trigger.tagName).toBe('BUTTON')
-      expect(trigger.className).toContain('h-6')
-      expect(trigger.className).toContain('text-xs')
-    })
-
-    it('applies transparent border on anchor', () => {
-      render(
-        <Combobox items={fruits} variant="dropdown" size="xs">
-          <ComboboxAnchor data-testid="anchor">
-            <ComboboxInput placeholder="Select fruit..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const anchor = screen.getByTestId('anchor')
-      expect(anchor.className).toContain('border-transparent')
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // Context
-  // ---------------------------------------------------------------------------
-
-  describe('useComboboxContext', () => {
-    it('provides default values', () => {
-      let ctxValue: ReturnType<typeof useComboboxContext> | undefined
-      function Consumer() {
-        ctxValue = useComboboxContext()
-        return null
-      }
-      render(
-        <Combobox items={fruits}>
-          <Consumer />
-        </Combobox>,
-      )
-      expect(ctxValue).toMatchObject({ size: 'default', variant: 'default' })
-    })
-
-    it('provides xs size', () => {
-      let ctxValue: ReturnType<typeof useComboboxContext> | undefined
-      function Consumer() {
-        ctxValue = useComboboxContext()
-        return null
-      }
-      render(
-        <Combobox items={fruits} size="xs">
-          <Consumer />
-        </Combobox>,
-      )
-      expect(ctxValue).toMatchObject({ size: 'xs', variant: 'default' })
-    })
-
-    it('provides dropdown variant', () => {
-      let ctxValue: ReturnType<typeof useComboboxContext> | undefined
-      function Consumer() {
-        ctxValue = useComboboxContext()
-        return null
-      }
-      render(
-        <Combobox items={fruits} variant="dropdown">
-          <Consumer />
-        </Combobox>,
-      )
-      expect(ctxValue).toMatchObject({ size: 'default', variant: 'dropdown' })
-    })
-
-    it('provides dropdown variant with xs size', () => {
-      let ctxValue: ReturnType<typeof useComboboxContext> | undefined
-      function Consumer() {
-        ctxValue = useComboboxContext()
-        return null
-      }
-      render(
-        <Combobox items={fruits} variant="dropdown" size="xs">
-          <Consumer />
-        </Combobox>,
-      )
-      expect(ctxValue).toMatchObject({ size: 'xs', variant: 'dropdown' })
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // Backward compatibility — default variant unchanged
-  // ---------------------------------------------------------------------------
-
-  describe('backward compatibility', () => {
-    it('default variant renders input element', () => {
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const input = screen.getByRole('combobox')
-      expect(input.tagName).toBe('INPUT')
-    })
-
-    it('default variant has standard border on anchor', () => {
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor data-testid="anchor">
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const anchor = screen.getByTestId('anchor')
-      expect(anchor.className).toContain('border-input')
-      expect(anchor.className).not.toContain('border-transparent')
-    })
-
-    it('default variant renders ComboboxTrigger', () => {
-      render(
-        <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger data-testid="trigger" />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      expect(screen.getByTestId('trigger')).toBeInTheDocument()
-    })
-  })
-
-  // ---------------------------------------------------------------------------
-  // Multi-select
-  // ---------------------------------------------------------------------------
-
-  describe('multi-select', () => {
-    it('renders chips for multiple selected values', () => {
-      render(
-        <Combobox
-          items={fruits}
-          multiple
-          defaultValue={[
-            { label: 'Apple', value: 'apple' },
-            { label: 'Cherry', value: 'cherry' },
-          ]}
-        >
-          <ComboboxAnchor>
-            <ComboboxChips>
-              {(value: unknown) => {
-                const item = value as Fruit
-                return (
-                  <ComboboxChip key={item.value}>
-                    {item.label}
-                    <ComboboxChipRemove />
-                  </ComboboxChip>
-                )
-              }}
-            </ComboboxChips>
-            <ComboboxInput placeholder="Search fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxEmpty />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const chips = document.querySelectorAll('[data-slot="combobox-chip"]')
-      expect(chips.length).toBe(2)
-      expect(chips[0]?.textContent).toContain('Apple')
-      expect(chips[1]?.textContent).toContain('Cherry')
-    })
-
-    it('renders comma-separated values in dropdown multi-select', () => {
-      render(
-        <Combobox
-          items={fruits}
-          variant="dropdown"
-          multiple
-          defaultValue={[
-            { label: 'Apple', value: 'apple' },
-            { label: 'Cherry', value: 'cherry' },
-          ]}
           defaultOpen
-        >
-          <ComboboxAnchor>
-            <ComboboxInput placeholder="Select fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxSearch placeholder="Search..." />
-            <ComboboxEmpty />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
+          defaultValue={{ label: 'Cherry', value: 'cherry' }}
+        />,
       )
+      expect(getBySlot('combobox-input')).toHaveTextContent('Cherry')
+      expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    })
+
+    it('searches in the popup and shows the chosen value', async () => {
+      const user = userEvent.setup()
+      render(<FruitCombobox variant="dropdown" />)
+      await user.click(getBySlot('combobox-input'))
+      const search = await screen.findByPlaceholderText('Search...')
+      expect(getBySlot('combobox-search')).toContainElement(search)
+      await user.type(search, 'ban')
+      const options = within(screen.getByRole('listbox')).getAllByRole('option')
+      expect(options.map((option) => option.textContent)).toEqual(['Banana'])
+      await user.click(screen.getByRole('option', { name: 'Banana' }))
+      expect(getBySlot('combobox-input')).toHaveTextContent('Banana')
+    })
+
+    it('applies the xs size to the button', () => {
+      render(<FruitCombobox variant="dropdown" size="xs" />)
+      expect(getBySlot('combobox-input')).toHaveClass('h-6', 'text-xs')
+    })
+
+    it('joins the values of a multi-select with commas', () => {
+      render(<FruitCombobox variant="dropdown" multiple defaultValue={appleAndCherry} />)
       expect(screen.getByText('Apple, Cherry')).toBeInTheDocument()
     })
+  })
 
-    it('renders chip remove buttons', () => {
-      render(
-        <Combobox
-          items={fruits}
-          multiple
-          defaultValue={[
-            { label: 'Apple', value: 'apple' },
-            { label: 'Cherry', value: 'cherry' },
-          ]}
-        >
-          <ComboboxAnchor>
-            <ComboboxChips>
-              {(value: unknown) => {
-                const item = value as Fruit
-                return (
-                  <ComboboxChip key={item.value}>
-                    {item.label}
-                    <ComboboxChipRemove />
-                  </ComboboxChip>
-                )
-              }}
-            </ComboboxChips>
-            <ComboboxInput placeholder="Search fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxEmpty />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      const removeButtons = document.querySelectorAll('[data-slot="combobox-chip-remove"]')
-      expect(removeButtons.length).toBe(2)
-      // Each remove button should contain an X icon (rendered as SVG)
-      for (const btn of removeButtons) {
-        expect(btn.querySelector('svg')).toBeInTheDocument()
-      }
+  describe('chips', () => {
+    it('draws a chip per value, in the box and before the input', () => {
+      render(<FruitChips defaultValue={appleAndCherry} />)
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+      const chips = getBySlot('combobox-chips')
+      expect(getBySlot('combobox-anchor')).toContainElement(chips)
+      expect(chips.nextElementSibling).toBe(screen.getByRole('combobox'))
     })
 
-    it('has data-slot on ComboboxChips container', () => {
-      render(
-        <Combobox items={fruits} multiple defaultValue={[{ label: 'Apple', value: 'apple' }]}>
-          <ComboboxAnchor>
-            <ComboboxChips>
-              {(value: unknown) => {
-                const item = value as Fruit
-                return (
-                  <ComboboxChip key={item.value}>
-                    {item.label}
-                    <ComboboxChipRemove />
-                  </ComboboxChip>
-                )
-              }}
-            </ComboboxChips>
-            <ComboboxInput placeholder="Search fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxEmpty />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>,
-      )
-      expect(getBySlot('combobox-chips')).toBeInTheDocument()
-    })
-
-    it('removes a chip when clicking the remove button', async () => {
+    it('removes a value with the button of its chip', async () => {
       const user = userEvent.setup()
+      render(<FruitChips defaultValue={appleAndCherry} />)
+      await user.click(screen.getByRole('button', { name: 'Remove Apple' }))
+      expect(chipTexts()).toEqual(['Cherry'])
+    })
+
+    it('removes values with the keyboard', async () => {
+      const user = userEvent.setup()
+      render(<FruitChips defaultValue={fruits} />)
+      await user.tab()
+      await user.keyboard('{ArrowLeft}{ArrowLeft}{Delete}')
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+      expect(document.activeElement).toHaveTextContent('Cherry')
+      await user.keyboard('{ArrowRight}{Backspace}')
+      expect(chipTexts()).toEqual(['Apple'])
+    })
+
+    it('keeps the focused input while its chips come and go', () => {
+      const { rerender } = render(
+        <FruitChips defaultValue={appleAndCherry} input={{ children: undefined }} />,
+      )
+      const input = screen.getByRole('combobox')
+      input.focus()
+      rerender(<FruitChips defaultValue={appleAndCherry} />)
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+      expect(screen.getByRole('combobox')).toBe(input)
+      expect(input).toHaveFocus()
+      rerender(<FruitChips defaultValue={appleAndCherry} input={{ children: undefined }} />)
+      expect(input).toHaveFocus()
+    })
+
+    it.each([
+      ['nothing', undefined],
+      ['an icon', <svg key="icon" aria-hidden="true" />],
+    ])('keeps values that no chip shows on Backspace, with %s in the box', async (_, children) => {
+      const user = userEvent.setup()
+      const onValueChange = vi.fn()
+      const onKeyDown = vi.fn()
       render(
-        <Combobox
-          items={fruits}
+        <FruitCombobox
           multiple
-          defaultValue={[
-            { label: 'Apple', value: 'apple' },
-            { label: 'Cherry', value: 'cherry' },
-          ]}
-        >
-          <ComboboxAnchor>
+          defaultValue={appleAndCherry}
+          onValueChange={onValueChange}
+          input={{ onKeyDown, ...(children && { children }) }}
+        />,
+      )
+      await user.click(screen.getByRole('combobox'))
+      await user.keyboard('a{Backspace}{Backspace}')
+      expect(onKeyDown).toHaveBeenCalledTimes(3)
+      expect(screen.getByRole('combobox')).toHaveValue('')
+      expect(onValueChange).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['an element', <em key="apple">Apple</em>, {}, 'Remove Apple'],
+      ['a number', 7, {}, 'Remove 7'],
+      ['several nodes', ['Apple', ' ', 7], {}, 'Remove Apple 7'],
+      ['removeLabel', 'Apple', { removeLabel: 'Take out the apple' }, 'Take out the apple'],
+    ])('names the remove button from %s', (_, children, props, name) => {
+      render(
+        <Combobox multiple defaultValue={['apple']}>
+          <ComboboxInput>
             <ComboboxChips>
-              {(value: unknown) => {
-                const item = value as Fruit
-                return (
-                  <ComboboxChip key={item.value}>
-                    {item.label}
-                    <ComboboxChipRemove />
-                  </ComboboxChip>
-                )
-              }}
+              <ComboboxChip {...props}>{children}</ComboboxChip>
             </ComboboxChips>
-            <ComboboxInput placeholder="Search fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
-          <ComboboxContent>
-            <ComboboxEmpty />
-            <ComboboxList>
-              {(item: Fruit) => (
-                <ComboboxItem key={item.value} value={item}>
-                  {item.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
+          </ComboboxInput>
         </Combobox>,
       )
-      // Should start with 2 chips
-      expect(document.querySelectorAll('[data-slot="combobox-chip"]').length).toBe(2)
-
-      // Click the first remove button
-      const removeButtons = document.querySelectorAll('[data-slot="combobox-chip-remove"]')
-      await user.click(removeButtons[0]!)
-
-      // Should have 1 chip remaining
-      await waitFor(() => {
-        expect(document.querySelectorAll('[data-slot="combobox-chip"]').length).toBe(1)
-      })
+      expect(screen.getByRole('button', { name })).toHaveAttribute(
+        'data-slot',
+        'combobox-chip-remove',
+      )
     })
   })
 })

@@ -4,212 +4,111 @@ import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-// ---------------------------------------------------------------------------
-// Context — propagates size & variant from Root to all sub-components
-// ---------------------------------------------------------------------------
-
 type ComboboxVariant = 'default' | 'dropdown'
 type ComboboxSize = 'default' | 'xs'
 
-interface ComboboxContextValue {
+const ComboboxContext = React.createContext<{
   size: ComboboxSize
   variant: ComboboxVariant
-  anchorRef: React.MutableRefObject<HTMLDivElement | null>
-}
+  multiple: boolean
+}>({ size: 'default', variant: 'default', multiple: false })
 
-const ComboboxContext = React.createContext<ComboboxContextValue>({
-  size: 'default',
-  variant: 'default',
-  anchorRef: { current: null },
-})
+const useSize = () => React.useContext(ComboboxContext).size
 
-function useComboboxContext() {
-  return React.useContext(ComboboxContext)
-}
+const iconVariants = cva('shrink-0', { variants: { size: { default: 'size-4', xs: 'size-3' } } })
 
-// ---------------------------------------------------------------------------
-// CVA variant definitions
-// ---------------------------------------------------------------------------
-
-const comboboxInputVariants = cva(
-  'placeholder:text-muted-foreground flex flex-1 min-w-[4rem] bg-transparent outline-none disabled:pointer-events-none disabled:opacity-50',
+const boxVariants = cva(
+  [
+    'relative items-center border transition-colors',
+    'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 data-popup-open:ring-0',
+    'has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive data-popup-open:has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive',
+    // Without pointer events, a press on the box cannot open the list of a disabled input.
+    'has-[[data-slot=combobox-input]:disabled]:pointer-events-none has-[[data-slot=combobox-input]:disabled]:opacity-50',
+  ],
   {
     variants: {
-      size: {
-        default: 'h-7 px-2 pr-7 text-base md:text-sm',
-        xs: 'h-5 px-1 pr-5 text-xs',
+      variant: {
+        default: 'flex flex-wrap border-input data-popup-open:border-ring',
+        dropdown:
+          'inline-flex rounded-md border-transparent hover:border-border hover:bg-muted/50 data-popup-open:border-border data-popup-open:bg-muted/50',
       },
+      size: { default: '', xs: '' },
     },
-    defaultVariants: {
-      size: 'default',
+    compoundVariants: [
+      { variant: 'default', size: 'default', class: 'min-h-9 gap-1 p-1' },
+      { variant: 'default', size: 'xs', class: 'min-h-6 gap-0.5 p-0.5' },
+    ],
+  },
+)
+
+const inputVariants = cva(
+  'flex min-w-[4rem] flex-1 bg-transparent outline-none placeholder:text-muted-foreground',
+  {
+    variants: {
+      size: { default: 'h-7 px-2 pr-7 text-base md:text-sm', xs: 'h-5 px-1 pr-5 text-xs' },
     },
   },
 )
 
-const comboboxTriggerVariants = cva('absolute inset-y-0 right-0 flex items-center cursor-pointer', {
-  variants: {
-    size: {
-      default: 'pr-2',
-      xs: 'pr-1.5',
-    },
-  },
-  defaultVariants: {
-    size: 'default',
-  },
+const arrowVariants = cva('absolute inset-y-0 right-0 flex cursor-pointer items-center', {
+  variants: { size: { default: 'pr-2', xs: 'pr-1.5' } },
 })
 
-const comboboxIconSizeVariants = cva('', {
-  variants: {
-    size: {
-      default: 'size-4',
-      xs: 'size-3',
+const dropdownVariants = cva(
+  'flex min-w-0 flex-1 cursor-pointer select-none items-center gap-2 bg-transparent text-foreground outline-none',
+  {
+    variants: {
+      size: { default: 'h-9 px-3 py-1 text-base md:text-sm', xs: 'h-6 px-2 py-0.5 text-xs' },
     },
   },
-  defaultVariants: {
-    size: 'default',
-  },
+)
+
+const searchVariants = cva('flex items-center gap-2 border-b border-border px-2', {
+  variants: { size: { default: 'py-1.5', xs: 'py-1' } },
 })
 
-const comboboxTriggerIconVariants = cva('opacity-50 shrink-0', {
-  variants: {
-    size: {
-      default: 'size-4',
-      xs: 'size-3',
+const searchInputVariants = cva(
+  'w-full bg-transparent outline-none placeholder:text-muted-foreground',
+  { variants: { size: { default: 'h-6 text-sm', xs: 'h-5 text-xs' } } },
+)
+
+const contentVariants = cva(
+  'relative z-[60] max-h-[min(var(--available-height),24rem)] overflow-y-auto overflow-x-hidden bg-popover p-1 text-popover-foreground shadow-md',
+  {
+    variants: {
+      variant: {
+        default: 'w-[var(--anchor-width)] border border-t-0 border-ring',
+        dropdown: 'min-w-[12rem] max-w-[20rem] rounded-md border border-border',
+      },
     },
   },
-  defaultVariants: {
-    size: 'default',
-  },
+)
+
+const emptyVariants = cva('empty:hidden text-center text-muted-foreground', {
+  variants: { size: { default: 'py-6 text-sm', xs: 'py-4 text-xs' } },
 })
 
-const comboboxItemVariants = cva(
+const itemVariants = cva(
   'relative flex w-full cursor-default items-center gap-2 rounded-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
   {
     variants: {
-      size: {
-        default: 'py-1.5 pl-2 pr-8 text-sm',
-        xs: 'py-1 pl-1.5 pr-6 text-xs',
-      },
-    },
-    defaultVariants: {
-      size: 'default',
+      size: { default: 'py-1.5 pl-2 pr-8 text-sm', xs: 'py-1 pl-1.5 pr-6 text-xs' },
     },
   },
 )
 
-const comboboxItemIndicatorVariants = cva('absolute flex items-center justify-center', {
-  variants: {
-    size: {
-      default: 'right-2',
-      xs: 'right-1.5',
-    },
-  },
-  defaultVariants: {
-    size: 'default',
-  },
+const indicatorVariants = cva('absolute flex items-center justify-center', {
+  variants: { size: { default: 'right-2', xs: 'right-1.5' } },
 })
 
-const comboboxGroupLabelVariants = cva('font-medium text-muted-foreground', {
-  variants: {
-    size: {
-      default: 'px-2 py-1.5 text-xs',
-      xs: 'px-1.5 py-1 text-[0.65rem]',
-    },
-  },
-  defaultVariants: {
-    size: 'default',
-  },
+const labelVariants = cva('font-medium text-muted-foreground', {
+  variants: { size: { default: 'px-2 py-1.5 text-xs', xs: 'px-1.5 py-1 text-[0.65rem]' } },
 })
 
-const comboboxSearchWrapperVariants = cva('flex items-center gap-2 border-b border-border px-2', {
-  variants: {
-    size: {
-      default: 'py-1.5',
-      xs: 'py-1',
-    },
-  },
-  defaultVariants: {
-    size: 'default',
-  },
-})
-
-const comboboxSearchInputVariants = cva(
-  'w-full bg-transparent outline-none placeholder:text-muted-foreground',
-  {
-    variants: {
-      size: {
-        default: 'text-sm h-6',
-        xs: 'text-xs h-5',
-      },
-    },
-    defaultVariants: {
-      size: 'default',
-    },
-  },
+const chipVariants = cva(
+  'inline-flex items-center gap-1 rounded border border-border bg-muted text-foreground',
+  { variants: { size: { default: 'h-6 px-2 text-xs', xs: 'h-5 px-1.5 text-[0.65rem]' } } },
 )
-
-const comboboxEmptyVariants = cva('empty:hidden text-center text-muted-foreground', {
-  variants: {
-    size: {
-      default: 'py-6 text-sm',
-      xs: 'py-4 text-xs',
-    },
-  },
-  defaultVariants: {
-    size: 'default',
-  },
-})
-
-const comboboxAnchorVariants = cva('relative transition-colors', {
-  variants: {
-    variant: {
-      default: [
-        'flex flex-wrap items-center',
-        'border border-input',
-        'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
-        'has-[[data-popup-open]]:border-b-transparent has-[[data-popup-open]]:ring-0',
-        'has-[[data-popup-open]]:border-ring',
-      ],
-      dropdown: [
-        'inline-flex items-center border border-transparent rounded-md',
-        'hover:bg-muted/50 hover:border-border',
-        'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
-        'has-[[data-popup-open]]:bg-muted/50 has-[[data-popup-open]]:border-border has-[[data-popup-open]]:ring-0',
-      ],
-    },
-    size: {
-      default: '',
-      xs: '',
-    },
-  },
-  compoundVariants: [
-    { variant: 'default', size: 'default', class: 'min-h-9 gap-1 p-1' },
-    { variant: 'default', size: 'xs', class: 'min-h-6 gap-0.5 p-0.5' },
-  ],
-  defaultVariants: {
-    variant: 'default',
-    size: 'default',
-  },
-})
-
-const comboboxDropdownTriggerVariants = cva(
-  'flex items-center gap-1 min-w-0 cursor-pointer bg-transparent outline-none select-none text-foreground',
-  {
-    variants: {
-      size: {
-        default: 'h-9 px-3 py-1 text-base md:text-sm',
-        xs: 'h-6 px-2 py-0.5 text-xs',
-      },
-    },
-    defaultVariants: {
-      size: 'default',
-    },
-  },
-)
-
-// ---------------------------------------------------------------------------
-// Combobox Root
-// ---------------------------------------------------------------------------
 
 interface ComboboxProps<Value, Multiple extends boolean | undefined = false>
   extends React.ComponentPropsWithRef<typeof BaseCombobox.Root<Value, Multiple>> {
@@ -236,148 +135,129 @@ function Combobox<Value, Multiple extends boolean | undefined = false>({
   isItemEqualToValue = defaultIsItemEqualToValue,
   ...props
 }: ComboboxProps<Value, Multiple>) {
-  const anchorRef = React.useRef<HTMLDivElement>(null)
-  const ctx = React.useMemo(() => ({ size, variant, anchorRef }), [size, variant])
+  const multiple = Boolean(props.multiple)
+  const context = React.useMemo(() => ({ size, variant, multiple }), [size, variant, multiple])
   return (
-    <ComboboxContext.Provider value={ctx}>
+    <ComboboxContext.Provider value={context}>
       <BaseCombobox.Root data-slot="combobox" isItemEqualToValue={isItemEqualToValue} {...props} />
     </ComboboxContext.Provider>
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxAnchor — container for Input + Trigger, owns the border & focus ring
-// ---------------------------------------------------------------------------
-
-function ComboboxAnchor({
-  className,
-  ref,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) {
-  const { variant, size, anchorRef } = useComboboxContext()
-  return (
-    <div
-      ref={(node) => {
-        // Set context ref for positioner anchor tracking
-        anchorRef.current = node
-        // Forward consumer ref
-        if (typeof ref === 'function') ref(node)
-        else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-      }}
-      data-slot="combobox-anchor"
-      className={cn(comboboxAnchorVariants({ variant, size }), className)}
-      {...props}
-    />
-  )
+interface ComboboxInputProps
+  extends Omit<
+    React.ComponentPropsWithRef<typeof BaseCombobox.Input>,
+    'children' | 'className' | 'ref'
+  > {
+  /** Goes to the box around the input. The popup of the default variant is as wide as the box. */
+  className?: string
+  /** Drawn in the box before the input: `ComboboxChips`, for example. */
+  children?: React.ReactNode
+  /** The input, or the button that opens the popup in the dropdown variant. */
+  ref?: React.Ref<HTMLInputElement | HTMLButtonElement>
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxInput
-// ---------------------------------------------------------------------------
+/** Base UI removes the last value on Backspace, even when no chip shows it. */
+const hasChips = (input: HTMLElement) =>
+  Boolean(input.closest('[data-slot=combobox-anchor]')?.querySelector('[data-slot=combobox-chip]'))
 
-interface ComboboxInputProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Input> {}
-
-function ComboboxInput({ className, placeholder, ...props }: ComboboxInputProps) {
-  const { size, variant } = useComboboxContext()
-
-  if (variant === 'dropdown') {
-    // Forward most props to the trigger, stripping Input-specific `value`/`onChange`
-    // which don't apply to a button element.
-    const { value: _value, onChange: _onChange, ...triggerProps } = props as Record<string, unknown>
-    return (
-      <BaseCombobox.Trigger
-        data-slot="combobox-input"
-        className={cn(comboboxDropdownTriggerVariants({ size }), className)}
-        {...(triggerProps as React.ComponentPropsWithRef<typeof BaseCombobox.Trigger>)}
-      >
-        <BaseCombobox.Value>
-          {(value: unknown) => {
-            if (Array.isArray(value)) {
-              if (value.length > 0) {
-                return <span className="truncate">{value.map(extractLabel).join(', ')}</span>
-              }
-              return (
-                <span className="truncate text-muted-foreground">{placeholder ?? 'Select...'}</span>
-              )
-            }
-            if (value != null) {
-              return <span className="truncate">{extractLabel(value)}</span>
-            }
-            return (
-              <span className="truncate text-muted-foreground">{placeholder ?? 'Select...'}</span>
-            )
+/** The whole control: a box with the input and an arrow button, or a dropdown button. */
+function ComboboxInput({ className, children, ...props }: ComboboxInputProps) {
+  const { size, variant, multiple } = React.useContext(ComboboxContext)
+  const dropdown = variant === 'dropdown'
+  const parts = (
+    <>
+      {children}
+      {dropdown ? (
+        <DropdownTrigger {...props} />
+      ) : (
+        <BaseCombobox.Input
+          data-slot="combobox-input"
+          className={inputVariants({ size })}
+          {...props}
+          onKeyDown={(event) => {
+            props.onKeyDown?.(event)
+            if (multiple && event.key === 'Backspace' && !hasChips(event.currentTarget))
+              event.preventBaseUIHandler()
           }}
-        </BaseCombobox.Value>
-        <ChevronDown className={cn(comboboxTriggerIconVariants({ size }), 'ml-1')} />
-      </BaseCombobox.Trigger>
-    )
-  }
-
+          ref={props.ref as React.Ref<HTMLInputElement>}
+        />
+      )}
+    </>
+  )
   return (
-    <BaseCombobox.Input
-      data-slot="combobox-input"
-      className={cn(comboboxInputVariants({ size }), className)}
-      placeholder={placeholder}
-      {...props}
-    />
+    <BaseCombobox.InputGroup
+      data-slot="combobox-anchor"
+      className={cn(boxVariants({ variant, size }), className)}
+    >
+      {/* Base UI moves the focus between chips and an input that are in the same Chips part. */}
+      {multiple ? (
+        <BaseCombobox.Chips className="contents" {...(!children && { role: undefined })}>
+          {parts}
+        </BaseCombobox.Chips>
+      ) : (
+        parts
+      )}
+      {!dropdown && (
+        <BaseCombobox.Trigger
+          data-slot="combobox-trigger"
+          aria-label="Show options"
+          disabled={props.disabled}
+          className={arrowVariants({ size })}
+        >
+          <ChevronsUpDown className={iconVariants({ size, className: 'opacity-50' })} />
+        </BaseCombobox.Trigger>
+      )}
+    </BaseCombobox.InputGroup>
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxTrigger — dropdown arrow button (default variant only)
-// ---------------------------------------------------------------------------
-
-interface ComboboxTriggerProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Trigger> {}
-
-function ComboboxTrigger({ className, children, ...props }: ComboboxTriggerProps) {
-  const { size, variant } = useComboboxContext()
-
-  // In dropdown variant, the trigger is built into ComboboxInput
-  if (variant === 'dropdown') {
-    return null
-  }
-
+function DropdownTrigger({
+  placeholder = 'Select...',
+  // These mean nothing on a button.
+  value: _value,
+  onChange: _onChange,
+  ...props
+}: Omit<ComboboxInputProps, 'className' | 'children'>) {
+  const size = useSize()
   return (
     <BaseCombobox.Trigger
-      data-slot="combobox-trigger"
-      className={cn(comboboxTriggerVariants({ size }), className)}
-      {...props}
+      data-slot="combobox-input"
+      className={dropdownVariants({ size })}
+      {...(props as React.ComponentPropsWithRef<typeof BaseCombobox.Trigger>)}
     >
-      {children ?? (
-        <BaseCombobox.Icon>
-          <ChevronsUpDown className={cn(comboboxTriggerIconVariants({ size }))} />
-        </BaseCombobox.Icon>
-      )}
+      <BaseCombobox.Value>
+        {(value: unknown) => {
+          const values = Array.isArray(value) ? value : value == null ? [] : [value]
+          return values.length > 0 ? (
+            <span className="truncate">{values.map(extractLabel).join(', ')}</span>
+          ) : (
+            <span className="truncate text-muted-foreground">{placeholder}</span>
+          )
+        }}
+      </BaseCombobox.Value>
+      <ChevronDown className={iconVariants({ size, className: 'ml-auto opacity-50' })} />
     </BaseCombobox.Trigger>
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxSearch — search input placed inside the popup for dropdown variant
-// ---------------------------------------------------------------------------
-
 interface ComboboxSearchProps
   extends Omit<React.ComponentPropsWithRef<typeof BaseCombobox.Input>, 'children'> {}
 
+/** The search field at the top of the popup, for the dropdown variant. */
 function ComboboxSearch({ className, ...props }: ComboboxSearchProps) {
-  const { size } = useComboboxContext()
+  const size = useSize()
   return (
-    <div data-slot="combobox-search" className={cn(comboboxSearchWrapperVariants({ size }))}>
-      <Search
-        className={cn('shrink-0 text-muted-foreground', comboboxIconSizeVariants({ size }))}
-      />
+    <div data-slot="combobox-search" className={searchVariants({ size })}>
+      <Search className={iconVariants({ size, className: 'text-muted-foreground' })} />
       <BaseCombobox.Input
         autoFocus
         {...props}
-        className={cn(comboboxSearchInputVariants({ size }), className)}
+        className={cn(searchInputVariants({ size }), className)}
       />
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// ComboboxContent — Portal + Positioner + Popup
-// ---------------------------------------------------------------------------
 
 interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Popup> {
   /** Render within the current DOM tree, for example inside a dialog. */
@@ -385,22 +265,17 @@ interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof BaseCo
 }
 
 function ComboboxContent({ className, children, portal = true, ...props }: ComboboxContentProps) {
-  const { variant, anchorRef } = useComboboxContext()
+  const { variant } = React.useContext(ComboboxContext)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
   const content = (
     <BaseCombobox.Positioner
       sideOffset={variant === 'dropdown' ? 4 : -1}
-      {...(variant === 'default' ? { anchor: anchorRef } : { align: 'start' as const })}
+      align={variant === 'dropdown' ? 'start' : 'center'}
     >
       <BaseCombobox.Popup
         data-slot="combobox-content"
-        className={cn(
-          'relative z-[60] max-h-[min(var(--available-height),24rem)] overflow-y-auto overflow-x-hidden bg-popover p-1 text-popover-foreground shadow-md',
-          variant === 'default' && 'w-[var(--anchor-width)] border border-t-0 border-ring',
-          variant === 'dropdown' && 'min-w-[12rem] max-w-[20rem] rounded-md border border-border',
-          className,
-        )}
+        className={cn(contentVariants({ variant }), className)}
         {...props}
       >
         {children}
@@ -419,31 +294,19 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxList — render function container for items
-// ---------------------------------------------------------------------------
-
-function ComboboxList({
-  className,
-  ...props
-}: React.ComponentPropsWithRef<typeof BaseCombobox.List>) {
-  return <BaseCombobox.List data-slot="combobox-list" className={cn(className)} {...props} />
+function ComboboxList(props: React.ComponentPropsWithRef<typeof BaseCombobox.List>) {
+  return <BaseCombobox.List data-slot="combobox-list" {...props} />
 }
-
-// ---------------------------------------------------------------------------
-// ComboboxEmpty
-// ---------------------------------------------------------------------------
 
 function ComboboxEmpty({
   className,
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseCombobox.Empty>) {
-  const { size } = useComboboxContext()
   return (
     <BaseCombobox.Empty
       data-slot="combobox-empty"
-      className={cn(comboboxEmptyVariants({ size }), className)}
+      className={cn(emptyVariants({ size: useSize() }), className)}
       {...props}
     >
       {children ?? 'No results found.'}
@@ -451,31 +314,23 @@ function ComboboxEmpty({
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxItem
-// ---------------------------------------------------------------------------
-
 interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Item> {}
 
 function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
-  const { size } = useComboboxContext()
+  const size = useSize()
   return (
     <BaseCombobox.Item
       data-slot="combobox-item"
-      className={cn(comboboxItemVariants({ size }), className)}
+      className={cn(itemVariants({ size }), className)}
       {...props}
     >
-      <BaseCombobox.ItemIndicator className={cn(comboboxItemIndicatorVariants({ size }))}>
-        <Check className={comboboxIconSizeVariants({ size })} />
+      <BaseCombobox.ItemIndicator className={indicatorVariants({ size })}>
+        <Check className={iconVariants({ size })} />
       </BaseCombobox.ItemIndicator>
       {children}
     </BaseCombobox.Item>
   )
 }
-
-// ---------------------------------------------------------------------------
-// ComboboxGroup
-// ---------------------------------------------------------------------------
 
 function ComboboxGroup({
   className,
@@ -486,27 +341,18 @@ function ComboboxGroup({
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxLabel
-// ---------------------------------------------------------------------------
-
 function ComboboxLabel({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseCombobox.GroupLabel>) {
-  const { size } = useComboboxContext()
   return (
     <BaseCombobox.GroupLabel
       data-slot="combobox-label"
-      className={cn(comboboxGroupLabelVariants({ size }), className)}
+      className={cn(labelVariants({ size: useSize() }), className)}
       {...props}
     />
   )
 }
-
-// ---------------------------------------------------------------------------
-// ComboboxSeparator
-// ---------------------------------------------------------------------------
 
 function ComboboxSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -518,152 +364,85 @@ function ComboboxSeparator({ className, ...props }: React.HTMLAttributes<HTMLDiv
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxChips — container for multi-select chips (render function pattern)
-// ---------------------------------------------------------------------------
-
-const comboboxChipsVariants = cva('flex flex-wrap items-center gap-1')
-
-interface ComboboxChipsProps
-  extends Omit<React.ComponentPropsWithRef<typeof BaseCombobox.Chips>, 'children'> {
+interface ComboboxChipsProps extends Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
+  /** The chips, or a function that draws the chip of one selected value. */
   children?: React.ReactNode | ((value: unknown, index: number) => React.ReactNode)
 }
 
+/** The chosen values of a `multiple` combobox. Put it in `ComboboxInput`. */
 function ComboboxChips({ className, children, ...props }: ComboboxChipsProps) {
-  if (typeof children === 'function') {
-    const renderFn = children
-    return (
-      <BaseCombobox.Chips
-        data-slot="combobox-chips"
-        className={cn(comboboxChipsVariants(), className)}
-        {...props}
-      >
-        <BaseCombobox.Value>
-          {(value: unknown) => {
-            if (Array.isArray(value)) {
-              return value.map((v: unknown, i: number) => renderFn(v, i))
-            }
-            return null
-          }}
-        </BaseCombobox.Value>
-      </BaseCombobox.Chips>
-    )
-  }
-
   return (
-    <BaseCombobox.Chips
+    <div
       data-slot="combobox-chips"
-      className={cn(comboboxChipsVariants(), className)}
+      className={cn('flex flex-wrap items-center gap-1', className)}
       {...props}
     >
-      {children}
-    </BaseCombobox.Chips>
+      {typeof children === 'function' ? (
+        <BaseCombobox.Value>
+          {(value: unknown) =>
+            Array.isArray(value) ? value.map((item, index) => children(item, index)) : null
+          }
+        </BaseCombobox.Value>
+      ) : (
+        children
+      )}
+    </div>
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxChip — individual chip for a selected value
-// ---------------------------------------------------------------------------
+interface ComboboxChipProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Chip> {
+  /** Accessible name of the remove button. "Remove" and the chip's text by default. */
+  removeLabel?: string
+}
 
-const comboboxChipVariants = cva(
-  'inline-flex items-center gap-1 rounded border border-border bg-muted text-foreground',
-  {
-    variants: {
-      size: {
-        default: 'text-xs h-6 px-2',
-        xs: 'text-[0.65rem] h-5 px-1.5',
-      },
-    },
-    defaultVariants: {
-      size: 'default',
-    },
-  },
-)
-
-function ComboboxChip({
-  className,
-  children,
-  ...props
-}: React.ComponentPropsWithRef<typeof BaseCombobox.Chip>) {
-  const { size } = useComboboxContext()
+function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxChipProps) {
+  const size = useSize()
+  const removeId = React.useId()
+  const labelId = React.useId()
   return (
     <BaseCombobox.Chip
       data-slot="combobox-chip"
-      className={cn(comboboxChipVariants({ size }), className)}
+      className={cn(chipVariants({ size }), className)}
       {...props}
     >
-      {children}
+      <span id={labelId} className="contents">
+        {children}
+      </span>
+      <BaseCombobox.ChipRemove
+        data-slot="combobox-chip-remove"
+        id={removeId}
+        aria-label={removeLabel ?? 'Remove'}
+        aria-labelledby={removeLabel === undefined ? `${removeId} ${labelId}` : undefined}
+        className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 hover:opacity-100 aria-disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className={iconVariants({ size })} />
+      </BaseCombobox.ChipRemove>
     </BaseCombobox.Chip>
   )
 }
 
-// ---------------------------------------------------------------------------
-// ComboboxChipRemove — remove button inside a chip
-// ---------------------------------------------------------------------------
-
-const comboboxChipRemoveVariants = cva(
-  'inline-flex items-center justify-center shrink-0 cursor-pointer rounded-sm opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-)
-
-function ComboboxChipRemove({
-  className,
-  children,
-  ...props
-}: React.ComponentPropsWithRef<typeof BaseCombobox.ChipRemove>) {
-  const { size } = useComboboxContext()
-  const hasChildren = children != null
-  return (
-    <BaseCombobox.ChipRemove
-      data-slot="combobox-chip-remove"
-      className={cn(comboboxChipRemoveVariants(), className)}
-      {...(!hasChildren && !('aria-label' in props) ? { 'aria-label': 'Remove' } : {})}
-      {...props}
-    >
-      {children ?? <X className={comboboxIconSizeVariants({ size })} />}
-    </BaseCombobox.ChipRemove>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Exports
-// ---------------------------------------------------------------------------
-
 export {
   Combobox,
-  ComboboxAnchor,
-  comboboxAnchorVariants,
   ComboboxChip,
-  comboboxChipRemoveVariants,
-  ComboboxChipRemove,
-  comboboxChipVariants,
   ComboboxChips,
-  comboboxChipsVariants,
   ComboboxContent,
-  comboboxDropdownTriggerVariants,
   ComboboxEmpty,
   ComboboxGroup,
-  comboboxGroupLabelVariants,
   ComboboxInput,
-  comboboxInputVariants,
   ComboboxItem,
-  comboboxItemVariants,
   ComboboxLabel,
   ComboboxList,
   ComboboxSearch,
   ComboboxSeparator,
-  ComboboxTrigger,
-  comboboxTriggerVariants,
-  useComboboxContext,
 }
 export type {
+  ComboboxChipProps,
   ComboboxChipsProps,
-  ComboboxContextValue,
   ComboboxContentProps,
   ComboboxInputProps,
   ComboboxItemProps,
   ComboboxProps,
   ComboboxSearchProps,
   ComboboxSize,
-  ComboboxTriggerProps,
   ComboboxVariant,
 }

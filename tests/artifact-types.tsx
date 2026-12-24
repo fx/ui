@@ -1,4 +1,5 @@
-import { ChartTooltipContent, CollapsibleTrigger, Progress, SheetContent } from '../dist/index.js'
+import { ChartTooltipContent } from '../dist/charts.js'
+import { CollapsibleTrigger, Progress, SheetContent } from '../dist/index.js'
 
 const example = (
   <>

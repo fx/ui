@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +8,7 @@ import { transform } from 'lightningcss'
 import { parseAst } from 'rollup/parseAst'
 
 const root = process.cwd()
+const recharts = 'recharts@3.7.0'
 const fixture = await mkdtemp(join(tmpdir(), 'fx-ui-package-test-'))
 const run = (command, args, cwd = fixture) =>
   execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -37,7 +39,19 @@ try {
     '--no-fund',
   ])
   const files = await readdir(join(destination, 'dist'))
-  assert.deepEqual(files.sort(), ['index.cjs', 'index.d.cts', 'index.d.ts', 'index.js', 'styles'])
+  assert.deepEqual(files.sort(), [
+    'charts.cjs',
+    'charts.d.cts',
+    'charts.d.ts',
+    'charts.js',
+    'index.cjs',
+    'index.d.cts',
+    'index.d.ts',
+    'index.js',
+    'shared.cjs',
+    'shared.js',
+    'styles',
+  ])
   const styles = await readdir(join(destination, 'dist/styles'))
   assert.deepEqual(styles.sort(), ['globals.css', 'tokens.css'])
 
@@ -73,6 +87,16 @@ try {
     inspectImports(parseAst(await readFile(join(destination, 'dist', file), 'utf8')), file)
   }
 
+  for (const file of files.filter((name) => /^(index|shared)\./.test(name)))
+    assert.ok(
+      !(await readFile(join(destination, 'dist', file), 'utf8')).includes('recharts'),
+      `${file} refers to recharts`,
+    )
+  const assertNoRecharts = (directory) =>
+    assert.ok(!existsSync(join(directory, 'node_modules/recharts')), 'Recharts is not optional')
+  assertNoRecharts(fixture)
+  assertNoRecharts(destination)
+
   await writeFile(
     join(fixture, 'esm.mjs'),
     "import { Button, buttonVariants } from '@fx/ui'; if (!Button || !buttonVariants({variant:'destructive'}).includes('bg-destructive')) throw Error('ESM exports');\n",
@@ -80,6 +104,14 @@ try {
   await writeFile(
     join(fixture, 'cjs.cjs'),
     "const { Button, buttonVariants } = require('@fx/ui'); if (!Button || !buttonVariants({size:'icon-lg'}).includes('size-10')) throw Error('CJS exports');\n",
+  )
+  await writeFile(
+    join(fixture, 'charts-esm.mjs'),
+    "import { BarChart, ChartContainer } from '@fx/ui/charts'; import * as recharts from 'recharts'; if (!ChartContainer || BarChart !== recharts.BarChart) throw Error('ESM charts exports');\n",
+  )
+  await writeFile(
+    join(fixture, 'charts-cjs.cjs'),
+    "const { BarChart, ChartContainer } = require('@fx/ui/charts'); if (!ChartContainer || BarChart !== require('recharts').BarChart) throw Error('CJS charts exports');\n",
   )
   run(process.execPath, ['esm.mjs'])
   run(process.execPath, ['cjs.cjs'])
@@ -100,7 +132,10 @@ try {
     '@testing-library/react@16',
     '@testing-library/user-event@14',
     'jsdom@27',
+    recharts,
   ])
+  run(process.execPath, ['charts-esm.mjs'])
+  run(process.execPath, ['charts-cjs.cjs'])
 
   await writeFile(
     join(fixture, 'accessibility.mjs'),
@@ -111,12 +146,11 @@ try {
 
   await writeFile(
     join(fixture, 'consumer.mts'),
-    `import { Button, type ButtonProps, type ChartConfig } from '@fx/ui'
+    `import { Button, type ButtonProps } from '@fx/ui'
 const props: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
-const chart: ChartConfig = { desktop: { label: 'Desktop', color: '#fff' } }
 // @ts-expect-error unknown button variant
 const bad: ButtonProps = { variant: 'unknown' }
-void [Button, props, chart, bad]
+void [Button, props, bad]
 `,
   )
   await writeFile(
@@ -126,6 +160,26 @@ const props: ui.ButtonProps = { variant: 'outline' }
 void [ui.Button, props]
 `,
   )
+  await writeFile(
+    join(fixture, 'charts.mts'),
+    `import { BarChart, type ChartConfig, ChartContainer } from '@fx/ui/charts'
+const config: ChartConfig = { rain: { label: 'Rain', color: 'var(--chart-1)' } }
+// @ts-expect-error a label is not a colour
+const bad: ChartConfig = { rain: { color: 1 } }
+void [BarChart, ChartContainer, config, bad]
+`,
+  )
+  await writeFile(
+    join(fixture, 'charts.cts'),
+    `import charts = require('@fx/ui/charts')
+const config: charts.ChartConfig = { rain: { label: 'Rain' } }
+void [charts.BarChart, charts.ChartContainer, config]
+`,
+  )
+  const readme = await readFile(join(root, 'README.md'), 'utf8')
+  const example = readme.match(/## Charts[\s\S]*?```tsx\n([\s\S]*?)```/)
+  assert.ok(example, 'Missing documented chart example')
+  await writeFile(join(fixture, 'example.tsx'), example[1])
   await writeFile(
     join(fixture, 'tsconfig.json'),
     JSON.stringify({
@@ -140,7 +194,12 @@ void [ui.Button, props]
       files: ['consumer.mts', 'consumer.cts'],
     }),
   )
+  await writeFile(
+    join(fixture, 'tsconfig-charts.json'),
+    JSON.stringify({ extends: './tsconfig.json', files: ['charts.mts', 'charts.cts'] }),
+  )
   run(join(fixture, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.json'])
+  run(join(fixture, 'node_modules/.bin/tsc'), ['-p', 'tsconfig-charts.json'])
   await writeFile(
     join(fixture, 'tsconfig-bundler.json'),
     JSON.stringify({
@@ -155,7 +214,16 @@ void [ui.Button, props]
       files: ['consumer.mts'],
     }),
   )
+  await writeFile(
+    join(fixture, 'tsconfig-charts-bundler.json'),
+    JSON.stringify({
+      extends: './tsconfig-bundler.json',
+      compilerOptions: { jsx: 'react-jsx' },
+      files: ['charts.mts', 'example.tsx'],
+    }),
+  )
   run(join(fixture, 'node_modules/.bin/tsc'), ['-p', 'tsconfig-bundler.json'])
+  run(join(fixture, 'node_modules/.bin/tsc'), ['-p', 'tsconfig-charts-bundler.json'])
 
   // pnpm resolves dependencies from isolated realpaths, unlike npm's nested layout.
   const isolated = join(fixture, 'pnpm-consumer')
@@ -181,33 +249,47 @@ void [ui.Button, props]
     'tsconfig-bundler.json',
     'esm.mjs',
     'cjs.cjs',
+    'charts.mts',
+    'charts.cts',
+    'example.tsx',
+    'tsconfig-charts.json',
+    'tsconfig-charts-bundler.json',
+    'charts-esm.mjs',
+    'charts-cjs.cjs',
   ]) {
     await writeFile(join(isolated, file), await readFile(join(fixture, file)))
   }
-  run(
-    'npm',
-    [
-      'exec',
-      '--yes',
-      '--package',
-      'pnpm@10.34.9',
-      '--',
-      'pnpm',
-      'install',
-      '--config.node-linker=isolated',
-      '--config.hoist=false',
-      '--ignore-scripts',
-    ],
-    isolated,
-  )
+  const pnpm = (...args) =>
+    run(
+      'npm',
+      [
+        'exec',
+        '--yes',
+        '--package',
+        'pnpm@10.34.9',
+        '--',
+        'pnpm',
+        ...args,
+        '--config.node-linker=isolated',
+        '--config.hoist=false',
+        '--ignore-scripts',
+      ],
+      isolated,
+    )
+  pnpm('install')
+  assertNoRecharts(isolated)
   const isolatedTsc = join(isolated, 'node_modules/.bin/tsc')
   run(isolatedTsc, ['-p', 'tsconfig.json'], isolated)
   run(isolatedTsc, ['-p', 'tsconfig-bundler.json'], isolated)
   run(process.execPath, ['esm.mjs'], isolated)
   run(process.execPath, ['cjs.cjs'], isolated)
+  pnpm('add', recharts)
+  run(isolatedTsc, ['-p', 'tsconfig-charts.json'], isolated)
+  run(isolatedTsc, ['-p', 'tsconfig-charts-bundler.json'], isolated)
+  run(process.execPath, ['charts-esm.mjs'], isolated)
+  run(process.execPath, ['charts-cjs.cjs'], isolated)
 
   await mkdir(join(fixture, 'src'))
-  const readme = await readFile(join(root, 'README.md'), 'utf8')
   const recipe = readme.match(/### 1\. Create your app CSS entrypoint[\s\S]*?```css\n([\s\S]*?)```/)
   assert.ok(recipe, 'Missing documented CSS recipe')
   await writeFile(join(fixture, 'src/index.css'), recipe[1])
@@ -236,6 +318,7 @@ void [ui.Button, props]
     'size-10',
     '[stroke="#ccc"]',
     '[stroke="#fff"]',
+    'background-color:var(--indicator-color)',
     'bg-identity-1',
     'text-identity-8-foreground',
     'border-l-identity-8',
@@ -257,7 +340,7 @@ void [ui.Button, props]
     transform({ filename: 'consumer.css', code: css, errorRecovery: true }).warnings,
     [],
   )
-  console.log(`Packed ESM, CJS, NodeNext types, and Tailwind CSS verified (${css.length} bytes)`)
+  console.log(`Packed ESM, CJS, types, charts, and Tailwind CSS verified (${css.length} bytes)`)
 } finally {
   await rm(fixture, { recursive: true, force: true })
 }

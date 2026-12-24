@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from 'storybook'
-import { Button } from './button'
 import {
   Combobox,
-  ComboboxAnchor,
   ComboboxChip,
-  ComboboxChipRemove,
   ComboboxChips,
   ComboboxContent,
   ComboboxEmpty,
@@ -14,7 +11,6 @@ import {
   ComboboxLabel,
   ComboboxList,
   ComboboxSearch,
-  ComboboxTrigger,
 } from './combobox'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './dialog'
 
@@ -108,23 +104,16 @@ export const Playground: Story = {
           disabled={disabled}
           multiple={multiple}
         >
-          <ComboboxAnchor>
+          <ComboboxInput placeholder={isDropdown ? 'Select fruit...' : 'Search fruits...'}>
             {multiple && !isDropdown && (
               <ComboboxChips>
                 {(value: unknown) => {
                   const item = value as Item
-                  return (
-                    <ComboboxChip key={item.value}>
-                      {item.label}
-                      <ComboboxChipRemove />
-                    </ComboboxChip>
-                  )
+                  return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
                 }}
               </ComboboxChips>
             )}
-            <ComboboxInput placeholder={isDropdown ? 'Select fruit...' : 'Search fruits...'} />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
+          </ComboboxInput>
           <ComboboxContent>
             {isDropdown && <ComboboxSearch placeholder="Search..." />}
             <ComboboxEmpty />
@@ -153,10 +142,7 @@ export const AllVariants: Story = {
         <p className="mb-2 text-sm font-medium text-muted-foreground">Default / Default</p>
         <div className="w-64">
           <Combobox items={fruits}>
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Search fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Search fruits..." />
             <ComboboxContent>
               <ComboboxEmpty />
               <ComboboxList>
@@ -175,10 +161,7 @@ export const AllVariants: Story = {
         <p className="mb-2 text-sm font-medium text-muted-foreground">Default / xs</p>
         <div className="w-56">
           <Combobox items={fruits} size="xs">
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Search fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Search fruits..." />
             <ComboboxContent>
               <ComboboxEmpty />
               <ComboboxList>
@@ -198,10 +181,7 @@ export const AllVariants: Story = {
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">Fruit:</span>
           <Combobox items={fruits} variant="dropdown">
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Select fruit..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Select fruit..." />
             <ComboboxContent>
               <ComboboxSearch placeholder="Search..." />
               <ComboboxEmpty />
@@ -222,10 +202,7 @@ export const AllVariants: Story = {
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Fruit:</span>
           <Combobox items={fruits} variant="dropdown" size="xs">
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Select fruit..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Select fruit..." />
             <ComboboxContent>
               <ComboboxSearch placeholder="Search..." />
               <ComboboxEmpty />
@@ -257,21 +234,14 @@ export const MultiSelect: Story = {
         </p>
         <div className="w-80">
           <Combobox items={fruits} multiple>
-            <ComboboxAnchor>
+            <ComboboxInput placeholder="Search fruits...">
               <ComboboxChips>
                 {(value: unknown) => {
                   const item = value as Item
-                  return (
-                    <ComboboxChip key={item.value}>
-                      {item.label}
-                      <ComboboxChipRemove />
-                    </ComboboxChip>
-                  )
+                  return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
                 }}
               </ComboboxChips>
-              <ComboboxInput placeholder="Search fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            </ComboboxInput>
             <ComboboxContent>
               <ComboboxEmpty />
               <ComboboxList>
@@ -292,21 +262,14 @@ export const MultiSelect: Story = {
         </p>
         <div className="w-72">
           <Combobox items={fruits} multiple size="xs">
-            <ComboboxAnchor>
+            <ComboboxInput placeholder="Search fruits...">
               <ComboboxChips>
                 {(value: unknown) => {
                   const item = value as Item
-                  return (
-                    <ComboboxChip key={item.value}>
-                      {item.label}
-                      <ComboboxChipRemove />
-                    </ComboboxChip>
-                  )
+                  return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
                 }}
               </ComboboxChips>
-              <ComboboxInput placeholder="Search fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            </ComboboxInput>
             <ComboboxContent>
               <ComboboxEmpty />
               <ComboboxList>
@@ -328,10 +291,7 @@ export const MultiSelect: Story = {
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">Fruits:</span>
           <Combobox items={fruits} variant="dropdown" multiple>
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Select fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Select fruits..." />
             <ComboboxContent>
               <ComboboxSearch placeholder="Search..." />
               <ComboboxEmpty />
@@ -354,10 +314,7 @@ export const MultiSelect: Story = {
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Fruits:</span>
           <Combobox items={fruits} variant="dropdown" size="xs" multiple>
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Select fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Select fruits..." />
             <ComboboxContent>
               <ComboboxSearch placeholder="Search..." />
               <ComboboxEmpty />
@@ -387,21 +344,14 @@ export const MultiSelect: Story = {
               { label: 'Cherry', value: 'cherry' },
             ]}
           >
-            <ComboboxAnchor>
+            <ComboboxInput placeholder="Search fruits...">
               <ComboboxChips>
                 {(value: unknown) => {
                   const item = value as Item
-                  return (
-                    <ComboboxChip key={item.value}>
-                      {item.label}
-                      <ComboboxChipRemove />
-                    </ComboboxChip>
-                  )
+                  return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
                 }}
               </ComboboxChips>
-              <ComboboxInput placeholder="Search fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            </ComboboxInput>
             <ComboboxContent>
               <ComboboxEmpty />
               <ComboboxList>
@@ -433,10 +383,7 @@ export const MultiSelect: Story = {
               { label: 'Grape', value: 'grape' },
             ]}
           >
-            <ComboboxAnchor className="max-w-40">
-              <ComboboxInput placeholder="Select fruits..." />
-              <ComboboxTrigger />
-            </ComboboxAnchor>
+            <ComboboxInput placeholder="Select fruits..." className="max-w-40" />
             <ComboboxContent>
               <ComboboxSearch placeholder="Search..." />
               <ComboboxEmpty />
@@ -463,10 +410,7 @@ export const WithGroups: Story = {
   render: () => (
     <div className="w-64">
       <Combobox items={allProduce}>
-        <ComboboxAnchor>
-          <ComboboxInput placeholder="Search produce..." />
-          <ComboboxTrigger />
-        </ComboboxAnchor>
+        <ComboboxInput placeholder="Search produce..." />
         <ComboboxContent>
           <ComboboxEmpty />
           {produceGroups.map((group) => (
@@ -490,18 +434,32 @@ export const WithGroups: Story = {
 }
 
 // The rendered Button keeps the trigger's own icon and position.
-export const ComposedTrigger: Story = {
+export const DisabledAndInvalid: Story = {
   render: () => (
-    <div className="w-64">
+    <div className="flex w-80 flex-col items-start gap-6">
+      <Combobox items={fruits} disabled>
+        <ComboboxInput aria-label="Disabled" placeholder="Search fruits..." className="w-full" />
+      </Combobox>
+      <Combobox items={fruits} multiple disabled defaultValue={fruits.slice(0, 2)}>
+        <ComboboxInput aria-label="Disabled with chips" className="w-full">
+          <ComboboxChips>
+            {(value: unknown) => {
+              const item = value as Item
+              return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
+            }}
+          </ComboboxChips>
+        </ComboboxInput>
+      </Combobox>
+      <Combobox items={fruits} variant="dropdown" disabled>
+        <ComboboxInput aria-label="Disabled dropdown" placeholder="Select fruit..." />
+      </Combobox>
       <Combobox items={fruits}>
-        <ComboboxAnchor>
-          <ComboboxInput placeholder="Search fruits..." />
-          <ComboboxTrigger
-            className="right-1 my-auto pr-0"
-            aria-label="Show fruits"
-            render={<Button variant="ghost" size="icon-xs" />}
-          />
-        </ComboboxAnchor>
+        <ComboboxInput
+          aria-label="Invalid"
+          aria-invalid
+          placeholder="Search fruits..."
+          className="w-full"
+        />
         <ComboboxContent>
           <ComboboxEmpty />
           <ComboboxList>
@@ -517,7 +475,6 @@ export const ComposedTrigger: Story = {
   ),
 }
 
-// Local content stays inside the dialog's DOM tree and scroll container.
 export const InDialog: Story = {
   render: () => (
     <Dialog>
@@ -526,10 +483,7 @@ export const InDialog: Story = {
         <DialogTitle>Choose fruit</DialogTitle>
         <label htmlFor="dialog-fruit">Fruit</label>
         <Combobox items={fruits}>
-          <ComboboxAnchor>
-            <ComboboxInput id="dialog-fruit" placeholder="Search fruits..." />
-            <ComboboxTrigger />
-          </ComboboxAnchor>
+          <ComboboxInput id="dialog-fruit" placeholder="Search fruits..." />
           <ComboboxContent portal={false}>
             <ComboboxEmpty />
             <ComboboxList>

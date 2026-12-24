@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Badge } from '../badge'
 import { Button } from '../button'
 import { Collapsible, CollapsibleTrigger } from '../collapsible'
-import { Combobox, ComboboxTrigger } from '../combobox'
 import { Dialog, DialogTrigger } from '../dialog'
 import {
   DropdownMenu,
@@ -40,14 +39,6 @@ const components: [string, Ui][] = [
       <Collapsible>
         <CollapsibleTrigger {...props} {...button(native)} ref={ref} />
       </Collapsible>
-    ),
-  ],
-  [
-    'ComboboxTrigger',
-    (props, ref, native) => (
-      <Combobox items={[]}>
-        <ComboboxTrigger {...props} {...button(native)} ref={ref} />
-      </Combobox>
     ),
   ],
   [
