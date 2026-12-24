@@ -54,20 +54,20 @@ function colorLuminance(value: string): number {
 
 /** Evaluates the generated rule for text on the host's danger colour. */
 function legibleOnDanger(fill: string): string {
-  const limit = '([\\d.]+)'
-  const step = `round\\((\\w+), max\\(0, ${limit} - y\\), 1\\)`
+  const step = 'clamp\\(0, \\(([\\d.]+) - y\\) \\* (-?[\\w.]+), 1\\)'
   const scaled = `calc\\(([\\d.]+) \\* ${step}\\)`
   const rule = `--on-tx-danger: color\\( from var\\(--tx-danger\\) xyz-d65 ${scaled} ${step} ${scaled} \\);`
   const found = css.replace(/\s+/g, ' ').match(new RegExp(rule))
   if (!found) throw new Error('The --on-tx-danger rule does not have the expected form')
-  const [, xFactor, xRound, xLimit, yRound, yLimit, zFactor, zRound, zLimit] = found
+  const [, xFactor, xLimit, xSlope, yLimit, ySlope, zFactor, zLimit, zSlope] = found
   const y = colorLuminance(fill)
-  const channel = (rounding = '', limit = '', factor = '1') => {
-    const round = { up: Math.ceil, down: Math.floor }[rounding]
-    if (!round) throw new Error(`Unknown rounding ${rounding}`)
-    return Number(factor) * round(Math.max(0, Number(limit) - y))
+  const channel = (limit = '', slope = '', factor = '1') => {
+    const steepness = Number(slope.replace('infinity', 'Infinity'))
+    if (Number.isNaN(steepness)) throw new Error(`Unknown multiplier ${slope}`)
+    // CSS turns the NaN of 0 * infinity into 0.
+    return Number(factor) * (Math.min(1, Math.max(0, (Number(limit) - y) * steepness)) || 0)
   }
-  return `color(xyz-d65 ${channel(xRound, xLimit, xFactor)} ${channel(yRound, yLimit)} ${channel(zRound, zLimit, zFactor)})`
+  return `color(xyz-d65 ${channel(xLimit, xSlope, xFactor)} ${channel(yLimit, ySlope)} ${channel(zLimit, zSlope, zFactor)})`
 }
 
 /** What the generated declaration computes to when the host sets `host`. */

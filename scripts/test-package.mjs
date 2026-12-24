@@ -249,7 +249,7 @@ void [ui.Button, props]
   assert.ok(output.includes('var(--tx-danger'), 'Missing host theme variables')
   assert.match(
     output,
-    /--on-tx-danger:\s*color\(\s*from var\(--tx-danger\) xyz-d65 calc\([\d.]+\s*\*\s*round\(up,/,
+    /--on-tx-danger:\s*color\(\s*from var\(--tx-danger\) xyz-d65(?:[^;}]*\(0?\.179 - y\)\s*\*\s*infinity\b){3}/,
     'Missing legible text on the host danger colour',
   )
   assert.ok(output.includes('[data-slot=prose]'), 'Missing Prose token mapping')

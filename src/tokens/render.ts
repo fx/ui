@@ -16,9 +16,10 @@ type Mode = 'light' | 'dark'
 /**
  * CSS for 1 when the relative luminance `y` is below 0.179, else 0. At 0.179,
  * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05: white and black read equally well.
- * Rounding up leaves no value in between, which would be an unreadable grey.
+ * A finite factor would leave a narrow ramp of unreadable greys around that point.
+ * At exactly 0.179 the product is NaN, which CSS turns into 0.
  */
-const WHITE_IF_DARK = 'round(up, max(0, 0.179 - y), 1)'
+const WHITE_IF_DARK = 'clamp(0, (0.179 - y) * infinity, 1)'
 
 function oklch({ l, c, h, alpha }: Oklch): string {
   return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
@@ -52,7 +53,7 @@ function legibleRules(): string[] {
     (role) => role !== undefined,
   )
   return [
-    `@supports (color: color(from red xyz-d65 x ${WHITE_IF_DARK} z)) {`,
+    '@supports (color: color(from red xyz-d65 x y z)) {',
     '  :root,',
     '  .dark {',
     ...roles.flatMap((role) => [
@@ -202,7 +203,7 @@ export function renderDocs(): string {
     '- Surfaces do not follow the host, because no role names one. A host with a dark theme must also put the `dark` class on the root element; a host with a light theme must not. Three small fills do follow, because their token takes a role: the `destructive` fill (`danger`), the track of an unchecked switch (`chrome`) and the inverse avatar (`content`).',
     "- Text is drawn on the surfaces listed above, not on the host's own background. Choose text colours that reach 4.5:1 on those too: in the dark theme, `muted`, `secondary` and `accent` are the lightest.",
     '- Set the variables on the root element, or on the element that carries `dark`. The tokens are resolved there, so a variable set further down has no effect on them.',
-    '- With `--tx-danger` set, `--destructive-foreground` becomes black or white, whichever reads better on that colour. Browsers without relative colour syntax or `round()` keep its own value.',
+    '- With `--tx-danger` set, `--destructive-foreground` becomes black or white, whichever reads better on that colour. Browsers without relative colour syntax keep its own value.',
     "- A `:root` or `.dark` override in the consumer's own CSS still wins over the host. Override a fill and its `-foreground` together.",
     '',
   ].join('\n')
