@@ -75,9 +75,20 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  initialFocus,
   ...props
 }: DialogContentProps) {
   const bodyRef = React.useRef<HTMLDivElement>(null)
+
+  const focusOverflowingBody: typeof initialFocus = (interaction) => {
+    const body = bodyRef.current
+    // On touch, focusing an input would open the virtual keyboard. Null is the default focus.
+    if (!body || (interaction !== 'touch' && !overflows(body))) return null
+    // A popup that stayed mounted would otherwise reopen where it was last scrolled to.
+    body.scrollTop = 0
+    return body
+  }
+
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop
@@ -86,14 +97,7 @@ function DialogContent({
       />
       <BaseDialog.Popup
         data-slot="dialog-content"
-        initialFocus={(interaction) => {
-          const body = bodyRef.current
-          // On touch, focusing an input would open the virtual keyboard. Null is the default focus.
-          if (!body || (interaction !== 'touch' && !overflows(body))) return null
-          // A popup that stayed mounted would otherwise reopen where it was last scrolled to.
-          body.scrollTop = 0
-          return body
-        }}
+        initialFocus={initialFocus === undefined ? focusOverflowingBody : initialFocus}
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] auto-rows-[minmax(0,1fr)]! gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',

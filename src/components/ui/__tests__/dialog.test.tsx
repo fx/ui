@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -413,6 +413,37 @@ describe('Dialog', () => {
         </Dialog>,
       )
       await expectFocus(() => ref.current)
+    })
+
+    it('goes to overflowing content when initialFocus is undefined', async () => {
+      mockLayout(500)
+      render(
+        <Dialog defaultOpen>
+          <DialogContent initialFocus={undefined}>
+            <p>Content</p>
+            <button type="button">Accept</button>
+          </DialogContent>
+        </Dialog>,
+      )
+      await expectFocus(getBody)
+    })
+
+    it('does not move when initialFocus is false', async () => {
+      mockLayout(500)
+      const onFocus = vi.fn()
+      render(
+        <Dialog defaultOpen>
+          <DialogContent initialFocus={false} onFocus={onFocus}>
+            <p>Content</p>
+            <button type="button">Accept</button>
+          </DialogContent>
+        </Dialog>,
+      )
+      // The initial focus is set in an animation frame after opening.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      expect(getBody() === document.activeElement).toBe(false)
+      expect(screen.getByRole('button', { name: 'Accept' }) === document.activeElement).toBe(false)
+      expect(onFocus).not.toHaveBeenCalled()
     })
   })
 
