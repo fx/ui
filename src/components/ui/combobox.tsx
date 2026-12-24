@@ -1,4 +1,4 @@
-import { Combobox as BaseCombobox } from '@base-ui-components/react/combobox'
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { cva } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'

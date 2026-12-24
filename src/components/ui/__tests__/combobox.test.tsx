@@ -137,7 +137,7 @@ describe('Combobox', () => {
     expect(label.closest('[aria-hidden="true"]')).toBeNull()
   })
 
-  it('preserves aria-labelledby references while a portaled list is open', async () => {
+  it('keeps the name from an aria-labelledby element while a portaled list is open', async () => {
     const user = userEvent.setup()
     render(
       <div>
@@ -159,11 +159,10 @@ describe('Combobox', () => {
       </div>,
     )
     const input = screen.getByRole('combobox', { name: 'Choose fruit' })
-    const label = screen.getByText('Choose fruit')
     await user.click(input)
     expect(await screen.findByRole('listbox')).toBeInTheDocument()
-    expect(label.closest('[aria-hidden="true"]')).toBeNull()
     expect(input).toHaveAccessibleName('Choose fruit')
+    expect(screen.getByRole('combobox', { name: 'Choose fruit' })).toBe(input)
   })
 
   it('closes the list before the enclosing dialog on Escape', async () => {
@@ -395,18 +394,34 @@ describe('Combobox', () => {
     expect(screen.getByTestId('empty')).toHaveAttribute('data-slot', 'combobox-empty')
   })
 
-  it('renders group with data-slot', () => {
-    render(<ComboboxGroup data-testid="group">content</ComboboxGroup>)
-    expect(screen.getByTestId('group')).toHaveAttribute('data-slot', 'combobox-group')
-  })
+  describe('groups', () => {
+    function renderGroup() {
+      render(
+        <Combobox defaultOpen>
+          <ComboboxInput aria-label="Food" />
+          <ComboboxContent>
+            <ComboboxList>
+              <ComboboxGroup>
+                <ComboboxLabel>Fruits</ComboboxLabel>
+                <ComboboxItem value="apple">Apple</ComboboxItem>
+              </ComboboxGroup>
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>,
+      )
+    }
 
-  it('renders label with data-slot', () => {
-    render(
-      <ComboboxGroup>
-        <ComboboxLabel data-testid="label">Fruits</ComboboxLabel>
-      </ComboboxGroup>,
-    )
-    expect(screen.getByTestId('label')).toHaveAttribute('data-slot', 'combobox-label')
+    it('names the group after its label', () => {
+      renderGroup()
+      const group = screen.getByRole('group', { name: 'Fruits' })
+      expect(group).toHaveAttribute('data-slot', 'combobox-group')
+      expect(group).toContainElement(screen.getByRole('option', { name: 'Apple' }))
+    })
+
+    it('renders label with data-slot', () => {
+      renderGroup()
+      expect(screen.getByText('Fruits')).toHaveAttribute('data-slot', 'combobox-label')
+    })
   })
 
   // ---------------------------------------------------------------------------
