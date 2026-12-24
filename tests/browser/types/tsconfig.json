@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "paths": {
+      "@fx/ui": ["./ui/core.d.ts"],
+      "@fx/ui/charts": ["./ui/charts.d.ts"]
+    }
+  },
+  "files": ["consumer.tsx"]
+}
