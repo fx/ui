@@ -245,7 +245,7 @@ export function RainChart() {
 </Combobox>
 ```
 
-With `variant="dropdown"`, `ComboboxInput` is a button that shows the value; put `ComboboxSearch` in the content to filter the list. `disabled` on `ComboboxInput` disables the whole control, with its chips. `disabled` on `Combobox` does too, and also leaves the value out when a form is submitted, like other disabled fields.
+With `variant="dropdown"`, `ComboboxInput` is a button that shows the value; put `ComboboxSearch` in the content to filter the list. `disabled` on `ComboboxInput` disables the input, its button and its chips, but not a popup that is kept open with `open`. `disabled` on `Combobox` also disables the popup, and leaves the value out when a form is submitted.
 
 ### Toasts
 
