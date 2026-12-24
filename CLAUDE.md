@@ -32,8 +32,8 @@ bun run utilities        # Generate docs/utilities.md from src/browser/utilities
 bun run utilities:check  # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
 bun run build:react      # Build React as browser modules into dist-react/
-bun run size             # Record the sizes of dist-browser/ in browser-size.json
-bun run size:check       # Fail if a size differs from the record by more than 1%
+bun run size             # Build browser modules and record their sizes in browser-size.json
+bun run size:check       # Fail if the current dist-browser/ differs from the record by more than 1%
 bun run test:browser-types # Type-check a consumer of dist-browser/
 bun run test:browser     # Build both, then test a plain page in Chromium, Firefox and WebKit
 bun run storybook        # Storybook dev server on port 6006

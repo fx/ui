@@ -96,4 +96,4 @@ The stylesheet has the rules the components need and a fixed set of [utility cla
 
 ## Sizes
 
-`browser-size.json` records the size of each file. `bun run size:check` fails when a build differs from it by more than 1%; after an intended change, run `bun run size` and commit the file.
+`browser-size.json` records the size of each file. `bun run size:check` compares the current `dist-browser/` with it and fails when a size differs by more than 1%, so run `bun run build:browser` first. After an intended change, run `bun run size`, which builds and records the sizes, and commit the file.

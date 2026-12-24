@@ -43,7 +43,7 @@
     "utilities:check": "bun scripts/generate-utilities.ts --check",
     "build:browser": "bun scripts/build-browser.ts",
     "build:react": "bun scripts/build-react-modules.ts",
-    "size": "node scripts/browser-size.mjs",
+    "size": "bun run build:browser && node scripts/browser-size.mjs",
     "size:check": "node scripts/browser-size.mjs --check",
     "test:browser-types": "node scripts/test-browser-types.mjs",
     "test:browser": "bun run build:browser && bun run build:react && playwright test --config tests/browser/playwright.config.ts",
