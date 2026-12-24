@@ -7,6 +7,13 @@ export { cn, formatFullTime, formatRelativeTime } from './lib/utils'
 
 export { EmptyState, type EmptyStateProps } from './components/patterns/empty-state'
 export {
+  Page,
+  type PageLink,
+  type PageProps,
+  PageSection,
+  type PageSectionProps,
+} from './components/patterns/page'
+export {
   applyResourceView,
   type LoadState,
   type ResourceField,
