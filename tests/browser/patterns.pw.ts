@@ -148,6 +148,43 @@ for (const width of [1280, 360])
     if (width === 360) expect((await title.boundingBox())?.height).toBeGreaterThan(40)
   })
 
+for (const width of [1280, 360])
+  test(`lays out the details at a width of ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/patterns.html?plant=1')
+    const box = async (slot: string) =>
+      (await page.locator(`[data-slot=detail-view-${slot}]`).boundingBox()) ?? expect.fail()
+    const [properties, content] = [await box('properties'), await box('content')]
+    if (width === 360) {
+      expect(properties.y + properties.height).toBeLessThan(content.y)
+      expect(properties.width).toBe(content.width)
+    } else {
+      expect(properties.y).toBe(content.y)
+      expect(content.x + content.width).toBeLessThan(properties.x)
+      expect(content.width).toBeGreaterThan(properties.width * 2)
+    }
+    await expect(page.getByRole('term')).toHaveText(['Status', 'Spot', 'Height (cm)', 'Planted'])
+    await expect(page.getByRole('definition')).toHaveText([
+      'Growing',
+      'Spot 2',
+      '45',
+      'Mar 14, 2026',
+    ])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+
+test('fits placeholders of details in a very narrow space', async ({ page }) => {
+  await page.setViewportSize({ width: 222, height: 800 })
+  await page.goto('/patterns.html?loading')
+  const properties = page.locator('[data-slot=detail-view-properties]')
+  await expect(properties).toBeVisible()
+  expect((await properties.boundingBox())?.width).toBe(190)
+  const right = (box: { x: number; width: number } | null) => box && box.x + box.width
+  for (const skeleton of await page.locator('[data-slot=skeleton]').all())
+    expect(right(await skeleton.boundingBox())).toBeLessThanOrEqual(206)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(222)
+})
+
 test('shows the focus on its links', async ({ page }) => {
   const link = page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Fern' })
   await expect(link).toHaveCSS('outline-style', 'none')
