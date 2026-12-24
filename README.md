@@ -356,7 +356,7 @@ A square avatar with initials (derived from `label` unless `initials` is given) 
 
 ### Prose
 
-Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. Its `--tw-prose-*` colours map onto the theme tokens, so it follows light and dark mode without `prose-invert`. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
+Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
 
 ### ClampedContent
 

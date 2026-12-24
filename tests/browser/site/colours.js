@@ -97,6 +97,51 @@ function Menu() {
   )
 }
 
+/** Every kind of text that Prose styles. */
+function Article() {
+  return h(
+    Prose,
+    null,
+    h('h1', null, 'Ferns ', h('strong', null, 'indoors')),
+    h('p', { className: 'lead' }, 'They like ', h('em', null, 'shade'), '.'),
+    h(
+      'p',
+      null,
+      'Water ',
+      h('strong', null, 'often'),
+      ', see ',
+      h('a', { href: '#ferns' }, 'the list'),
+      ', run ',
+      h('code', null, 'make rain'),
+      ' or press ',
+      h('kbd', null, 'Enter'),
+      '.',
+    ),
+    ['h2', 'h3', 'h4'].map((name) => h(name, { key: name }, 'Heading ', h('code', null, name))),
+    h('ul', null, h('li', null, 'Light')),
+    h('ol', null, h('li', null, 'Soil')),
+    h('dl', null, h('dt', null, 'Frond'), h('dd', null, 'A leaf')),
+    h(
+      'blockquote',
+      null,
+      h('p', null, 'Keep it moist, with ', h('code', null, 'mist')),
+      h('ul', null, h('li', null, 'Quoted light')),
+      h('blockquote', null, h('p', null, 'Not wet')),
+      h('p', { className: 'lead' }, 'Quoted lead'),
+      h('figure', null, h('figcaption', null, 'Quoted caption')),
+    ),
+    h('pre', null, h('code', null, 'make rain')),
+    h('hr'),
+    h(
+      'table',
+      null,
+      h('thead', null, h('tr', null, h('th', null, 'Name'))),
+      h('tbody', null, h('tr', null, h('td', null, 'Maidenhair'))),
+    ),
+    h('figure', null, h('figcaption', null, 'A fern')),
+  )
+}
+
 function Page() {
   return [
     h(
@@ -125,6 +170,12 @@ function Page() {
       'section',
       { key: 'painted', id: 'painted', className: 'bg-background text-foreground' },
       h(Samples),
+    ),
+    h('section', { key: 'article', id: 'article' }, h(Article)),
+    h(
+      'section',
+      { key: 'inverted-article', id: 'inverted-article' },
+      h(Card, { className: 'bg-primary text-primary-foreground p-6' }, h(Article)),
     ),
   ]
 }
