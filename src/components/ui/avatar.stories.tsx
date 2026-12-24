@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot } from 'lucide-react'
-import type { Meta, StoryObj } from 'storybook'
 import { Avatar } from './avatar'
 
 const meta: Meta<typeof Avatar> = {

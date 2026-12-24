@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
-import type { Meta, StoryObj } from 'storybook'
 import { DateRangeFields } from './date-range-fields'
 
 const meta: Meta<typeof DateRangeFields> = {

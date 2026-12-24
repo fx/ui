@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ClampedContent } from './clamped-content'
 
 const meta: Meta<typeof ClampedContent> = {

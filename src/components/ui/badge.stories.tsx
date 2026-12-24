@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Check, X } from 'lucide-react'
-import type { Meta, StoryObj } from 'storybook'
 import { Badge } from './badge'
 
 const meta = {

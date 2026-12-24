@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChevronRight } from 'lucide-react'
-import type { Meta, StoryObj } from 'storybook'
 import { Button } from './button'
 
 const meta = {

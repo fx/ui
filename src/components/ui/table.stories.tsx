@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
 const meta: Meta<typeof Table> = {

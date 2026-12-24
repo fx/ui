@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Checkbox } from './checkbox'
 
 const meta = {
@@ -32,7 +32,7 @@ export const AllVariants: Story = {
         Checked
       </span>
       <span className="flex items-center gap-2 text-sm">
-        <Checkbox checked="mixed" aria-label="Indeterminate" />
+        <Checkbox indeterminate aria-label="Indeterminate" />
         Indeterminate
       </span>
       <span className="flex items-center gap-2 text-sm">
