@@ -23,9 +23,9 @@
 }
 
 /*
- * Moves the fill 10% away from its text, so that the text never gets harder to read: towards black
- * under light text and white under dark text. Text that reads at 4.5:1 is light if its luminance is
- * above 0.179, and dark if it is below.
+ * Moves the fill 10% away from its text, so that the text never gets harder to read: towards white
+ * if the fill is lighter than the text, else towards black. A relative colour reads one colour, so
+ * the inner mix puts both luminances in its `y`: (fill + 1 - text) / 2, above 0.5 for a lighter fill.
  */
 @utility bg-destructive-hover {
   background-color: var(--destructive);
@@ -34,9 +34,14 @@
       in oklab,
       var(--destructive) 90%,
       color(
-        from var(--destructive-foreground) xyz-d65
-          calc(0.9505 * clamp(0, (0.179 - y) * infinity, 1)) clamp(0, (0.179 - y) * infinity, 1)
-          calc(1.089 * clamp(0, (0.179 - y) * infinity, 1))
+        from
+          color-mix(
+            in xyz-d65,
+            var(--destructive),
+            color(from var(--destructive-foreground) xyz-d65 0 calc(1 - y) 0)
+          )
+          xyz-d65 calc(0.9505 * clamp(0, (y - 0.5) * infinity, 1)) clamp(0, (y - 0.5) * infinity, 1)
+          calc(1.089 * clamp(0, (y - 0.5) * infinity, 1))
       )
     );
   }

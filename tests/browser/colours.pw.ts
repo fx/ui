@@ -246,6 +246,8 @@ for (const mode of ['light', 'dark'] as const) {
     '--tx-danger: #600000',
     '--destructive: #000080; --destructive-foreground: #ff00c0',
     '--destructive: #200020; --destructive-foreground: #2a9030',
+    '--destructive: #ffffff; --destructive-foreground: #767676',
+    '--destructive: #000000; --destructive-foreground: #757575',
   ]) {
     test(`keeps a destructive button readable on a ${mode} page with ${host || 'its own colours'}`, async ({
       page,
@@ -257,7 +259,8 @@ for (const mode of ['light', 'dark'] as const) {
 
       await remove.hover()
       const hovered = await measure(remove)
-      expect(hovered.fill).not.toBe(rest.fill)
+      // Pure black and white cannot move any further from their text.
+      if (!/^#(000000|ffffff)/.test(rest.fill)) expect(hovered.fill).not.toBe(rest.fill)
       expect(hovered.ratio).toBeGreaterThanOrEqual(rest.ratio)
     })
   }
