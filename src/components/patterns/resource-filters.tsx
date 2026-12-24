@@ -9,7 +9,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { filterChoices, isNarrowed, type ResourceField, type ResourceView } from './resource'
+import {
+  filterChoices,
+  filterValues,
+  isNarrowed,
+  type ResourceField,
+  type ResourceView,
+} from './resource'
 
 interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> {
   /** Names what is searched, such as "Plants". */
@@ -30,9 +36,17 @@ function clearedView({ sort }: ResourceView): ResourceView {
   return sort ? { sort } : {}
 }
 
-/** Focuses the first control in the filters, for a button that disappears when it is used. */
-function focusFilters(root: Element | null) {
-  root?.querySelector<HTMLElement>('input, button')?.focus()
+/** Moves the focus from a button that clears the view, and so disappears, to what stays. */
+function focusFilters(button: Element) {
+  const root =
+    button.closest<HTMLElement>('[data-slot=resource-list]') ??
+    button.closest<HTMLElement>('[data-slot=resource-filters]')
+  // The search or a filter, but no other button that clears.
+  const control = root?.querySelector<HTMLElement>(
+    '[data-slot=resource-filters] input, [data-slot=resource-filters] [aria-haspopup]',
+  )
+  if (control) control.focus()
+  else root?.focus({ preventScroll: true })
 }
 
 /** Search and filters for a `ResourceView`. `ResourceList` includes them. */
@@ -62,7 +76,8 @@ function ResourceFilters<Item>({
   return (
     <div
       data-slot="resource-filters"
-      className={cn('flex flex-wrap items-center gap-2', className)}
+      tabIndex={-1}
+      className={cn('flex flex-wrap items-center gap-2 outline-none', className)}
       {...props}
     >
       {search && (
@@ -83,7 +98,7 @@ function ResourceFilters<Item>({
             key={field.id}
             field={field}
             items={items}
-            values={view.filters?.[field.id] ?? []}
+            values={filterValues(view, field.id)}
             onValuesChange={(values) => changeFilter(field.id, values)}
           />
         ))}
@@ -93,7 +108,7 @@ function ResourceFilters<Item>({
           variant="ghost"
           size="sm"
           onClick={(event) => {
-            focusFilters(event.currentTarget.parentElement)
+            focusFilters(event.currentTarget)
             onViewChange(clearedView(view))
           }}
         >

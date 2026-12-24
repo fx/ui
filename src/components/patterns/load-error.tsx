@@ -25,7 +25,12 @@ function LoadError({ error, onRetry }: LoadErrorProps) {
           variant="outline"
           size="xs"
           className="col-start-2 mt-2 justify-self-start"
-          onClick={() => onRetry()}
+          onClick={(event) => {
+            // The button goes with the error, so the pattern around it takes the focus.
+            const alert = event.currentTarget.closest('[data-slot=alert]')
+            alert?.parentElement?.focus({ preventScroll: true })
+            onRetry()
+          }}
         >
           Try again
         </Button>

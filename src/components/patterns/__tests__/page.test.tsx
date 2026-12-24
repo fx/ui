@@ -95,6 +95,12 @@ describe('Page', () => {
       expect(onNavigate).toHaveBeenCalledOnce()
     })
 
+    it('passes the address as written', () => {
+      const { onNavigate } = setup(<a href={'/plants\t/1'}>Fern</a>)
+      fireEvent.click(screen.getByText('Fern'))
+      expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/plants\t/1', expect.anything())
+    })
+
     it('sees links in a portal and with target _self', () => {
       const { onNavigate } = setup(
         createPortal(
@@ -116,6 +122,8 @@ describe('Page', () => {
       ['a mail address', { href: 'mailto:fern@example.com' }],
       ['an address with a host', { href: '//example.com/' }],
       ['a host after backslashes', { href: '/\\example.com' }],
+      ['a host after a tab', { href: '/\t/example.com' }],
+      ['a scheme with a line break', { href: 'mail\nto:fern@example.com' }],
       ['a new window', { href: '/fern', target: '_blank' }],
       ['a download', { href: '/fern', download: true }],
       ['a click that is already handled', { href: '/fern', onClick: (e) => e.preventDefault() }],

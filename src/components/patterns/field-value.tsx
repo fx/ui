@@ -15,7 +15,7 @@ function FieldValue<Item>({ field, item }: { field: ResourceField<Item>; item: I
         <span className="sr-only">None</span>
       </>
     )
-  return first instanceof Date ? <time dateTime={first.toISOString()}>{text}</time> : text
+  return typeof first === 'object' ? <time dateTime={first.toISOString()}>{text}</time> : text
 }
 
 export { FieldValue }

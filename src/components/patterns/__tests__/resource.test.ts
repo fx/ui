@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   applyResourceView,
@@ -108,6 +109,55 @@ describe('applyResourceView', () => {
         2,
       )
   })
+})
+
+describe('dates', () => {
+  // Not an `instanceof Date` here, like a date of another window.
+  const OtherDate: typeof Date = runInNewContext('Date')
+  const early = '2026-03-14T08:00:00.000Z'
+  const late = '2026-05-02T08:00:00.000Z'
+  const items = [
+    { id: 1, at: new OtherDate(late) },
+    { id: 2, at: new OtherDate(early) },
+    { id: 3, at: new OtherDate('?') },
+  ]
+  const at = { id: 'at', label: 'At' } satisfies ResourceField<(typeof items)[number]>
+  const find = (view: ResourceView, more: Partial<ResourceField<(typeof items)[number]>> = {}) =>
+    applyResourceView(items, [{ ...at, ...more } as typeof at], view).map(({ id }) => id)
+
+  it('may come from another window', () => {
+    expect(items[0]?.at).not.toBeInstanceOf(Date)
+    expect(find({ sort: { field: 'at', direction: 'asc' } })).toEqual([2, 1, 3])
+    expect(find({ search: '2026' })).toEqual([1, 2])
+  })
+
+  it('are ISO strings in filters and options', () => {
+    expect(find({ filters: { at: [early] } })).toEqual([2])
+    expect(filterChoices(at, items, [early]).map(({ value }) => value)).toEqual([early, late, ''])
+    const options = [
+      { value: late, label: 'Second sowing' },
+      { value: early, label: 'First sowing' },
+    ]
+    expect(find({ search: 'first' }, { options })).toEqual([2])
+    expect(find({ sort: { field: 'at', direction: 'asc' } }, { options })).toEqual([1, 2, 3])
+    expect(filterChoices({ ...at, options }, items, [])).toEqual([
+      ...options,
+      { value: '', label: 'None' },
+    ])
+  })
+})
+
+it('sorts mixed values the same way from any order: numbers, then text', () => {
+  const mixed: ResourceField<{ id: number; size: string | number }>[] = [
+    { id: 'size', label: 'Size' },
+  ]
+  const items = ['5', 10, 'tall', 9, '1'].map((size, id) => ({ id, size }))
+  for (const from of [items, items.toReversed()])
+    expect(
+      applyResourceView(from, mixed, { sort: { field: 'size', direction: 'asc' } }).map(
+        ({ size }) => size,
+      ),
+    ).toEqual([9, 10, '1', '5', 'tall'])
 })
 
 describe('filterChoices', () => {

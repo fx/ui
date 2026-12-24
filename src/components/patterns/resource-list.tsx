@@ -77,6 +77,7 @@ function ResourceList<Item extends ResourceItem>({
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
+  const foundNone = manual && narrowed && !pending && !hasError(error)
 
   let content: React.ReactNode = null
   if (pending || shown.length > 0) {
@@ -108,7 +109,7 @@ function ResourceList<Item extends ResourceItem>({
           variant="outline"
           size="sm"
           onClick={(event) => {
-            focusFilters(event.currentTarget.closest('[data-slot=resource-list]'))
+            focusFilters(event.currentTarget)
             changeView(clearedView(view))
           }}
         >
@@ -123,7 +124,9 @@ function ResourceList<Item extends ResourceItem>({
   return (
     <div
       data-slot="resource-list"
-      className={cn('flex min-w-0 flex-col gap-3', className)}
+      // Takes the focus when a button inside disappears.
+      tabIndex={-1}
+      className={cn('flex min-w-0 flex-col gap-3 outline-none', className)}
       {...props}
     >
       <div
@@ -131,7 +134,8 @@ function ResourceList<Item extends ResourceItem>({
         // Takes no space, not even a gap, while there is nothing in it.
         className="flex flex-wrap items-center gap-2 has-[>output:only-child:empty]:absolute"
       >
-        {(items.length > 0 || narrowed || loading) && (
+        {/* With `manual`, no items can also mean that the server found none. */}
+        {(manual || items.length > 0 || narrowed || loading) && (
           <ResourceFilters
             label={label}
             items={items}
@@ -146,7 +150,7 @@ function ResourceList<Item extends ResourceItem>({
         {/* Always there, so that a change is announced. */}
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
-          {items.length > 0 &&
+          {(items.length > 0 || foundNone) &&
             (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>
       </div>

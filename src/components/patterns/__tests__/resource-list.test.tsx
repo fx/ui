@@ -1,7 +1,8 @@
+import { runInNewContext } from 'node:vm'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ResourceView } from '../resource'
+import type { ResourceField, ResourceView } from '../resource'
 import { ResourceFilters } from '../resource-filters'
 import { ResourceList, type ResourceListProps } from '../resource-list'
 import { fields, type Plant, plants } from './plants'
@@ -60,6 +61,12 @@ describe('ResourceList', () => {
     const time = screen.getByRole('row', { name: /Fern 10/ }).querySelector('time')
     expect(time).toHaveAttribute('datetime', plants[0]?.planted?.toISOString())
     expect(time).toHaveTextContent('2026')
+  })
+
+  it('marks up a date of another window', () => {
+    const planted: Date = runInNewContext('new Date(0)')
+    setup({ items: plants.slice(0, 1).map((plant) => ({ ...plant, planted })) })
+    expect(document.querySelector('time')).toHaveAttribute('datetime', '1970-01-01T00:00:00.000Z')
   })
 
   it('hides hidden fields and uses render only to show', () => {
@@ -156,6 +163,28 @@ describe('ResourceList', () => {
     expect(button('Filter Light')).toHaveFocus()
   })
 
+  it('takes the focus itself when it has no search or filter', () => {
+    const list = () => document.querySelector('[data-slot=resource-list]')
+    const only: ResourceField<Plant>[] = [{ id: 'name', label: 'Name' }]
+    const { update } = setup({ fields: only, search: false, view: { search: 'cactus' } })
+    fireEvent.click(button('Clear search and filters'))
+    expect(list()).toHaveFocus()
+    ;(document.activeElement as HTMLElement).blur()
+    update({ view: { search: 'fern' } })
+    fireEvent.click(button('Clear'))
+    expect(list()).toHaveFocus()
+  })
+
+  it('filters by a field with the name of an object method', async () => {
+    const { onViewChange } = setup({
+      defaultView: { filters: {} },
+      fields: [{ id: 'toString', label: 'Name', value: ({ name }) => name, filter: true }],
+    })
+    await toggle('Name', 'basil')
+    expect(names()).toEqual(['basil'])
+    expect(onViewChange).toHaveBeenLastCalledWith({ filters: { toString: ['basil'] } })
+  })
+
   it('leaves a controlled view to its owner', () => {
     const { onViewChange, update } = setup({ view: { search: 'fern' } })
     fireEvent.change(search(), { target: { value: 'basil' } })
@@ -178,8 +207,19 @@ describe('ResourceList', () => {
     it('tells no matches from no items', () => {
       const { update } = setup({ manual: true, items: [], view: { search: 'cactus' } })
       expect(screen.getByText('No matches')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
+      update({ view: { search: 'cactus' }, loading: true })
+      expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
       update({ view: {} })
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    })
+
+    it('keeps the search and its focus when nothing is left to clear', () => {
+      setup({ manual: true, items: [], defaultView: { search: 'cactus' } })
+      fireEvent.click(button('Clear search and filters'))
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(search()).toHaveFocus()
     })
   })
 
@@ -197,11 +237,13 @@ describe('ResourceList', () => {
 
     it('shows an error above the items it keeps', () => {
       const onRetry = vi.fn()
-      setup({ error: 'The garden is closed', onRetry })
+      const { update } = setup({ error: 'The garden is closed', onRetry })
       expect(screen.getByRole('alert')).toHaveTextContent('The garden is closed')
       expect(names()).toHaveLength(4)
       fireEvent.click(button('Try again'))
       expect(onRetry).toHaveBeenCalledExactlyOnceWith()
+      update({ error: undefined })
+      expect(document.querySelector('[data-slot=resource-list]')).toHaveFocus()
     })
 
     it('does not call a failed list empty, nor false an error', () => {
@@ -227,6 +269,21 @@ describe('ResourceList', () => {
 })
 
 describe('ResourceFilters', () => {
+  it('takes the focus itself when only "Clear" is there', () => {
+    render(
+      <ResourceFilters
+        label="plants"
+        items={plants}
+        fields={[]}
+        view={{ search: 'fern' }}
+        onViewChange={() => {}}
+        search={false}
+      />,
+    )
+    fireEvent.click(button('Clear'))
+    expect(document.querySelector('[data-slot=resource-filters]')).toHaveFocus()
+  })
+
   it('works alone', () => {
     const ref = createRef<HTMLDivElement>()
     function Board() {

@@ -46,8 +46,9 @@ function clickedHref(event: React.MouseEvent): string | undefined {
   if (!link || link.hasAttribute('download')) return
   if (!/^(_self)?$/i.test(link.getAttribute('target') ?? '')) return
   const href = link.getAttribute('href') ?? ''
-  // With a scheme or a host. Browsers read a backslash as a slash.
-  return /^\s*([a-z][a-z\d+.-]*:|[\\/]{2})/i.test(href) ? undefined : href
+  // With a scheme or a host. Browsers drop tabs and line breaks, and read a backslash as a slash.
+  const address = href.replace(/[\t\n\r]/g, '')
+  return /^\s*([a-z][a-z\d+.-]*:|[\\/]{2})/i.test(address) ? undefined : href
 }
 
 /** The frame of a screen: title, links to other pages, actions and content. */

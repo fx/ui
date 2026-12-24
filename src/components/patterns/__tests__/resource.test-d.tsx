@@ -33,6 +33,15 @@ describe('ResourceField', () => {
   })
 })
 
+describe('ResourceKey', () => {
+  it('needs a value it can show in every kind of item', () => {
+    type Note = { id: number; value: string } | { id: number; value: { label: string } }
+    assertType<ResourceField<Note>>({ id: 'id', label: 'Id' })
+    // @ts-expect-error an object in some items
+    assertType<ResourceField<Note>>({ id: 'value', label: 'Value' })
+  })
+})
+
 describe('pattern props', () => {
   it('infers the item', () => {
     assertType(

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** An item needs an id that is unique in its list. */
+/** An item needs an id that is unique in its list, also as text: not both `1` and `'1'`. */
 interface ResourceItem {
   id: string | number
 }
@@ -13,10 +13,10 @@ interface ResourceOption<Value extends string = string> {
 }
 
 /** The properties of an item that a field can read by their name alone. */
-type ResourceKey<Item> = Extract<
-  { [Key in keyof Item]-?: Item[Key] extends ResourceValue ? Key : never }[keyof Item],
-  string
->
+type ResourceKey<Item> = {
+  // Extract keeps a union of items together, so that a property must fit in all of them.
+  [Key in Extract<keyof Item, string>]: Item[Key] extends ResourceValue ? Key : never
+}[Extract<keyof Item, string>]
 
 /** Describes one property of an item. The first visible field is the title of the item. */
 type ResourceField<Item> = {
@@ -42,7 +42,7 @@ type ResourceField<Item> = {
 /** What a list shows, as plain JSON. `{}` is everything in the given order. */
 interface ResourceView {
   search?: string
-  /** Values per field id: any value of a field, and every field. `''` stands for no value. */
+  /** Values per field id: any of a field, and every field. `''` is no value, a date its ISO string. */
   filters?: Readonly<Record<string, readonly string[]>>
   sort?: { field: string; direction: 'asc' | 'desc' }
 }
@@ -67,16 +67,21 @@ function fieldEntries<Item>(field: ResourceField<Item>, item: Item): readonly En
     ? field.value(item)
     : (item as Record<string, ResourceValue>)[field.id as string]
   if (value === null || value === undefined || value === '') return []
-  if (typeof value === 'object' && !(value instanceof Date)) return value.filter(Boolean)
+  if (Array.isArray(value)) return value.filter(Boolean)
   // An invalid date or number
   if (typeof value !== 'string' && Number.isNaN(Number(value))) return []
-  return [value]
+  return [value as Entry]
+}
+
+/** How a filter and an option name an entry. */
+function entryKey(entry: Entry): string {
+  return typeof entry === 'object' ? entry.toISOString() : String(entry)
 }
 
 function entryText<Item>(field: ResourceField<Item>, entry: Entry): string {
-  const option = field.options?.find(({ value }) => value === String(entry))
+  const option = field.options?.find(({ value }) => value === entryKey(entry))
   if (option) return option.label
-  if (entry instanceof Date) return dateFormat.format(entry)
+  if (typeof entry === 'object') return dateFormat.format(entry)
   if (typeof entry === 'boolean') return entry ? 'Yes' : 'No'
   return String(entry)
 }
@@ -85,18 +90,20 @@ function entriesText<Item>(field: ResourceField<Item>, entries: readonly Entry[]
   return entries.map((entry) => entryText(field, entry)).join(', ')
 }
 
-/** Orders by the options, with other values after them, or else by the value itself. */
+/** Orders by the options, with other values after them, or else by the value: text comes last. */
 function compareEntries<Item>(field: ResourceField<Item>, a: Entry, b: Entry): number {
   if (field.options) {
     const rank = (entry: Entry) => {
-      const index = field.options?.findIndex(({ value }) => value === String(entry)) ?? -1
+      const index = field.options?.findIndex(({ value }) => value === entryKey(entry)) ?? -1
       return index === -1 ? Number.POSITIVE_INFINITY : index
     }
     const [left, right] = [rank(a), rank(b)]
     if (left !== right) return left - right
   }
-  if (typeof a !== 'string' && typeof b !== 'string') return Number(a) - Number(b)
-  return collator.compare(String(a), String(b))
+  if (typeof a === 'string' && typeof b === 'string') return collator.compare(a, b)
+  if (typeof a === 'string') return 1
+  if (typeof b === 'string') return -1
+  return Number(a) - Number(b)
 }
 
 function compareAllEntries<Item>(
@@ -121,6 +128,11 @@ function activeFilters<Item>(fields: readonly ResourceField<Item>[], view: Resou
   })
 }
 
+/** The values a view has for a field. Own properties only, for a field called `toString`. */
+function filterValues({ filters = {} }: ResourceView, id: string): readonly string[] {
+  return (Object.hasOwn(filters, id) && filters[id]) || []
+}
+
 /** Whether the view can hide items. */
 function isNarrowed<Item>(fields: readonly ResourceField<Item>[], view: ResourceView): boolean {
   return Boolean(view.search?.trim()) || activeFilters(fields, view).length > 0
@@ -138,7 +150,7 @@ function filterChoices<Item>(
   for (const item of items) {
     const entries = fieldEntries(field, item)
     if (entries.length === 0) empty = true
-    for (const entry of entries) found.set(String(entry), entry)
+    for (const entry of entries) found.set(entryKey(entry), entry)
   }
   for (const key of active) if (key !== '' && !found.has(key)) found.set(key, key)
   for (const [key, entry] of [...found].sort(([, a], [, b]) => compareEntries(field, a, b)))
@@ -182,7 +194,7 @@ function applyResourceView<Item>(
     const kept = filters.every(({ field, values }) => {
       const entries = fieldEntries(field, item)
       if (entries.length === 0) return values.includes('')
-      return entries.some((entry) => values.includes(String(entry)))
+      return entries.some((entry) => values.includes(entryKey(entry)))
     })
     if (!kept || words.length === 0) return kept
     const texts = searchFields.map((field) =>
@@ -196,7 +208,7 @@ function applyResourceView<Item>(
   return sort && sortField ? sortItems(matches, sortField, sort.direction) : matches
 }
 
-export { applyResourceView, entriesText, fieldEntries, filterChoices, isNarrowed }
+export { applyResourceView, entriesText, fieldEntries, filterChoices, filterValues, isNarrowed }
 export type {
   LoadState,
   ResourceField,
