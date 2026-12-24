@@ -2,6 +2,7 @@ import {
   Button,
   type ButtonProps,
   DetailView,
+  FormDialog,
   Page,
   type ResourceField,
   ResourceList,
@@ -67,4 +68,21 @@ export const screen = (
       Water it twice a week.
     </DetailView>
   </Page>
+)
+
+export const dialog = (
+  <FormDialog
+    title="New plant"
+    trigger={<Button>New plant</Button>}
+    fields={[
+      { name: 'name', label: 'Name', required: true },
+      { name: 'height', label: 'Height', type: 'number' },
+      { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Low' }] },
+    ]}
+    defaultValues={{ light: 'low' }}
+    onSubmit={async ({ name, height, light }) => {
+      const texts: [string, number | null, 'low' | ''] = [name, height, light]
+      return texts[0] === 'Fern' ? { name: 'Taken' } : undefined
+    }}
+  />
 )

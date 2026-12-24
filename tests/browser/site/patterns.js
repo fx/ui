@@ -1,5 +1,16 @@
 // Screens made of patterns alone. The address decides which one is open.
-import { Badge, Button, DetailView, EmptyState, Page, PageSection, ResourceList } from '@fx/ui'
+import {
+  Badge,
+  Button,
+  DetailView,
+  EmptyState,
+  FormDialog,
+  Page,
+  PageSection,
+  ResourceList,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@fx/ui'
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -9,8 +20,22 @@ const statuses = [
   { value: 'resting', label: 'Resting' },
 ]
 
-const plants = [
-  { id: 1, name: 'Fern', status: 'growing', height: 45, spot: 'Spot 2', planted: '2026-03-14' },
+const tags = [
+  { value: 'pot', label: 'In a pot' },
+  { value: 'shade', label: 'Likes shade' },
+  { value: 'winter', label: 'Winter hardy' },
+]
+
+const firstPlants = [
+  {
+    id: 1,
+    name: 'Fern',
+    status: 'growing',
+    height: 45,
+    spot: 'Spot 2',
+    tags: ['shade'],
+    planted: '2026-03-14',
+  },
   {
     id: 2,
     name: 'Climbing rose that has covered most of the wall behind the shed since last summer',
@@ -43,11 +68,66 @@ const fields = [
       label: `Spot ${index + 1}`,
     })),
   },
+  { id: 'tags', label: 'Tags', options: tags },
   { id: 'height', label: 'Height (cm)', align: 'end' },
   { id: 'planted', label: 'Planted', value: ({ planted }) => new Date(`${planted}T12:00`) },
 ]
 
-function ListScreen(props) {
+const formFields = [
+  { name: 'name', label: 'Name', required: true, placeholder: 'Fern' },
+  { name: 'status', label: 'Status', type: 'select', required: true, options: statuses },
+  { name: 'spot', label: 'Spot', type: 'select', options: fields[2].options },
+  { name: 'tags', label: 'Tags', type: 'multiselect', options: tags, placeholder: 'Add a tag' },
+  { name: 'height', label: 'Height (cm)', type: 'number', min: 0, step: 'any' },
+  { name: 'planted', label: 'Planted', type: 'date', required: true },
+  {
+    name: 'water',
+    label: 'Water',
+    type: 'custom',
+    required: true,
+    // A group cannot be marked as required, so its description says it.
+    render: ({ id, value, onValueChange, disabled, invalid, ...control }) =>
+      h(
+        ToggleGroup,
+        {
+          variant: 'outline',
+          value: value ? [value] : [],
+          onValueChange: ([next]) => onValueChange(next),
+          'aria-labelledby': control['aria-labelledby'],
+          'aria-describedby': `${control['aria-describedby'] ?? ''} ${id}-required`,
+          'aria-invalid': invalid,
+          disabled,
+        },
+        h('span', { id: `${id}-required`, hidden: true }, 'Required'),
+        ['Little', 'Much'].map((amount, index) =>
+          h(ToggleGroupItem, { key: amount, value: amount, id: index ? undefined : id }, amount),
+        ),
+      ),
+  },
+  {
+    name: 'edible',
+    label: 'Edible',
+    type: 'checkbox',
+    description: 'Shown in the kitchen list',
+  },
+]
+
+function PlantDialog({ plants, plant, onSave, ...props }) {
+  return h(FormDialog, {
+    fields: formFields,
+    defaultValues: plant ?? { status: 'seedling', planted: '2026-06-01' },
+    ...props,
+    onSubmit: async (values) => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      if (values.name === 'Cactus') throw new Error('Too dry for the garden')
+      const taken = plants.some(({ id, name }) => id !== plant?.id && name === values.name)
+      if (taken) return { name: `There is already a plant called ${values.name}` }
+      onSave({ id: plants.length + 1, ...plant, ...values })
+    },
+  })
+}
+
+function ListScreen({ plants, onSave, ...props }) {
   return h(
     Page,
     {
@@ -58,7 +138,14 @@ function ListScreen(props) {
         { label: 'Fern', href: '?plant=1' },
         { label: 'ClimbingRoseBehindTheShedThatCoversTheWall', href: '?plant=2' },
       ],
-      actions: h(Button, null, 'New plant'),
+      actions: h(PlantDialog, {
+        plants,
+        onSave,
+        title: 'New plant',
+        description: 'It joins the others at once.',
+        submitLabel: 'Add plant',
+        trigger: h(Button, null, 'New plant'),
+      }),
       ...props,
     },
     h(ResourceList, {
@@ -70,14 +157,29 @@ function ListScreen(props) {
   )
 }
 
-function PlantScreen({ plant, ...props }) {
+function PlantScreen({ plants, plant, onSave, ...props }) {
   return h(
     Page,
-    { title: plant.name, breadcrumbs: [{ label: 'Plants', href: '?' }], ...props },
+    {
+      title: plant.name,
+      breadcrumbs: [{ label: 'Plants', href: '?' }],
+      actions: h(PlantDialog, {
+        plants,
+        plant,
+        onSave,
+        title: 'Edit plant',
+        trigger: h(Button, { variant: 'outline' }, 'Edit'),
+      }),
+      ...props,
+    },
     h(
       DetailView,
       { item: plant, fields: fields.slice(1) },
-      h(PageSection, { title: 'Care' }, h('p', { className: 'text-sm' }, 'Water it twice a week.')),
+      h(
+        PageSection,
+        { title: 'Care' },
+        h('p', { className: 'text-sm' }, `Needs ${(plant.water ?? 'little').toLowerCase()} water.`),
+      ),
       h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
     ),
   )
@@ -91,7 +193,7 @@ function BrokenScreen() {
     { title: 'Plants' },
     h(ResourceList, {
       label: 'plants',
-      items: plants,
+      items: firstPlants,
       fields,
       error: tries < 2 && `The garden is closed (${tries})`,
       onRetry: () => setTries(tries + 1),
@@ -109,7 +211,7 @@ function LoadingScreen() {
 
 // Loses its first plant with every press of "d".
 function DwindlingScreen() {
-  const [items, setItems] = useState(plants.slice(0, 2))
+  const [items, setItems] = useState(firstPlants.slice(0, 2))
   return h(
     Page,
     { title: 'Plants', onKeyDown: ({ key }) => key === 'd' && setItems(items.slice(1)) },
@@ -123,8 +225,34 @@ function DwindlingScreen() {
   )
 }
 
+// The form is part of the list, which starts empty.
+function ToolbarScreen() {
+  const [items, setItems] = useState([])
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items,
+      fields,
+      toolbar: h(FormDialog, {
+        title: 'New plant',
+        fields: formFields.slice(0, 1),
+        trigger: h(Button, { size: 'sm' }, 'New plant'),
+        onSubmit: ({ name }) =>
+          setItems([{ ...firstPlants[0], id: items.length + 1, name }, ...items]),
+      }),
+    }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
+  const [plants, setPlants] = useState(firstPlants)
+  const onSave = (saved) =>
+    setPlants((all) =>
+      [...all.filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.id - b.id),
+    )
   const page = useRef(null)
   const shown = useRef(address)
   // The link that had the focus is gone with its screen.
@@ -138,12 +266,13 @@ function Garden() {
     setAddress(href)
   }
   if (address === '?broken') return h(BrokenScreen)
+  if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
-  const props = { ref: page, tabIndex: -1, onNavigate }
-  return plant ? h(PlantScreen, { plant, ...props }) : h(ListScreen, props)
+  const shared = { plants, onSave, ref: page, tabIndex: -1, onNavigate }
+  return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)
 }
 
 createRoot(document.getElementById('root')).render(h(Garden))

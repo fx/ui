@@ -8,6 +8,17 @@ export { cn, formatFullTime, formatRelativeTime } from './lib/utils'
 export { DetailView, type DetailViewProps } from './components/patterns/detail-view'
 export { EmptyState, type EmptyStateProps } from './components/patterns/empty-state'
 export {
+  FormDialog,
+  type FormDialogProps,
+  type FormErrors,
+} from './components/patterns/form-dialog'
+export type {
+  FormControl,
+  FormField,
+  FormValue,
+  FormValues,
+} from './components/patterns/form-fields'
+export {
   Page,
   type PageLink,
   type PageProps,

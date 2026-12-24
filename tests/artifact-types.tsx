@@ -2,6 +2,7 @@ import { ChartTooltipContent } from '../dist/charts.js'
 import {
   CollapsibleTrigger,
   DetailView,
+  FormDialog,
   Page,
   Progress,
   ResourceList,
@@ -31,6 +32,16 @@ const example = (
       <DetailView
         item={{ id: 1, name: 'Fern', bed: { name: 'North' } }}
         fields={[{ id: 'bed', label: 'Bed', value: (plant) => plant.bed.name }]}
+      />
+      <FormDialog
+        title="New plant"
+        fields={[
+          { name: 'name', label: 'Name' },
+          { name: 'height', label: 'Height', type: 'number', required: true },
+        ]}
+        onSubmit={({ name, height }) =>
+          height.toFixed() === '0' ? { height: `${name.trim()} is too small` } : undefined
+        }
       />
     </Page>
     <CollapsibleTrigger nativeButton={false} render={<div />}>

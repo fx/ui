@@ -1,0 +1,131 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { FormDialog, type FormDialogProps } from './form-dialog'
+import type { FormField } from './form-fields'
+
+type Args = FormDialogProps<readonly FormField[]>
+
+const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+
+const short: FormField[] = [
+  { name: 'name', label: 'Name', required: true },
+  { name: 'height', label: 'Height (cm)', type: 'number', min: 0 },
+]
+
+const meta: Meta<Args> = {
+  title: 'Patterns/FormDialog',
+  component: FormDialog,
+  args: {
+    title: 'New plant',
+    fields: short,
+    trigger: <Button>New plant</Button>,
+    onSubmit: () => {},
+  },
+}
+
+export default meta
+type Story = StoryObj<Args>
+
+export const Default: Story = {}
+
+export const AllFields: Story = {
+  args: {
+    description: 'The name and the water are needed.',
+    fields: [
+      { name: 'name', label: 'Name', required: true, placeholder: 'Fern' },
+      { name: 'mail', label: 'Mail of the gardener', type: 'email' },
+      { name: 'planted', label: 'Planted', type: 'date' },
+      {
+        name: 'height',
+        label: 'Height (cm)',
+        type: 'number',
+        min: 0,
+        step: 'any',
+        description: 'Without the pot',
+      },
+      {
+        name: 'light',
+        label: 'Light',
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Shade' },
+          { value: 'medium', label: 'Half sun' },
+          { value: 'high', label: 'Full sun' },
+        ],
+      },
+      {
+        name: 'tags',
+        label: 'Tags',
+        type: 'multiselect',
+        placeholder: 'Add a tag',
+        options: [
+          { value: 'pot', label: 'In a pot' },
+          { value: 'winter', label: 'Winter hardy' },
+          { value: 'new', label: 'New this year' },
+        ],
+      },
+      {
+        name: 'water',
+        label: 'Water',
+        type: 'custom',
+        required: true,
+        render: ({ id, value, onValueChange, disabled, invalid, ...control }) => (
+          <ToggleGroup
+            variant="outline"
+            disabled={disabled}
+            value={typeof value === 'string' ? [value] : []}
+            onValueChange={([next]) => onValueChange(next)}
+            aria-labelledby={control['aria-labelledby']}
+            aria-invalid={invalid}
+            // A group cannot be marked as required, so its description says it.
+            aria-describedby={`${control['aria-describedby'] ?? ''} ${id}-required`}
+          >
+            <span id={`${id}-required`} hidden>
+              Required
+            </span>
+            <ToggleGroupItem id={id} value="little">
+              Little
+            </ToggleGroupItem>
+            <ToggleGroupItem value="much">Much</ToggleGroupItem>
+          </ToggleGroup>
+        ),
+      },
+      { name: 'notes', label: 'Notes', type: 'textarea', rows: 3 },
+      {
+        name: 'edible',
+        label: 'Edible',
+        type: 'checkbox',
+        description: 'Shown in the kitchen list',
+      },
+      { name: 'bed', label: 'Bed', disabled: true },
+    ],
+    defaultValues: { light: 'medium', tags: ['pot'], water: 'little', bed: 'North' },
+  },
+}
+
+/** The required name is checked first. After that, this garden refuses every plant. */
+export const FieldErrors: Story = {
+  args: {
+    defaultValues: { height: 300 },
+    onSubmit: ({ name }) => ({
+      name: `There is already a plant called ${name}`,
+      height: 'Too tall for the shed',
+    }),
+  },
+}
+
+export const Failure: Story = {
+  args: {
+    defaultValues: { name: 'Fern' },
+    onSubmit: async () => {
+      await wait(500)
+      throw new Error('The garden did not answer. Try again later.')
+    },
+  },
+}
+
+/** The dialog stays open and locked until the garden answers. */
+export const Pending: Story = {
+  args: { defaultValues: { name: 'Fern' }, onSubmit: () => wait(5000).then(() => {}) },
+}
