@@ -91,6 +91,9 @@ function ResourceList<Item extends ResourceItem>({
   // Once there, they stay: the focus may be in them when the last item goes.
   const [hasFilters, setHasFilters] = React.useState(needsFilters)
   if (needsFilters && !hasFilters) setHasFilters(true)
+  const showFilters = hasFilters && (search || narrowed || fields.some(({ filter }) => filter))
+  const showCount = items.length > 0 || foundNone
+  const hasToolbar = Boolean(toolbar || toolbar === 0) && toolbar !== true
 
   let content: React.ReactNode = null
   if (pending || shown.length > 0) {
@@ -146,9 +149,12 @@ function ResourceList<Item extends ResourceItem>({
       <div
         data-slot="resource-list-toolbar"
         // Takes no space, not even a gap, while there is nothing to see in it.
-        className="flex flex-wrap items-center gap-2 has-[>output:only-child:empty]:absolute has-[>output:only-child>.sr-only]:absolute"
+        className={cn(
+          'flex flex-wrap items-center gap-2',
+          !showFilters && !hasToolbar && !showCount && 'absolute',
+        )}
       >
-        {hasFilters && (search || narrowed || fields.some(({ filter }) => filter)) && (
+        {showFilters && (
           <ResourceFilters
             label={label}
             items={items}
@@ -166,8 +172,7 @@ function ResourceList<Item extends ResourceItem>({
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
           {isEmpty && <span className="sr-only">Empty</span>}
-          {(items.length > 0 || foundNone) &&
-            (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
+          {showCount && (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>
       </div>
       <LoadError error={error} onRetry={onRetry} />

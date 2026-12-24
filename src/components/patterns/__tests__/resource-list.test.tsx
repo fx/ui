@@ -355,6 +355,24 @@ describe('ResourceList', () => {
       expect(onRetry).toHaveBeenCalledExactlyOnceWith()
     })
 
+    it('gives the toolbar space only when there is something to see in it', () => {
+      const bar = () => document.querySelector('[data-slot=resource-list-toolbar]')
+      const { update } = setup({ items: [], search: false })
+      for (const toolbar of [undefined, null, true, false, '']) {
+        update({ toolbar })
+        expect(bar()).toHaveClass('absolute')
+      }
+      for (const toolbar of ['Import status', 0, <b key="b">Import</b>]) {
+        update({ toolbar })
+        expect(bar()).not.toHaveClass('absolute')
+      }
+      // The number of items, then the filters, which stay.
+      update({ fields: [{ id: 'name', label: 'Name' }], items: plants })
+      expect(bar()).not.toHaveClass('absolute')
+      update({})
+      expect(bar()).not.toHaveClass('absolute')
+    })
+
     it('announces a list that turns out or becomes empty', () => {
       const status = () => screen.getByRole('status')
       const { update } = setup({ items: [], loading: true })
