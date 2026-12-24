@@ -202,7 +202,7 @@ describe('Dialog', () => {
       expect(popup).toHaveClass('max-h-[calc(100dvh-2rem)]')
       expect(body).toHaveAttribute('data-slot', 'dialog-body')
       expect(body?.parentElement).toBe(popup)
-      expect(body).toHaveClass('overflow-y-auto', 'min-h-0')
+      expect(body).toHaveClass('overflow-y-auto')
       expect(body).not.toContainElement(screen.getByRole('button', { name: 'Close' }))
     })
 
@@ -220,29 +220,45 @@ describe('Dialog', () => {
       expect(body).not.toHaveClass('sticky')
     })
 
-    it('passes the grid that className configures on to the children', () => {
+    it.each([
+      ['grid auto-rows-[50px] grid-cols-2 gap-8', 'flex'],
+      ['flex h-96 flex-col', 'grid'],
+    ])('passes the layout of "%s" on to the children', (className, replaced) => {
       render(
         <Dialog defaultOpen>
-          <DialogContent className="grid auto-rows-[50px] grid-cols-2 gap-8">
+          <DialogContent className={className}>
             <p>Content</p>
           </DialogContent>
         </Dialog>,
       )
-      expect(screen.getByRole('dialog')).toHaveClass(
-        'flex!',
-        'flex-col',
-        'auto-rows-[50px]',
-        'grid-cols-2',
-        'gap-8',
-      )
+      const popup = screen.getByRole('dialog')
+      expect(popup).toHaveClass(...className.split(' '), 'auto-rows-[minmax(0,1fr)]!')
+      expect(popup).not.toHaveClass(replaced)
       expect(screen.getByText('Content').parentElement).toHaveClass(
-        'grid',
-        'flex-1',
-        'self-stretch',
+        '[display:inherit]',
+        '[flex-flow:inherit]',
         '[grid:inherit]',
+        'auto-rows-auto!',
         'gap-[inherit]',
         '[place-content:inherit]',
         '[place-items:inherit]',
+      )
+    })
+
+    it('fills the popup in a grid as well as in a flex layout', () => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      expect(screen.getByRole('dialog')).toHaveClass('grid')
+      expect(screen.getByText('Content').parentElement).toHaveClass(
+        'col-span-full',
+        'row-span-full',
+        'place-self-stretch',
+        'flex-1',
       )
     })
   })
@@ -330,6 +346,36 @@ describe('Dialog', () => {
       await user.click(trigger)
       await expectFocus(() => screen.getByRole('textbox', { name: 'Name' }))
       expect(getBody() === body).toBe(true)
+    })
+
+    it('returns to the beginning of long content that stayed mounted', async () => {
+      const user = userEvent.setup()
+      mockLayout(500)
+      render(
+        <Dialog
+          onOpenChange={(open, details) => {
+            if (!open) details.preventUnmountOnClose()
+          }}
+        >
+          <DialogTrigger>Open</DialogTrigger>
+          <DialogContent>
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Open' })
+      await user.click(trigger)
+      await expectFocus(getBody)
+      const body = getBody() as HTMLElement
+      body.scrollTop = 300
+
+      await user.keyboard('{Escape}')
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      expect(body.scrollTop).toBe(300)
+      await user.click(trigger)
+      await expectFocus(getBody)
+      expect(getBody() === body).toBe(true)
+      expect(body.scrollTop).toBe(0)
     })
 
     it('goes to the content on touch, also when render wraps the children', async () => {
