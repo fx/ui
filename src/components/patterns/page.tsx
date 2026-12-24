@@ -28,7 +28,7 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
   onNavigate?: (href: string, event: React.MouseEvent<HTMLElement>) => void
 }
 
-const pageVariants = cva('mx-auto flex w-full flex-col gap-6 p-4 outline-none sm:p-6', {
+const pageVariants = cva('mx-auto flex w-full flex-col gap-6 p-4 sm:p-6', {
   variants: {
     width: { narrow: 'max-w-3xl', default: 'max-w-6xl', full: 'max-w-none' },
   },

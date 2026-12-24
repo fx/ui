@@ -48,7 +48,6 @@ test('navigates without loading the page again', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Care' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Notes' })).toHaveText(/No notes yet/)
   await expect(page.getByRole('main')).toBeFocused()
-  await expect(page.getByRole('main')).toHaveCSS('outline-style', 'none')
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click()
   await expect(names(page)).toHaveCount(3)
   await expect(page.getByRole('main')).toBeFocused()
