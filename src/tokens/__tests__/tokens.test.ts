@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { renderBrowserCss, renderDocs } from '../render'
+import { renderBrowserCss, renderCss, renderDocs } from '../render'
 import {
   animations,
   colors,
@@ -169,6 +169,12 @@ describe('browser stylesheet', () => {
 
   it.each(entries)('inherits %s below the root element', (name) => {
     expect(declaration('.dark:where(:not(:root))', name)).toBe('inherit')
+  })
+
+  it('inherits every legible text colour below the root element', () => {
+    const names = [...renderCss().matchAll(/--(on-tx-[\w-]+):/g)].map(([, name = '']) => name)
+    expect(names).not.toHaveLength(0)
+    for (const name of names) expect(declaration('.dark:where(:not(:root))', name)).toBe('inherit')
   })
 
   it("prefers the page's own background and text colours", () => {

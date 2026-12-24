@@ -105,7 +105,7 @@ The page background and text take `--tx-background` and `--tx-foreground` when y
 An element inside the page can have its own `color-scheme`, with two limits:
 
 - Text that a component inherits keeps the colour of the page around the element. This affects outline buttons, menubars, command blocks and inputs, for example. Put `class="bg-background text-foreground"` on the element to give it matching text.
-- Popups and dialogs are drawn in the body, so they follow its `color-scheme`. That is the root element's, unless the body sets its own.
+- A popup or dialog follows the `color-scheme` of the place where it is drawn. By default that is the body, which has the root element's `color-scheme` unless it sets its own.
 
 Browsers without `light-dark()` use the `dark` class instead: the dark colours apply inside any element that has it, normally the root element, and `--tx-background` and `--tx-foreground` have no effect.
 

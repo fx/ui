@@ -51,7 +51,7 @@
     --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
   }
 
-  /* Undoes the `.dark` rule of globals.css, so that the root element's values apply here too. */
+  /* Undoes the `.dark` rules of globals.css, so that the root element's values apply here too. */
   .dark:where(:not(:root)) {
     --background: inherit;
     --foreground: inherit;
@@ -93,5 +93,6 @@
     --identity-7-foreground: inherit;
     --identity-8: inherit;
     --identity-8-foreground: inherit;
+    --on-tx-danger: inherit;
   }
 }

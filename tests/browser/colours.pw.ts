@@ -45,14 +45,18 @@ async function expectSurface(element: Locator, surface: string, text: string, mo
 const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true })
 const dateField = (scope: Locator) => scope.locator('input[type=date]').first()
 
-async function expectDestructiveRing(element: Locator, mode: Mode) {
-  const opacity = mode === 'light' ? '20%' : '40%'
-  const ring = `color-mix(in oklab, ${token('destructive', mode)} ${opacity}, transparent)`
-  const expected = await computed(element.page(), ring)
+async function expectRing(element: Locator, color: string) {
+  const expected = await computed(element.page(), color)
   await element.focus()
   await expect
     .poll(() => element.evaluate((node) => getComputedStyle(node).boxShadow))
     .toContain(expected)
+}
+
+async function expectDestructiveRing(element: Locator, mode: Mode) {
+  const opacity = mode === 'light' ? '20%' : '40%'
+  const color = `color-mix(in oklab, ${token('destructive', mode)} ${opacity}, transparent)`
+  await expectRing(element, color)
 }
 
 /** Components that set both their surface and their text, or a line. */
@@ -177,6 +181,13 @@ test('lets the page override a token for both schemes', async ({ page }) => {
   const card = (scope: Locator) => scope.locator('[data-slot=card]')
   await expectColour(card(page.getByRole('main')), 'background-color', '#fafafa')
   await expectColour(card(page.locator('#plain')), 'background-color', '#202020')
+})
+
+test('lets a class of the page set the ring of an invalid input', async ({ page }) => {
+  await open(page, ':root { color-scheme: dark } .custom { --tw-ring-color: #123456 }')
+  const input = page.getByRole('main').getByRole('textbox', { name: 'Invalid' })
+  await input.evaluate((node) => node.classList.add('custom'))
+  await expectRing(input, '#123456')
 })
 
 for (const { name, css, mode, card } of [

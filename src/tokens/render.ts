@@ -46,19 +46,21 @@ function colorDeclarations(mode: Mode): string[] {
   )
 }
 
+/** The roles that have an `--on-tx-<role>` variable. */
+const legibleRoles = [...new Set(Object.values(colors).map(fillRole))].filter(
+  (role) => role !== undefined,
+)
+
 /**
  * Black or white, whichever reads on the role's colour. While the role is unset
  * the variable is invalid, so a `var()` naming it uses its fallback.
  */
 function legibleRules(): string[] {
-  const roles = [...new Set(Object.values(colors).map(fillRole))].filter(
-    (role) => role !== undefined,
-  )
   return [
     '@supports (color: color(from red xyz-d65 x y z)) {',
     '  :root,',
     '  .dark {',
-    ...roles.flatMap((role) => [
+    ...legibleRoles.flatMap((role) => [
       `    --on-tx-${role}: color(`,
       `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${WHITE_IF_DARK})`,
       `        ${WHITE_IF_DARK} calc(1.089 * ${WHITE_IF_DARK})`,
@@ -140,9 +142,10 @@ export function renderBrowserCss(): string {
     ),
     '  }',
     '',
-    "  /* Undoes the `.dark` rule of globals.css, so that the root element's values apply here too. */",
+    "  /* Undoes the `.dark` rules of globals.css, so that the root element's values apply here too. */",
     '  .dark:where(:not(:root)) {',
     ...Object.keys(colors).map((name) => `    --${name}: inherit;`),
+    ...legibleRoles.map((role) => `    --on-tx-${role}: inherit;`),
     '  }',
     '}',
     '',
