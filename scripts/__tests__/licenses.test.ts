@@ -9,8 +9,9 @@ describe('packageDir', () => {
     ['\0/ui/node_modules/react/index.js?commonjs-module', '/ui/node_modules/react'],
     ['\0virtual:/ui/node_modules/react/index.js', '/ui/node_modules/react'],
     ['C:/ui/node_modules/clsx/dist/clsx.mjs', 'C:/ui/node_modules/clsx'],
-    ['C:\\ui\\node_modules\\@base-ui\\react\\index.js', 'C:/ui/node_modules/@base-ui/react'],
-    ['\0C:\\ui\\node_modules\\react\\index.js?commonjs-module', 'C:/ui/node_modules/react'],
+    ['C:\\ui\\node_modules\\@base-ui\\react\\index.js', 'C:\\ui\\node_modules\\@base-ui\\react'],
+    ['\0C:\\ui\\node_modules\\react\\index.js?commonjs-module', 'C:\\ui\\node_modules\\react'],
+    ['/my\\dir/ui/node_modules/clsx/index.js', '/my\\dir/ui/node_modules/clsx'],
   ])('finds the package of %j', (file, dir) => {
     expect(packageDir(file)).toBe(dir)
   })
