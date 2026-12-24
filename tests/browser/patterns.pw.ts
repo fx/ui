@@ -11,15 +11,16 @@ test('names the page and its links', async ({ page }) => {
   await expect(page.getByRole('main')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants')
   const views = page.getByRole('navigation', { name: 'Views' }).getByRole('link')
-  await expect(views).toHaveText(['List', 'Fern'])
+  await expect(views).toHaveText(['List', 'Fern', /^ClimbingRose/])
   await expect(views.first()).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('main')).not.toBeFocused()
 })
 
 for (const width of [1280, 360])
   test(`fits a width of ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
-    // The table scrolls, not the page.
+    // The table scrolls and the long link wraps, so the page keeps its width.
     await expect(names(page)).toHaveCount(3)
     expect(await pageWidth()).toBe(width)
 
@@ -46,8 +47,11 @@ test('navigates without loading the page again', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(rose)
   await expect(page.getByRole('region', { name: 'Care' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Notes' })).toHaveText(/No notes yet/)
+  await expect(page.getByRole('main')).toBeFocused()
+  await expect(page.getByRole('main')).toHaveCSS('outline-style', 'none')
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click()
   await expect(names(page)).toHaveCount(3)
+  await expect(page.getByRole('main')).toBeFocused()
   await expect(page.locator('body')).toHaveAttribute('data-kept')
 })
 

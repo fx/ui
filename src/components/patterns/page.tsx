@@ -28,7 +28,7 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
   onNavigate?: (href: string, event: React.MouseEvent<HTMLElement>) => void
 }
 
-const pageVariants = cva('mx-auto flex w-full flex-col gap-6 p-4 sm:p-6', {
+const pageVariants = cva('mx-auto flex w-full flex-col gap-6 p-4 outline-none sm:p-6', {
   variants: {
     width: { narrow: 'max-w-3xl', default: 'max-w-6xl', full: 'max-w-none' },
   },
@@ -39,16 +39,22 @@ const linkFocus =
   'ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50'
 
 /** The target of a click that would open a relative link in this window, else undefined. */
-function clickedHref(event: React.MouseEvent): string | undefined {
+function clickedHref(event: React.MouseEvent<HTMLElement>): string | undefined {
   if (event.defaultPrevented || event.button !== 0) return
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+  // The path also has what is inside an open shadow root. A popup is outside the page.
+  const path = event.nativeEvent.composedPath()
+  const end = path.indexOf(event.currentTarget)
+  const link = (end < 0 ? path : path.slice(0, end)).find(
+    (target): target is Element => target instanceof Element && target.matches('a[href]'),
+  )
   if (!link || link.hasAttribute('download')) return
   if (!/^(_self)?$/i.test(link.getAttribute('target') ?? '')) return
   const href = link.getAttribute('href') ?? ''
-  // With a scheme or a host. Browsers drop tabs and line breaks, and read a backslash as a slash.
+  // With a scheme or a host. Browsers drop tabs and line breaks, and control characters and spaces
+  // (all below `!`) at the start. They read a backslash as a slash.
   const address = href.replace(/[\t\n\r]/g, '')
-  return /^\s*([a-z][a-z\d+.-]*:|[\\/]{2})/i.test(address) ? undefined : href
+  return /^[^!-\uffff]*([a-z][a-z\d+.-]*:|[\\/]{2})/i.test(address) ? undefined : href
 }
 
 /** The frame of a screen: title, links to other pages, actions and content. */
@@ -134,7 +140,7 @@ function Navigation({ label, links }: { label: string; links: readonly PageLink[
               href={href}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'block border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                'block border-b-2 px-3 py-2 text-sm font-medium wrap-anywhere transition-colors',
                 current
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-muted-foreground hover:border-input hover:text-foreground',

@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@fx/ui'
-import { createElement as h, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const plants = [
@@ -53,7 +53,7 @@ function PlantTable() {
   )
 }
 
-function ListScreen({ onNavigate }) {
+function ListScreen(props) {
   return h(
     Page,
     {
@@ -62,18 +62,19 @@ function ListScreen({ onNavigate }) {
       navigation: [
         { label: 'List', href: '?', current: true },
         { label: 'Fern', href: '?plant=1' },
+        { label: 'ClimbingRoseBehindTheShedThatCoversTheWall', href: '?plant=2' },
       ],
       actions: h(Button, null, 'New plant'),
-      onNavigate,
+      ...props,
     },
     h(PlantTable),
   )
 }
 
-function PlantScreen({ plant, onNavigate }) {
+function PlantScreen({ plant, ...props }) {
   return h(
     Page,
-    { title: plant.name, breadcrumbs: [{ label: 'Plants', href: '?' }], onNavigate },
+    { title: plant.name, breadcrumbs: [{ label: 'Plants', href: '?' }], ...props },
     h(PageSection, { title: 'Care' }, h('p', { className: 'text-sm' }, 'Water it twice a week.')),
     h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
   )
@@ -81,13 +82,22 @@ function PlantScreen({ plant, onNavigate }) {
 
 function Garden() {
   const [address, setAddress] = useState(location.search)
+  const page = useRef(null)
+  const shown = useRef(address)
+  // The link that had the focus is gone with its screen.
+  useEffect(() => {
+    if (shown.current === address) return
+    shown.current = address
+    page.current.focus()
+  }, [address])
   const onNavigate = (href, event) => {
     event.preventDefault()
     setAddress(href)
   }
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
-  return plant ? h(PlantScreen, { plant, onNavigate }) : h(ListScreen, { onNavigate })
+  const props = { ref: page, tabIndex: -1, onNavigate }
+  return plant ? h(PlantScreen, { plant, ...props }) : h(ListScreen, props)
 }
 
 createRoot(document.getElementById('root')).render(h(Garden))

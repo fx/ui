@@ -89,6 +89,7 @@ describe('Page', () => {
       'fern-1/notes',
       './a:b',
       '/a://b',
+      '\u00a0https://a',
     ])('counts %s as relative', (href) => {
       const { onNavigate } = setup(<a href={href}>Fern</a>)
       fireEvent.click(screen.getByText('Fern'))
@@ -114,6 +115,25 @@ describe('Page', () => {
       expect(onNavigate).toHaveBeenCalledOnce()
     })
 
+    it('sees links in an open shadow root', () => {
+      const { onNavigate } = setup(<div data-testid="host" />)
+      const root = screen.getByTestId('host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<a href="/fern"><b>Fern</b></a>'
+      fireEvent.click(root.querySelector('b') ?? expect.fail())
+      expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/fern', expect.anything())
+    })
+
+    it('leaves a link around the page alone', () => {
+      const onNavigate = vi.fn()
+      render(
+        <a href="#garden">
+          <Page title="Plants" onNavigate={onNavigate} />
+        </a>,
+      )
+      fireEvent.click(screen.getByText('Plants'))
+      expect(onNavigate).not.toHaveBeenCalled()
+    })
+
     // The page itself stops the click here, because jsdom cannot navigate.
     const stop = (event: Event) => event.preventDefault()
 
@@ -124,6 +144,7 @@ describe('Page', () => {
       ['a host after backslashes', { href: '/\\example.com' }],
       ['a host after a tab', { href: '/\t/example.com' }],
       ['a scheme with a line break', { href: 'mail\nto:fern@example.com' }],
+      ['a scheme after a control character', { href: '\u0001 https://example.com/' }],
       ['a new window', { href: '/fern', target: '_blank' }],
       ['a download', { href: '/fern', download: true }],
       ['a click that is already handled', { href: '/fern', onClick: (e) => e.preventDefault() }],
