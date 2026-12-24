@@ -117,6 +117,7 @@ for (const { name, css, dark = false, system = 'light', mode } of roots) {
     const rootScheme = await page.evaluate(
       () => getComputedStyle(document.documentElement).colorScheme,
     )
+    if (css === '') expect(rootScheme).toBe('normal')
     await expect(dateField(main)).toHaveCSS('color-scheme', rootScheme)
 
     const dialog = await openDialog(page)
@@ -177,3 +178,25 @@ test('lets the page override a token for both schemes', async ({ page }) => {
   await expectColour(card(page.getByRole('main')), 'background-color', '#fafafa')
   await expectColour(card(page.locator('#plain')), 'background-color', '#202020')
 })
+
+for (const { name, css, mode, card } of [
+  { name: 'alone changes nothing', css: '', mode: 'light', card: '#fafafa' },
+  {
+    name: 'with a rule for it draws dark colours',
+    css: '.dark { color-scheme: dark }',
+    mode: 'dark',
+    card: '#202020',
+  },
+] as const) {
+  test(`keeps the page's own colours where a nested dark class ${name}`, async ({ page }) => {
+    await open(page, `:root { --card: light-dark(#fafafa, #202020) } ${css}`)
+    const plain = page.locator('#plain')
+    await plain.evaluate((section) => {
+      section.classList.add('dark')
+      section.firstElementChild?.classList.add('dark')
+    })
+    await expectColour(plain.locator('[data-slot=card]'), 'background-color', card)
+    await expectSurface(button(plain, 'Primary'), 'primary', 'primary-foreground', mode)
+    await expectDestructiveRing(plain.getByRole('textbox', { name: 'Invalid' }), mode)
+  })
+}

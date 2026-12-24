@@ -2,8 +2,7 @@
 
 /* Colours follow `color-scheme`. Without light-dark(), the `dark` class still switches them. */
 @supports (color: light-dark(red, red)) {
-  :root,
-  .dark {
+  :root {
     --background: var(--tx-background, light-dark(oklch(1 0 0), oklch(0.145 0 0)));
     --foreground: var(
       --tx-foreground,
@@ -50,5 +49,49 @@
     --identity-7-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
     --identity-8: light-dark(oklch(0.52 0.13 345), oklch(0.78 0.11 345));
     --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+  }
+
+  /* Undoes the `.dark` rule of globals.css, so that the root element's values apply here too. */
+  .dark:where(:not(:root)) {
+    --background: inherit;
+    --foreground: inherit;
+    --card: inherit;
+    --card-foreground: inherit;
+    --popover: inherit;
+    --popover-foreground: inherit;
+    --primary: inherit;
+    --primary-foreground: inherit;
+    --secondary: inherit;
+    --secondary-foreground: inherit;
+    --muted: inherit;
+    --muted-foreground: inherit;
+    --accent: inherit;
+    --accent-foreground: inherit;
+    --destructive: inherit;
+    --destructive-foreground: inherit;
+    --border: inherit;
+    --input: inherit;
+    --ring: inherit;
+    --chart-1: inherit;
+    --chart-2: inherit;
+    --chart-3: inherit;
+    --chart-4: inherit;
+    --chart-5: inherit;
+    --identity-1: inherit;
+    --identity-1-foreground: inherit;
+    --identity-2: inherit;
+    --identity-2-foreground: inherit;
+    --identity-3: inherit;
+    --identity-3-foreground: inherit;
+    --identity-4: inherit;
+    --identity-4-foreground: inherit;
+    --identity-5: inherit;
+    --identity-5-foreground: inherit;
+    --identity-6: inherit;
+    --identity-6-foreground: inherit;
+    --identity-7: inherit;
+    --identity-7-foreground: inherit;
+    --identity-8: inherit;
+    --identity-8-foreground: inherit;
   }
 }

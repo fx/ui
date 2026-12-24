@@ -152,11 +152,23 @@ describe('browser stylesheet', () => {
   const lightDark = (name: string) =>
     `light-dark(${oklchText(token(name).light)}, ${oklchText(token(name).dark)})`
 
-  it.each(entries)('has both values of %s', (name, { light, dark }) => {
-    const value = browserCss.match(new RegExp(`--${name}: (.+?);`))?.[1]
-    expect(value).toContain(
-      oklchText(light) === oklchText(dark) ? oklchText(light) : lightDark(name),
-    )
+  const declaration = (selector: string, name: string) => {
+    const start = browserCss.indexOf(`${selector} {`)
+    const block = start < 0 ? '' : browserCss.slice(start, browserCss.indexOf('}', start))
+    return block.match(new RegExp(` --${name}: (.+?);`))?.[1]
+  }
+
+  it.each(entries)('has both values of %s, behind the host colours it takes', (name, color) => {
+    let value =
+      oklchText(color.light) === oklchText(color.dark) ? oklchText(color.light) : lightDark(name)
+    if (color.role) value = `var(--tx-${color.role}, ${value})`
+    if (color.legibleOn) value = `var(--on-tx-${token(color.legibleOn).role}, ${value})`
+    if (color.canvas) value = `var(--tx-${color.canvas}, ${value})`
+    expect(declaration(':root', name)).toBe(value)
+  })
+
+  it.each(entries)('inherits %s below the root element', (name) => {
+    expect(declaration('.dark:where(:not(:root))', name)).toBe('inherit')
   })
 
   it("prefers the page's own background and text colours", () => {

@@ -95,7 +95,7 @@ async function buildStylesheet(): Promise<string[]> {
   return sources
 }
 
-/** The colours follow the page's `color-scheme`, and the page alone sets it and `--tx-*`. */
+/** The page alone sets `--tx-*` and, except on elements with a `scheme-…` class, `color-scheme`. */
 function checkColorScheme(css: string): void {
   assert(css.includes('--card:light-dark('), 'The minifier replaced light-dark().')
   assert(
@@ -107,7 +107,7 @@ function checkColorScheme(css: string): void {
   for (const [, selectors = ''] of css.matchAll(/([^{};]+)\{[^{}]*(?<![\w-])color-scheme:/g))
     for (const selector of selectors.split(','))
       assert(
-        !/^(:root|html|:host|body|\.dark)$/.test(selector.trim()),
+        /^\.(dark\\:)?scheme-[\w-]+(:is\(\.dark \*\))?$/.test(selector.trim()),
         `The stylesheet sets color-scheme on ${selector}`,
       )
 }
