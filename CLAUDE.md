@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 41 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 36 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -48,7 +48,7 @@ bun run build-storybook  # Build static Storybook
 
 **Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those. `src/index.ts` and the browser build use both. Every public component, type, and variant function must be exported from one of the two lists.
 
-**Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. `ThemeProvider` in `src/components/theme-provider.tsx` manages light/dark/system with localStorage persistence and `.dark` class on `<html>`. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
+**Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 
@@ -63,7 +63,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 5. Apply `cn(variants({ variant, size }), className)` for class merging
 6. Export component, variants, and types as named exports
 
-**18 components use Base UI primitives**, 23 use plain HTML elements. Check the existing component to see which pattern applies.
+**17 components use Base UI primitives**, 19 use plain HTML elements. Check the existing component to see which pattern applies.
 
 ## Testing Pattern
 

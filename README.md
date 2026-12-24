@@ -90,6 +90,44 @@ dependency of `@fx/ui`, so no extra install is needed.
 
 Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
 
+### Light and dark
+
+The page switches themes itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
+
+```css
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+```
+
+This script follows the system preference until the user makes a choice, and stores that choice. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
+
+```html
+<script>
+  const systemDark = matchMedia('(prefers-color-scheme: dark)')
+
+  function applyTheme() {
+    const choice = localStorage.getItem('theme')
+    const dark = choice === 'dark' || (choice !== 'light' && systemDark.matches)
+    document.documentElement.classList.toggle('dark', dark)
+  }
+
+  // 'light', 'dark' or 'system'
+  function setTheme(choice) {
+    localStorage.setItem('theme', choice)
+    applyTheme()
+  }
+
+  systemDark.addEventListener('change', applyTheme)
+  applyTheme()
+</script>
+```
+
+A theme button then calls `window.setTheme('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
+
 ### Following a host theme
 
 Text and line colours can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
@@ -118,10 +156,10 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, AspectRatio, Avatar, Prose |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
 | **Form** | Checkbox, Switch, Select, Slider, Toggle, ToggleGroup, Progress |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
-| **Overlay** | Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu, Menubar |
+| **Overlay** | Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart, Thread |
 
 ## Comment threads
