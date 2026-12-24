@@ -95,6 +95,22 @@ function BrokenScreen() {
   )
 }
 
+// Loses its first plant with every press of "d".
+function DwindlingScreen() {
+  const [items, setItems] = useState(plants.slice(0, 2))
+  return h(
+    Page,
+    { title: 'Plants', onKeyDown: ({ key }) => key === 'd' && setItems(items.slice(1)) },
+    h(ResourceList, {
+      label: 'plants',
+      items,
+      fields,
+      search: false,
+      itemHref: ({ id }) => `?plant=${id}`,
+    }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const page = useRef(null)
@@ -110,6 +126,7 @@ function Garden() {
     setAddress(href)
   }
   if (address === '?broken') return h(BrokenScreen)
+  if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const props = { ref: page, tabIndex: -1, onNavigate }

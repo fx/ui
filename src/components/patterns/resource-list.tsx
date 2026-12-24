@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
+import { useFocusInside } from './focus'
 import { hasError, LoadError } from './load-error'
 import {
   applyResourceView,
@@ -65,8 +66,11 @@ function ResourceList<Item extends ResourceItem>({
   empty = <EmptyState title="Nothing here yet" />,
   tabIndex = -1,
   className,
+  onFocus,
+  onBlur,
   ...props
 }: ResourceListProps<Item>) {
+  const focusHandlers = useFocusInside({ onFocus, onBlur })
   const [ownView, setOwnView] = React.useState(defaultView)
   const view = controlledView ?? ownView
   const changeView = (next: ResourceView) => {
@@ -78,7 +82,9 @@ function ResourceList<Item extends ResourceItem>({
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
-  const foundNone = manual && narrowed && !pending && !hasError(error)
+  const isBare = items.length === 0 && !loading && !hasError(error)
+  const foundNone = isBare && manual && narrowed
+  const isEmpty = isBare && !foundNone
 
   // With `manual`, no items can also mean that the server found none.
   const needsFilters = manual || items.length > 0 || narrowed || loading
@@ -124,7 +130,7 @@ function ResourceList<Item extends ResourceItem>({
         </Button>
       </EmptyState>
     )
-  } else if (!hasError(error)) {
+  } else if (isEmpty) {
     content = empty
   }
 
@@ -134,14 +140,15 @@ function ResourceList<Item extends ResourceItem>({
       // Takes the focus when what has it disappears.
       tabIndex={tabIndex}
       className={cn('flex min-w-0 flex-col gap-3 outline-none', className)}
+      {...focusHandlers}
       {...props}
     >
       <div
         data-slot="resource-list-toolbar"
-        // Takes no space, not even a gap, while there is nothing in it.
-        className="flex flex-wrap items-center gap-2 has-[>output:only-child:empty]:absolute"
+        // Takes no space, not even a gap, while there is nothing to see in it.
+        className="flex flex-wrap items-center gap-2 has-[>output:only-child:empty]:absolute has-[>output:only-child>.sr-only]:absolute"
       >
-        {hasFilters && (
+        {hasFilters && (search || narrowed || fields.some(({ filter }) => filter)) && (
           <ResourceFilters
             label={label}
             items={items}
@@ -150,12 +157,15 @@ function ResourceList<Item extends ResourceItem>({
             onViewChange={changeView}
             search={search}
             className="contents"
+            // The list takes a lost focus.
+            tabIndex={undefined}
           />
         )}
         {toolbar}
         {/* Always there, so that a change is announced. */}
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
+          {isEmpty && <span className="sr-only">Empty</span>}
           {(items.length > 0 || foundNone) &&
             (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>

@@ -163,18 +163,6 @@ describe('ResourceList', () => {
     expect(button('Filter Light')).toHaveFocus()
   })
 
-  it('takes the focus itself when it has no search or filter', () => {
-    const list = () => document.querySelector('[data-slot=resource-list]')
-    const only: ResourceField<Plant>[] = [{ id: 'name', label: 'Name' }]
-    const { update } = setup({ fields: only, search: false, view: { search: 'cactus' } })
-    fireEvent.click(button('Clear search and filters'))
-    expect(list()).toHaveFocus()
-    ;(document.activeElement as HTMLElement).blur()
-    update({ view: { search: 'fern' } })
-    fireEvent.click(button('Clear'))
-    expect(list()).toHaveFocus()
-  })
-
   it('keeps the search and filters when the last item goes', async () => {
     const { update } = setup()
     search().focus()
@@ -220,6 +208,103 @@ describe('ResourceList', () => {
     expect(names()).toEqual(['basil'])
   })
 
+  describe('when what has the focus disappears', () => {
+    const list = () => document.querySelector('[data-slot=resource-list]')
+    const only: ResourceField<Plant>[] = [{ id: 'name', label: 'Name' }]
+    const itemHref = ({ id }: Plant) => `/plants/${id}`
+
+    it('takes the focus of a sort button when the last item goes', () => {
+      const { update } = setup()
+      button('Height').focus()
+      update({ items: [] })
+      expect(list()).toHaveFocus()
+    })
+
+    it('takes the focus of a link when its row goes', () => {
+      const [onFocus, onBlur] = [vi.fn(), vi.fn()]
+      const { update } = setup({ itemHref, onFocus, onBlur })
+      const link = screen.getByRole('link', { name: 'Fern 10' })
+      link.focus()
+      update({ items: plants.slice(1) })
+      expect(list()).toHaveFocus()
+      expect(onFocus.mock.calls.map(([{ target }]) => target)).toEqual([link, list()])
+      expect(onBlur).not.toHaveBeenCalled()
+    })
+
+    it('takes the focus of the search and of an open filter that props remove', async () => {
+      const { update } = setup()
+      search().focus()
+      update({ search: false })
+      expect(list()).toHaveFocus()
+      update({})
+      await toggle('Bed')
+      const north = await screen.findByRole('menuitemcheckbox', { name: 'North' })
+      north.focus()
+      update({ fields: only })
+      expect(north).not.toBeInTheDocument()
+      expect(list()).toHaveFocus()
+    })
+
+    it('takes the focus of a button that clears', () => {
+      const { update } = setup({ fields: only, search: false, view: { search: 'cactus' } })
+      for (const name of ['Clear', 'Clear search and filters']) {
+        update({})
+        button(name).focus()
+        fireEvent.click(button(name))
+        expect(button(name)).toHaveFocus()
+        update({ view: {} })
+        expect(list()).toHaveFocus()
+      }
+    })
+
+    it('takes the focus of "Try again" only when the button goes', () => {
+      const failed = { error: 'The garden is closed', onRetry: () => {} }
+      const { update } = setup(failed)
+      button('Try again').focus()
+      update({ loading: true })
+      expect(button('Try again')).toHaveFocus()
+      update({ error: undefined })
+      expect(list()).toHaveFocus()
+    })
+
+    it('works in a shadow root', () => {
+      const host = document.body.appendChild(document.createElement('div'))
+      const shadow = host.attachShadow({ mode: 'open' })
+      const container = shadow.appendChild(document.createElement('div'))
+      const element = (items: Plant[]) => (
+        <ResourceList label="Plants" items={items} fields={only} />
+      )
+      const { rerender, unmount } = render(element(plants), { container })
+      within(container).getByRole('button', { name: 'Name' }).focus()
+      rerender(element([]))
+      expect(shadow.activeElement).toHaveAttribute('data-slot', 'resource-list')
+      unmount()
+      host.remove()
+    })
+
+    it('leaves a focus that is elsewhere, or nowhere', () => {
+      const outside = document.body.appendChild(document.createElement('button'))
+      const { update } = setup({ itemHref })
+      const link = () => screen.getByRole('link', { name: 'Fern 10' })
+      link().focus()
+      outside.focus()
+      update({ items: [] })
+      expect(outside).toHaveFocus()
+      // Also when the link went before the list could know.
+      update({})
+      link().focus()
+      link().remove()
+      outside.focus()
+      update({ loading: true })
+      expect(outside).toHaveFocus()
+      outside.remove()
+      button('Height').focus()
+      button('Height').blur()
+      update({ items: [] })
+      expect(document.body).toHaveFocus()
+    })
+  })
+
   describe('manual', () => {
     it('shows the items as they are, with their number', () => {
       setup({
@@ -238,7 +323,7 @@ describe('ResourceList', () => {
       expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
       update({ view: {} })
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
-      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+      expect(screen.getByRole('status')).toHaveTextContent(/^Empty$/)
     })
 
     it('keeps the search and its focus when nothing is left to clear', () => {
@@ -270,42 +355,17 @@ describe('ResourceList', () => {
       expect(onRetry).toHaveBeenCalledExactlyOnceWith()
     })
 
-    it('keeps the focus on "Try again" until the button goes', () => {
-      const failed = { error: 'The garden is closed', onRetry: () => {} }
-      const { update } = setup(failed)
-      button('Try again').focus()
-      fireEvent.click(button('Try again'))
-      expect(button('Try again')).toHaveFocus()
-      update({ loading: true })
-      expect(button('Try again')).toHaveFocus()
-      update({ error: undefined })
-      expect(document.querySelector('[data-slot=resource-list]')).toHaveFocus()
-      // Takes it from nothing else.
-      update(failed)
-      search().focus()
-      update({ error: undefined })
-      expect(search()).toHaveFocus()
-    })
-
-    it('hands on the focus of "Try again" in a shadow root', () => {
-      const host = document.body.appendChild(document.createElement('div'))
-      const shadow = host.attachShadow({ mode: 'open' })
-      const container = shadow.appendChild(document.createElement('div'))
-      const list = (error?: string) => (
-        <ResourceList
-          label="Plants"
-          items={plants}
-          fields={fields}
-          error={error}
-          onRetry={() => {}}
-        />
-      )
-      const { rerender, unmount } = render(list('The garden is closed'), { container })
-      within(container).getByRole('button', { name: 'Try again' }).focus()
-      rerender(list())
-      expect(shadow.activeElement).toHaveAttribute('data-slot', 'resource-list')
-      unmount()
-      host.remove()
+    it('announces a list that turns out or becomes empty', () => {
+      const status = () => screen.getByRole('status')
+      const { update } = setup({ items: [], loading: true })
+      update({ loading: false })
+      expect(status()).toHaveTextContent(/^Empty$/)
+      update({ items: plants })
+      expect(status()).toHaveTextContent(/^4$/)
+      update({ loading: false })
+      expect(status()).toHaveTextContent(/^Empty$/)
+      update({ loading: false, error: 'The garden is closed', empty: null })
+      expect(status()).toBeEmptyDOMElement()
     })
 
     it('does not call a failed list empty, nor false an error', () => {
@@ -343,18 +403,20 @@ describe('ResourceList', () => {
 })
 
 describe('ResourceFilters', () => {
-  it('takes the focus itself when only "Clear" is there', () => {
-    render(
+  it('takes the focus of "Clear" when nothing else is there', () => {
+    const filters = (view: ResourceView) => (
       <ResourceFilters
         label="plants"
         items={plants}
         fields={[]}
-        view={{ search: 'fern' }}
+        view={view}
         onViewChange={() => {}}
         search={false}
-      />,
+      />
     )
-    fireEvent.click(button('Clear'))
+    const { rerender } = render(filters({ search: 'fern' }))
+    button('Clear').focus()
+    rerender(filters({}))
     expect(document.querySelector('[data-slot=resource-filters]')).toHaveFocus()
   })
 

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useFocusInside } from './focus'
 import {
   filterChoices,
   filterValues,
@@ -37,17 +38,16 @@ function clearedView({ sort }: ResourceView): ResourceView {
   return sort ? { sort } : {}
 }
 
-/** Moves the focus from a button that clears the view, and so disappears, to what stays. */
+/** Moves the focus from a button that clears the view to the search, or else to a filter. */
 function focusFilters(button: Element) {
   const root =
     button.closest<HTMLElement>('[data-slot=resource-list]') ??
     button.closest<HTMLElement>('[data-slot=resource-filters]')
-  // The search or a filter, but no other button that clears.
-  const control = root?.querySelector<HTMLElement>(
-    '[data-slot=resource-filters] input, [data-slot=resource-filters] [aria-haspopup]',
-  )
-  if (control) control.focus()
-  else root?.focus({ preventScroll: true })
+  root
+    ?.querySelector<HTMLElement>(
+      '[data-slot=resource-filters] input, [data-slot=resource-filters] [aria-haspopup]',
+    )
+    ?.focus()
 }
 
 /** Search and filters for a `ResourceView`. `ResourceList` includes them. */
@@ -60,8 +60,12 @@ function ResourceFilters<Item>({
   search = true,
   className,
   children,
+  onFocus,
+  onBlur,
   ...props
 }: ResourceFiltersProps<Item>) {
+  const focusHandlers = useFocusInside({ onFocus, onBlur })
+
   const changeSearch = (text: string) => {
     const { search: _, ...rest } = view
     onViewChange(text ? { ...rest, search: text } : rest)
@@ -79,6 +83,7 @@ function ResourceFilters<Item>({
       data-slot="resource-filters"
       tabIndex={-1}
       className={cn('flex flex-wrap items-center gap-2 outline-none', className)}
+      {...focusHandlers}
       {...props}
     >
       {search && (

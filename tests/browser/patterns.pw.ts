@@ -100,6 +100,23 @@ test('keeps the focus on a new try until its button goes', async ({ page }) => {
   await expect(page.locator('[data-slot=resource-list]')).toBeFocused()
 })
 
+test('keeps the focus in the list when a link or a sort button goes', async ({ page }) => {
+  await page.goto('/patterns.html?dwindling')
+  const list = page.locator('[data-slot=resource-list]')
+  await names(page).getByRole('link', { name: 'Fern' }).focus()
+  await page.keyboard.press('d')
+  await expect(names(page)).toHaveText([rose])
+  await expect(list).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button(page, 'Filter Status')).toBeFocused()
+
+  await button(page, 'Height (cm)').focus()
+  await page.keyboard.press('d')
+  await expect(page.getByText('Nothing here yet')).toBeVisible()
+  await expect(count(page)).toHaveText('Empty')
+  await expect(list).toBeFocused()
+})
+
 for (const width of [1280, 360])
   test(`wraps only the title at a width of ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
