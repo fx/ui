@@ -25,9 +25,12 @@ type ResourceField<Item> = {
   render?: (item: Item) => ReactNode
   /** The possible values, in the order to sort them. Their labels are shown. */
   options?: readonly ResourceOption[]
-  /** Offers a filter: the `options`, or else the values that the items have. */
+  /** Offers a filter: the `options`, or else the values that the items have. A view can filter without it. */
   filter?: boolean
-  /** Default true. A function compares two items in ascending order. Empty values stay last. */
+  /**
+   * Default true. A function compares two items in ascending order. Empty values stay last.
+   * `false` only removes the sort button: a view that names the field still sorts by it.
+   */
   sort?: boolean | ((a: Item, b: Item) => number)
   /** Default true. */
   search?: boolean
