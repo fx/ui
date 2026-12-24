@@ -15,7 +15,7 @@ Serve the files from one directory and keep their names. `core.js` never loads `
 
 ## React
 
-The page provides React 19: `react`, `react/jsx-runtime` and `react-dom` for the library, and `react-dom/client` for the page itself. React publishes no browser modules, so run `bun run build:react`: it builds these four entries into `dist-react/`, where they share one copy of React. Your page may use its own build of React instead if that also shares one copy. Two copies break every component that uses a hook.
+The page provides React 19: `react`, `react/jsx-runtime` and `react-dom` for the library, and `react-dom/client` for the page itself. React publishes no browser modules, so run `bun run build:react`: it builds these four entries into `dist-react/`, where they share one copy of React, and adds a `THIRD-PARTY-LICENSES.txt` for them. Your page may use its own build of React instead if that also shares one copy. Two copies break every component that uses a hook.
 
 ## Example
 

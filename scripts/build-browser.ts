@@ -1,6 +1,6 @@
 // Builds the library as browser modules with one compiled stylesheet, into dist-browser/.
 // See docs/browser-modules.md.
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile, optimize } from '@tailwindcss/node'
@@ -9,6 +9,7 @@ import { type OutputBundle, type OutputChunk, rollup } from 'rollup'
 import { dts } from 'rollup-plugin-dts'
 import { build as viteBuild } from 'vite'
 import { utilityClasses } from '../src/browser/utilities'
+import { bundledFiles, writeLicenses } from './licenses'
 
 const root = join(import.meta.dirname, '..')
 const src = join(root, 'src')
@@ -53,11 +54,8 @@ async function buildModules(): Promise<string[]> {
     },
   })
   assert('output' in result, 'Expected one build result.')
-  const chunks = result.output.filter(isChunk)
-  checkModules(chunks)
-  return chunks.flatMap(({ modules }) =>
-    Object.keys(modules).filter((id) => modules[id]?.renderedLength),
-  )
+  checkModules(result.output.filter(isChunk))
+  return bundledFiles(result.output)
 }
 
 function checkModules(chunks: OutputChunk[]): void {
@@ -129,23 +127,11 @@ async function buildTypes(): Promise<string[]> {
   return modules
 }
 
-/** The directory of the package a file belongs to, or nothing for the library's own files. */
-const packageDir = (file: string) => file.match(/\/.*\/node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]
-
-/** Minifying drops licence comments, so the licences travel in a file of their own. */
-function writeLicenses(files: string[]): void {
-  const dirs = new Set(files.map(packageDir).filter((dir) => dir !== undefined))
-  const licenses = [...dirs].map((dir) => {
-    const { name, version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    const file = readdirSync(dir).find((entry) => /^licen[cs]e/i.test(entry))
-    assert(file, `${name} has no licence file`)
-    return `${name} ${version}\n\n${readFileSync(join(dir, file), 'utf8').trim()}\n`
-  })
-  const text = [...new Set(licenses)].sort().join(`\n${'-'.repeat(80)}\n\n`)
-  writeFileSync(join(outDir, 'THIRD-PARTY-LICENSES.txt'), text)
-}
-
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir)
-writeLicenses([...(await buildModules()), ...(await buildStylesheet()), ...(await buildTypes())])
+writeLicenses(outDir, [
+  ...(await buildModules()),
+  ...(await buildStylesheet()),
+  ...(await buildTypes()),
+])
 console.log('Wrote dist-browser/')

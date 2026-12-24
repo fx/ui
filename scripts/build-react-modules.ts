@@ -2,8 +2,11 @@
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { build } from 'vite'
+import { bundledFiles, writeLicenses } from './licenses'
 
 const require = createRequire(import.meta.url)
+const root = join(import.meta.dirname, '..')
+const outDir = join(root, 'dist-react')
 const packages = {
   react: 'react',
   'react-jsx-runtime': 'react/jsx-runtime',
@@ -15,12 +18,12 @@ const packages = {
 // four entries keeps a single copy of React.
 process.env.NODE_ENV = 'production'
 await build({
-  root: join(import.meta.dirname, '..'),
+  root,
   configFile: false,
   publicDir: false,
   logLevel: 'warn',
   build: {
-    outDir: 'dist-react',
+    outDir,
     emptyOutDir: true,
     modulePreload: false,
     rollupOptions: {
@@ -39,6 +42,10 @@ await build({
         const exports = Object.keys(require(name)).filter((key) => key !== 'default')
         return `import all from '${name}'\nexport default all\nexport const { ${exports} } = all\n`
       },
+    },
+    {
+      name: 'licenses',
+      writeBundle: (_, bundle) => writeLicenses(outDir, bundledFiles(Object.values(bundle))),
     },
   ],
 })
