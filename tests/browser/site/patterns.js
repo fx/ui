@@ -77,12 +77,29 @@ function PlantScreen({ plant, onNavigate }) {
   )
 }
 
+// The first new try fails too.
+function BrokenScreen() {
+  const [tries, setTries] = useState(0)
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: plants,
+      fields,
+      error: tries < 2 && `The garden is closed (${tries})`,
+      onRetry: () => setTries(tries + 1),
+    }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const onNavigate = (href, event) => {
     event.preventDefault()
     setAddress(href)
   }
+  if (address === '?broken') return h(BrokenScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   return plant ? h(PlantScreen, { plant, onNavigate }) : h(ListScreen, { onNavigate })

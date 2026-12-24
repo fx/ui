@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
+import { handOnFocus } from './focus'
 import { hasError, LoadError } from './load-error'
 import {
   applyResourceView,
@@ -101,7 +102,7 @@ function ResourceList<Item extends ResourceItem>({
         </TableBody>
       </Table>
     )
-  } else if (items.length > 0 || (manual && narrowed)) {
+  } else if (items.length > 0 || foundNone) {
     content = (
       <EmptyState title="No matches">
         <Button
@@ -124,7 +125,7 @@ function ResourceList<Item extends ResourceItem>({
   return (
     <div
       data-slot="resource-list"
-      // Takes the focus when a button inside disappears.
+      // Takes the focus when what has it disappears.
       tabIndex={-1}
       className={cn('flex min-w-0 flex-col gap-3 outline-none', className)}
       {...props}
@@ -137,6 +138,7 @@ function ResourceList<Item extends ResourceItem>({
         {/* With `manual`, no items can also mean that the server found none. */}
         {(manual || items.length > 0 || narrowed || loading) && (
           <ResourceFilters
+            ref={handOnFocus}
             label={label}
             items={items}
             fields={fields}

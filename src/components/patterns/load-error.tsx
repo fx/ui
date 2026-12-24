@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { handOnFocus } from './focus'
 import type { LoadState } from './resource'
 
 interface LoadErrorProps {
@@ -21,16 +22,12 @@ function LoadError({ error, onRetry }: LoadErrorProps) {
       <AlertDescription className="min-w-0 wrap-anywhere">{error}</AlertDescription>
       {onRetry && (
         <Button
+          ref={handOnFocus}
           type="button"
           variant="outline"
           size="xs"
           className="col-start-2 mt-2 justify-self-start"
-          onClick={(event) => {
-            // The button goes with the error, so the pattern around it takes the focus.
-            const alert = event.currentTarget.closest('[data-slot=alert]')
-            alert?.parentElement?.focus({ preventScroll: true })
-            onRetry()
-          }}
+          onClick={() => onRetry()}
         >
           Try again
         </Button>

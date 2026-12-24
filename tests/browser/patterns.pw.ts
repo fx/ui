@@ -89,6 +89,17 @@ test('searches what is shown', async ({ page }) => {
   await expect(search(page)).toBeFocused()
 })
 
+test('keeps the focus on a new try until its button goes', async ({ page }) => {
+  await page.goto('/patterns.html?broken')
+  await button(page, 'Try again').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('closed (1)')
+  await expect(button(page, 'Try again')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('[data-slot=resource-list]')).toBeFocused()
+})
+
 for (const width of [1280, 360])
   test(`wraps only the title at a width of ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })

@@ -175,6 +175,13 @@ describe('ResourceList', () => {
     expect(list()).toHaveFocus()
   })
 
+  it('takes the focus itself when the search and filters go', () => {
+    setup({ items: [], defaultView: { search: 'cactus' } })
+    fireEvent.click(button('Clear'))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot=resource-list]')).toHaveFocus()
+  })
+
   it('filters by a field with the name of an object method', async () => {
     const { onViewChange } = setup({
       defaultView: { filters: {} },
@@ -237,13 +244,28 @@ describe('ResourceList', () => {
 
     it('shows an error above the items it keeps', () => {
       const onRetry = vi.fn()
-      const { update } = setup({ error: 'The garden is closed', onRetry })
+      setup({ error: 'The garden is closed', onRetry })
       expect(screen.getByRole('alert')).toHaveTextContent('The garden is closed')
       expect(names()).toHaveLength(4)
       fireEvent.click(button('Try again'))
       expect(onRetry).toHaveBeenCalledExactlyOnceWith()
+    })
+
+    it('keeps the focus on "Try again" until the button goes', () => {
+      const failed = { error: 'The garden is closed', onRetry: () => {} }
+      const { update } = setup(failed)
+      button('Try again').focus()
+      fireEvent.click(button('Try again'))
+      expect(button('Try again')).toHaveFocus()
+      update({ loading: true })
+      expect(button('Try again')).toHaveFocus()
       update({ error: undefined })
       expect(document.querySelector('[data-slot=resource-list]')).toHaveFocus()
+      // Takes it from nothing else.
+      update(failed)
+      search().focus()
+      update({ error: undefined })
+      expect(search()).toHaveFocus()
     })
 
     it('does not call a failed list empty, nor false an error', () => {
@@ -253,6 +275,18 @@ describe('ResourceList', () => {
       update({ error: false })
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+    })
+
+    it('does not say that nothing matches when it failed', () => {
+      setup({
+        manual: true,
+        items: [],
+        view: { search: 'cactus' },
+        error: 'The garden is closed',
+      })
+      expect(screen.getByRole('alert')).toHaveTextContent('The garden is closed')
+      expect(screen.queryByText('No matches')).not.toBeInTheDocument()
+      expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument()
     })
 
     it('hides search and filters without items, but not the toolbar', () => {
