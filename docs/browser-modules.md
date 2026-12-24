@@ -4,7 +4,7 @@
 
 | File | Content |
 | --- | --- |
-| `core.js` | Every component except the charts, and the patterns, with Base UI included |
+| `core.js` | Every component and pattern except the charts, with Base UI included |
 | `charts.js` | The chart components, and the Recharts parts to use inside them |
 | `shared.js` | Code that both modules use. They load it themselves |
 | `index.css`, `fonts/` | The stylesheet and the fonts it loads |

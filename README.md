@@ -253,7 +253,7 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`.
 
-**Loading and errors.** `ResourceList` takes `loading`, `error`, `onRetry` and `empty`. Items that are already there stay visible during a reload and after a failed one.
+**Loading and errors.** `ResourceList` takes `loading`, `error`, `onRetry` and `empty`. Items that are already there stay visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 
@@ -261,7 +261,7 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 { search: 'fern', filters: { status: ['growing'], bed: [''] }, sort: { field: 'planted', direction: 'desc' } }
 ```
 
-An item matches any of the values of a filter, and every filter. `''` stands for no value. The list keeps the view itself, from `defaultView` on, or you control it with `view` and `onViewChange`. With `manual`, the list shows the items as they are, because your server has already applied the view; give the fields with a filter `options` then, as the list does not know the other values. To use the same view on content of your own, combine `ResourceFilters`, the toolbar alone, with `applyResourceView(items, fields, view)`.
+An item matches any of the values of a filter, and every filter. `''` stands for no value, and dates are ISO strings, as from `toISOString()`. The list keeps the view itself, from `defaultView` on, or you control it with `view` and `onViewChange`. With `manual`, the list shows the items as they are, because your server has already applied the view; give the fields with a filter `options` then, as the list does not know the other values. To use the same view on content of your own, combine `ResourceFilters`, the toolbar alone, with `applyResourceView(items, fields, view)`.
 
 ### Charts
 
