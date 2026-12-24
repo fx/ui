@@ -49,7 +49,10 @@ function clickedHref(event: React.MouseEvent<HTMLElement>): string | undefined {
     (target): target is Element => target instanceof Element && target.matches('a[href]'),
   )
   if (!link || link.hasAttribute('download')) return
-  if (!/^(_self)?$/i.test(link.getAttribute('target') ?? '')) return
+  const targeted = link.matches('[target]')
+    ? link
+    : link.ownerDocument.querySelector('base[target]')
+  if (!/^(_self)?$/i.test(targeted?.getAttribute('target') ?? '')) return
   const href = link.getAttribute('href') ?? ''
   // With a scheme or a host. Browsers drop tabs and line breaks, and control characters and spaces
   // (all below `!`) at the start. They read a backslash as a slash.

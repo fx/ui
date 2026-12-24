@@ -123,6 +123,26 @@ describe('Page', () => {
       expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/fern', expect.anything())
     })
 
+    it('follows the target of a base element, unless the link has its own', () => {
+      const base = document.createElement('base')
+      base.target = '_blank'
+      document.head.append(base)
+      const { onNavigate } = setup(
+        <>
+          <a href="/fern">Fern</a>
+          <a href="/moss" target="_self">
+            Moss
+          </a>
+        </>,
+      )
+      window.addEventListener('click', (event) => event.preventDefault(), { once: true })
+      fireEvent.click(screen.getByText('Fern'))
+      expect(onNavigate).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByText('Moss'))
+      expect(onNavigate).toHaveBeenCalledOnce()
+      base.remove()
+    })
+
     it('leaves a link around the page alone', () => {
       const onNavigate = vi.fn()
       render(
