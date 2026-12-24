@@ -1,0 +1,144 @@
+name: Build Tag
+
+# Tags a commit that has the built browser modules. See docs/releasing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Pre-release version, such as 2.0.0-rc.1
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      ref:
+        description: The commit to build
+        required: true
+        type: string
+
+permissions: {}
+
+# Each build commit follows the one before it, so only one may be made at a time.
+concurrency:
+  group: build-tag
+  cancel-in-progress: false
+  queue: max
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Only a call from another workflow has a ref.
+      - name: Check the branch and version
+        if: inputs.ref == ''
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo '::error::Run this workflow on the main branch.'
+            exit 1
+          fi
+          if [[ "$VERSION" != *-* ]]; then
+            echo '::error::Give a pre-release version, such as 2.0.0-rc.1.'
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build:browser
+
+      - name: Check sizes
+        run: bun run size:check
+
+      - name: Check type declarations
+        run: bun run test:browser-types
+
+      - name: Commit and tag the build
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bun scripts/release-build.ts commit "$VERSION"
+
+      - name: Take the files from the tag
+        shell: bash
+        run: |
+          rm -r dist-browser
+          git archive "v$VERSION" dist-browser | tar -x
+
+      - name: Build React
+        run: bun run build:react
+
+      - name: Install browsers
+        run: bunx playwright install --with-deps chromium firefox webkit
+
+      # Not `bun run test:browser`, which would build the files again.
+      - name: Test the tagged files in browsers
+        run: bunx playwright test --config tests/browser/playwright.config.ts
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+
+      - name: Bundle the tag
+        run: git bundle create build.bundle "refs/tags/v$VERSION" --not "v$VERSION^@"
+
+      - name: Upload the tag
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-tag
+          path: build.bundle
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs no code from the repository, because its token can write.
+  tag:
+    name: Push Tag
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the tag
+        uses: actions/download-artifact@v4
+        with:
+          name: build-tag
+          path: ${{ runner.temp }}
+
+      - name: Push the tag
+        run: |
+          git fetch --no-tags "$RUNNER_TEMP/build.bundle" "refs/tags/v$VERSION:refs/tags/v$VERSION"
+          git push origin "refs/tags/v$VERSION"
