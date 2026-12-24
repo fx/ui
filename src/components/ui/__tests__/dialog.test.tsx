@@ -378,6 +378,60 @@ describe('Dialog', () => {
       expect(body.scrollTop).toBe(0)
     })
 
+    it('returns to the beginning when it reopens with the focus still on the content', async () => {
+      const user = userEvent.setup()
+      mockLayout(500)
+      render(
+        <Dialog
+          onOpenChange={(open, details) => {
+            if (!open) details.preventUnmountOnClose()
+          }}
+        >
+          <DialogTrigger>Open</DialogTrigger>
+          <DialogContent>
+            <p>Content</p>
+          </DialogContent>
+        </Dialog>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Open' })
+      await user.click(trigger)
+      await expectFocus(getBody)
+      const body = getBody() as HTMLElement
+      body.scrollTop = 300
+
+      await user.keyboard('{Escape}')
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      body.focus()
+      // Unlike a user's click, this does not move the focus to the trigger.
+      fireEvent.click(trigger)
+      await waitFor(() => expect(body.scrollTop).toBe(0))
+      expect(body === document.activeElement).toBe(true)
+    })
+
+    it('stays on an autofocused control without scrolling away from it', async () => {
+      mockLayout(500)
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <button type="button">First</button>
+            <p>Content</p>
+            <input
+              aria-label="Name"
+              autoFocus
+              // jsdom does not scroll a focused element into view.
+              onFocus={() => {
+                ;(getBody() as HTMLElement).scrollTop = 300
+              }}
+            />
+          </DialogContent>
+        </Dialog>,
+      )
+      // The initial focus is set in an animation frame after opening.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      expect(screen.getByRole('textbox', { name: 'Name' }) === document.activeElement).toBe(true)
+      expect(getBody()?.scrollTop).toBe(300)
+    })
+
     it('goes to the content on touch, also when render wraps the children', async () => {
       render(
         <Dialog>

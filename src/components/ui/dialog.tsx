@@ -84,6 +84,9 @@ function DialogContent({
     const body = bodyRef.current
     // On touch, focusing an input would open the virtual keyboard. Null is the default focus.
     if (!body || (interaction !== 'touch' && !overflows(body))) return null
+    // An autofocused child keeps the focus, so scrolling to the top would move it out of view.
+    const { activeElement } = body.ownerDocument
+    if (activeElement !== body && body.contains(activeElement)) return null
     // A popup that stayed mounted would otherwise reopen where it was last scrolled to.
     body.scrollTop = 0
     return body
