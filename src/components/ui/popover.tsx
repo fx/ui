@@ -1,5 +1,5 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 // Popover Root
@@ -8,28 +8,10 @@ function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
 }
 
 // PopoverTrigger
-interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePopover.Trigger> {
-  asChild?: boolean
-}
+interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePopover.Trigger> {}
 
-function PopoverTrigger({ className, asChild, children, ...props }: PopoverTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BasePopover.Trigger
-        data-slot="popover-trigger"
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
-  return (
-    <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props}>
-      {children}
-    </BasePopover.Trigger>
-  )
+function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
+  return <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props} />
 }
 
 // PopoverAnchor (plain div - Base UI Popover does not expose an Anchor primitive)

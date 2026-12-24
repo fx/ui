@@ -19,61 +19,61 @@ import {
 } from '../dropdown-menu'
 
 describe('DropdownMenu', () => {
-  describe('DropdownMenuTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('DropdownMenuTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <a href="/menu">Menu Link</a>
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger nativeButton={false} render={<a href="/menu">Menu Link</a>} />
           <DropdownMenuContent>
             <DropdownMenuItem>Item</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>,
       )
-      const link = screen.getByRole('link', { name: 'Menu Link' })
+      const link = screen.getByRole('button', { name: 'Menu Link' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/menu')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <a href="/menu">Menu Link</a>
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger nativeButton={false} render={<a href="/menu">Menu Link</a>} />
           <DropdownMenuContent>
             <DropdownMenuItem>Item</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>,
       )
-      const link = screen.getByRole('link', { name: 'Menu Link' })
+      const link = screen.getByRole('button', { name: 'Menu Link' })
       expect(link).toHaveAttribute('data-slot', 'dropdown-menu-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <DropdownMenu>
-          <DropdownMenuTrigger asChild className="custom-trigger">
-            <a href="/menu">Menu Link</a>
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger
+            className="custom-trigger"
+            nativeButton={false}
+            render={<a href="/menu">Menu Link</a>}
+          />
           <DropdownMenuContent>
             <DropdownMenuItem>Item</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>,
       )
-      const link = screen.getByRole('link', { name: 'Menu Link' })
+      const link = screen.getByRole('button', { name: 'Menu Link' })
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <DropdownMenu>
-          <DropdownMenuTrigger asChild ref={ref}>
-            <a href="/menu">Menu Link</a>
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger
+            ref={ref}
+            nativeButton={false}
+            render={<a href="/menu">Menu Link</a>}
+          />
           <DropdownMenuContent>
             <DropdownMenuItem>Item</DropdownMenuItem>
           </DropdownMenuContent>
@@ -83,15 +83,15 @@ describe('DropdownMenu', () => {
     })
   })
 
-  describe('DropdownMenuSubTrigger asChild', () => {
-    it('renders child element instead of default when asChild is true', () => {
+  describe('DropdownMenuSubTrigger render', () => {
+    it('renders the given element instead of the default', () => {
       render(
         <DropdownMenu open>
           <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuSub open>
-              <DropdownMenuSubTrigger asChild>
-                <div data-testid="custom-sub">Sub Custom</div>
+              <DropdownMenuSubTrigger render={<div data-testid="custom-sub" />}>
+                Sub Custom
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem>Sub Item</DropdownMenuItem>
@@ -106,14 +106,14 @@ describe('DropdownMenu', () => {
       expect(el.textContent).toBe('Sub Custom')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <DropdownMenu open>
           <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuSub open>
-              <DropdownMenuSubTrigger asChild>
-                <div data-testid="custom-sub">Sub Custom</div>
+              <DropdownMenuSubTrigger render={<div data-testid="custom-sub" />}>
+                Sub Custom
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem>Sub Item</DropdownMenuItem>

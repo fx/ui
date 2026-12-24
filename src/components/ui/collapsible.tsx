@@ -1,5 +1,5 @@
 import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 interface CollapsibleProps extends React.ComponentPropsWithRef<typeof BaseCollapsible.Root> {}
@@ -9,37 +9,10 @@ function Collapsible(props: CollapsibleProps) {
 }
 
 interface CollapsibleTriggerProps
-  extends React.ComponentPropsWithRef<typeof BaseCollapsible.Trigger> {
-  asChild?: boolean
-}
+  extends React.ComponentPropsWithRef<typeof BaseCollapsible.Trigger> {}
 
-function CollapsibleTrigger({
-  asChild,
-  children,
-  nativeButton,
-  ...props
-}: CollapsibleTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseCollapsible.Trigger
-        data-slot="collapsible-trigger"
-        render={child}
-        nativeButton={nativeButton ?? false}
-        {...props}
-      />
-    )
-  }
-
-  return (
-    <BaseCollapsible.Trigger
-      data-slot="collapsible-trigger"
-      nativeButton={nativeButton ?? true}
-      {...props}
-    >
-      {children}
-    </BaseCollapsible.Trigger>
-  )
+function CollapsibleTrigger(props: CollapsibleTriggerProps) {
+  return <BaseCollapsible.Trigger data-slot="collapsible-trigger" {...props} />
 }
 
 interface CollapsibleContentProps

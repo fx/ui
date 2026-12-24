@@ -33,21 +33,22 @@ const variants = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'li
 const sizes = ['default', 'xs', 'sm', 'lg'] as const
 const iconSizes = ['icon', 'icon-xs', 'icon-sm', 'icon-lg'] as const
 
-export const AsChildLink: Story = {
+export const AsLink: Story = {
   render: () => (
     <div className="flex items-center gap-4">
-      <Button asChild>
-        <a href="#home">Default link</a>
-      </Button>
-      <Button asChild variant="destructive">
-        <a href="#delete">Destructive link</a>
-      </Button>
-      <Button asChild variant="outline">
-        <a href="#outline">Outline link</a>
-      </Button>
-      <Button asChild variant="ghost" size="sm">
-        <a href="#ghost">Ghost sm</a>
-      </Button>
+      <Button nativeButton={false} render={<a href="#home">Default link</a>} />
+      <Button
+        variant="destructive"
+        nativeButton={false}
+        render={<a href="#delete">Destructive link</a>}
+      />
+      <Button variant="outline" nativeButton={false} render={<a href="#outline">Outline link</a>} />
+      <Button
+        variant="ghost"
+        size="sm"
+        nativeButton={false}
+        render={<a href="#ghost">Ghost sm</a>}
+      />
     </div>
   ),
 }

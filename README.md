@@ -86,9 +86,78 @@ dependency of `@fx/ui`, so no extra install is needed.
 `--collapsible-panel-height`, because the versions bundled with
 `tw-animate-css` target Radix, Bits, and Reka variables instead.
 
+## Composing with `render`
+
+Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
+
+```tsx
+import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from '@fx/ui'
+
+<Dialog>
+  <DialogTrigger render={<Button variant="outline" />}>Edit plant</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Edit plant</DialogTitle>
+  </DialogContent>
+</Dialog>
+```
+
+Buttons and triggers expect a native `<button>`. Set `nativeButton={false}` when you render anything else, such as a link:
+
+```tsx
+<Button nativeButton={false} render={<a href="/plants" />}>All plants</Button>
+```
+
+This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
+
+The classes of your element and of the component are joined. On a plain element, conflicts between Tailwind classes are not resolved: `render={<a className="px-0" />}` does not reliably replace the component's own padding. Put a class that overrides a style on the component itself, where it replaces the conflicting one: `<Badge className="px-0" render={<a href="/plants" />}>`.
+
 ## Design tokens
 
 Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
+
+### Light and dark
+
+The page switches themes itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
+
+```css
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+```
+
+This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
+
+```html
+<script>
+  const systemDark = matchMedia('(prefers-color-scheme: dark)')
+
+  let choice = 'system' // or 'light' or 'dark'
+  try {
+    choice = localStorage.getItem('theme') ?? choice
+  } catch {} // Storage is blocked
+
+  function applyTheme() {
+    const dark = choice === 'dark' || (choice !== 'light' && systemDark.matches)
+    document.documentElement.classList.toggle('dark', dark)
+  }
+
+  function setTheme(next) {
+    choice = next
+    applyTheme()
+    try {
+      localStorage.setItem('theme', next)
+    } catch {}
+  }
+
+  systemDark.addEventListener('change', applyTheme)
+  applyTheme()
+</script>
+```
+
+A theme button then calls `window.setTheme('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
 
 ### Following a host theme
 
@@ -118,10 +187,10 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, AspectRatio, Avatar, Prose |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
 | **Form** | Checkbox, Switch, Select, Slider, Toggle, ToggleGroup, Progress |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
-| **Overlay** | Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu, Menubar |
+| **Overlay** | Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart, Thread |
 
 ## Comment threads

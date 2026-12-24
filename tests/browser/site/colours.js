@@ -54,7 +54,7 @@ function Page() {
       h(
         Dialog,
         null,
-        h(DialogTrigger, { asChild: true }, h(Button, null, 'Open')),
+        h(DialogTrigger, { render: h(Button) }, 'Open'),
         h(
           DialogContent,
           null,

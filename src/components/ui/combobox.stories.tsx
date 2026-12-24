@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook'
+import { Button } from './button'
 import {
   Combobox,
   ComboboxAnchor,
@@ -482,6 +483,34 @@ export const WithGroups: Story = {
               </ComboboxList>
             </ComboboxGroup>
           ))}
+        </ComboboxContent>
+      </Combobox>
+    </div>
+  ),
+}
+
+// The rendered Button keeps the trigger's own icon and position.
+export const ComposedTrigger: Story = {
+  render: () => (
+    <div className="w-64">
+      <Combobox items={fruits}>
+        <ComboboxAnchor>
+          <ComboboxInput placeholder="Search fruits..." />
+          <ComboboxTrigger
+            className="right-1 my-auto pr-0"
+            aria-label="Show fruits"
+            render={<Button variant="ghost" size="icon-xs" />}
+          />
+        </ComboboxAnchor>
+        <ComboboxContent>
+          <ComboboxEmpty />
+          <ComboboxList>
+            {(item: Item) => (
+              <ComboboxItem key={item.value} value={item}>
+                {item.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
         </ComboboxContent>
       </Combobox>
     </div>

@@ -14,55 +14,51 @@ import {
 } from '../dialog'
 
 describe('Dialog', () => {
-  describe('DialogTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('DialogTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <Dialog>
-          <DialogTrigger asChild>
-            <a href="/open">Open Link</a>
-          </DialogTrigger>
+          <DialogTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <DialogContent>Content</DialogContent>
         </Dialog>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/open')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Dialog>
-          <DialogTrigger asChild>
-            <a href="/open">Open Link</a>
-          </DialogTrigger>
+          <DialogTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <DialogContent>Content</DialogContent>
         </Dialog>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toHaveAttribute('data-slot', 'dialog-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <Dialog>
-          <DialogTrigger asChild className="custom-trigger">
-            <a href="/open">Open Link</a>
-          </DialogTrigger>
+          <DialogTrigger
+            className="custom-trigger"
+            nativeButton={false}
+            render={<a href="/open">Open Link</a>}
+          />
           <DialogContent>Content</DialogContent>
         </Dialog>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <Dialog>
-          <DialogTrigger asChild ref={ref}>
-            <a href="/open">Open Link</a>
-          </DialogTrigger>
+          <DialogTrigger ref={ref} nativeButton={false} render={<a href="/open">Open Link</a>} />
           <DialogContent>Content</DialogContent>
         </Dialog>,
       )

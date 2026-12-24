@@ -1,7 +1,7 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
 
@@ -12,27 +12,15 @@ function AlertDialog(props: React.ComponentPropsWithRef<typeof BaseAlertDialog.R
 
 // AlertDialogTrigger
 interface AlertDialogTriggerProps
-  extends React.ComponentPropsWithRef<typeof BaseAlertDialog.Trigger> {
-  asChild?: boolean
-}
+  extends React.ComponentPropsWithRef<typeof BaseAlertDialog.Trigger> {}
 
-function AlertDialogTrigger({ className, asChild, children, ...props }: AlertDialogTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseAlertDialog.Trigger
-        data-slot="alert-dialog-trigger"
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
+function AlertDialogTrigger({ className, ...props }: AlertDialogTriggerProps) {
   return (
-    <BaseAlertDialog.Trigger data-slot="alert-dialog-trigger" className={cn(className)} {...props}>
-      {children}
-    </BaseAlertDialog.Trigger>
+    <BaseAlertDialog.Trigger
+      data-slot="alert-dialog-trigger"
+      className={cn(className)}
+      {...props}
+    />
   )
 }
 

@@ -327,28 +327,14 @@ function ComboboxInput({ className, placeholder, ...props }: ComboboxInputProps)
 // ComboboxTrigger — dropdown arrow button (default variant only)
 // ---------------------------------------------------------------------------
 
-interface ComboboxTriggerProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Trigger> {
-  asChild?: boolean
-}
+interface ComboboxTriggerProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Trigger> {}
 
-function ComboboxTrigger({ className, asChild, children, ...props }: ComboboxTriggerProps) {
+function ComboboxTrigger({ className, children, ...props }: ComboboxTriggerProps) {
   const { size, variant } = useComboboxContext()
 
   // In dropdown variant, the trigger is built into ComboboxInput
   if (variant === 'dropdown') {
     return null
-  }
-
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseCombobox.Trigger
-        data-slot="combobox-trigger"
-        className={cn(comboboxTriggerVariants({ size }), className)}
-        render={child}
-        {...props}
-      />
-    )
   }
 
   return (

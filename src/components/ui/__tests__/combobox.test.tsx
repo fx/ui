@@ -280,16 +280,14 @@ describe('Combobox', () => {
     expect(ref.current).toBeInstanceOf(HTMLInputElement)
   })
 
-  describe('ComboboxTrigger asChild', () => {
-    it('renders child element instead of default trigger when asChild is true', () => {
+  describe('ComboboxTrigger render', () => {
+    it('renders the given element instead of the default', () => {
       render(
         <Combobox items={fruits}>
           <ComboboxAnchor>
             <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger asChild>
-              <button type="button" data-testid="custom-btn">
-                Custom
-              </button>
+            <ComboboxTrigger render={<button type="button" data-testid="custom-btn" />}>
+              Custom
             </ComboboxTrigger>
           </ComboboxAnchor>
           <ComboboxContent>
@@ -308,15 +306,13 @@ describe('Combobox', () => {
       expect(btn.textContent).toBe('Custom')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Combobox items={fruits}>
           <ComboboxAnchor>
             <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger asChild>
-              <button type="button" data-testid="custom-btn">
-                Custom
-              </button>
+            <ComboboxTrigger render={<button type="button" data-testid="custom-btn" />}>
+              Custom
             </ComboboxTrigger>
           </ComboboxAnchor>
           <ComboboxContent>
@@ -334,14 +330,14 @@ describe('Combobox', () => {
       expect(btn).toHaveAttribute('data-slot', 'combobox-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLButtonElement>()
       render(
         <Combobox items={fruits}>
           <ComboboxAnchor>
             <ComboboxInput placeholder="Search..." />
-            <ComboboxTrigger asChild ref={ref}>
-              <button type="button">Custom</button>
+            <ComboboxTrigger ref={ref} render={<button type="button" />}>
+              Custom
             </ComboboxTrigger>
           </ComboboxAnchor>
           <ComboboxContent>

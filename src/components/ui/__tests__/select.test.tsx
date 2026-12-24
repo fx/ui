@@ -125,14 +125,12 @@ describe('Select', () => {
     })
   })
 
-  describe('SelectTrigger asChild', () => {
-    it('renders child element instead of default trigger when asChild is true', () => {
+  describe('SelectTrigger render', () => {
+    it('renders the given element instead of the default', () => {
       render(
         <Select>
-          <SelectTrigger asChild>
-            <button type="button" data-testid="custom-trigger">
-              Pick fruit
-            </button>
+          <SelectTrigger render={<button type="button" data-testid="custom-trigger" />}>
+            Pick fruit
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="apple">Apple</SelectItem>
@@ -144,13 +142,11 @@ describe('Select', () => {
       expect(btn.textContent).toBe('Pick fruit')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Select>
-          <SelectTrigger asChild>
-            <button type="button" data-testid="custom-trigger">
-              Pick fruit
-            </button>
+          <SelectTrigger render={<button type="button" data-testid="custom-trigger" />}>
+            Pick fruit
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="apple">Apple</SelectItem>
@@ -161,13 +157,14 @@ describe('Select', () => {
       expect(btn).toHaveAttribute('data-slot', 'select-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <Select>
-          <SelectTrigger asChild className="custom-class">
-            <button type="button" data-testid="custom-trigger">
-              Pick fruit
-            </button>
+          <SelectTrigger
+            className="custom-class"
+            render={<button type="button" data-testid="custom-trigger" />}
+          >
+            Pick fruit
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="apple">Apple</SelectItem>
@@ -178,12 +175,12 @@ describe('Select', () => {
       expect(btn.className).toContain('custom-class')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLButtonElement>()
       render(
         <Select>
-          <SelectTrigger asChild ref={ref}>
-            <button type="button">Pick fruit</button>
+          <SelectTrigger ref={ref} render={<button type="button" />}>
+            Pick fruit
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="apple">Apple</SelectItem>

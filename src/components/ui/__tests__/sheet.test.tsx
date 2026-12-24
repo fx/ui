@@ -14,55 +14,51 @@ import {
 } from '../sheet'
 
 describe('Sheet', () => {
-  describe('SheetTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('SheetTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <Sheet>
-          <SheetTrigger asChild>
-            <a href="/open">Open Link</a>
-          </SheetTrigger>
+          <SheetTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <SheetContent>Content</SheetContent>
         </Sheet>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/open')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Sheet>
-          <SheetTrigger asChild>
-            <a href="/open">Open Link</a>
-          </SheetTrigger>
+          <SheetTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <SheetContent>Content</SheetContent>
         </Sheet>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toHaveAttribute('data-slot', 'sheet-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <Sheet>
-          <SheetTrigger asChild className="custom-trigger">
-            <a href="/open">Open Link</a>
-          </SheetTrigger>
+          <SheetTrigger
+            className="custom-trigger"
+            nativeButton={false}
+            render={<a href="/open">Open Link</a>}
+          />
           <SheetContent>Content</SheetContent>
         </Sheet>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <Sheet>
-          <SheetTrigger asChild ref={ref}>
-            <a href="/open">Open Link</a>
-          </SheetTrigger>
+          <SheetTrigger ref={ref} nativeButton={false} render={<a href="/open">Open Link</a>} />
           <SheetContent>Content</SheetContent>
         </Sheet>,
       )

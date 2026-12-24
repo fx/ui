@@ -1,10 +1,4 @@
-import {
-  ChartTooltipContent,
-  CollapsibleTrigger,
-  MenubarContent,
-  Progress,
-  SheetContent,
-} from '../dist/index.js'
+import { ChartTooltipContent, CollapsibleTrigger, Progress, SheetContent } from '../dist/index.js'
 
 const example = (
   <>
@@ -17,9 +11,8 @@ const example = (
     />
     <Progress trackClassName="h-1" indicatorClassName="bg-foreground" />
     <SheetContent side="bottom" flush showCloseButton={false} />
-    <MenubarContent align="end" alignOffset={1} side="bottom" sideOffset={2} />
-    <CollapsibleTrigger asChild nativeButton={false}>
-      <div>Open</div>
+    <CollapsibleTrigger nativeButton={false} render={<div />}>
+      Open
     </CollapsibleTrigger>
   </>
 )

@@ -25,13 +25,11 @@ describe('Collapsible', () => {
 })
 
 describe('CollapsibleTrigger', () => {
-  describe('asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <Collapsible>
-          <CollapsibleTrigger asChild>
-            <a href="/toggle">Toggle Link</a>
-          </CollapsibleTrigger>
+          <CollapsibleTrigger nativeButton={false} render={<a href="/toggle">Toggle Link</a>} />
         </Collapsible>,
       )
       const link = screen.getByRole('button', { name: 'Toggle Link' })
@@ -40,37 +38,35 @@ describe('CollapsibleTrigger', () => {
       expect(link).toHaveAttribute('href', '/toggle')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Collapsible>
-          <CollapsibleTrigger asChild>
-            <a href="/toggle">Toggle Link</a>
-          </CollapsibleTrigger>
+          <CollapsibleTrigger nativeButton={false} render={<a href="/toggle">Toggle Link</a>} />
         </Collapsible>,
       )
       const link = screen.getByRole('button', { name: 'Toggle Link' })
       expect(link).toHaveAttribute('data-slot', 'collapsible-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <Collapsible>
-          <CollapsibleTrigger asChild ref={ref}>
-            <a href="/toggle">Toggle Link</a>
-          </CollapsibleTrigger>
+          <CollapsibleTrigger
+            ref={ref}
+            nativeButton={false}
+            render={<a href="/toggle">Toggle Link</a>}
+          />
         </Collapsible>,
       )
       expect(ref.current).toBeInstanceOf(HTMLAnchorElement)
     })
   })
 
-  it('honors explicit nativeButton overrides', () => {
+  it('adds the button role only with nativeButton={false}', () => {
     const { rerender } = render(
       <Collapsible>
-        <CollapsibleTrigger asChild nativeButton>
-          <button type="button">Toggle</button>
-        </CollapsibleTrigger>
+        <CollapsibleTrigger render={<button type="button" />}>Toggle</CollapsibleTrigger>
       </Collapsible>,
     )
     expect(screen.getByRole('button')).not.toHaveAttribute('role')
@@ -158,12 +154,12 @@ describe('Collapsible interaction', () => {
     expect(screen.queryByText('Panel content')).not.toBeInTheDocument()
   })
 
-  it('supports keyboard activation of a non-button child', async () => {
+  it('supports keyboard activation of a non-button element', async () => {
     const user = userEvent.setup()
     render(
       <Collapsible>
-        <CollapsibleTrigger asChild>
-          <div>Toggle</div>
+        <CollapsibleTrigger nativeButton={false} render={<div />}>
+          Toggle
         </CollapsibleTrigger>
         <CollapsibleContent>Panel content</CollapsibleContent>
       </Collapsible>,

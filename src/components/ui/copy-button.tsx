@@ -4,13 +4,7 @@ import { Button, type ButtonProps } from './button'
 
 type CopyButtonProps = Omit<
   ButtonProps,
-  | 'children'
-  | 'dangerouslySetInnerHTML'
-  | 'onClick'
-  | 'aria-label'
-  | 'asChild'
-  | 'render'
-  | 'nativeButton'
+  'children' | 'dangerouslySetInnerHTML' | 'onClick' | 'aria-label' | 'render' | 'nativeButton'
 > & {
   text: string
 }

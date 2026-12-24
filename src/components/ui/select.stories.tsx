@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook'
+import { Button } from './button'
 import {
   Select,
   SelectContent,
@@ -58,6 +59,26 @@ export const PlaceholderAndValue: Story = {
         </SelectContent>
       </Select>
     </div>
+  ),
+}
+
+export const ComposedTrigger: Story = {
+  name: 'Trigger: Button',
+  render: () => (
+    <Select>
+      <SelectTrigger
+        className="w-48"
+        aria-label="Select a fruit"
+        render={<Button variant="outline" />}
+      >
+        <SelectValue placeholder="Select a fruit" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="apple">Apple</SelectItem>
+        <SelectItem value="banana">Banana</SelectItem>
+        <SelectItem value="cherry">Cherry</SelectItem>
+      </SelectContent>
+    </Select>
   ),
 }
 

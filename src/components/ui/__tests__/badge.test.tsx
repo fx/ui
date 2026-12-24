@@ -48,37 +48,31 @@ describe('Badge', () => {
     expect(screen.getByText('Test').className).toContain('custom-class')
   })
 
-  describe('asChild', () => {
-    it('renders child element instead of span when asChild is true', () => {
-      render(
-        <Badge asChild>
-          <a href="/link">Link Badge</a>
-        </Badge>,
-      )
+  describe('render', () => {
+    it('renders the given element instead of a span', () => {
+      render(<Badge render={<a href="/link">Link Badge</a>} />)
       const link = screen.getByRole('link', { name: 'Link Badge' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/link')
     })
 
-    it('applies variant classes to child element', () => {
-      render(
-        <Badge asChild variant="destructive">
-          <a href="/delete">Delete</a>
-        </Badge>,
-      )
+    it('applies variant classes to the given element', () => {
+      render(<Badge variant="destructive" render={<a href="/delete">Delete</a>} />)
       const link = screen.getByRole('link')
       expect(link.className).toContain('bg-destructive')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
-      render(
-        <Badge asChild>
-          <a href="/slot">Slot test</a>
-        </Badge>,
-      )
+    it('keeps data-slot', () => {
+      render(<Badge render={<a href="/slot">Slot test</a>} />)
       const link = screen.getByRole('link')
       expect(link).toHaveAttribute('data-slot', 'badge')
+    })
+
+    it('accepts a function', () => {
+      render(<Badge render={(props) => <strong {...props} />}>New</Badge>)
+      expect(screen.getByText('New').tagName).toBe('STRONG')
+      expect(screen.getByText('New')).toHaveAttribute('data-slot', 'badge')
     })
   })
 

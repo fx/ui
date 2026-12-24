@@ -2,7 +2,7 @@ import { CSPProvider } from '@base-ui/react/csp-provider'
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import * as React from 'react'
+import type * as React from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
@@ -29,23 +29,9 @@ function Select({ ...props }: React.ComponentPropsWithRef<typeof BaseSelect.Root
 // SelectTrigger
 interface SelectTriggerProps
   extends React.ComponentPropsWithRef<typeof BaseSelect.Trigger>,
-    VariantProps<typeof selectTriggerVariants> {
-  asChild?: boolean
-}
+    VariantProps<typeof selectTriggerVariants> {}
 
-function SelectTrigger({ className, size, asChild, children, ...props }: SelectTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseSelect.Trigger
-        data-slot="select-trigger"
-        className={cn(selectTriggerVariants({ size }), className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
+function SelectTrigger({ className, size, children, ...props }: SelectTriggerProps) {
   return (
     <BaseSelect.Trigger
       data-slot="select-trigger"

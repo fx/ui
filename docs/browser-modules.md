@@ -79,7 +79,7 @@ The stylesheet has the rules the components need and a fixed set of [utility cla
 
 ## Colour scheme
 
-The colours follow the `color-scheme` of your page. The stylesheet never sets it on the root element, and without it the colours are light. The `dark` class alone has no effect.
+The colours follow the `color-scheme` of your page. The stylesheet never sets it on the root element, and without it the colours are light, unless a `<meta name="color-scheme">` tag says otherwise. The `dark` class alone has no effect.
 
 ```css
 :root {
@@ -87,7 +87,23 @@ The colours follow the `color-scheme` of your page. The stylesheet never sets it
 }
 ```
 
-If your page switches with a class, as `ThemeProvider` does, connect the class to `color-scheme`:
+To switch themes, set `color-scheme` on the root element. A theme button can do it like the one below. It reads the value from your stylesheet, so set `color-scheme` there and not only in a `<meta>` tag, which the computed style does not show.
+
+```js
+const root = document.documentElement
+const systemDark = matchMedia('(prefers-color-scheme: dark)')
+
+themeButton.addEventListener('click', () => {
+  const scheme = getComputedStyle(root).colorScheme
+  // With both schemes, the system decides
+  const dark = scheme.includes('dark') && (!scheme.includes('light') || systemDark.matches)
+  root.style.colorScheme = dark ? 'light' : 'dark'
+})
+```
+
+A strict content security policy allows this, because it sets the style from a script and not with a `style` attribute in the HTML. Set `root.style.colorScheme = ''` to go back to the value in your stylesheet.
+
+If your page switches with a class instead, connect the class to `color-scheme`:
 
 ```css
 :root { color-scheme: light }
@@ -108,7 +124,7 @@ The page background and text take `--tx-background` and `--tx-foreground` when y
 
 An element inside the page can have its own `color-scheme`, with two limits:
 
-- Text that a component inherits keeps the colour of the page around the element. This affects outline buttons, menubars, command blocks and inputs, for example. Put `class="bg-background text-foreground"` on the element to give it matching text.
+- Text that a component inherits keeps the colour of the page around the element. This affects outline buttons, command blocks and inputs, for example. Put `class="bg-background text-foreground"` on the element to give it matching text.
 - A popup or dialog follows the `color-scheme` of the place where it is drawn. By default that is the body, which has the root element's `color-scheme` unless it sets its own.
 
 Browsers without `light-dark()` use the `dark` class instead: the dark colours apply inside any element that has it, normally the root element, and `--tx-background` and `--tx-foreground` have no effect.

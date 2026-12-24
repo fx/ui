@@ -1,14 +1,6 @@
 // Utilities
 
-export {
-  type StreamerModeContextValue,
-  StreamerModeProvider,
-  useStreamerMode,
-} from './components/streamer-mode-provider'
-// Theme
-export { ThemeProvider, useTheme } from './components/theme-provider'
 export { type IdentityTone, identityIndex } from './lib/identity'
-export { mergeRefs, Slot, type SlotProps } from './lib/slot'
 export { cn, formatFullTime, formatRelativeTime } from './lib/utils'
 
 // UI Components
@@ -38,7 +30,6 @@ export {
   type AlertDialogTriggerProps,
 } from './components/ui/alert-dialog'
 // Foundation
-export { AspectRatio, type AspectRatioProps } from './components/ui/aspect-ratio'
 export {
   Avatar,
   type AvatarProps,
@@ -173,24 +164,6 @@ export {
 export { Input, type InputProps } from './components/ui/input'
 export { Label, type LabelProps } from './components/ui/label'
 export {
-  Menubar,
-  MenubarCheckboxItem,
-  MenubarContent,
-  type MenubarContentProps,
-  MenubarItem,
-  MenubarLabel,
-  MenubarMenu,
-  MenubarRadioGroup,
-  MenubarRadioItem,
-  MenubarSeparator,
-  MenubarShortcut,
-  MenubarSub,
-  MenubarSubContent,
-  MenubarSubTrigger,
-  MenubarTrigger,
-  type MenubarTriggerProps,
-} from './components/ui/menubar'
-export {
   Popover,
   PopoverAnchor,
   PopoverContent,
@@ -202,7 +175,6 @@ export {
 } from './components/ui/popover'
 export { Progress, type ProgressProps } from './components/ui/progress'
 export { Prose, type ProseProps, proseVariants } from './components/ui/prose'
-export { getStreamerColor, Redacted, type RedactedProps } from './components/ui/redacted'
 export {
   Select,
   SelectContent,
@@ -233,11 +205,6 @@ export {
 } from './components/ui/sheet'
 export { Skeleton, type SkeletonProps } from './components/ui/skeleton'
 export { Slider, type SliderProps } from './components/ui/slider'
-export {
-  StatusOverlay,
-  type StatusOverlayProps,
-  statusOverlayVariants,
-} from './components/ui/status-overlay'
 export { Switch, type SwitchProps, switchVariants } from './components/ui/switch'
 export {
   Table,
@@ -258,7 +225,6 @@ export {
   type TableRowProps,
 } from './components/ui/table'
 export { Textarea, type TextareaProps } from './components/ui/textarea'
-export { ThemeToggle, type ThemeToggleProps } from './components/ui/theme-toggle'
 export {
   type CollapsedRange,
   Thread,
