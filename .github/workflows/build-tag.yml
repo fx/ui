@@ -1,20 +1,18 @@
 name: Build Tag
 
-# Tags a commit that has the built browser modules. See docs/releasing.md.
+# Tags a commit that has the built browser modules, and records it if it is a release.
+# A pre-release is built from the current commit, a release from its `ui-v<version>` tag.
+# See docs/releasing.md.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Pre-release version, such as 2.0.0-rc.1
+        description: Version, such as 2.0.0-rc.1, or 2.0.0 to finish a release
         required: true
         type: string
   workflow_call:
     inputs:
       version:
-        required: true
-        type: string
-      ref:
-        description: The commit to build
         required: true
         type: string
 
@@ -36,23 +34,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Only a call from another workflow has a ref.
-      - name: Check the branch and version
-        if: inputs.ref == ''
+      - name: Check the branch
+        if: github.ref != 'refs/heads/main'
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
-            echo '::error::Run this workflow on the main branch.'
-            exit 1
-          fi
-          if [[ "$VERSION" != *-* ]]; then
-            echo '::error::Give a pre-release version, such as 2.0.0-rc.1.'
-            exit 1
-          fi
+          echo '::error::Run this workflow on the main branch.'
+          exit 1
 
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ contains(inputs.version, '-') && github.sha || format('refs/tags/ui-v{0}', inputs.version) }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -142,3 +133,41 @@ jobs:
         run: |
           git fetch --no-tags "$RUNNER_TEMP/build.bundle" "refs/tags/v$VERSION:refs/tags/v$VERSION"
           git push origin "refs/tags/v$VERSION"
+
+  record:
+    name: Record Release
+    needs: tag
+    if: ${{ !contains(inputs.version, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+
+      - name: Add the release to the manifest
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Another push to main can come first, so start again from its new commit.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            bun scripts/release-build.ts record "$VERSION"
+            if git diff --quiet; then
+              echo "$VERSION is already recorded."
+              exit 0
+            fi
+            git commit --all --message "ci: record $VERSION"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Attempt $attempt failed."
+          done
+          exit 1

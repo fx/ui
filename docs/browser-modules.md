@@ -15,12 +15,15 @@ Serve the files from one directory and keep their names. `core.js` never loads `
 
 ## Install with tx
 
-[tx](https://github.com/fx/tx) 3.4.0 or later can install the built files, so you do not need to build them:
+[tx](https://github.com/fx/tx) 3.4.0 or a later 3.x can install the built files, so you do not need to build them:
 
 ```sh
-tx marketplace add fx/ui          # The newest release
-tx marketplace add fx/ui@2.0.0    # One version; a pre-release needs this form
+tx marketplace add fx/ui               # The newest release, from 2.0.0 on
+tx marketplace add fx/ui@2.0.0         # One release
+tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
 ```
+
+Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
 
 This adds two plugins for whatever serves your page:
 
