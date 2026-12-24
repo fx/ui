@@ -192,39 +192,76 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
-| **Patterns** | Page, PageSection, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, EmptyState |
 
 ### Patterns
 
-Patterns are larger blocks made of the components: whole parts of a screen. They take data and report what the user does. Fetching, routing and storing stay in your code.
+Patterns are larger blocks made of the components: whole parts of a screen that lists and shows things. They take data and report what the user does. Fetching, routing and storing stay in your code.
+
+Describe your items once, as a list of fields, and give it to every pattern that shows them:
 
 ```tsx
-import { Button, EmptyState, Page, PageSection } from '@fx/ui'
+import { Button, Page, type ResourceField, ResourceList } from '@fx/ui'
 
-function Plant({ navigate }: { navigate: (href: string) => void }) {
+interface Plant {
+  id: number
+  name: string
+  status: 'seedling' | 'growing'
+  bed: { name: string } | null
+  planted: Date
+}
+
+const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  {
+    id: 'status',
+    label: 'Status',
+    filter: true,
+    options: [
+      { value: 'seedling', label: 'Seedling' },
+      { value: 'growing', label: 'Growing' },
+    ],
+  },
+  { id: 'bed', label: 'Bed', filter: true, value: (plant) => plant.bed?.name },
+  { id: 'planted', label: 'Planted', search: false },
+]
+
+function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string) => void }) {
   return (
     <Page
-      title="Fern"
-      breadcrumbs={[{ label: 'Plants', href: '/plants' }]}
-      actions={<Button>Add note</Button>}
+      title="Plants"
+      actions={<Button>New plant</Button>}
       onNavigate={(href, event) => {
         event.preventDefault()
         navigate(href)
       }}
     >
-      <PageSection title="Notes">
-        <EmptyState title="No notes yet" />
-      </PageSection>
+      <ResourceList
+        label="plants"
+        items={plants}
+        fields={fields}
+        itemHref={(plant) => `/plants/${plant.id}`}
+      />
     </Page>
   )
 }
 ```
 
+**Fields.** `id` names a property of the item. For anything else, such as a nested object, `value` returns what to show: text, a number, a boolean, a `Date` or a list of texts. `render` only changes how it looks. `options` gives the possible values labels and an order, `filter` offers a filter, and `sort`, `search` and `hidden` control the rest. `filter` and `sort` only decide which controls are there: a view can use any field. The first visible field is the title of the item, which `itemHref` makes a link, so its `render` must not return a link then.
+
 **Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
 
-**Empty state.** `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+**Loading and errors.** `ResourceList` takes `loading`, `error`, `onRetry` and `empty`. Items that are already there stay visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+
+**ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
+
+```ts
+{ search: 'fern', filters: { status: ['growing'], bed: [''] }, sort: { field: 'planted', direction: 'desc' } }
+```
+
+An item matches any of the values of a filter, and every filter. `''` stands for no value, and dates are ISO strings, as from `toISOString()`. The list keeps the view itself, from `defaultView` on, or you control it with `view` and `onViewChange`. With `manual`, the list shows the items as they are, because your server has already applied the view; give the fields with a filter `options` then, as the list does not know the other values. To use the same view on content of your own, combine `ResourceFilters`, the toolbar alone, with `applyResourceView(items, fields, view)`.
 
 ### Charts
 

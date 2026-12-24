@@ -106,18 +106,21 @@ describe.each([
     expect(ui.identityIndex('a', 0xffffffff)).toBe(0xe40c292c + 1)
   })
 
-  it('renders a page', () => {
+  it('renders a list screen', () => {
     render(
       <ui.Page title="Plants">
-        <ui.PageSection title="Beds">
-          <ui.EmptyState title="No beds yet" />
-        </ui.PageSection>
+        <ui.ResourceList
+          label="plants"
+          items={[{ id: 1, name: 'Fern' }]}
+          fields={[{ id: 'name', label: 'Name' }]}
+          itemHref={({ id }) => `/plants/${id}`}
+        />
       </ui.Page>,
     )
-    expect(screen.getByRole('main')).toContainElement(
-      screen.getByRole('heading', { level: 1, name: 'Plants' }),
+    expect(screen.getByRole('heading', { level: 1, name: 'Plants' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'plants' })).toContainElement(
+      screen.getByRole('link', { name: 'Fern' }),
     )
-    expect(screen.getByRole('region', { name: 'Beds' })).toHaveTextContent('No beds yet')
   })
 })
 

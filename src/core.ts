@@ -13,6 +13,18 @@ export {
   PageSection,
   type PageSectionProps,
 } from './components/patterns/page'
+export {
+  applyResourceView,
+  type LoadState,
+  type ResourceField,
+  type ResourceItem,
+  type ResourceKey,
+  type ResourceOption,
+  type ResourceValue,
+  type ResourceView,
+} from './components/patterns/resource'
+export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
+export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
 
 // UI Components
 
