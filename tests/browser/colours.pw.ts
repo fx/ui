@@ -1,0 +1,179 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+import { colors } from '../../src/tokens/tokens'
+import { test } from './fixtures'
+
+type Mode = 'light' | 'dark'
+
+/** Opens the page with `css` as its own stylesheet, after the library's. */
+async function open(page: Page, css: string) {
+  await page.goto('/colours.html')
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(text)
+    document.adoptedStyleSheets = [sheet]
+  }, css)
+  await expect(page.getByRole('main')).toBeVisible()
+}
+
+function token(name: string, mode: Mode): string {
+  const value = colors[name]?.[mode]
+  if (!value) throw new Error(`Unknown token ${name}`)
+  return `oklch(${value.l} ${value.c} ${value.h} / ${value.alpha ?? 1})`
+}
+
+/** The colour as this browser writes it in a computed style. */
+function computed(page: Page, color: string): Promise<string> {
+  return page.evaluate((value) => {
+    const probe = document.createElement('span')
+    probe.style.color = value
+    document.body.append(probe)
+    const result = getComputedStyle(probe).color
+    probe.remove()
+    return result
+  }, color)
+}
+
+async function expectColour(element: Locator, property: string, color: string) {
+  await expect(element).toHaveCSS(property, await computed(element.page(), color))
+}
+
+async function expectSurface(element: Locator, surface: string, text: string, mode: Mode) {
+  await expectColour(element, 'background-color', token(surface, mode))
+  await expectColour(element, 'color', token(text, mode))
+}
+
+const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true })
+const dateField = (scope: Locator) => scope.locator('input[type=date]').first()
+
+async function expectDestructiveRing(element: Locator, mode: Mode) {
+  const opacity = mode === 'light' ? '20%' : '40%'
+  const ring = `color-mix(in oklab, ${token('destructive', mode)} ${opacity}, transparent)`
+  const expected = await computed(element.page(), ring)
+  await element.focus()
+  await expect
+    .poll(() => element.evaluate((node) => getComputedStyle(node).boxShadow))
+    .toContain(expected)
+}
+
+/** Components that set both their surface and their text, or a line. */
+async function expectComponents(scope: Locator, mode: Mode) {
+  await expectSurface(scope.locator('[data-slot=card]'), 'card', 'card-foreground', mode)
+  await expectSurface(button(scope, 'Primary'), 'primary', 'primary-foreground', mode)
+  await expectColour(button(scope, 'Outline'), 'background-color', token('background', mode))
+  await expectDestructiveRing(scope.getByRole('textbox', { name: 'Invalid' }), mode)
+  await expectColour(dateField(scope), 'border-top-color', token('input', mode))
+}
+
+async function openSelect(scope: Locator): Promise<Locator> {
+  await scope.getByRole('combobox', { name: 'Size' }).click()
+  const popup = scope.page().locator('[data-slot=select-content]')
+  await expect(popup).toBeVisible()
+  return popup
+}
+
+async function openDialog(page: Page): Promise<Locator> {
+  await button(page.getByRole('main'), 'Open').click()
+  const dialog = page.getByRole('dialog', { name: 'Dialog' })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+const roots: { name: string; css: string; dark?: boolean; system?: Mode; mode: Mode }[] = [
+  { name: 'dark', css: ':root { color-scheme: dark }', mode: 'dark' },
+  { name: 'light', css: ':root { color-scheme: light }', system: 'dark', mode: 'light' },
+  { name: 'no color-scheme', css: '', system: 'dark', mode: 'light' },
+  {
+    name: 'light dark on a dark system',
+    css: ':root { color-scheme: light dark }',
+    system: 'dark',
+    mode: 'dark',
+  },
+  {
+    name: 'light dark on a light system',
+    css: ':root { color-scheme: light dark }',
+    mode: 'light',
+  },
+  { name: 'only the dark class', css: '', dark: true, mode: 'light' },
+  {
+    name: 'the dark class and a rule for it',
+    css: ':root { color-scheme: light } .dark { color-scheme: dark }',
+    dark: true,
+    mode: 'dark',
+  },
+]
+
+for (const { name, css, dark = false, system = 'light', mode } of roots) {
+  test(`draws ${mode} colours for a root with ${name}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: system })
+    await open(page, css)
+    if (dark) await page.evaluate(() => document.documentElement.classList.add('dark'))
+
+    const main = page.getByRole('main')
+    await expectSurface(page.locator('body'), 'background', 'foreground', mode)
+    await expectComponents(main, mode)
+    await expectColour(button(main, 'Outline'), 'color', token('foreground', mode))
+    await expectDestructiveRing(button(main, 'Delete'), mode)
+
+    const rootScheme = await page.evaluate(
+      () => getComputedStyle(document.documentElement).colorScheme,
+    )
+    await expect(dateField(main)).toHaveCSS('color-scheme', rootScheme)
+
+    const dialog = await openDialog(page)
+    await expectSurface(dialog, 'background', 'foreground', mode)
+    await expectSurface(await openSelect(dialog), 'popover', 'popover-foreground', mode)
+  })
+}
+
+for (const [root, nested] of [
+  ['light', 'dark'],
+  ['dark', 'light'],
+] as const) {
+  test(`draws ${nested} components in a ${nested} section of a ${root} page`, async ({ page }) => {
+    await open(page, `:root { color-scheme: ${root} } #plain, #painted { color-scheme: ${nested} }`)
+    const plain = page.locator('#plain')
+    const painted = page.locator('#painted')
+    for (const section of [plain, painted]) {
+      await expectComponents(section, nested)
+      await expect(dateField(section)).toHaveCSS('color-scheme', nested)
+    }
+
+    // Inherited text keeps the colour computed outside the section, unless the section sets it.
+    await expectColour(button(plain, 'Outline'), 'color', token('foreground', root))
+    await expectColour(button(painted, 'Outline'), 'color', token('foreground', nested))
+    await expectSurface(painted, 'background', 'foreground', nested)
+
+    // A popup is drawn in the body, so it follows the root.
+    await expectSurface(await openSelect(painted), 'popover', 'popover-foreground', root)
+  })
+}
+
+test("takes the page's own background and text colours", async ({ page }) => {
+  await open(
+    page,
+    ':root { color-scheme: dark; --tx-background: #102030; --tx-foreground: #ffeedd; --tx-content: #abcdef; --tx-danger: #800000 }',
+  )
+  const main = page.getByRole('main')
+  const card = main.locator('[data-slot=card]')
+  await expectColour(page.locator('body'), 'background-color', '#102030')
+  await expectColour(page.locator('body'), 'color', '#ffeedd')
+  await expectColour(card, 'background-color', token('card', 'dark'))
+  await expectColour(card, 'color', '#abcdef')
+  await expectColour(button(main, 'Delete'), 'background-color', '#800000')
+  await expectColour(await openDialog(page), 'background-color', '#102030')
+})
+
+test('takes the content colour for page text without a foreground colour', async ({ page }) => {
+  await open(page, ':root { color-scheme: dark; --tx-content: #abcdef }')
+  await expectColour(page.locator('body'), 'color', '#abcdef')
+})
+
+test('lets the page override a token for both schemes', async ({ page }) => {
+  await open(
+    page,
+    ':root { color-scheme: light; --card: light-dark(#fafafa, #202020) } #plain { color-scheme: dark }',
+  )
+  const card = (scope: Locator) => scope.locator('[data-slot=card]')
+  await expectColour(card(page.getByRole('main')), 'background-color', '#fafafa')
+  await expectColour(card(page.locator('#plain')), 'background-color', '#202020')
+})
