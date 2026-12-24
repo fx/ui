@@ -9,6 +9,8 @@ import { builtFiles, commitBuild, recordRelease } from '../release-build'
 const root = join(import.meta.dirname, '../..')
 const manifestPath = '.tx/config.json'
 const sourceManifest = readFileSync(join(root, manifestPath), 'utf8')
+/** The manifest of the temporary repositories. The real one gains a version with each release. */
+const startManifest = `${JSON.stringify({ ...JSON.parse(sourceManifest), versions: [] }, null, 2)}\n`
 const font = 'dist-browser/fonts/mono.woff2'
 
 // The tests run many Git commands, which take long on a busy machine.
@@ -48,7 +50,7 @@ beforeEach(() => {
   write('.github/workflows/ci.yml', 'name: CI\n')
   write('.github/notes.txt', 'notes\n')
   write('src/core.ts', 'export {}\n')
-  write(manifestPath, sourceManifest)
+  write(manifestPath, startManifest)
   commitSource('source')
   for (const file of builtFiles) write(file, `${file}\n`)
   write('dist-browser/index.css', '@font-face{src:url(fonts/mono.woff2)}')
@@ -73,7 +75,7 @@ describe('commitBuild', () => {
 
   it('writes the version and the supported tx versions to the manifest', () => {
     commitBuild(repo, '2.0.0')
-    const { plugins } = JSON.parse(sourceManifest)
+    const { plugins } = JSON.parse(startManifest)
     expect(manifestAt('v2.0.0')).toEqual({
       version: '2.0.0',
       tx: '^3.4.0',
@@ -144,7 +146,7 @@ describe('recordRelease', () => {
     recordRelease(repo, '2.0.0')
     recordRelease(repo, '2.1.0')
     expect(JSON.parse(readManifest())).toEqual({
-      ...JSON.parse(sourceManifest),
+      ...JSON.parse(startManifest),
       versions: [
         { version: '2.1.0', ref: git('rev-parse', 'v2.1.0'), tx: '^3.4.0' },
         { version: '2.0.0', ref: git('rev-parse', 'v2.0.0'), tx: '^3.4.0' },
