@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ComponentProps, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -300,6 +300,81 @@ describe('Combobox', () => {
     expect(remove).toHaveAttribute('aria-disabled', 'true')
     await user.click(remove)
     expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+  })
+
+  describe.each(['default', 'dropdown'] as const)('disabled input with chips (%s)', (variant) => {
+    function renderChips(props: ComponentProps<typeof FruitChips>) {
+      const onChipKeyDown = vi.fn()
+      const chips = (
+        <ComboboxChips>
+          {(value) => {
+            const { label, value: key } = value as Fruit
+            return (
+              <ComboboxChip key={key} onKeyDown={onChipKeyDown}>
+                {label}
+              </ComboboxChip>
+            )
+          }}
+        </ComboboxChips>
+      )
+      const input = { children: chips, ...props.input }
+      render(
+        <FruitChips variant={variant} defaultValue={appleAndCherry} {...props} input={input} />,
+      )
+      return { onChipKeyDown, chip: getBySlot('combobox-chip') }
+    }
+    const removeApple = () => screen.getByRole('button', { name: 'Remove Apple' })
+
+    it('disables the chips and their remove buttons', () => {
+      const { chip } = renderChips({ input: { disabled: true } })
+      expect(chip).toHaveAttribute('aria-disabled', 'true')
+      expect(removeApple()).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.click(removeApple())
+      fireEvent.keyDown(removeApple(), { key: 'Enter' })
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+    })
+
+    it.each(['Delete', 'Backspace'])('keeps the value of a focused chip on %s', (key) => {
+      const { chip, onChipKeyDown } = renderChips({ input: { disabled: true } })
+      chip.focus()
+      fireEvent.keyDown(chip, { key })
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+      expect(onChipKeyDown).toHaveBeenCalledOnce()
+    })
+
+    it('leaves the chips enabled otherwise', () => {
+      const { chip, onChipKeyDown } = renderChips({})
+      expect(chip).not.toHaveAttribute('aria-disabled')
+      expect(removeApple()).not.toHaveAttribute('aria-disabled', 'true')
+      fireEvent.keyDown(chip, { key: 'Delete' })
+      expect(chipTexts()).toEqual(['Cherry'])
+      expect(onChipKeyDown).toHaveBeenCalledOnce()
+    })
+
+    it('cannot enable the parts of a disabled combobox', () => {
+      const { chip } = renderChips({ disabled: true, input: { disabled: false } })
+      expect(getBySlot('combobox-input')).toBeDisabled()
+      expect(chip).toHaveAttribute('aria-disabled', 'true')
+      expect(removeApple()).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.click(removeApple())
+      fireEvent.keyDown(chip, { key: 'Delete' })
+      expect(chipTexts()).toEqual(['Apple', 'Cherry'])
+    })
+  })
+
+  it('leaves the value out of a form only when the whole combobox is disabled', () => {
+    const { container, rerender } = render(<form />)
+    const submitted = (props: ComponentProps<typeof FruitChips>) => {
+      rerender(
+        <form>
+          <FruitChips name="fruit" defaultValue={appleAndCherry} {...props} />
+        </form>,
+      )
+      const form = container.querySelector('form') as HTMLFormElement
+      return new FormData(form).getAll('fruit')
+    }
+    expect(submitted({ input: { disabled: true } })).toEqual(['apple', 'cherry'])
+    expect(submitted({ disabled: true })).toEqual([])
   })
 
   it('disables the dropdown button', async () => {

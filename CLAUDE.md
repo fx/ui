@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (971 tests across 48 suites)
+bun run test             # Run all tests (1012 tests across 49 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -67,7 +67,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 5. Apply `cn(variants({ variant, size }), className)` for class merging
 6. Export component, variants, and types as named exports
 
-**19 components use Base UI primitives**, 16 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the scrolling and close button that the popups share, and is not exported.
+**19 components use Base UI primitives**, 16 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
 
 ## Testing Pattern
 

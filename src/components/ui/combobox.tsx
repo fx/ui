@@ -3,6 +3,7 @@ import { cva } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 type ComboboxVariant = 'default' | 'dropdown'
 type ComboboxSize = 'default' | 'xs'
@@ -12,6 +13,9 @@ const ComboboxContext = React.createContext<{
   variant: ComboboxVariant
   multiple: boolean
 }>({ size: 'default', variant: 'default', multiple: false })
+
+/** Base UI only disables the chips with the whole combobox, not with its input. */
+const InputDisabledContext = React.createContext(false)
 
 const useSize = () => React.useContext(ComboboxContext).size
 
@@ -193,14 +197,16 @@ function ComboboxInput({ className, children, ...props }: ComboboxInputProps) {
       data-slot="combobox-anchor"
       className={cn(boxVariants({ variant, size }), className)}
     >
-      {/* Base UI moves the focus between chips and an input that are in the same Chips part. */}
-      {multiple ? (
-        <BaseCombobox.Chips className="contents" {...(!children && { role: undefined })}>
-          {parts}
-        </BaseCombobox.Chips>
-      ) : (
-        parts
-      )}
+      <InputDisabledContext.Provider value={Boolean(props.disabled)}>
+        {/* Base UI moves the focus between chips and an input that are in the same Chips part. */}
+        {multiple ? (
+          <BaseCombobox.Chips className="contents" {...(!children && { role: undefined })}>
+            {parts}
+          </BaseCombobox.Chips>
+        ) : (
+          parts
+        )}
+      </InputDisabledContext.Provider>
       {!dropdown && (
         <BaseCombobox.Trigger
           data-slot="combobox-trigger"
@@ -287,9 +293,7 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
   )
 
   return portal ? (
-    <BaseCombobox.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
-      {content}
-    </BaseCombobox.Portal>
+    <BaseCombobox.Portal className={portalClasses}>{content}</BaseCombobox.Portal>
   ) : (
     <div ref={containerRef} data-slot="combobox-portal-container">
       <BaseCombobox.Portal container={containerRef}>{content}</BaseCombobox.Portal>
@@ -400,6 +404,7 @@ interface ComboboxChipProps extends React.ComponentPropsWithRef<typeof BaseCombo
 
 function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxChipProps) {
   const size = useSize()
+  const inputDisabled = React.useContext(InputDisabledContext)
   const removeId = React.useId()
   const labelId = React.useId()
   return (
@@ -407,6 +412,11 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
       data-slot="combobox-chip"
       className={cn(chipVariants({ size }), className)}
       {...props}
+      {...(inputDisabled && { 'aria-disabled': true })}
+      onKeyDown={(event) => {
+        props.onKeyDown?.(event)
+        if (inputDisabled) event.preventBaseUIHandler()
+      }}
     >
       <span id={labelId} className="contents">
         {children}
@@ -414,6 +424,7 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
       <BaseCombobox.ChipRemove
         data-slot="combobox-chip-remove"
         id={removeId}
+        disabled={inputDisabled}
         aria-label={removeLabel ?? 'Remove'}
         aria-labelledby={removeLabel === undefined ? `${removeId} ${labelId}` : undefined}
         className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 hover:opacity-100 aria-disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

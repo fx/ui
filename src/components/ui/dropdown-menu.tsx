@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 // DropdownMenu Root
 function DropdownMenu(props: React.ComponentPropsWithRef<typeof BaseMenu.Root>) {
@@ -23,7 +24,7 @@ function DropdownMenuContent({
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
   return (
-    <BaseMenu.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseMenu.Portal className={portalClasses}>
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-content"
@@ -234,7 +235,7 @@ function DropdownMenuSubContent({
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
   return (
-    <BaseMenu.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseMenu.Portal className={portalClasses}>
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-sub-content"

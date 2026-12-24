@@ -1,6 +1,7 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 // TooltipProvider
 interface TooltipProviderProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Provider> {}
@@ -46,7 +47,7 @@ function TooltipContent({
   ...props
 }: React.ComponentPropsWithRef<typeof BaseTooltip.Popup>) {
   return (
-    <BaseTooltip.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseTooltip.Portal className={portalClasses}>
       <BaseTooltip.Positioner>
         <BaseTooltip.Popup
           data-slot="tooltip-content"

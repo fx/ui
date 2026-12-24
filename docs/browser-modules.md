@@ -147,7 +147,7 @@ The page background and text take `--tx-background` and `--tx-foreground` when y
 
 An element inside the page can have its own `color-scheme`, with two limits:
 
-- Plain text in it, labels and tables included, keeps the colour of the page around it, and it gets no background. Put `class="bg-background text-foreground"` on the element to give it both.
+- Plain text in it, labels, tables and `Prose` included, keeps the colour of the page around it, and it gets no background. Put `class="bg-background text-foreground"` on the element to give it both.
 - A popup or dialog follows the `color-scheme` of the place where it is drawn. By default that is the body, which has the root element's `color-scheme` unless it sets its own.
 
 Browsers without `light-dark()` use the `dark` class instead: the dark colours apply inside any element that has it, normally the root element, and `--tx-background` and `--tx-foreground` have no effect.

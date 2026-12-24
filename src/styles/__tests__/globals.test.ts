@@ -108,23 +108,14 @@ describe('globals.css', () => {
     expect(css).toContain('var(--destructive) 90%')
   })
 
-  it('maps Prose typography colours onto theme tokens', () => {
+  it('derives every Prose colour from the text colour around it', () => {
     const block = ruleBlock(globalsCss, '[data-slot="prose"]')
-    for (const [name, token] of [
-      ['body', 'foreground'],
-      ['headings', 'foreground'],
-      ['links', 'foreground'],
-      ['code', 'foreground'],
-      ['pre-code', 'foreground'],
-      ['bullets', 'muted-foreground'],
-      ['quotes', 'muted-foreground'],
-      ['hr', 'border'],
-      ['td-borders', 'border'],
-      ['pre-bg', 'muted'],
-      ['kbd-shadows', 'border'],
-    ]) {
-      expect(block).toContain(`--tw-prose-${name}: var(--${token});`)
-    }
+    const colors = [...block.matchAll(/--tw-prose-([\w-]+): (.+);/g)].map((match) => match.slice(1))
+    expect(colors).toHaveLength(18)
+    for (const [name, value] of colors)
+      expect(value, name).toMatch(
+        /^(currentColor|color-mix\(in oklab, currentColor \d+%, transparent\))$/,
+      )
   })
 
   it('references at least one external package', () => {
