@@ -58,13 +58,16 @@ const readManifest = (dir: string, ref: string): Manifest =>
 
 const serialize = (manifest: Manifest) => `${JSON.stringify(manifest, null, 2)}\n`
 
-/** The newest version tag that has a build. Tags from before the first build have none. */
-function previousBuild(dir: string): string | undefined {
-  const format = '--format=%(refname)'
-  const tags = git(dir, ['for-each-ref', '--sort=-creatordate', format, 'refs/tags/v*'])
-  return tags
-    .split('\n')
-    .find((tag) => tag && git(dir, ['ls-tree', '--name-only', tag, 'dist-browser']))
+/**
+ * The commits of the version tags that have a build, without those another one already follows:
+ * one commit, or more when builds do not follow each other. Tags from before the first build have none.
+ */
+function latestBuilds(dir: string): string[] {
+  const lines = (text: string) => text.split('\n').filter(Boolean)
+  const builds = lines(git(dir, ['for-each-ref', '--format=%(refname)', 'refs/tags/v*']))
+    .filter((tag) => git(dir, ['ls-tree', '--name-only', tag, 'dist-browser']))
+    .map((tag) => git(dir, ['rev-parse', `${tag}^{commit}`]))
+  return builds.length ? lines(git(dir, ['merge-base', '--independent', ...builds])) : []
 }
 
 function writeTree(dir: string, manifest: Manifest): string {
@@ -98,10 +101,10 @@ export function commitBuild(dir: string, version: string): void {
     })),
   })
   // `tx update` only moves to a commit that has the installed one in its history.
-  const parents = [previousBuild(dir), 'HEAD'].filter((parent) => parent !== undefined)
+  const parents = [...latestBuilds(dir), git(dir, ['rev-parse', 'HEAD'])]
   const commit = git(dir, [
     'commit-tree',
-    ...parents.flatMap((parent) => ['-p', git(dir, ['rev-parse', `${parent}^{commit}`])]),
+    ...parents.flatMap((parent) => ['-p', parent]),
     '-m',
     `build: ${version}`,
     tree,
@@ -116,9 +119,14 @@ export function recordRelease(dir: string, version: string): void {
   const path = join(dir, manifestPath)
   const manifest: Manifest = JSON.parse(readFileSync(path, 'utf8'))
   const { versions = [] } = manifest
-  assert(!versions.some((entry) => entry.version === version), `${version} is already recorded`)
   const ref = git(dir, ['rev-parse', '--verify', `refs/tags/v${version}^{commit}`])
   const { tx } = readManifest(dir, ref)
+  const recorded = versions.find((entry) => entry.version === version)
+  if (recorded) {
+    const same = recorded.ref === ref && recorded.tx === tx
+    assert(same, `${version} is already recorded differently`)
+    return
+  }
   writeFileSync(path, serialize({ ...manifest, versions: [{ version, ref, tx }, ...versions] }))
 }
 

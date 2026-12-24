@@ -32,16 +32,12 @@ function commitSource(message: string): string {
   return git('rev-parse', 'HEAD')
 }
 
-/** Commits get their dates from here, because two in one second have no order. */
-const setDay = (day: number) => vi.stubEnv('GIT_COMMITTER_DATE', `2026-01-0${day}T00:00:00Z`)
-
 const parents = (ref: string) => git('show', '--no-patch', '--format=%P', ref).split(' ')
 const manifestAt = (ref: string) => JSON.parse(git('show', `${ref}:${manifestPath}`))
 const readManifest = () => readFileSync(join(repo, manifestPath), 'utf8')
 
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'fx-ui-release-build-'))
-  setDay(1)
   git('init', '--quiet', '--initial-branch=main')
   git('config', 'user.name', 'Example')
   git('config', 'user.email', 'dev@example.com')
@@ -58,7 +54,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.unstubAllEnvs()
   rmSync(repo, { recursive: true, force: true })
 })
 
@@ -100,16 +95,33 @@ describe('commitBuild', () => {
     commitBuild(repo, '2.0.0-rc.1')
     expect(parents('v2.0.0-rc.1')).toEqual([git('rev-parse', 'main')])
 
-    for (const [day, version, previous] of [
-      [2, '2.0.0', 'v2.0.0-rc.1'],
-      [3, '2.1.0-rc.1', 'v2.0.0'],
-      [4, '2.0.1', 'v2.1.0-rc.1'],
+    for (const [version, previous] of [
+      ['2.0.0', 'v2.0.0-rc.1'],
+      ['2.1.0-rc.1', 'v2.0.0'],
+      ['2.0.1', 'v2.1.0-rc.1'],
     ] as const) {
-      setDay(day)
-      const source = commitSource(`change ${day}`)
+      const source = commitSource(`source of ${version}`)
       commitBuild(repo, version)
       expect(parents(`v${version}`)).toEqual([git('rev-parse', previous), source])
     }
+  })
+
+  it('joins builds that do not follow each other', () => {
+    commitBuild(repo, '2.0.0')
+    const first = git('rev-parse', 'v2.0.0')
+    git('tag', '--delete', 'v2.0.0')
+    commitSource('change')
+    commitBuild(repo, '2.1.0')
+    git('tag', 'v2.0.0', first)
+    const second = git('rev-parse', 'v2.1.0')
+
+    commitBuild(repo, '2.2.0')
+    const joined = parents('v2.2.0')
+    expect(joined.slice(0, -1).sort()).toEqual([first, second].sort())
+    expect(joined.at(-1)).toBe(git('rev-parse', 'main'))
+
+    commitBuild(repo, '2.3.0')
+    expect(parents('v2.3.0')).toEqual([git('rev-parse', 'v2.2.0'), git('rev-parse', 'main')])
   })
 
   it.each([
@@ -141,7 +153,6 @@ describe('commitBuild', () => {
 describe('recordRelease', () => {
   it('adds releases to the manifest, newest first', () => {
     commitBuild(repo, '2.0.0')
-    setDay(2)
     commitBuild(repo, '2.1.0')
     recordRelease(repo, '2.0.0')
     recordRelease(repo, '2.1.0')
@@ -166,13 +177,36 @@ describe('recordRelease', () => {
     expect(formatted).toBe(recorded)
   })
 
-  it('refuses a pre-release, a second record and a version without a tag', () => {
+  it('changes nothing when the release is already recorded', () => {
+    commitBuild(repo, '2.0.0')
+    commitBuild(repo, '2.1.0')
+    recordRelease(repo, '2.0.0')
+    recordRelease(repo, '2.1.0')
+    const recorded = readManifest()
+    recordRelease(repo, '2.0.0')
+    expect(readManifest()).toBe(recorded)
+  })
+
+  it.each([
+    { ref: '0'.repeat(40) },
+    { tx: '^4.0.0' },
+  ])('refuses a release that is recorded with %j', (difference) => {
+    commitBuild(repo, '2.0.0')
+    recordRelease(repo, '2.0.0')
+    const manifest = JSON.parse(readManifest())
+    Object.assign(manifest.versions[0], difference)
+    write(manifestPath, JSON.stringify(manifest))
+    const recorded = readManifest()
+    expect(() => recordRelease(repo, '2.0.0')).toThrow('is already recorded differently')
+    expect(readManifest()).toBe(recorded)
+  })
+
+  it('refuses a pre-release and a version without a tag', () => {
     commitBuild(repo, '2.0.0-rc.1')
     commitBuild(repo, '2.0.0')
     recordRelease(repo, '2.0.0')
     const recorded = readManifest()
     expect(() => recordRelease(repo, '2.0.0-rc.1')).toThrow('is a pre-release')
-    expect(() => recordRelease(repo, '2.0.0')).toThrow('is already recorded')
     expect(() => recordRelease(repo, '2.1.0')).toThrow('v2.1.0')
     expect(readManifest()).toBe(recorded)
   })
