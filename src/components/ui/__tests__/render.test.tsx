@@ -8,7 +8,13 @@ import { Button } from '../button'
 import { Collapsible, CollapsibleTrigger } from '../collapsible'
 import { Combobox, ComboboxTrigger } from '../combobox'
 import { Dialog, DialogTrigger } from '../dialog'
-import { DropdownMenu, DropdownMenuTrigger } from '../dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '../dropdown-menu'
 import { Popover, PopoverTrigger } from '../popover'
 import { Select, SelectTrigger } from '../select'
 import { Sheet, SheetTrigger } from '../sheet'
@@ -68,6 +74,18 @@ const components: [string, Ui][] = [
     ),
   ],
   [
+    'DropdownMenuSubTrigger',
+    (props, ref, native) => (
+      <DropdownMenu open>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger {...props} nativeButton={native} ref={ref} />
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  ],
+  [
     'PopoverTrigger',
     (props, ref, native) => (
       <Popover>
@@ -115,8 +133,8 @@ describe.each(components)('%s with render', (_name, ui) => {
     [
       'a link',
       'A',
-      (onMouseDown: () => void) => (
-        <a href="#top" className="element-class" onMouseDown={onMouseDown}>
+      (onMouseDown: () => void, ref: Ref<never>) => (
+        <a href="#top" ref={ref} className="element-class" onMouseDown={onMouseDown}>
           Go
         </a>
       ),
@@ -124,8 +142,8 @@ describe.each(components)('%s with render', (_name, ui) => {
     [
       'a Button',
       'BUTTON',
-      (onMouseDown: () => void) => (
-        <Button className="element-class" onMouseDown={onMouseDown}>
+      (onMouseDown: () => void, ref: Ref<never>) => (
+        <Button ref={ref} className="element-class" onMouseDown={onMouseDown}>
           Go
         </Button>
       ),
@@ -134,9 +152,10 @@ describe.each(components)('%s with render', (_name, ui) => {
     const onMouseDown = vi.fn()
     const onElementMouseDown = vi.fn()
     const ref = createRef<never>()
+    const elementRef = createRef<never>()
     render(
       ui(
-        { render: element(onElementMouseDown), className: 'caller-class', onMouseDown },
+        { render: element(onElementMouseDown, elementRef), className: 'caller-class', onMouseDown },
         ref,
         tag === 'BUTTON',
       ),
@@ -146,6 +165,7 @@ describe.each(components)('%s with render', (_name, ui) => {
     expect(node.tagName).toBe(tag)
     expect(node).toHaveClass('caller-class', 'element-class')
     expect(ref.current).toBe(node)
+    expect(elementRef.current).toBe(node)
     await userEvent.click(node)
     expect(onMouseDown).toHaveBeenCalledTimes(1)
     expect(onElementMouseDown).toHaveBeenCalledTimes(1)

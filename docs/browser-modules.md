@@ -79,7 +79,7 @@ The stylesheet has the rules the components need and a fixed set of [utility cla
 
 ## Colour scheme
 
-The colours follow the `color-scheme` of your page. The stylesheet never sets it on the root element, and without it the colours are light. The `dark` class alone has no effect.
+The colours follow the `color-scheme` of your page. The stylesheet never sets it on the root element, and without it the colours are light, unless a `<meta name="color-scheme">` tag says otherwise. The `dark` class alone has no effect.
 
 ```css
 :root {
@@ -87,15 +87,17 @@ The colours follow the `color-scheme` of your page. The stylesheet never sets it
 }
 ```
 
-To switch themes, set `color-scheme` on the root element. A theme button can do it like this:
+To switch themes, set `color-scheme` on the root element. A theme button can do it like the one below. It reads the value from your stylesheet, so set `color-scheme` there and not only in a `<meta>` tag, which the computed style does not show.
 
 ```js
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
 themeButton.addEventListener('click', () => {
-  const current = root.style.colorScheme || (systemDark.matches ? 'dark' : 'light')
-  root.style.colorScheme = current === 'dark' ? 'light' : 'dark'
+  const scheme = getComputedStyle(root).colorScheme
+  // With both schemes, the system decides
+  const dark = scheme.includes('dark') && (!scheme.includes('light') || systemDark.matches)
+  root.style.colorScheme = dark ? 'light' : 'dark'
 })
 ```
 

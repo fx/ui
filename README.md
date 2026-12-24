@@ -88,7 +88,7 @@ dependency of `@fx/ui`, so no extra install is needed.
 
 ## Composing with `render`
 
-Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`; props on your element win. Buttons, badges and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
+Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
 
 ```tsx
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from '@fx/ui'
@@ -107,7 +107,9 @@ Buttons and triggers expect a native `<button>`. Set `nativeButton={false}` when
 <Button nativeButton={false} render={<a href="/plants" />}>All plants</Button>
 ```
 
-This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role; they and `DropdownMenuSubTrigger` do not need `nativeButton`.
+This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
+
+The classes of your element and of the component are joined. On a plain element, conflicts between Tailwind classes are not resolved: `render={<a className="px-0" />}` does not reliably replace the component's own padding. Put a class that overrides a style on the component itself, where it replaces the conflicting one: `<Badge className="px-0" render={<a href="/plants" />}>`.
 
 ## Design tokens
 
@@ -126,22 +128,28 @@ The page switches themes itself: the dark colours apply while the `dark` class i
 }
 ```
 
-This script follows the system preference until the user makes a choice, and stores that choice. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
+This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
 
 ```html
 <script>
   const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
+  let choice = 'system' // or 'light' or 'dark'
+  try {
+    choice = localStorage.getItem('theme') ?? choice
+  } catch {} // Storage is blocked
+
   function applyTheme() {
-    const choice = localStorage.getItem('theme')
     const dark = choice === 'dark' || (choice !== 'light' && systemDark.matches)
     document.documentElement.classList.toggle('dark', dark)
   }
 
-  // 'light', 'dark' or 'system'
-  function setTheme(choice) {
-    localStorage.setItem('theme', choice)
+  function setTheme(next) {
+    choice = next
     applyTheme()
+    try {
+      localStorage.setItem('theme', next)
+    } catch {}
   }
 
   systemDark.addEventListener('change', applyTheme)
