@@ -372,6 +372,76 @@ test('keeps a toast usable above an open dialog', async ({ page }) => {
   await expect(dialog).toBeVisible()
 })
 
+/** Moves the mouse to the centre of an element, over everything on the way. */
+async function moveOnto(page: Page, element: Locator) {
+  const { x, y, width, height } = await box(element)
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 12 })
+}
+
+test('chooses an item of a submenu with the mouse', async ({ page }) => {
+  await page.goto('/overlays.html')
+  await button(page, 'Plant').click()
+  const trigger = page.getByRole('menuitem', { name: 'Move to' })
+  await settled(page.locator('[data-slot=dropdown-menu-content]'))
+  await moveOnto(page, trigger)
+  const submenu = page.locator('[data-slot=dropdown-menu-sub-content]')
+  await expect(submenu).toBeVisible()
+  await settled(submenu)
+  await expectOnTop(trigger)
+
+  const item = submenu.getByRole('menuitem', { name: 'Kitchen' })
+  await moveOnto(page, item)
+  await expect(item).toHaveAttribute('data-highlighted')
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page.getByRole('status', { name: 'Chosen' })).toHaveText('Kitchen')
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
+})
+
+async function openCare(page: Page) {
+  await page.goto('/overlays.html')
+  await button(page, 'Care').click()
+  const popover = page.locator('[data-slot=popover-content]')
+  await expect(popover).toBeVisible()
+  await settled(popover)
+  return { popover, log: page.locator('#care-log') }
+}
+
+test('keeps a tooltip in a popover open, and what is around it clickable', async ({ page }) => {
+  const { popover, log } = await openCare(page)
+  const trigger = button(popover, 'Mist')
+  await moveOnto(page, trigger)
+  const tooltip = page.locator('[data-slot=tooltip-content]')
+  await expect(tooltip).toBeVisible()
+  await settled(tooltip)
+  await expectOnTop(trigger)
+  await expectOnTop(button(popover, 'Feed'))
+  const { x, y } = await box(trigger)
+  await page.mouse.move(x + 8, y + 8, { steps: 8 })
+  await expect(tooltip).toBeVisible()
+  await expect(log).toHaveText('tooltip opens')
+
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(log).toContainText('mist')
+  await button(popover, 'Feed').click()
+  await expect(log).toContainText('feed')
+  await expect(popover).toBeVisible()
+})
+
+test('opens a usable dialog from a popover', async ({ page }) => {
+  const { popover, log } = await openCare(page)
+  await button(popover, 'Repot').click()
+  const dialog = page.getByRole('dialog', { name: 'Choose a pot' })
+  await expect(dialog).toBeVisible()
+  await settled(dialog)
+  await button(dialog, 'Clay').click()
+  await expect(log).toHaveText('clay')
+  await button(dialog, 'Close').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(popover).toBeVisible()
+})
+
 test('copies with the function of the page, within the click', async ({ page }) => {
   await page.goto('/overlays.html')
   await page.locator('#copies').getByRole('button').click()

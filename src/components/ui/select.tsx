@@ -4,6 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 const selectTriggerVariants = cva(
   'flex w-full items-center justify-between rounded-md border border-input bg-background px-3 text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&>span]:line-clamp-1 cursor-pointer aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
@@ -89,7 +90,7 @@ function SelectContent({
   ...props
 }: SelectContentProps) {
   return (
-    <BaseSelect.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseSelect.Portal className={portalClasses}>
       <BaseSelect.Positioner
         side={side}
         align={align}

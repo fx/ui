@@ -3,6 +3,7 @@ import { cva } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 type ComboboxVariant = 'default' | 'dropdown'
 type ComboboxSize = 'default' | 'xs'
@@ -287,9 +288,7 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
   )
 
   return portal ? (
-    <BaseCombobox.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
-      {content}
-    </BaseCombobox.Portal>
+    <BaseCombobox.Portal className={portalClasses}>{content}</BaseCombobox.Portal>
   ) : (
     <div ref={containerRef} data-slot="combobox-portal-container">
       <BaseCombobox.Portal container={containerRef}>{content}</BaseCombobox.Portal>

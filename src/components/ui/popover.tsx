@@ -1,6 +1,7 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 // Popover Root
 function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
@@ -26,7 +27,7 @@ function PopoverContent({
   ...props
 }: React.ComponentPropsWithRef<typeof BasePopover.Popup>) {
   return (
-    <BasePopover.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BasePopover.Portal className={portalClasses}>
       <BasePopover.Positioner>
         <BasePopover.Popup
           data-slot="popover-content"

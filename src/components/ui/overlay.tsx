@@ -1,9 +1,16 @@
-// Internal parts of the popups that keep their controls in place while the content scrolls.
+// Internal parts that the popups share: portals, scrolling and the close button.
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
+
+/**
+ * For the portal of a positioned popup: it covers the viewport and lets the mouse through, except on
+ * the popup itself. Base UI puts the portal of a nested popup directly in that of its parent, whose
+ * child rule would make it catch the mouse everywhere, hence the `!`.
+ */
+const portalClasses = 'fixed inset-0 z-[60] pointer-events-none! [&>*]:pointer-events-auto'
 
 type InitialFocus = React.ComponentPropsWithRef<typeof BaseDialog.Popup>['initialFocus']
 
@@ -104,4 +111,4 @@ function OverlayCloseButton(props: { 'data-slot': string }) {
   )
 }
 
-export { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion }
+export { inheritedLayout, OverlayCloseButton, portalClasses, ScrollRegion, useScrollRegion }
