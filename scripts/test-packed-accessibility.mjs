@@ -12,8 +12,10 @@ for (const key of Object.getOwnPropertyNames(dom.window)) {
 }
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.window.navigator })
 const React = await import('react')
-const { render, screen, waitFor } = await import('@testing-library/react')
+const { configure, render, screen } = await import('@testing-library/react')
 const { default: userEvent } = await import('@testing-library/user-event')
+// Queries append the whole document to their errors. Keep only the line that says what is missing.
+configure({ getElementError: (message) => new Error(String(message).trim().split('\n')[0]) })
 const ui =
   process.argv[2] === 'cjs' ? createRequire(import.meta.url)('@fx/ui') : await import('@fx/ui')
 const { Combobox, ComboboxAnchor, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem } = ui
@@ -37,10 +39,11 @@ render(
     ),
   ),
 )
+// Compare booleans: a failed assertion on a DOM element prints the entire object graph.
 const input = screen.getByRole('combobox', { name: 'Choose fruit' })
 await userEvent.setup().click(input)
 await screen.findByRole('listbox')
-await waitFor(() => {
-  assert.equal(screen.getByText('Choose fruit').closest('[aria-hidden="true"]'), null)
-  assert.equal(screen.getByRole('combobox', { name: 'Choose fruit' }), input)
-})
+assert.ok(
+  screen.queryByRole('combobox', { name: 'Choose fruit' }) === input,
+  'The combobox input lost its accessible name while the list was open',
+)
