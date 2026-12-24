@@ -6,30 +6,31 @@ interface FocusHandlers {
 }
 
 /**
- * Handlers for the root of a pattern, which needs a `tabIndex`. When an update removes the element
- * that has the focus, the root takes it. They see the popups too, as React events leave a portal.
+ * Handlers for the root of a pattern, which needs a `tabIndex`. When the element that has the focus
+ * is removed, the root takes it. They see the popups too, as React events leave a portal.
  */
 function useFocusInside({ onFocus, onBlur }: FocusHandlers): Required<FocusHandlers> {
-  const focused = React.useRef<{ element: Element; root: HTMLElement } | null>(null)
-
-  // After every render, because any of them can remove the element.
-  React.useLayoutEffect(() => {
-    if (!focused.current || focused.current.element.isConnected) return
-    const { root } = focused.current
-    focused.current = null
-    const { activeElement, body } = root.ownerDocument
-    // Only a lost focus, not one that is somewhere else by now.
-    if (!activeElement || activeElement === body) root.focus({ preventScroll: true })
-  })
+  const observer = React.useRef<MutationObserver>(null)
+  React.useEffect(() => () => observer.current?.disconnect(), [])
 
   return {
     onFocus: (event) => {
-      focused.current = { element: event.target, root: event.currentTarget }
+      const { target, currentTarget: root } = event
+      observer.current?.disconnect()
+      observer.current = new MutationObserver((_, self) => {
+        if (target.isConnected) return
+        self.disconnect()
+        const { activeElement, body } = root.ownerDocument
+        // Only a lost focus, not one that is somewhere else by now.
+        if (!activeElement || activeElement === body) root.focus({ preventScroll: true })
+      })
+      // All of the document or shadow root, for the popups.
+      observer.current.observe(target.getRootNode(), { childList: true, subtree: true })
       onFocus?.(event)
     },
     // React does not call this for an element that it removes.
     onBlur: (event) => {
-      focused.current = null
+      observer.current?.disconnect()
       onBlur?.(event)
     },
   }

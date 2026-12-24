@@ -210,23 +210,25 @@ describe('ResourceList', () => {
 
   describe('when what has the focus disappears', () => {
     const list = () => document.querySelector('[data-slot=resource-list]')
+    // The focus moves after the update.
+    const settled = () => new Promise((resolve) => setTimeout(resolve))
     const only: ResourceField<Plant>[] = [{ id: 'name', label: 'Name' }]
     const itemHref = ({ id }: Plant) => `/plants/${id}`
 
-    it('takes the focus of a sort button when the last item goes', () => {
+    it('takes the focus of a sort button when the last item goes', async () => {
       const { update } = setup()
       button('Height').focus()
       update({ items: [] })
-      expect(list()).toHaveFocus()
+      await waitFor(() => expect(list()).toHaveFocus())
     })
 
-    it('takes the focus of a link when its row goes', () => {
+    it('takes the focus of a link when its row goes', async () => {
       const [onFocus, onBlur] = [vi.fn(), vi.fn()]
       const { update } = setup({ itemHref, onFocus, onBlur })
       const link = screen.getByRole('link', { name: 'Fern 10' })
       link.focus()
       update({ items: plants.slice(1) })
-      expect(list()).toHaveFocus()
+      await waitFor(() => expect(list()).toHaveFocus())
       expect(onFocus.mock.calls.map(([{ target }]) => target)).toEqual([link, list()])
       expect(onBlur).not.toHaveBeenCalled()
     })
@@ -235,17 +237,18 @@ describe('ResourceList', () => {
       const { update } = setup()
       search().focus()
       update({ search: false })
-      expect(list()).toHaveFocus()
+      await waitFor(() => expect(list()).toHaveFocus())
       update({})
+      button('Filter Bed').focus()
       await toggle('Bed')
       const north = await screen.findByRole('menuitemcheckbox', { name: 'North' })
       north.focus()
       update({ fields: only })
       expect(north).not.toBeInTheDocument()
-      expect(list()).toHaveFocus()
+      await waitFor(() => expect(list()).toHaveFocus())
     })
 
-    it('takes the focus of a button that clears', () => {
+    it('takes the focus of a button that clears', async () => {
       const { update } = setup({ fields: only, search: false, view: { search: 'cactus' } })
       for (const name of ['Clear', 'Clear search and filters']) {
         update({})
@@ -253,21 +256,39 @@ describe('ResourceList', () => {
         fireEvent.click(button(name))
         expect(button(name)).toHaveFocus()
         update({ view: {} })
-        expect(list()).toHaveFocus()
+        await waitFor(() => expect(list()).toHaveFocus())
       }
     })
 
-    it('takes the focus of "Try again" only when the button goes', () => {
+    it('takes the focus of "Try again" only when the button goes', async () => {
       const failed = { error: 'The garden is closed', onRetry: () => {} }
       const { update } = setup(failed)
       button('Try again').focus()
       update({ loading: true })
       expect(button('Try again')).toHaveFocus()
       update({ error: undefined })
-      expect(list()).toHaveFocus()
+      await waitFor(() => expect(list()).toHaveFocus())
     })
 
-    it('works in a shadow root', () => {
+    it('takes the focus of a control that removes itself', async () => {
+      function Import() {
+        const [done, setDone] = useState(false)
+        return done ? (
+          'Imported'
+        ) : (
+          <button type="button" onClick={() => setDone(true)}>
+            Import
+          </button>
+        )
+      }
+      setup({ toolbar: <Import /> })
+      button('Import').focus()
+      fireEvent.click(button('Import'))
+      expect(screen.getByText('Imported')).toBeInTheDocument()
+      await waitFor(() => expect(list()).toHaveFocus())
+    })
+
+    it('works in a shadow root', async () => {
       const host = document.body.appendChild(document.createElement('div'))
       const shadow = host.attachShadow({ mode: 'open' })
       const container = shadow.appendChild(document.createElement('div'))
@@ -277,18 +298,21 @@ describe('ResourceList', () => {
       const { rerender, unmount } = render(element(plants), { container })
       within(container).getByRole('button', { name: 'Name' }).focus()
       rerender(element([]))
-      expect(shadow.activeElement).toHaveAttribute('data-slot', 'resource-list')
+      await waitFor(() =>
+        expect(shadow.activeElement).toHaveAttribute('data-slot', 'resource-list'),
+      )
       unmount()
       host.remove()
     })
 
-    it('leaves a focus that is elsewhere, or nowhere', () => {
+    it('leaves a focus that is elsewhere, or nowhere', async () => {
       const outside = document.body.appendChild(document.createElement('button'))
       const { update } = setup({ itemHref })
       const link = () => screen.getByRole('link', { name: 'Fern 10' })
       link().focus()
       outside.focus()
       update({ items: [] })
+      await settled()
       expect(outside).toHaveFocus()
       // Also when the link went before the list could know.
       update({})
@@ -296,11 +320,13 @@ describe('ResourceList', () => {
       link().remove()
       outside.focus()
       update({ loading: true })
+      await settled()
       expect(outside).toHaveFocus()
       outside.remove()
       button('Height').focus()
       button('Height').blur()
       update({ items: [] })
+      await settled()
       expect(document.body).toHaveFocus()
     })
   })
@@ -395,6 +421,13 @@ describe('ResourceList', () => {
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
     })
 
+    it.each(['', true])('takes %j for no error', (error) => {
+      setup({ items: [], error })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(/^Empty$/)
+    })
+
     it('does not say that nothing matches when it failed', () => {
       setup({
         manual: true,
@@ -421,7 +454,7 @@ describe('ResourceList', () => {
 })
 
 describe('ResourceFilters', () => {
-  it('takes the focus of "Clear" when nothing else is there', () => {
+  it('takes the focus of "Clear" when nothing else is there', async () => {
     const filters = (view: ResourceView) => (
       <ResourceFilters
         label="plants"
@@ -435,7 +468,9 @@ describe('ResourceFilters', () => {
     const { rerender } = render(filters({ search: 'fern' }))
     button('Clear').focus()
     rerender(filters({}))
-    expect(document.querySelector('[data-slot=resource-filters]')).toHaveFocus()
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot=resource-filters]')).toHaveFocus(),
+    )
   })
 
   it('works alone', () => {

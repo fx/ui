@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
-import { hasError, LoadError } from './load-error'
+import { hasContent, LoadError } from './load-error'
 import {
   applyResourceView,
   isNarrowed,
@@ -82,7 +82,7 @@ function ResourceList<Item extends ResourceItem>({
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
-  const isBare = items.length === 0 && !loading && !hasError(error)
+  const isBare = items.length === 0 && !loading && !hasContent(error)
   const foundNone = isBare && manual && narrowed
   const isEmpty = isBare && !foundNone
 
@@ -93,7 +93,6 @@ function ResourceList<Item extends ResourceItem>({
   if (needsFilters && !hasFilters) setHasFilters(true)
   const showFilters = hasFilters && (search || narrowed || fields.some(({ filter }) => filter))
   const showCount = items.length > 0 || foundNone
-  const hasToolbar = Boolean(toolbar || toolbar === 0) && toolbar !== true
 
   let content: React.ReactNode = null
   if (pending || shown.length > 0) {
@@ -151,7 +150,7 @@ function ResourceList<Item extends ResourceItem>({
         // Takes no space, not even a gap, while there is nothing to see in it.
         className={cn(
           'flex flex-wrap items-center gap-2',
-          !showFilters && !hasToolbar && !showCount && 'absolute',
+          !showFilters && !hasContent(toolbar) && !showCount && 'absolute',
         )}
       >
         {showFilters && (

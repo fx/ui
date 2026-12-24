@@ -1,4 +1,5 @@
 import { CircleAlert } from 'lucide-react'
+import type * as React from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import type { LoadState } from './resource'
@@ -8,13 +9,14 @@ interface LoadErrorProps {
   onRetry: LoadState['onRetry'] | undefined
 }
 
-function hasError(error: LoadState['error']): boolean {
-  return error !== null && error !== undefined && error !== false
+/** Whether React draws anything for it. */
+function hasContent(node: React.ReactNode): boolean {
+  return node !== null && node !== undefined && node !== '' && typeof node !== 'boolean'
 }
 
 /** The error of a `LoadState`, if there is one. Internal: the patterns share it. */
 function LoadError({ error, onRetry }: LoadErrorProps) {
-  if (!hasError(error)) return null
+  if (!hasContent(error)) return null
   return (
     <Alert variant="destructive">
       <CircleAlert aria-hidden="true" />
@@ -34,4 +36,4 @@ function LoadError({ error, onRetry }: LoadErrorProps) {
   )
 }
 
-export { hasError, LoadError }
+export { hasContent, LoadError }
