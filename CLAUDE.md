@@ -31,10 +31,11 @@ bun run tokens:check     # Fail if either generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
 bun run utilities:check  # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
+bun run build:react      # Build React as browser modules into dist-react/
 bun run size             # Record the sizes of dist-browser/ in browser-size.json
 bun run size:check       # Fail if a size differs from the record by more than 1%
 bun run test:browser-types # Type-check a consumer of dist-browser/
-bun run test:browser     # Build, then test a plain page in Chromium, Firefox and WebKit
+bun run test:browser     # Build both, then test a plain page in Chromium, Firefox and WebKit
 bun run storybook        # Storybook dev server on port 6006
 bun run build-storybook  # Build static Storybook
 ```

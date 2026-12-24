@@ -2,11 +2,10 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
-import { buildReact } from './react-modules'
 
 const site = join(import.meta.dirname, 'site')
 const library = join(import.meta.dirname, '../../dist-browser')
-const react = await buildReact()
+const react = join(import.meta.dirname, '../../dist-react')
 
 const types: Record<string, string> = {
   '.html': 'text/html',
@@ -27,15 +26,15 @@ const policy = [
   "form-action 'none'",
 ].join('; ')
 
-async function load(path: string): Promise<string | Buffer | undefined> {
-  if (path.startsWith('/react/')) return react.get(path.slice('/react/'.length))
-  const file = path.startsWith('/ui/') ? join(library, path.slice('/ui'.length)) : join(site, path)
-  return readFile(file).catch(() => undefined)
+function locate(path: string): string {
+  if (path.startsWith('/ui/')) return join(library, path.slice('/ui'.length))
+  if (path.startsWith('/react/')) return join(react, path.slice('/react'.length))
+  return join(site, path)
 }
 
 createServer(async (request, response) => {
   const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname)
-  const body = await load(path)
+  const body = await readFile(locate(path)).catch(() => undefined)
   if (body === undefined) {
     response.writeHead(404).end()
     return

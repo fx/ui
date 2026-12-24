@@ -15,9 +15,11 @@ Serve the files from one directory and keep their names. `core.js` never loads `
 
 ## React
 
-The page provides React 19: `react`, `react/jsx-runtime` and `react-dom` for the library, and `react-dom/client` for the page itself. React publishes no browser modules, so build these four entries as ES modules yourself, in one build, so that they share one copy of React. Two copies break every component that uses a hook. [`tests/browser/react-modules.ts`](../tests/browser/react-modules.ts) does this with Vite.
+The page provides React 19: `react`, `react/jsx-runtime` and `react-dom` for the library, and `react-dom/client` for the page itself. React publishes no browser modules, so run `bun run build:react`: it builds these four entries into `dist-react/`, where they share one copy of React. Your page may use its own build of React instead if that also shares one copy. Two copies break every component that uses a hook.
 
 ## Example
+
+Serve `dist-browser/` as `/ui/` and `dist-react/` as `/react/`.
 
 ```html
 <!doctype html>
