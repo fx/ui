@@ -88,16 +88,16 @@ dependency of `@fx/ui`, so no extra install is needed.
 
 ## Design tokens
 
-Colours, radius and fonts are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
+Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
 
 ### Following a host theme
 
-Text and line colours can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library.
+Text and line colours can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
 
 ```css
 :root {
   --tx-content: #d4d4d4; /* text */
-  --tx-muted: #8a8a8a; /* secondary text */
+  --tx-muted: #9a9a9a; /* secondary text */
   --tx-chrome: #8a8a8a; /* borders */
   --tx-cursor: #d4d4d4; /* focus ring */
   --tx-danger: #e06c75; /* errors and destructive actions */
