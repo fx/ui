@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -223,17 +223,26 @@ describe('Dialog', () => {
     it('passes the grid that className configures on to the children', () => {
       render(
         <Dialog defaultOpen>
-          <DialogContent className="grid-cols-2 gap-8">
+          <DialogContent className="grid auto-rows-[50px] grid-cols-2 gap-8">
             <p>Content</p>
           </DialogContent>
         </Dialog>,
       )
-      expect(screen.getByRole('dialog')).toHaveClass('grid-cols-2', 'gap-8')
+      expect(screen.getByRole('dialog')).toHaveClass(
+        'flex!',
+        'flex-col',
+        'auto-rows-[50px]',
+        'grid-cols-2',
+        'gap-8',
+      )
       expect(screen.getByText('Content').parentElement).toHaveClass(
         'grid',
-        'grid-cols-[inherit]',
-        'grid-rows-[inherit]',
+        'flex-1',
+        'self-stretch',
+        '[grid:inherit]',
         'gap-[inherit]',
+        '[place-content:inherit]',
+        '[place-items:inherit]',
       )
     })
   })
@@ -241,45 +250,123 @@ describe('Dialog', () => {
   describe('initial focus', () => {
     afterEach(() => vi.restoreAllMocks())
 
-    /** jsdom has no layout: 500px of content in a 100px body, with the button at `buttonBottom`. */
-    function renderOverflowing(buttonBottom: number) {
+    /** jsdom has no layout: gives the scroller a height of 100px and content of `contentHeight`. */
+    function mockLayout(contentHeight: number) {
+      const layout = { contentHeight }
       const isBody = (element: Element) => element.getAttribute('data-slot') === 'dialog-body'
       vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
         this: HTMLElement,
       ) {
-        return isBody(this) ? 500 : 0
+        return isBody(this) ? layout.contentHeight : 0
       })
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
         this: HTMLElement,
       ) {
         return isBody(this) ? 100 : 0
       })
-      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-        this: HTMLElement,
-      ) {
-        return new DOMRect(0, 0, 100, isBody(this) ? 100 : buttonBottom)
-      })
+      return layout
+    }
+
+    // Compares by identity, because a failed matcher would print both elements in full.
+    const expectFocus = (getElement: () => Element | null) =>
+      waitFor(() => expect(getElement() === document.activeElement).toBe(true))
+    const getBody = () => document.querySelector('[data-slot="dialog-body"]')
+
+    it('goes to the content when it overflows, whatever its first control is', async () => {
+      mockLayout(500)
       render(
         <Dialog defaultOpen>
           <DialogContent>
+            <button type="button" style={{ display: 'none' }}>
+              Hidden
+            </button>
+            <input aria-label="Name" />
             <p>Content</p>
             <button type="button">Accept</button>
           </DialogContent>
         </Dialog>,
       )
-    }
-
-    it('stays at the top when the first control is out of view', async () => {
-      renderOverflowing(500)
-      const body = screen.getByText('Content').parentElement
-      await waitFor(() => expect(body === document.activeElement).toBe(true))
-      expect(body).toHaveAttribute('tabindex', '0')
+      await expectFocus(getBody)
     })
 
-    it('goes to the first control when it is in view', async () => {
-      renderOverflowing(50)
-      const button = screen.getByRole('button', { name: 'Accept' })
-      await waitFor(() => expect(button === document.activeElement).toBe(true))
+    it.each([100, 101])('goes to the first control when %ipx of content fit', async (height) => {
+      mockLayout(height)
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <button type="button" style={{ display: 'none' }}>
+              Hidden
+            </button>
+            <input aria-label="Name" />
+          </DialogContent>
+        </Dialog>,
+      )
+      await expectFocus(() => screen.getByRole('textbox', { name: 'Name' }))
+    })
+
+    it('goes to the first control when the content shrank before reopening', async () => {
+      const user = userEvent.setup()
+      const layout = mockLayout(500)
+      render(
+        <Dialog
+          onOpenChange={(open, details) => {
+            if (!open) details.preventUnmountOnClose()
+          }}
+        >
+          <DialogTrigger>Open</DialogTrigger>
+          <DialogContent>
+            <input aria-label="Name" />
+          </DialogContent>
+        </Dialog>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Open' })
+      await user.click(trigger)
+      await expectFocus(getBody)
+      const body = getBody()
+
+      await user.keyboard('{Escape}')
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      layout.contentHeight = 100
+      await user.click(trigger)
+      await expectFocus(() => screen.getByRole('textbox', { name: 'Name' }))
+      expect(getBody() === body).toBe(true)
+    })
+
+    it('goes to the content on touch, also when render wraps the children', async () => {
+      render(
+        <Dialog>
+          <DialogTrigger>Open</DialogTrigger>
+          <DialogContent
+            render={({ children, ...props }) => (
+              <div {...props}>
+                <div>{children}</div>
+              </div>
+            )}
+          >
+            <input aria-label="Name" />
+          </DialogContent>
+        </Dialog>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Open' })
+      fireEvent.pointerDown(trigger, { pointerType: 'touch' })
+      fireEvent.click(trigger, { detail: 1 })
+      await expectFocus(getBody)
+    })
+
+    it('goes where initialFocus points, even when the content overflows', async () => {
+      mockLayout(500)
+      const ref = createRef<HTMLButtonElement>()
+      render(
+        <Dialog defaultOpen>
+          <DialogContent initialFocus={ref}>
+            <input aria-label="Name" />
+            <button type="button" ref={ref}>
+              Accept
+            </button>
+          </DialogContent>
+        </Dialog>,
+      )
+      await expectFocus(() => ref.current)
     })
   })
 

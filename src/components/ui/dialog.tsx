@@ -57,25 +57,16 @@ function DialogCloseButton() {
   )
 }
 
-const FOCUSABLE =
-  ':is(a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]):not(:disabled, [tabindex="-1"])'
-
-/**
- * Focusing the first control would scroll a long text to its end when the only controls are in the
- * footer. In that case the scroller takes the focus, so that the dialog opens at its beginning and
- * the arrow keys scroll it. Otherwise returns null, which keeps the default behavior.
- */
-function overflowingBody(body: HTMLElement | null) {
-  if (!body || body.scrollHeight <= body.clientHeight) return null
-  const first = body.querySelector(FOCUSABLE)
-  if (first && first.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom) {
-    return null
-  }
-  body.tabIndex = 0
-  return body
+// Rounding can make content that fits measure one pixel taller than its container.
+function overflows(element: HTMLElement) {
+  return element.scrollHeight > element.clientHeight + 1
 }
 
 // DialogContent (Portal + Backdrop + Popup)
+/**
+ * When the content is taller than the dialog, the content itself takes the initial focus, so that
+ * the dialog opens at its beginning. Set `initialFocus` to focus something else.
+ */
 interface DialogContentProps extends React.ComponentPropsWithRef<typeof BaseDialog.Popup> {
   showCloseButton?: boolean
 }
@@ -95,14 +86,13 @@ function DialogContent({
       />
       <BaseDialog.Popup
         data-slot="dialog-content"
-        initialFocus={(interaction) =>
-          // Focusing the popup keeps the virtual keyboard closed, as Base UI does by default.
-          interaction === 'touch'
-            ? (bodyRef.current?.parentElement ?? null)
-            : overflowingBody(bodyRef.current)
-        }
+        initialFocus={(interaction) => {
+          const body = bodyRef.current
+          // On touch, focusing an input would open the virtual keyboard. Null is the default focus.
+          return body && (interaction === 'touch' || overflows(body)) ? body : null
+        }}
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg auto-rows-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
+          'fixed top-[50%] left-[50%] z-50 flex! max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] flex-col gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
           'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           className,
@@ -110,15 +100,16 @@ function DialogContent({
         {...props}
       >
         {/*
-          Scrolls the content while the close button stays in place. It takes over the grid that
-          `className` configures on the popup. It must not be positioned: absolute descendants
-          and local popups are placed against the dialog, so the scroller does not clip them.
-          The 3px of padding leave room for focus rings.
+          Scrolls the content while the close button stays in place. The popup is always a flex
+          column, and this element inherits the grid that `className` configures on it. It must not
+          be positioned: absolute descendants and local popups are placed against the dialog, so
+          the scroller does not clip them. The 3px of padding leave room for focus rings.
         */}
         <div
           ref={bodyRef}
           data-slot="dialog-body"
-          className="col-span-full row-span-full -m-[3px] grid min-h-0 grid-cols-[inherit] grid-rows-[inherit] place-self-stretch gap-[inherit] [place-items:inherit] overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px]"
+          tabIndex={-1}
+          className="-m-[3px] grid min-h-0 flex-1 self-stretch gap-[inherit] [grid:inherit] [place-content:inherit] [place-items:inherit] overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px]"
         >
           {children}
         </div>

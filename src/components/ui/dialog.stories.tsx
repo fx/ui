@@ -65,7 +65,7 @@ export const LongContent: Story = {
     docs: {
       description: {
         story:
-          'The dialog stays inside the viewport. Its content scrolls beneath the close button.',
+          'The dialog stays inside the viewport. Its content scrolls beneath the close button and takes the initial focus.',
       },
     },
   },
