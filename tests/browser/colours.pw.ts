@@ -190,6 +190,18 @@ test('lets a class of the page set the ring of an invalid input', async ({ page 
   await expectRing(input, '#123456')
 })
 
+for (const mode of ['light', 'dark'] as const) {
+  test(`keeps the ring class a caller gives a destructive button on a ${mode} page`, async ({
+    page,
+  }) => {
+    await open(page, `:root { color-scheme: ${mode} }`)
+    await expectRing(
+      button(page.getByRole('main'), 'Custom ring'),
+      `color-mix(in oklab, ${token('ring', mode)} 50%, transparent)`,
+    )
+  })
+}
+
 for (const { name, css, mode, card } of [
   { name: 'alone changes nothing', css: '', mode: 'light', card: '#fafafa' },
   {

@@ -2,7 +2,7 @@
 
 # Design tokens
 
-Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.
+Every token is a CSS variable. Consumers can override the colours and `--radius` in their own `:root` and `.dark` rules, and the radius steps, fonts and animations in an `@theme inline` block. Load the `:root` and `.dark` rules after the library stylesheet, because the later rule wins. Tailwind utilities such as `bg-card`, `rounded-md`, `font-mono` and `animate-collapsible-down` use them.
 
 This page describes the package stylesheet, where the `dark` class selects the dark values. In the stylesheet of the browser modules `color-scheme` selects them, and the page can also supply its background; see [Colour scheme](browser-modules.md#colour-scheme).
 

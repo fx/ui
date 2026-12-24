@@ -75,7 +75,7 @@ Take the Recharts parts from this module, not from another copy of Recharts: cha
 
 ## Styles
 
-The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours and `--radius` in your own `:root` rule.
+The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours and `--radius` in your own `:root` rule. Load your stylesheet after `index.css`, because the later of two `:root` rules wins.
 
 ## Colour scheme
 

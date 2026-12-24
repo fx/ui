@@ -50,6 +50,7 @@ function Page() {
       'main',
       { key: 'main' },
       h(Samples),
+      h(Button, { variant: 'destructive', className: 'focus-visible:ring-ring/50' }, 'Custom ring'),
       h(
         Dialog,
         null,

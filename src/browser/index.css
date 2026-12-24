@@ -15,7 +15,8 @@
 /*
  * What `dark:` classes in components do, by `color-scheme` instead of the `dark` class.
  * These rules come after Tailwind's own in the layer, so they win over the light ones, and the
- * page's own rules win over both.
+ * page's own rules win over both. The ring rules name the light class too: a caller's own ring
+ * class replaces that one, and then wins.
  */
 @layer utilities {
   @supports (color: light-dark(red, red)) {
@@ -24,8 +25,8 @@
       color-scheme: var(--fx-none, inherit);
     }
 
-    .dark\:aria-invalid\:ring-destructive\/40[aria-invalid="true"],
-    .dark\:focus-visible\:ring-destructive\/40:focus-visible {
+    .dark\:aria-invalid\:ring-destructive\/40.aria-invalid\:ring-destructive\/20[aria-invalid="true"],
+    .dark\:focus-visible\:ring-destructive\/40.focus-visible\:ring-destructive\/20:focus-visible {
       --tw-ring-color: light-dark(
         color-mix(in oklab, var(--destructive) 20%, transparent),
         color-mix(in oklab, var(--destructive) 40%, transparent)
