@@ -29,3 +29,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Type-check the stories and the Storybook config in CI.
 - [x] Keep a popup opened from inside another one, such as a submenu, open and clickable under the mouse.
 - [x] Draw prose in the text colour of whatever it is placed on.
+- [x] Disable the chips of a combobox together with its input.
