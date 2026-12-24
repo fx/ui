@@ -105,7 +105,8 @@ Text and line colours can come from the theme of the application around yours. T
 ```
 
 - Set them on the root element, or on the element that carries the `dark` class.
-- Backgrounds do not follow the host. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
+- Backgrounds do not follow the host, except the destructive fill, the track of an unchecked switch and the inverse avatar. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
+- Pick text colours that are readable on this library's surfaces, not only on the host's background.
 - Give each variable one opaque CSS colour, or do not set it. An empty or invalid value does not fall back.
 - Your own `:root` and `.dark` overrides still win.
 
