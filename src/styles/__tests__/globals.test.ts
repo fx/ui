@@ -96,14 +96,16 @@ describe('globals.css', () => {
       'motion-reduce:transition-none',
       'bg-identity-3',
       'text-identity-3-foreground',
+      'hover:bg-destructive-hover',
     ])
     expect(css).toContain('background-color: var(--primary)')
     expect(css).toContain('.prose')
-    expect(css).toContain('collapsible-down')
+    expect(css).toContain('animation: collapsible-panel-down')
     expect(css).toContain('prefers-reduced-motion: reduce')
     expect(css).toContain('transition-property: none')
     expect(css).toContain('background-color: var(--identity-3)')
     expect(css).toContain('color: var(--identity-3-foreground)')
+    expect(css).toContain('var(--destructive) 90%')
   })
 
   it('maps Prose typography colours onto theme tokens', () => {
@@ -119,6 +121,7 @@ describe('globals.css', () => {
       ['hr', 'border'],
       ['td-borders', 'border'],
       ['pre-bg', 'muted'],
+      ['kbd-shadows', 'border'],
     ]) {
       expect(block).toContain(`--tw-prose-${name}: var(--${token});`)
     }

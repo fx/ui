@@ -216,6 +216,10 @@ describe('readability with a host theme', () => {
     expect(contrast('ring', surface, 'dark', txDefaults)).toBeGreaterThanOrEqual(3)
   })
 
+  it.each(modes)('keeps destructive-foreground at 4.5:1 or more on its own fill (%s)', (mode) => {
+    expect(contrast('destructive-foreground', 'destructive', mode)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('keeps destructive-foreground at 4.5:1 or more on any danger colour', () => {
     const steps = ['00', '20', '40', '60', '80', 'a0', 'c0', 'e0', 'ff']
     const fills = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `#${r}${g}${b}`)))

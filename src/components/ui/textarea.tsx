@@ -10,7 +10,7 @@ function Textarea({ className, ref, ...props }: TextareaProps) {
       ref={ref}
       data-slot="textarea"
       className={cn(
-        'placeholder:text-muted-foreground border-input flex min-h-16 w-full border bg-transparent px-3 py-2 text-base transition-colors outline-none disabled:pointer-events-none disabled:opacity-50 md:text-sm',
+        'placeholder:text-muted-foreground border-input flex min-h-16 w-full border bg-background px-3 py-2 text-base text-foreground transition-colors outline-none disabled:pointer-events-none disabled:opacity-50 md:text-sm',
         'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
         'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
         '[field-sizing:content]',

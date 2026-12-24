@@ -1,6 +1,6 @@
 # @fx/ui
 
-React component library built on Base UI primitives, Tailwind CSS v4, and neutral greyscale HSL theming.
+React component library built on Base UI primitives, Tailwind CSS v4, and neutral greyscale oklch theming.
 
 ## Stack
 
@@ -82,7 +82,7 @@ utilities — `animate-in`, `animate-out`, `fade-in`, `zoom-in-95`,
 dependency of `@fx/ui`, so no extra install is needed.
 
 `Collapsible` does not use them: `globals.css` defines its own
-`collapsible-down`/`collapsible-up` keyframes against Base UI's
+`collapsible-panel-down`/`collapsible-panel-up` keyframes against Base UI's
 `--collapsible-panel-height`, because the versions bundled with
 `tw-animate-css` target Radix, Bits, and Reka variables instead.
 

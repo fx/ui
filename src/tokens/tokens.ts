@@ -218,7 +218,7 @@ export const colors: Readonly<Record<string, ColorToken>> = {
   'destructive-foreground': {
     description: 'Text on `destructive`.',
     light: grey(0.985),
-    dark: grey(0.985),
+    dark: grey(0.145),
     on: ['destructive'],
     legibleOn: 'destructive',
     reason: 'No role names text on a `danger` fill, so it is derived from that fill.',
@@ -330,13 +330,13 @@ export interface AnimationToken {
 export const animations: Readonly<Record<string, AnimationToken>> = {
   'animate-collapsible-down': {
     description: 'Opens a collapsible panel.',
-    keyframes: 'collapsible-down',
+    keyframes: 'collapsible-panel-down',
     durationMs: 200,
     easing: 'ease-out',
   },
   'animate-collapsible-up': {
     description: 'Closes a collapsible panel.',
-    keyframes: 'collapsible-up',
+    keyframes: 'collapsible-panel-up',
     durationMs: 200,
     easing: 'ease-out',
   },

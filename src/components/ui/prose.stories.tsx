@@ -19,7 +19,7 @@ const sample = (
     <p>
       Lorem ipsum dolor sit amet, <strong>consectetur adipiscing</strong> elit. Sed do eiusmod
       tempor incididunt ut labore et dolore magna aliqua. See <a href="#example">the example</a> and
-      run <code>bun run build</code>.
+      run <code>bun run build</code>, then press <kbd>Enter</kbd>.
     </p>
     <h2>Ut enim ad minim</h2>
     <ul>

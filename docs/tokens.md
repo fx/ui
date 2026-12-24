@@ -27,7 +27,7 @@ The values shown apply when the host sets no `--tx-*` variable. "Host role" is t
 | `--accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Background of the hovered or highlighted item. | none | Marks the active row, but `cursor` is an inverted bar, and muted text, icons and shortcuts are drawn on this and would be unreadable. |
 | `--accent-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on `accent`. | `content` | Ordinary text on a neutral surface. |
 | `--destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | Errors and destructive actions, as text and as a fill. | `danger` | Content whose state is bad. When the host gives `danger` no hue, errors look like ordinary text; that is its choice and is not compensated. |
-| `--destructive-foreground` | `oklch(0.985 0 0)` | `oklch(0.985 0 0)` | Text on `destructive`. | legible on `danger` | No role names text on a `danger` fill, so it is derived from that fill. |
+| `--destructive-foreground` | `oklch(0.985 0 0)` | `oklch(0.145 0 0)` | Text on `destructive`. | legible on `danger` | No role names text on a `danger` fill, so it is derived from that fill. |
 | `--border` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 10%)` | Borders and dividers. | `chrome` | Frame edges and dividers. |
 | `--input` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 15%)` | Borders of form controls, and the track of an unchecked switch. | `chrome` | The frame of a control. It also fills the unchecked switch track, where the position of the thumb still shows the state. |
 | `--ring` | `oklch(0.708 0 0)` | `oklch(0.556 0 0)` | Focus indicator. | `cursor` | Marks where the keyboard is. |
@@ -74,8 +74,8 @@ The values shown apply when the host sets no `--tx-*` variable. "Host role" is t
 
 | Token | Value | Description |
 | --- | --- | --- |
-| `--animate-collapsible-down` | `collapsible-down 0.2s ease-out` | Opens a collapsible panel. |
-| `--animate-collapsible-up` | `collapsible-up 0.2s ease-out` | Closes a collapsible panel. |
+| `--animate-collapsible-down` | `collapsible-panel-down 0.2s ease-out` | Opens a collapsible panel. |
+| `--animate-collapsible-up` | `collapsible-panel-up 0.2s ease-out` | Closes a collapsible panel. |
 
 ## Host theme
 

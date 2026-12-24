@@ -1,18 +1,34 @@
 import {
   Button,
   Card,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Combobox,
+  ComboboxInput,
+  CommandBlock,
   DateRangeFields,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
   Input,
+  Prose,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
+  Toggle,
 } from '@fx/ui'
 import { createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -41,6 +57,43 @@ function Samples() {
     h(Input, { 'aria-label': 'Invalid', 'aria-invalid': true }),
     h(DateRangeFields, { legend: 'Dates', value: { from: '', to: '' }, onChange() {} }),
     h(SizeSelect),
+    h(Textarea, { 'aria-label': 'Notes' }),
+    h(Toggle, { variant: 'outline' }, 'Outline toggle'),
+    h(CommandBlock, { commands: ['make all'] }),
+    h(Combobox, { items: ['red', 'blue'] }, h(ComboboxInput, { 'aria-label': 'Paint' })),
+    h(
+      Combobox,
+      { items: ['oak', 'elm'], variant: 'dropdown' },
+      h(ComboboxInput, { 'aria-label': 'Wood' }),
+    ),
+    h(Prose, null, h('p', null, 'Press ', h('kbd', null, 'Enter'), '.')),
+  )
+}
+
+function Panel() {
+  return h(
+    Collapsible,
+    null,
+    h(CollapsibleTrigger, null, 'More'),
+    h(CollapsibleContent, null, h('p', { className: 'p-6' }, 'Hidden text')),
+  )
+}
+
+function Menu() {
+  return h(
+    DropdownMenu,
+    null,
+    h(DropdownMenuTrigger, null, 'Menu'),
+    h(
+      DropdownMenuContent,
+      null,
+      h(
+        DropdownMenuSub,
+        null,
+        h(DropdownMenuSubTrigger, null, 'Share'),
+        h(DropdownMenuSubContent, null, h(DropdownMenuItem, null, 'By link')),
+      ),
+    ),
   )
 }
 
@@ -63,8 +116,11 @@ function Page() {
           h(SizeSelect),
         ),
       ),
+      h(Panel),
+      h(Menu),
     ),
     h('section', { key: 'plain', id: 'plain' }, h(Samples)),
+    h('section', { key: 'in-card', id: 'in-card' }, h(Card, null, h(Samples))),
     h(
       'section',
       { key: 'painted', id: 'painted', className: 'bg-background text-foreground' },

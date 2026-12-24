@@ -24,3 +24,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Remove unused components and compose everything through `render`.
 - [x] Simplify overlays, toasts, toggles and copy buttons.
 - [x] Move charts to their own entry point and trim the combobox to twelve parts.
+- [x] Improve the contrast of destructive actions and give controls their own text colour.

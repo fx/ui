@@ -60,7 +60,7 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: var(--tx-content, oklch(0.985 0 0));
   --destructive: var(--tx-danger, oklch(0.704 0.191 22.216));
-  --destructive-foreground: var(--on-tx-danger, oklch(0.985 0 0));
+  --destructive-foreground: var(--on-tx-danger, oklch(0.145 0 0));
   --border: var(--tx-chrome, oklch(1 0 0 / 10%));
   --input: var(--tx-chrome, oklch(1 0 0 / 15%));
   --ring: var(--tx-cursor, oklch(0.556 0 0));
@@ -145,6 +145,6 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: "JetBrains Mono", monospace;
   --font-mono: "JetBrains Mono", monospace;
-  --animate-collapsible-down: collapsible-down 0.2s ease-out;
-  --animate-collapsible-up: collapsible-up 0.2s ease-out;
+  --animate-collapsible-down: collapsible-panel-down 0.2s ease-out;
+  --animate-collapsible-up: collapsible-panel-up 0.2s ease-out;
 }
