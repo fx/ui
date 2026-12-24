@@ -25,34 +25,17 @@ function Tooltip({ delayDuration = 0, ...props }: TooltipProps) {
 }
 
 // TooltipTrigger
-interface TooltipTriggerProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Trigger> {
-  asChild?: boolean
-}
+interface TooltipTriggerProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Trigger> {}
 
-function TooltipTrigger({ className, asChild, children, ...props }: TooltipTriggerProps) {
+function TooltipTrigger({ className, ...props }: TooltipTriggerProps) {
   const delay = React.useContext(TooltipDelayContext)
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseTooltip.Trigger
-        data-slot="tooltip-trigger"
-        {...(delay !== undefined ? { delay } : {})}
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
   return (
     <BaseTooltip.Trigger
       data-slot="tooltip-trigger"
       {...(delay !== undefined ? { delay } : {})}
       className={cn(className)}
       {...props}
-    >
-      {children}
-    </BaseTooltip.Trigger>
+    />
   )
 }
 

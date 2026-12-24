@@ -2,12 +2,12 @@
   "charts.js": {
     "raw": 451885,
     "gzip": 127785,
-    "brotli": 106182
+    "brotli": 106217
   },
   "core.js": {
-    "raw": 347785,
-    "gzip": 115040,
-    "brotli": 95664
+    "raw": 345424,
+    "gzip": 114497,
+    "brotli": 95309
   },
   "index.css": {
     "raw": 99491,
@@ -17,7 +17,7 @@
   "shared.js": {
     "raw": 27126,
     "gzip": 8653,
-    "brotli": 7560
+    "brotli": 7592
   },
   "fonts": {
     "files": 6,

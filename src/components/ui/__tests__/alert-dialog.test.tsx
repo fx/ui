@@ -15,55 +15,55 @@ import {
 } from '../alert-dialog'
 
 describe('AlertDialog', () => {
-  describe('AlertDialogTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('AlertDialogTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <a href="/delete">Delete Link</a>
-          </AlertDialogTrigger>
+          <AlertDialogTrigger nativeButton={false} render={<a href="/delete">Delete Link</a>} />
           <AlertDialogContent>Content</AlertDialogContent>
         </AlertDialog>,
       )
-      const link = screen.getByRole('link', { name: 'Delete Link' })
+      const link = screen.getByRole('button', { name: 'Delete Link' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/delete')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <a href="/delete">Delete Link</a>
-          </AlertDialogTrigger>
+          <AlertDialogTrigger nativeButton={false} render={<a href="/delete">Delete Link</a>} />
           <AlertDialogContent>Content</AlertDialogContent>
         </AlertDialog>,
       )
-      const link = screen.getByRole('link', { name: 'Delete Link' })
+      const link = screen.getByRole('button', { name: 'Delete Link' })
       expect(link).toHaveAttribute('data-slot', 'alert-dialog-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <AlertDialog>
-          <AlertDialogTrigger asChild className="custom-trigger">
-            <a href="/delete">Delete Link</a>
-          </AlertDialogTrigger>
+          <AlertDialogTrigger
+            className="custom-trigger"
+            nativeButton={false}
+            render={<a href="/delete">Delete Link</a>}
+          />
           <AlertDialogContent>Content</AlertDialogContent>
         </AlertDialog>,
       )
-      const link = screen.getByRole('link', { name: 'Delete Link' })
+      const link = screen.getByRole('button', { name: 'Delete Link' })
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <AlertDialog>
-          <AlertDialogTrigger asChild ref={ref}>
-            <a href="/delete">Delete Link</a>
-          </AlertDialogTrigger>
+          <AlertDialogTrigger
+            ref={ref}
+            nativeButton={false}
+            render={<a href="/delete">Delete Link</a>}
+          />
           <AlertDialogContent>Content</AlertDialogContent>
         </AlertDialog>,
       )

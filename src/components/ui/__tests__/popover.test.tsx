@@ -13,55 +13,51 @@ import {
 } from '../popover'
 
 describe('Popover', () => {
-  describe('PopoverTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('PopoverTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <Popover>
-          <PopoverTrigger asChild>
-            <a href="/open">Open Link</a>
-          </PopoverTrigger>
+          <PopoverTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <PopoverContent>Content</PopoverContent>
         </Popover>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/open')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <Popover>
-          <PopoverTrigger asChild>
-            <a href="/open">Open Link</a>
-          </PopoverTrigger>
+          <PopoverTrigger nativeButton={false} render={<a href="/open">Open Link</a>} />
           <PopoverContent>Content</PopoverContent>
         </Popover>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link).toHaveAttribute('data-slot', 'popover-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <Popover>
-          <PopoverTrigger asChild className="custom-trigger">
-            <a href="/open">Open Link</a>
-          </PopoverTrigger>
+          <PopoverTrigger
+            className="custom-trigger"
+            nativeButton={false}
+            render={<a href="/open">Open Link</a>}
+          />
           <PopoverContent>Content</PopoverContent>
         </Popover>,
       )
-      const link = screen.getByRole('link', { name: 'Open Link' })
+      const link = screen.getByRole('button', { name: 'Open Link' })
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <Popover>
-          <PopoverTrigger asChild ref={ref}>
-            <a href="/open">Open Link</a>
-          </PopoverTrigger>
+          <PopoverTrigger ref={ref} nativeButton={false} render={<a href="/open">Open Link</a>} />
           <PopoverContent>Content</PopoverContent>
         </Popover>,
       )

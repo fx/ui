@@ -4,66 +4,50 @@ import { describe, expect, it } from 'vitest'
 import { Button } from '../button'
 
 describe('Button', () => {
-  describe('asChild', () => {
-    it('renders child element instead of button when asChild is true', () => {
-      render(
-        <Button asChild>
-          <a href="/home">Go Home</a>
-        </Button>,
-      )
-      const link = screen.getByRole('link', { name: 'Go Home' })
+  describe('render', () => {
+    it('renders the given element instead of a button', () => {
+      render(<Button nativeButton={false} render={<a href="/home">Go Home</a>} />)
+      const link = screen.getByRole('button', { name: 'Go Home' })
       expect(link).toBeInTheDocument()
       expect(link.tagName).toBe('A')
       expect(link).toHaveAttribute('href', '/home')
     })
 
-    it('applies variant classes to child element', () => {
+    it('applies variant classes to the given element', () => {
       render(
-        <Button asChild variant="destructive">
-          <a href="/delete">Delete</a>
-        </Button>,
+        <Button variant="destructive" nativeButton={false} render={<a href="/delete">Delete</a>} />,
       )
-      const link = screen.getByRole('link')
+      const link = screen.getByRole('button')
       expect(link.className).toContain('bg-destructive')
     })
 
-    it('applies size classes to child element', () => {
-      render(
-        <Button asChild size="sm">
-          <a href="/small">Small</a>
-        </Button>,
-      )
-      const link = screen.getByRole('link')
+    it('applies size classes to the given element', () => {
+      render(<Button size="sm" nativeButton={false} render={<a href="/small">Small</a>} />)
+      const link = screen.getByRole('button')
       expect(link.className).toContain('text-xs')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
-      render(
-        <Button asChild ref={ref}>
-          <a href="/ref">Ref test</a>
-        </Button>,
-      )
+      render(<Button ref={ref} nativeButton={false} render={<a href="/ref">Ref test</a>} />)
       expect(ref.current).toBeInstanceOf(HTMLAnchorElement)
     })
 
-    it('preserves data-slot attribute with asChild', () => {
-      render(
-        <Button asChild>
-          <a href="/slot">Slot test</a>
-        </Button>,
-      )
-      const link = screen.getByRole('link')
+    it('keeps data-slot', () => {
+      render(<Button nativeButton={false} render={<a href="/slot">Slot test</a>} />)
+      const link = screen.getByRole('button')
       expect(link).toHaveAttribute('data-slot', 'button')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
-        <Button asChild className="custom-class">
-          <a href="/custom">Custom</a>
-        </Button>,
+        <Button
+          className="custom-class"
+          nativeButton={false}
+          render={<a href="/custom">Custom</a>}
+        />,
       )
-      const link = screen.getByRole('link')
+      const link = screen.getByRole('button')
       expect(link.className).toContain('custom-class')
     })
   })

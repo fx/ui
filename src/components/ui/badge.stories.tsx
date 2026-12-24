@@ -39,18 +39,10 @@ export const AllVariants: Story = {
 export const AsLink: Story = {
   render: () => (
     <div className="flex items-center gap-2">
-      <Badge asChild>
-        <a href="#default">Default link</a>
-      </Badge>
-      <Badge asChild variant="secondary">
-        <a href="#secondary">Secondary link</a>
-      </Badge>
-      <Badge asChild variant="destructive">
-        <a href="#destructive">Destructive link</a>
-      </Badge>
-      <Badge asChild variant="outline">
-        <a href="#outline">Outline link</a>
-      </Badge>
+      <Badge render={<a href="#default">Default link</a>} />
+      <Badge variant="secondary" render={<a href="#secondary">Secondary link</a>} />
+      <Badge variant="destructive" render={<a href="#destructive">Destructive link</a>} />
+      <Badge variant="outline" render={<a href="#outline">Outline link</a>} />
     </div>
   ),
 }

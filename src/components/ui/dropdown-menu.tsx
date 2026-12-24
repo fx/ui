@@ -1,7 +1,7 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronRight, Circle } from 'lucide-react'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 // DropdownMenu Root
@@ -10,28 +10,10 @@ function DropdownMenu(props: React.ComponentPropsWithRef<typeof BaseMenu.Root>) 
 }
 
 // DropdownMenuTrigger
-interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof BaseMenu.Trigger> {
-  asChild?: boolean
-}
+interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof BaseMenu.Trigger> {}
 
-function DropdownMenuTrigger({ className, asChild, children, ...props }: DropdownMenuTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseMenu.Trigger
-        data-slot="dropdown-menu-trigger"
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
-  return (
-    <BaseMenu.Trigger data-slot="dropdown-menu-trigger" className={cn(className)} {...props}>
-      {children}
-    </BaseMenu.Trigger>
-  )
+function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps) {
+  return <BaseMenu.Trigger data-slot="dropdown-menu-trigger" className={cn(className)} {...props} />
 }
 
 // DropdownMenuContent (Portal + Positioner + Popup)
@@ -221,32 +203,14 @@ function DropdownMenuSub(props: React.ComponentPropsWithRef<typeof BaseMenu.Subm
 interface DropdownMenuSubTriggerProps
   extends React.ComponentPropsWithRef<typeof BaseMenu.SubmenuTrigger> {
   inset?: boolean
-  asChild?: boolean
 }
 
 function DropdownMenuSubTrigger({
   className,
   inset,
-  asChild,
   children,
   ...props
 }: DropdownMenuSubTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseMenu.SubmenuTrigger
-        data-slot="dropdown-menu-sub-trigger"
-        className={cn(
-          'flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[state=open]:bg-accent [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-          inset && 'pl-8',
-          className,
-        )}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
   return (
     <BaseMenu.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"

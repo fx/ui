@@ -41,25 +41,6 @@ export const Default: Story = {
   ),
 }
 
-export const AsChildTrigger: Story = {
-  render: () => (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline">Open (asChild)</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>asChild Dialog</DialogTitle>
-          <DialogDescription>Trigger rendered via asChild prop.</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  ),
-}
-
 export const LongContent: Story = {
   parameters: {
     docs: {

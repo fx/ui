@@ -5,14 +5,12 @@ import { describe, expect, it } from 'vitest'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip'
 
 describe('Tooltip', () => {
-  describe('TooltipTrigger asChild', () => {
-    it('renders child element instead of default button when asChild is true', () => {
+  describe('TooltipTrigger render', () => {
+    it('renders the given element instead of a button', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <a href="/info">Info Link</a>
-            </TooltipTrigger>
+            <TooltipTrigger nativeButton={false} render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -23,13 +21,11 @@ describe('Tooltip', () => {
       expect(link).toHaveAttribute('href', '/info')
     })
 
-    it('preserves data-slot attribute with asChild', () => {
+    it('keeps data-slot', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <a href="/info">Info Link</a>
-            </TooltipTrigger>
+            <TooltipTrigger nativeButton={false} render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -38,13 +34,15 @@ describe('Tooltip', () => {
       expect(link).toHaveAttribute('data-slot', 'tooltip-trigger')
     })
 
-    it('merges custom className with asChild', () => {
+    it('merges custom className', () => {
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild className="custom-trigger">
-              <a href="/info">Info Link</a>
-            </TooltipTrigger>
+            <TooltipTrigger
+              className="custom-trigger"
+              nativeButton={false}
+              render={<a href="/info">Info Link</a>}
+            />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,
@@ -53,14 +51,12 @@ describe('Tooltip', () => {
       expect(link.className).toContain('custom-trigger')
     })
 
-    it('forwards ref when asChild is true', () => {
+    it('forwards ref to the given element', () => {
       const ref = createRef<HTMLAnchorElement>()
       render(
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild ref={ref}>
-              <a href="/info">Info Link</a>
-            </TooltipTrigger>
+            <TooltipTrigger ref={ref} nativeButton={false} render={<a href="/info">Info Link</a>} />
             <TooltipContent>Tooltip text</TooltipContent>
           </Tooltip>
         </TooltipProvider>,

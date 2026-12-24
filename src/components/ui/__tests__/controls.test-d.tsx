@@ -24,8 +24,6 @@ describe('control props', () => {
   })
   it('rejects polymorphic rendering props', () => {
     // @ts-expect-error CopyButton owns its interactive element
-    assertType(<CopyButton text="hello" asChild />)
-    // @ts-expect-error CopyButton owns its interactive element
     assertType(<CopyButton text="hello" render={<a href="/">Link</a>} />)
   })
 })

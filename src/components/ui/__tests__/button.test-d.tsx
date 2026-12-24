@@ -18,14 +18,7 @@ describe('ButtonProps', () => {
 
   it('accepts the Base UI render prop', () => {
     assertType(<Button nativeButton={false} render={<a href="/home">Go home</a>} />)
-  })
-
-  it('accepts the Radix-compatible asChild prop', () => {
-    assertType(
-      <Button asChild>
-        <a href="/home">Go home</a>
-      </Button>,
-    )
+    assertType(<Button render={(props) => <button {...props} />}>Save</Button>)
   })
 
   it('accepts variant and size', () => {

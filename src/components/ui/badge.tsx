@@ -1,6 +1,5 @@
+import { useRender } from '@base-ui/react/use-render'
 import { cva, type VariantProps } from 'class-variance-authority'
-import * as React from 'react'
-import { Slot } from '@/lib/slot'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
@@ -21,31 +20,15 @@ const badgeVariants = cva(
   },
 )
 
-interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {
-  /**
-   * When true, the Badge renders its single child element instead of a `<span>`,
-   * merging variant classes and props onto that child via Slot.
-   * @default false
-   */
-  asChild?: boolean
-}
+interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
 
-function Badge({ className, variant, asChild, children, ...props }: BadgeProps) {
-  const classes = cn(badgeVariants({ variant }), className)
-  if (asChild) {
-    return (
-      <Slot data-slot="badge" className={classes} {...props}>
-        {React.Children.only(children) as React.ReactElement<Record<string, unknown>>}
-      </Slot>
-    )
-  }
-  return (
-    <span data-slot="badge" className={classes} {...props}>
-      {children}
-    </span>
-  )
+function Badge({ className, variant, render, ref, ...props }: BadgeProps) {
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    ref,
+    props: { 'data-slot': 'badge', className: cn(badgeVariants({ variant }), className), ...props },
+  })
 }
 
 export { Badge, badgeVariants }

@@ -11,8 +11,8 @@ const example = (
     />
     <Progress trackClassName="h-1" indicatorClassName="bg-foreground" />
     <SheetContent side="bottom" flush showCloseButton={false} />
-    <CollapsibleTrigger asChild nativeButton={false}>
-      <div>Open</div>
+    <CollapsibleTrigger nativeButton={false} render={<div />}>
+      Open
     </CollapsibleTrigger>
   </>
 )

@@ -86,6 +86,29 @@ dependency of `@fx/ui`, so no extra install is needed.
 `--collapsible-panel-height`, because the versions bundled with
 `tw-animate-css` target Radix, Bits, and Reka variables instead.
 
+## Composing with `render`
+
+Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`; props on your element win. Buttons, badges and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
+
+```tsx
+import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from '@fx/ui'
+
+<Dialog>
+  <DialogTrigger render={<Button variant="outline" />}>Edit plant</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Edit plant</DialogTitle>
+  </DialogContent>
+</Dialog>
+```
+
+Buttons and triggers expect a native `<button>`. Set `nativeButton={false}` when you render anything else, such as a link:
+
+```tsx
+<Button nativeButton={false} render={<a href="/plants" />}>All plants</Button>
+```
+
+This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role; they and `DropdownMenuSubTrigger` do not need `nativeButton`.
+
 ## Design tokens
 
 Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.

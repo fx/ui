@@ -63,7 +63,7 @@ function Plants() {
     h(
       Dialog,
       { open, onOpenChange: setOpen },
-      h(DialogTrigger, { asChild: true }, h(Button, null, 'Add plant')),
+      h(DialogTrigger, { render: h(Button) }, 'Add plant'),
       h(
         DialogContent,
         null,

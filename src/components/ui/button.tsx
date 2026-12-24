@@ -1,6 +1,6 @@
 import { Button as BaseButton } from '@base-ui/react/button'
 import { cva, type VariantProps } from 'class-variance-authority'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
@@ -35,43 +35,28 @@ const buttonVariants = cva(
   },
 )
 
-interface ButtonOwnProps extends VariantProps<typeof buttonVariants> {
-  /**
-   * When true, the Button renders its single child element instead of a `<button>`,
-   * merging variant classes and props onto that child via Base UI's `render` prop.
-   * Provided for Radix UI API compatibility. For new code, prefer passing the
-   * `render` prop directly (inherited from Base UI).
-   * @default false
-   */
-  asChild?: boolean
-}
-
 /**
  * Base UI types its button props as a union discriminated by `nativeButton`, so
  * this has to stay an intersection: an interface cannot extend a union, and
  * declaring it as one silently emits a `ButtonProps` with none of the union's
  * members — no `children`, no `className`, no native button attributes.
  */
-type ButtonProps = React.ComponentPropsWithRef<typeof BaseButton> & ButtonOwnProps
+type ButtonProps = React.ComponentPropsWithRef<typeof BaseButton> &
+  VariantProps<typeof buttonVariants>
 
 /**
  * A button component built on Base UI's Button primitive.
  *
- * Supports polymorphic rendering via Base UI's `render` prop (preferred)
- * or the Radix-compatible `asChild` prop.
+ * Renders another element or component with Base UI's `render` prop. Set
+ * `nativeButton={false}` when that is not a `<button>`.
  */
-function Button({ className, variant, size, asChild, children, ...props }: ButtonProps) {
-  const variantClasses = cn(buttonVariants({ variant, size }), className)
-
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return <BaseButton data-slot="button" className={variantClasses} render={child} {...props} />
-  }
-
+function Button({ className, variant, size, ...props }: ButtonProps) {
   return (
-    <BaseButton data-slot="button" className={variantClasses} {...props}>
-      {children}
-    </BaseButton>
+    <BaseButton
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
   )
 }
 

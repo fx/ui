@@ -26,19 +26,6 @@ export const Default: Story = {
   ),
 }
 
-export const AsChildTrigger: Story = {
-  render: () => (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="outline">Hover me (asChild)</Button>
-        </TooltipTrigger>
-        <TooltipContent>Tooltip via asChild trigger</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  ),
-}
-
 export const Delayed: Story = {
   render: () => (
     <TooltipProvider>

@@ -10,28 +10,10 @@ function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
 }
 
 // DialogTrigger
-interface DialogTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {
-  asChild?: boolean
-}
+interface DialogTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {}
 
-function DialogTrigger({ className, asChild, children, ...props }: DialogTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseDialog.Trigger
-        data-slot="dialog-trigger"
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
-  return (
-    <BaseDialog.Trigger data-slot="dialog-trigger" className={cn(className)} {...props}>
-      {children}
-    </BaseDialog.Trigger>
-  )
+function DialogTrigger({ className, ...props }: DialogTriggerProps) {
+  return <BaseDialog.Trigger data-slot="dialog-trigger" className={cn(className)} {...props} />
 }
 
 // DialogClose

@@ -1,7 +1,7 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 // Sheet Root
@@ -10,28 +10,10 @@ function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
 }
 
 // SheetTrigger
-interface SheetTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {
-  asChild?: boolean
-}
+interface SheetTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {}
 
-function SheetTrigger({ className, asChild, children, ...props }: SheetTriggerProps) {
-  if (asChild) {
-    const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>
-    return (
-      <BaseDialog.Trigger
-        data-slot="sheet-trigger"
-        className={cn(className)}
-        render={child}
-        {...props}
-      />
-    )
-  }
-
-  return (
-    <BaseDialog.Trigger data-slot="sheet-trigger" className={cn(className)} {...props}>
-      {children}
-    </BaseDialog.Trigger>
-  )
+function SheetTrigger({ className, ...props }: SheetTriggerProps) {
+  return <BaseDialog.Trigger data-slot="sheet-trigger" className={cn(className)} {...props} />
 }
 
 // SheetClose
