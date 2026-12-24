@@ -8,8 +8,9 @@ const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariant
 
 // ToggleGroup
 interface ToggleGroupProps<Value extends string = string>
-  extends BaseToggleGroup.Props<Value>,
+  extends Omit<BaseToggleGroup.Props<Value>, 'className'>,
     VariantProps<typeof toggleVariants> {
+  className?: string | undefined
   ref?: React.Ref<HTMLDivElement> | undefined
 }
 

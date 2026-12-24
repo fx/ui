@@ -5,7 +5,9 @@ import {
   type CommandBlockProps,
   CopyButton,
   type CopyButtonProps,
+  Toggle,
   ToggleGroup,
+  ToggleGroupItem,
   type ToggleGroupProps,
 } from '@/index'
 
@@ -60,5 +62,17 @@ describe('ToggleGroup values', () => {
     })
     // @ts-expect-error the value is always an array
     assertType(<ToggleGroup defaultValue="left" />)
+  })
+})
+
+describe('toggle class names', () => {
+  it('accepts only strings', () => {
+    assertType(<Toggle className="custom" />)
+    // @ts-expect-error functions are not supported
+    assertType(<Toggle className={() => 'custom'} />)
+    // @ts-expect-error functions are not supported
+    assertType(<ToggleGroup className={() => 'custom'} />)
+    // @ts-expect-error functions are not supported
+    assertType(<ToggleGroupItem value="left" className={() => 'custom'} />)
   })
 })

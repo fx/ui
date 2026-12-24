@@ -26,8 +26,10 @@ const toggleVariants = cva(
 )
 
 interface ToggleProps
-  extends React.ComponentPropsWithRef<typeof BaseToggle>,
-    VariantProps<typeof toggleVariants> {}
+  extends Omit<React.ComponentPropsWithRef<typeof BaseToggle>, 'className'>,
+    VariantProps<typeof toggleVariants> {
+  className?: string | undefined
+}
 
 function Toggle({ className, variant, size, ...props }: ToggleProps) {
   return (
