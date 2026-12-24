@@ -1,0 +1,263 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { createRef, useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import type { ResourceView } from '../resource'
+import { ResourceFilters } from '../resource-filters'
+import { ResourceList, type ResourceListProps } from '../resource-list'
+import { fields, type Plant, plants } from './plants'
+
+function setup(props: Partial<ResourceListProps<Plant>> = {}) {
+  const onViewChange = vi.fn<(view: ResourceView) => void>()
+  const element = (more: Partial<ResourceListProps<Plant>> = {}) => (
+    <ResourceList
+      label="Plants"
+      items={plants}
+      fields={fields}
+      onViewChange={onViewChange}
+      {...props}
+      {...more}
+    />
+  )
+  const { rerender } = render(element())
+  return {
+    onViewChange,
+    update: (more: Partial<ResourceListProps<Plant>>) => rerender(element(more)),
+  }
+}
+
+const names = () => screen.queryAllByRole('rowheader').map((cell) => cell.textContent)
+const search = () => screen.getByRole('searchbox', { name: 'Search Plants' })
+const button = (name: string) => screen.getByRole('button', { name })
+
+async function toggle(filter: string, ...labels: string[]) {
+  fireEvent.click(button(`Filter ${filter}`))
+  for (const name of labels) fireEvent.click(await screen.findByRole('menuitemcheckbox', { name }))
+}
+
+describe('ResourceList', () => {
+  it('renders a labelled table with a title column and formatted values', () => {
+    const ref = createRef<HTMLDivElement>()
+    setup({ ref, className: 'custom', id: 'plants', itemHref: ({ id }) => `/plants/${id}` })
+    expect(ref.current).toHaveAttribute('data-slot', 'resource-list')
+    expect(ref.current).toHaveAttribute('id', 'plants')
+    expect(ref.current).toHaveClass('custom')
+
+    const table = screen.getByRole('table', { name: 'Plants' })
+    expect(table).toHaveAttribute('aria-busy', 'false')
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(7)
+    expect(screen.getByRole('link', { name: 'Fern 10' })).toHaveAttribute('href', '/plants/1')
+    expect(screen.getByRole('status')).toHaveTextContent(/^4$/)
+
+    const cells = within(screen.getByRole('row', { name: /Fern 9/ })).getAllByRole('cell')
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      'Half sun',
+      '–None',
+      'shade',
+      '1200',
+      '–None',
+      'No',
+    ])
+    const time = screen.getByRole('row', { name: /Fern 10/ }).querySelector('time')
+    expect(time).toHaveAttribute('datetime', plants[0]?.planted?.toISOString())
+    expect(time).toHaveTextContent('2026')
+  })
+
+  it('hides hidden fields and uses render only to show', () => {
+    setup({
+      fields: [
+        { id: 'bed', label: 'Bed', hidden: true },
+        { id: 'name', label: 'Name', render: ({ name }) => <b>{name.toUpperCase()}</b> },
+      ],
+    })
+    expect(screen.getAllByRole('columnheader')).toHaveLength(1)
+    expect(names()).toContain('BASIL')
+    fireEvent.change(search(), { target: { value: 'north' } })
+    expect(names()).toEqual(['FERN 10'])
+  })
+
+  it('sorts by a column: ascending, descending, then not', () => {
+    const { onViewChange } = setup()
+    const head = () => screen.getByRole('columnheader', { name: 'Height' })
+    expect(head()).not.toHaveAttribute('aria-sort')
+    fireEvent.click(button('Height'))
+    expect(head()).toHaveAttribute('aria-sort', 'ascending')
+    expect(names()).toEqual(['Älpine rose', 'Fern 10', 'Fern 9', 'basil'])
+    fireEvent.click(button('Height'))
+    expect(head()).toHaveAttribute('aria-sort', 'descending')
+    expect(names()).toEqual(['Fern 9', 'Fern 10', 'Älpine rose', 'basil'])
+    expect(document.querySelectorAll('[aria-sort]')).toHaveLength(1)
+    fireEvent.click(button('Height'))
+    expect(head()).not.toHaveAttribute('aria-sort')
+    expect(names()).toEqual(plants.map(({ name }) => name))
+    expect(onViewChange.mock.calls.map(([view]) => view)).toEqual([
+      { sort: { field: 'height', direction: 'asc' } },
+      { sort: { field: 'height', direction: 'desc' } },
+      {},
+    ])
+  })
+
+  it('has no sort button for a field that opts out', () => {
+    setup({ fields: [{ id: 'name', label: 'Name', sort: false }] })
+    expect(screen.queryByRole('button', { name: 'Name' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
+  })
+
+  it('searches and leaves a plain view behind', () => {
+    const { onViewChange } = setup()
+    fireEvent.change(search(), { target: { value: 'fern' } })
+    expect(names()).toEqual(['Fern 10', 'Fern 9'])
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 4')
+    fireEvent.change(search(), { target: { value: '' } })
+    expect(onViewChange.mock.calls).toEqual([[{ search: 'fern' }], [{}]])
+  })
+
+  it('filters by several values and stays open', async () => {
+    const { onViewChange } = setup()
+    await toggle('Light', 'Shade lover', 'Full sun')
+    expect(names()).toEqual(['Fern 10', 'basil'])
+    expect(onViewChange).toHaveBeenLastCalledWith({ filters: { light: ['low', 'high'] } })
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Full sun' })).toBeChecked()
+    expect(screen.getByText('Light (2)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Full sun' }))
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Shade lover' }))
+    expect(onViewChange).toHaveBeenLastCalledWith({})
+  })
+
+  it('offers None only when a value is missing', async () => {
+    setup()
+    await toggle('Bed', 'None')
+    expect(names()).toEqual(['basil', 'Fern 9'])
+    fireEvent.click(screen.getByText('Light', { selector: '[aria-haspopup]' }))
+    await screen.findByRole('menuitemcheckbox', { name: 'Full sun' })
+    expect(
+      within(screen.getByRole('menu', { name: 'Filter Light' })).queryByText('None'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('clears search and filters, keeps the sort and focuses the search', () => {
+    const sort = { field: 'name', direction: 'asc' } as const
+    const { onViewChange } = setup({
+      defaultView: { search: 'fern', filters: { light: ['low'] }, sort },
+    })
+    expect(names()).toEqual(['Fern 10'])
+    fireEvent.click(button('Clear'))
+    expect(onViewChange).toHaveBeenLastCalledWith({ sort })
+    expect(search()).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+  })
+
+  it('says when nothing matches, and clears from there', () => {
+    setup({ defaultView: { search: 'cactus' }, search: false })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 4')
+    fireEvent.click(button('Clear search and filters'))
+    expect(names()).toHaveLength(4)
+    expect(button('Filter Light')).toHaveFocus()
+  })
+
+  it('leaves a controlled view to its owner', () => {
+    const { onViewChange, update } = setup({ view: { search: 'fern' } })
+    fireEvent.change(search(), { target: { value: 'basil' } })
+    expect(onViewChange).toHaveBeenCalledWith({ search: 'basil' })
+    expect(names()).toEqual(['Fern 10', 'Fern 9'])
+    update({ view: { search: 'basil' } })
+    expect(names()).toEqual(['basil'])
+  })
+
+  describe('manual', () => {
+    it('shows the items as they are, with their number', () => {
+      setup({
+        manual: true,
+        view: { search: 'cactus', sort: { field: 'name', direction: 'asc' } },
+      })
+      expect(names()).toEqual(plants.map(({ name }) => name))
+      expect(screen.getByRole('status')).toHaveTextContent(/^4$/)
+    })
+
+    it('tells no matches from no items', () => {
+      const { update } = setup({ manual: true, items: [], view: { search: 'cactus' } })
+      expect(screen.getByText('No matches')).toBeInTheDocument()
+      update({ view: {} })
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+    })
+  })
+
+  describe('loading, error and empty', () => {
+    it('shows placeholders until there are items', () => {
+      const { update } = setup({ items: [], loading: true })
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+      expect(document.querySelector('[data-slot=skeleton]')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Loading')
+      expect(search()).toBeInTheDocument()
+      update({ items: plants })
+      expect(document.querySelector('[data-slot=skeleton]')).not.toBeInTheDocument()
+      expect(names()).toHaveLength(4)
+    })
+
+    it('shows an error above the items it keeps', () => {
+      const onRetry = vi.fn()
+      setup({ error: 'The garden is closed', onRetry })
+      expect(screen.getByRole('alert')).toHaveTextContent('The garden is closed')
+      expect(names()).toHaveLength(4)
+      fireEvent.click(button('Try again'))
+      expect(onRetry).toHaveBeenCalledExactlyOnceWith()
+    })
+
+    it('does not call a failed list empty, nor false an error', () => {
+      const { update } = setup({ items: [], error: 'The garden is closed' })
+      expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+      update({ error: false })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+    })
+
+    it('hides search and filters without items, but not the toolbar', () => {
+      setup({
+        items: [],
+        empty: <p>Plant something</p>,
+        toolbar: <button type="button">Import</button>,
+      })
+      expect(screen.getByText('Plant something')).toBeInTheDocument()
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('button')).toEqual([button('Import')])
+    })
+  })
+})
+
+describe('ResourceFilters', () => {
+  it('works alone', () => {
+    const ref = createRef<HTMLDivElement>()
+    function Board() {
+      const [view, setView] = useState<ResourceView>({ filters: { bed: ['North'] } })
+      return (
+        <ResourceFilters
+          ref={ref}
+          label="plants"
+          items={plants}
+          fields={fields}
+          view={view}
+          onViewChange={setView}
+          className="custom"
+        >
+          <button type="button">More</button>
+        </ResourceFilters>
+      )
+    }
+    render(<Board />)
+    expect(ref.current).toHaveAttribute('data-slot', 'resource-filters')
+    expect(ref.current).toHaveClass('custom')
+    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
+      'Light',
+      'Bed (1)',
+      'Tags',
+      'Edible',
+      'Clear',
+      'More',
+    ])
+    fireEvent.click(button('Clear'))
+    expect(button('Filter Bed')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Search plants' })).toHaveFocus()
+  })
+})

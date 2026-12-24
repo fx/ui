@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { type Plant, plantFields, plants } from './__tests__/story-plants'
+import { EmptyState } from './empty-state'
+import type { ResourceView } from './resource'
+import { ResourceList } from './resource-list'
+
+const meta: Meta<typeof ResourceList<Plant>> = {
+  title: 'Patterns/ResourceList',
+  component: ResourceList<Plant>,
+  args: {
+    label: 'plants',
+    items: plants,
+    fields: plantFields,
+    itemHref: ({ id }) => `#plants/${id}`,
+  },
+}
+
+export default meta
+type Story = StoryObj<typeof ResourceList<Plant>>
+
+export const Default: Story = {}
+
+export const Loading: Story = { args: { items: [], loading: true } }
+
+export const Failed: Story = {
+  args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
+}
+
+export const FailedReload: Story = {
+  args: { error: 'The garden did not answer. These plants may be out of date.', onRetry: () => {} },
+}
+
+export const Empty: Story = {
+  args: {
+    items: [],
+    empty: (
+      <EmptyState title="No plants yet" description="Plants that you add show up here.">
+        <Button size="sm">New plant</Button>
+      </EmptyState>
+    ),
+  },
+}
+
+export const NoMatches: Story = { args: { defaultView: { search: 'cactus' } } }
+
+export const WithToolbar: Story = {
+  args: {
+    toolbar: (
+      <Button variant="outline" size="sm">
+        Export
+      </Button>
+    ),
+  },
+}
+
+/** The page holds the view, for example to keep it in the address. */
+export const Controlled: Story = {
+  render: (args) => {
+    const [view, setView] = useState<ResourceView>({
+      filters: { status: ['growing'] },
+      sort: { field: 'planted', direction: 'desc' },
+    })
+    return (
+      <div className="flex flex-col gap-4">
+        <ResourceList {...args} view={view} onViewChange={setView} />
+        <pre className="text-xs text-muted-foreground">{JSON.stringify(view, null, 2)}</pre>
+      </div>
+    )
+  },
+}

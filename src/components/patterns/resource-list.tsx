@@ -1,0 +1,265 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
+import * as React from 'react'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
+import { EmptyState } from './empty-state'
+import { FieldValue } from './field-value'
+import { hasError, LoadError } from './load-error'
+import {
+  applyResourceView,
+  isNarrowed,
+  type LoadState,
+  type ResourceField,
+  type ResourceItem,
+  type ResourceView,
+} from './resource'
+import { clearedView, focusFilters, ResourceFilters } from './resource-filters'
+
+interface ResourceListProps<Item extends ResourceItem>
+  extends LoadState,
+    Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
+  /** Accessible name of the table, such as "Plants". The search uses it too. */
+  label: string
+  items: readonly Item[]
+  /** The columns. The first visible one is the title of the item. */
+  fields: readonly ResourceField<Item>[]
+  /** Makes the title a link. */
+  itemHref?: (item: Item) => string
+  view?: ResourceView
+  defaultView?: ResourceView
+  onViewChange?: (view: ResourceView) => void
+  /** The items are already searched, filtered and sorted, such as by a server. */
+  manual?: boolean
+  /** Default true. */
+  search?: boolean
+  /** Shown after the filters. */
+  toolbar?: React.ReactNode
+  /** Shown when there are no items at all. */
+  empty?: React.ReactNode
+}
+
+/** A table of items that can be searched, filtered and sorted. */
+function ResourceList<Item extends ResourceItem>({
+  label,
+  items,
+  fields,
+  itemHref,
+  view: controlledView,
+  defaultView = {},
+  onViewChange,
+  manual = false,
+  search = true,
+  toolbar,
+  loading = false,
+  error,
+  onRetry,
+  empty = <EmptyState title="Nothing here yet" />,
+  className,
+  ...props
+}: ResourceListProps<Item>) {
+  const [ownView, setOwnView] = React.useState(defaultView)
+  const view = controlledView ?? ownView
+  const changeView = (next: ResourceView) => {
+    setOwnView(next)
+    onViewChange?.(next)
+  }
+
+  const columns = fields.filter(({ hidden }) => !hidden)
+  const shown = manual ? items : applyResourceView(items, fields, view)
+  const narrowed = isNarrowed(fields, view)
+  const pending = loading && items.length === 0
+
+  let content: React.ReactNode = null
+  if (pending || shown.length > 0) {
+    content = (
+      <Table aria-label={label} aria-busy={loading}>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            {columns.map((field) => (
+              <ColumnHead key={field.id} field={field} view={view} onViewChange={changeView} />
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {pending ? (
+            <SkeletonRows columns={columns.length} />
+          ) : (
+            shown.map((item) => (
+              <ItemRow key={item.id} item={item} columns={columns} href={itemHref?.(item)} />
+            ))
+          )}
+        </TableBody>
+      </Table>
+    )
+  } else if (items.length > 0 || (manual && narrowed)) {
+    content = (
+      <EmptyState title="No matches">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            focusFilters(event.currentTarget.closest('[data-slot=resource-list]'))
+            changeView(clearedView(view))
+          }}
+        >
+          Clear search and filters
+        </Button>
+      </EmptyState>
+    )
+  } else if (!hasError(error)) {
+    content = empty
+  }
+
+  return (
+    <div
+      data-slot="resource-list"
+      className={cn('flex min-w-0 flex-col gap-3', className)}
+      {...props}
+    >
+      <div data-slot="resource-list-toolbar" className="flex flex-wrap items-center gap-2">
+        {(items.length > 0 || narrowed || loading) && (
+          <ResourceFilters
+            label={label}
+            items={items}
+            fields={fields}
+            view={view}
+            onViewChange={changeView}
+            search={search}
+            className="contents"
+          />
+        )}
+        {toolbar}
+        {/* Always there, so that a change is announced. */}
+        <output className="ml-auto text-sm text-muted-foreground tabular-nums">
+          {pending && <span className="sr-only">Loading</span>}
+          {items.length > 0 &&
+            (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
+        </output>
+      </div>
+      <LoadError error={error} onRetry={onRetry} />
+      {content}
+    </div>
+  )
+}
+
+interface ColumnHeadProps<Item> {
+  field: ResourceField<Item>
+  view: ResourceView
+  onViewChange: (view: ResourceView) => void
+}
+
+function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) {
+  const direction = view.sort?.field === field.id ? view.sort.direction : undefined
+  const alignEnd = field.align === 'end'
+  const Icon = { asc: ArrowUp, desc: ArrowDown, none: ChevronsUpDown }[direction ?? 'none']
+
+  // Ascending, then descending, then the given order again.
+  const changeSort = () => {
+    const { sort: _, ...rest } = view
+    if (direction === 'desc') onViewChange(rest)
+    else
+      onViewChange({
+        ...rest,
+        sort: { field: field.id, direction: direction === 'asc' ? 'desc' : 'asc' },
+      })
+  }
+
+  return (
+    <TableHead
+      scope="col"
+      aria-sort={direction && (direction === 'asc' ? 'ascending' : 'descending')}
+      className={cn(alignEnd && 'text-right', field.sort !== false && 'p-0')}
+    >
+      {field.sort === false ? (
+        field.label
+      ) : (
+        <button
+          type="button"
+          onClick={changeSort}
+          className={cn(
+            'flex h-10 w-full cursor-pointer items-center gap-1 px-2 transition-colors hover:bg-accent hover:text-accent-foreground',
+            // Inset, because the table clips what is outside of it.
+            'outline-none ring-ring/50 ring-inset focus-visible:ring-[3px]',
+            alignEnd && 'flex-row-reverse',
+          )}
+        >
+          {field.label}
+          <Icon
+            aria-hidden="true"
+            className={cn('size-3.5 shrink-0', !direction && 'text-muted-foreground/60')}
+          />
+        </button>
+      )}
+    </TableHead>
+  )
+}
+
+interface ItemRowProps<Item> {
+  item: Item
+  columns: readonly ResourceField<Item>[]
+  href: string | undefined
+}
+
+function ItemRow<Item>({ item, columns, href }: ItemRowProps<Item>) {
+  return (
+    <TableRow>
+      {columns.map((field, index) => {
+        const value = <FieldValue field={field} item={item} />
+        const align = field.align === 'end' && 'text-right'
+        if (index > 0)
+          return (
+            <TableCell key={field.id} className={cn(align)}>
+              {value}
+            </TableCell>
+          )
+        // Takes the space that the other columns leave, and is the only one to wrap.
+        return (
+          <TableHead
+            key={field.id}
+            scope="row"
+            className={cn('h-auto w-full border-b-0 py-2 whitespace-normal', align)}
+          >
+            <div className="min-w-48 wrap-anywhere">
+              {href === undefined ? (
+                value
+              ) : (
+                <a
+                  href={href}
+                  className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]"
+                >
+                  {value}
+                </a>
+              )}
+            </div>
+          </TableHead>
+        )
+      })}
+    </TableRow>
+  )
+}
+
+function SkeletonRows({ columns }: { columns: number }) {
+  return ['w-48', 'w-36', 'w-44', 'w-32', 'w-40'].map((width) => (
+    <TableRow key={width} aria-hidden="true">
+      {Array.from({ length: columns }, (_, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: The cells are all alike.
+        <TableCell key={index} className={cn(index === 0 && 'w-full')}>
+          <Skeleton className={cn('my-0.5 h-4', index === 0 ? width : 'w-16')} />
+        </TableCell>
+      ))}
+    </TableRow>
+  ))
+}
+
+export { ResourceList }
+export type { ResourceListProps }
