@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import {
@@ -83,6 +84,45 @@ describe('Select', () => {
       </Select>,
     )
     expect(screen.getByRole('combobox').className).toContain('custom-class')
+  })
+
+  describe('SelectValue', () => {
+    function renderSelect(defaultValue?: string) {
+      render(
+        <Select {...(defaultValue === undefined ? {} : { defaultValue })}>
+          <SelectTrigger aria-label="Pick fruit">
+            <SelectValue data-testid="value" placeholder="Select a fruit" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="apple">Apple</SelectItem>
+          </SelectContent>
+        </Select>,
+      )
+      return screen.getByTestId('value')
+    }
+
+    it('mutes the placeholder only', () => {
+      const value = renderSelect()
+      expect(value).toHaveTextContent('Select a fruit')
+      expect(value).toHaveAttribute('data-placeholder')
+      expect(value).toHaveClass('text-foreground', 'data-[placeholder]:text-muted-foreground')
+      expect(value).not.toHaveClass('text-muted-foreground')
+    })
+
+    it('does not mark a default value as a placeholder', () => {
+      const value = renderSelect('apple')
+      expect(value).toHaveTextContent('apple')
+      expect(value).not.toHaveAttribute('data-placeholder')
+    })
+
+    it('drops the placeholder state when the user chooses a value', async () => {
+      const user = userEvent.setup()
+      const value = renderSelect()
+      await user.click(screen.getByRole('combobox', { name: 'Pick fruit' }))
+      await user.click(await screen.findByRole('option', { name: 'Apple' }))
+      expect(value).toHaveTextContent('apple')
+      expect(value).not.toHaveAttribute('data-placeholder')
+    })
   })
 
   describe('SelectTrigger asChild', () => {

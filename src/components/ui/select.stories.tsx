@@ -37,6 +37,30 @@ export const Default: Story = {
   ),
 }
 
+export const PlaceholderAndValue: Story = {
+  name: 'Placeholder and value',
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <Select>
+        <SelectTrigger className="w-48" aria-label="Empty">
+          <SelectValue placeholder="Select a fruit" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="apple">Apple</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select defaultValue="apple">
+        <SelectTrigger className="w-48" aria-label="Chosen">
+          <SelectValue placeholder="Select a fruit" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="apple">Apple</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+}
+
 export const PositionTop: Story = {
   name: 'Position: Top',
   render: () => (

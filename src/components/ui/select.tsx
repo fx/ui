@@ -67,7 +67,7 @@ function SelectValue({
   return (
     <BaseSelect.Value
       data-slot="select-value"
-      className={cn('text-muted-foreground data-[has-value]:text-foreground', className)}
+      className={cn('text-foreground data-[placeholder]:text-muted-foreground', className)}
       {...props}
     />
   )
