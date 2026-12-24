@@ -105,6 +105,20 @@ describe.each([
     expect(screen.getByRole('article')).toHaveTextContent('Lorem ipsum')
     expect(ui.identityIndex('a', 0xffffffff)).toBe(0xe40c292c + 1)
   })
+
+  it('renders a page', () => {
+    render(
+      <ui.Page title="Plants">
+        <ui.PageSection title="Beds">
+          <ui.EmptyState title="No beds yet" />
+        </ui.PageSection>
+      </ui.Page>,
+    )
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByRole('heading', { level: 1, name: 'Plants' }),
+    )
+    expect(screen.getByRole('region', { name: 'Beds' })).toHaveTextContent('No beds yet')
+  })
 })
 
 it('leaves Recharts external in both artifacts', () => {

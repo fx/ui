@@ -1,5 +1,5 @@
 import { ChartTooltipContent } from '../dist/charts.js'
-import { CollapsibleTrigger, Progress, SheetContent } from '../dist/index.js'
+import { CollapsibleTrigger, EmptyState, Page, Progress, SheetContent } from '../dist/index.js'
 
 const example = (
   <>
@@ -12,6 +12,9 @@ const example = (
     />
     <Progress trackClassName="h-1" indicatorClassName="bg-foreground" />
     <SheetContent side="bottom" flush showCloseButton={false} />
+    <Page title="Plants" breadcrumbs={[{ label: 'Garden', href: '/' }]}>
+      <EmptyState title="No plants yet" />
+    </Page>
     <CollapsibleTrigger nativeButton={false} render={<div />}>
       Open
     </CollapsibleTrigger>
