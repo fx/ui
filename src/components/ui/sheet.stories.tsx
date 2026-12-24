@@ -1,6 +1,5 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
-import type { SheetContentProps } from './sheet'
 import {
   Sheet,
   SheetClose,
@@ -12,8 +11,6 @@ import {
   SheetTrigger,
 } from './sheet'
 
-type SheetStoryArgs = { side: SheetContentProps['side'] }
-
 const meta = {
   parameters: {
     docs: {
@@ -21,17 +18,17 @@ const meta = {
     },
   },
   title: 'Overlay/Sheet',
-  component: Sheet,
+  component: SheetContent,
   argTypes: {
     side: {
       control: 'select',
       options: ['top', 'right', 'bottom', 'left'],
     },
   },
-} satisfies Meta<SheetStoryArgs>
+} satisfies Meta<typeof SheetContent>
 
 export default meta
-type Story = StoryObj<SheetStoryArgs>
+type Story = StoryObj<typeof SheetContent>
 
 export const Default: Story = {
   args: {

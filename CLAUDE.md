@@ -26,6 +26,7 @@ bun run test             # Run all tests (971 tests across 48 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
+bun run typecheck        # Type-check the source, the stories and the Storybook config
 bun run tokens           # Generate both tokens.css files and docs/tokens.md from src/tokens/tokens.ts
 bun run tokens:check     # Fail if a generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
@@ -78,7 +79,7 @@ Tests live in `src/components/ui/__tests__/[component].test.tsx`. Pattern:
 
 ## Stories Pattern
 
-Stories live alongside components at `src/components/ui/[component].stories.tsx`. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`. Organized by category: Foundation, Form, Container, Overlay, Complex.
+Stories live alongside components at `src/components/ui/[component].stories.tsx`. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`, imported from `@storybook/react-vite`. Organized by category: Foundation, Form, Container, Overlay, Complex.
 
 **Every component MUST have a corresponding Storybook story.** When adding a new component, always create its story file. When modifying a component's API or visual behavior, update its story to reflect the changes.
 
