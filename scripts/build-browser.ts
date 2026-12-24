@@ -62,10 +62,10 @@ function checkModules(chunks: OutputChunk[]): void {
   const files = chunks.map(({ fileName }) => fileName).sort()
   assert(files.join() === 'charts.js,core.js,shared.js', `Unexpected modules: ${files}`)
   for (const { fileName, code, imports, dynamicImports } of chunks) {
-    for (const id of [...imports, ...dynamicImports])
-      assert(isReact(id) || files.includes(id), `${fileName} imports ${id}`)
+    const loaded = [...imports, ...dynamicImports]
+    for (const id of loaded) assert(isReact(id) || files.includes(id), `${fileName} imports ${id}`)
     assert(!/\bprocess\./.test(code), `${fileName} refers to process`)
-    assert(fileName === 'charts.js' || !imports.includes('charts.js'), `${fileName} loads charts`)
+    assert(fileName === 'charts.js' || !loaded.includes('charts.js'), `${fileName} loads charts`)
   }
 }
 

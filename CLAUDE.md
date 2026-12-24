@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (919 tests across 52 suites)
+bun run test             # Run all tests (930 tests across 53 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix

@@ -24,4 +24,12 @@ describe('compareSizes', () => {
       'index.css is in the record but was not built',
     ])
   })
+
+  it('reports measures that were added or are gone', () => {
+    const measured = { 'core.js': { raw: 1000, brotli: 250 }, 'index.css': recorded['index.css'] }
+    expect(compareSizes(recorded, measured)).toEqual([
+      'core.js gzip is in the record but was not measured',
+      'core.js brotli: 0 -> 250 bytes (new)',
+    ])
+  })
 })

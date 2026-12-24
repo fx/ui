@@ -1,7 +1,7 @@
 // Serves the pages in site/, the built library and React, with a strict content security policy.
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, posix } from 'node:path'
 
 const site = join(import.meta.dirname, 'site')
 const library = join(import.meta.dirname, '../../dist-browser')
@@ -33,7 +33,7 @@ function locate(path: string): string {
 }
 
 createServer(async (request, response) => {
-  const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname)
+  const path = posix.normalize(new URL(request.url ?? '/', 'http://localhost').pathname)
   const body = await readFile(locate(path)).catch(() => undefined)
   if (body === undefined) {
     response.writeHead(404).end()

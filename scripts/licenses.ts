@@ -12,9 +12,11 @@ export const bundledFiles = (output: (OutputAsset | OutputChunk)[]): string[] =>
 
 /**
  * The directory of the package a file belongs to, or nothing for the library's own files.
- * Also reads module ids with a `\0` prefix or a query, which bundler plugins add.
+ * Also reads module ids with a `\0` prefix or a query, which bundler plugins add, and Windows
+ * paths, which it returns with forward slashes.
  */
-const packageDir = (file: string) => file.match(/\/.*\/node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]
+export const packageDir = (file: string) =>
+  file.replaceAll('\\', '/').match(/(?:\b[a-z]:)?\/.*\/node_modules\/(?:@[^/]+\/)?[^/]+/i)?.[0]
 
 /** Minifying drops licence comments, so the licences travel in a file of their own. */
 export function writeLicenses(outDir: string, files: string[]): void {
