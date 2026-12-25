@@ -26,6 +26,8 @@ const hostile = `
 [bad]: javascript:window.harmed=true
 
 [link](#there)
+
+https://example.com/bare_link.
 `
 
 createRoot(document.getElementById('root')).render([

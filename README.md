@@ -416,10 +416,11 @@ import { Markdown } from '@fx/ui/markdown'
 <Markdown size="sm" compactHeadings>{note.text}</Markdown>
 ```
 
-It knows CommonMark and GitHub's tables, task lists and strikethrough, and is made for untrusted text:
+It knows CommonMark and GitHub's tables, task lists, strikethrough and bare links, and is made for untrusted text:
 
 - HTML in the text is shown as text. Markdown between the tags still works.
-- Links are written `[text](url)` or `<url>`. They go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
+- Links are written `[text](url)` or `<url>`. A bare address that starts with `https://`, `http://` or `www.`, and a bare email address, is a link too, without the punctuation after it. Quotation marks and Chinese and Japanese punctuation end an address, but letters straight after one belong to it, so put a space before them. Emphasis and entities in a bare address are read first, so put one like `<https://example.com/_a_>` in angle brackets.
+- Links go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
 - Images are links, because loading one tells its host about the reader. `images` shows those from `http`, `https` and relative addresses.
 - Text that would take the parser too long is shown as it is. The slowest texts found below these limits took about two seconds in Node.js on a server; slower devices need longer:
   - 100,000 characters

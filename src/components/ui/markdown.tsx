@@ -27,7 +27,7 @@ interface MarkdownProps extends Omit<ProseProps, 'children' | 'dangerouslySetInn
   images?: boolean
 }
 
-/** Untrusted Markdown, with GitHub's tables, task lists and strikethrough, as `Prose`. */
+/** Untrusted Markdown in `Prose`, with tables, task lists, strikethrough and bare links. */
 function Markdown({ children, images = false, ...props }: MarkdownProps) {
   const content = React.useMemo(() => renderMarkdown(children, images), [children, images])
   return <Prose {...props}>{content}</Prose>
@@ -153,6 +153,8 @@ function renderNode(node: Nodes, context: Context): React.ReactNode {
       const Heading = `h${node.depth}` as const
       return <Heading>{renderChildren(node, context)}</Heading>
     }
+    case 'text':
+      return context.inLink ? node.value : renderText(node.value, context)
     case 'thematicBreak':
       return <hr />
     case 'break':
@@ -218,6 +220,63 @@ function renderItem({ checked, children }: ListItem, loose: boolean, context: Co
       })}
     </li>
   )
+}
+
+// These have no flag to ignore case: with it, some letters outside ASCII would match, like the ſ.
+/** What an email address or `www.` can follow. No email address has it, so none is read twice. */
+const start = /(?<![^\s\p{Ps}\p{Pi}\p{Lo}\u3001-\u30ff\uff01-\uff65<>"',;»—]|\w')/u
+/** Leaves out versions, like `node@20.x`, `react@19.0.0-beta` and `rails@v7.0.0.beta`. */
+const emailAddress =
+  /(?<mailto>mailto:)?[\w.+-]+@(?!v?\d+\.\d+\.)[\w-]+(?:\.[\w-]+)*\.(?:[a-z]{2,}|xn--[a-z\d-]+)(?![\p{Ll}\p{Lu}\p{M}\w@-]|\.[\p{L}\w-])/u
+const www = /(?<www>www\.)(?=[\p{L}\p{N}])/u
+const http = /(?<![a-z\d])https?:\/\/(?=[\p{L}\p{N}])/u
+const addresses = new RegExp(
+  `${start.source}(?:(?<email>${emailAddress.source})|${www.source})|${http.source}`,
+  'gu',
+)
+
+/** Punctuation of Chinese and Japanese ends an address too, as these put no space after one. */
+const webAddressEnd =
+  /[\s<>"“”„‟«»‹›…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/
+
+/** Makes links of the bare addresses. */
+function renderText(text: string, context: Context) {
+  const parts: (string | Link)[] = []
+  let done = 0
+  const lowerCase = text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase())
+  for (let match = addresses.exec(lowerCase); match; match = addresses.exec(lowerCase)) {
+    const { 0: found, index, groups } = match
+    let end = groups?.email ? index + found.length : findEnd(text, index)
+    addresses.lastIndex = end
+    // What ends the sentence, also in Arabic and Hindi.
+    while (/[!'*,.:;?_~‘’\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
+    const value = text.slice(index, end)
+    const scheme = groups?.www ? 'http://' : groups?.email && !groups.mailto ? 'mailto:' : ''
+    parts.push(text.slice(done, index), {
+      type: 'link',
+      url: scheme + value,
+      children: [{ type: 'text', value }],
+    })
+    done = end
+  }
+  if (done === 0) return text
+  parts.push(text.slice(done))
+  return each(parts, (part) => (typeof part === 'string' ? part : renderLink(part, part, context)))
+}
+
+const brackets: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+
+/** Finds the end of a web address, which can be a bracket that opens before it. */
+function findEnd(text: string, start: number): number {
+  const open: (string | undefined)[] = []
+  let end = start
+  for (; end < text.length; end++) {
+    const char = text.charAt(end)
+    if (webAddressEnd.test(char)) break
+    if (/[([{]/.test(char)) open.push(brackets[char])
+    else if (/[)\]}]/.test(char) && open.pop() !== char) break
+  }
+  return end
 }
 
 /** Takes the place of the bullet. */

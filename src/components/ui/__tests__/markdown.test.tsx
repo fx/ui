@@ -174,6 +174,16 @@ describe('Markdown with untrusted input', () => {
       'titles that do not end before many lines',
       `${many('[a](b (', 900)}\n${many('\t\t\t\ta\n', 350)}`,
     ],
+    ['many addresses', many('www.a>', 4900)],
+    ['an address with a long end', `https://a.b/${many('.', 29_900)}a`],
+    ['an address with many brackets', `https://a.b/${many('(', 14_900)}${many(')', 14_900)}`],
+    ['an address with many closing brackets', `https://a.b/${many(')', 29_900)}`],
+    ['addresses in brackets', many('(https://a.b)', 2200)],
+    ['addresses that end at a bracket', many('www.a](', 4200)],
+    ['starts of email addresses in quotes', many("'a@b.", 5900)],
+    ['an email address that looks like a version', `a@${many('1.1.', 7400)}`],
+    ['starts of email addresses', many('a.a@', 7400)],
+    ['an email address with many parts', `a@b${many('.b', 14_900)}.9`],
     ['a long line', many('a', 29_900)],
     ['words after an open bracket', `[${many('a ', 14_900)}`],
     ['words after the start of an image', `![${many('a ', 14_900)}`],
@@ -266,7 +276,7 @@ describe('Markdown with untrusted input', () => {
     const row = '| Fern | [Shade](https://example.com/shade) | `fern_1` | *weekly* | 12 cm |\n'
     const section = [
       '## Water the garden',
-      many('Most plants need water twice a week, see <https://example.com/water_plan>. ', 12),
+      many('Most plants need water twice a week, see https://example.com/water_plan. ', 12),
       list('-', 20),
       `1. Start\n   - Fill the can\n     - [x] with rain\n\n   ${many('Then wait. ', 10)}\n2. Stop`,
       `\`\`\`ts\n${many("  if (beds[i] !== '') water(beds[i], { litres: 2 * i })\n", 40)}\`\`\``,
@@ -340,6 +350,112 @@ describe('Markdown', () => {
     ['<script>\na()\n</script>', '<p>&lt;script&gt;\na()\n&lt;/script&gt;</p>'],
   ])('renders %j', (source, html) => {
     expect(show(source).innerHTML).toBe(html)
+  })
+
+  it.each([
+    ['https://example.com/water_plan.', ['https://example.com/water_plan']],
+    [
+      'http://localhost:3000/a?b=c&d#e, HTTPS://B.COM!',
+      ['http://localhost:3000/a?b=c&d#e', 'HTTPS://B.COM'],
+    ],
+    ['www.example.com', ['http://www.example.com']],
+    ['ada.l+a@example.co.uk. mailto:b@c.de', ['mailto:ada.l+a@example.co.uk', 'mailto:b@c.de']],
+    ['(see https://b.com/c_(d))', ['https://b.com/c_(d)']],
+    ['(https://b.com/c), "https://d.com"', ['https://b.com/c', 'https://d.com']],
+    ['<b title="https://b.com/c">', ['https://b.com/c']],
+    ['[a https://b.com', ['https://b.com']],
+    ['[a https://b.com]', ['https://b.com']],
+    ['# https://b.com', ['https://b.com']],
+    ['**https://b.com** ~~c@d.de~~', ['https://b.com', 'mailto:c@d.de']],
+    ['- https://b.com\n- www.c.de', ['https://b.com', 'http://www.c.de']],
+    ['a | b\n-|-\nhttps://b.com | c@d.de', ['https://b.com', 'mailto:c@d.de']],
+    ['https://b.com/?c=1&amp;d=2', ['https://b.com/?c=1&d=2']],
+    ['https://b.com/_c_', ['https://b.com/']],
+    ['WWW.B.com MAILTO:c@d.de', ['http://WWW.B.com', 'MAILTO:c@d.de']],
+    ['www.-ada@example.com', ['mailto:www.-ada@example.com']],
+    ['www._x@a.de', ['mailto:www._x@a.de']],
+    ['www.ada@example.com', ['mailto:www.ada@example.com']],
+    ['ada@163.com, ada@mail.163.com', ['mailto:ada@163.com', 'mailto:ada@mail.163.com']],
+    ['ada@example.xn--p1ai', ['mailto:ada@example.xn--p1ai']],
+    ['“https://b.com/c” ‘https://d.com’', ['https://b.com/c', 'https://d.com']],
+    ['«https://b.com/c». „https://d.com“', ['https://b.com/c', 'https://d.com']],
+    ['https://b.com/c… https://d.com?!', ['https://b.com/c', 'https://d.com']],
+    ['{"a":"https://b.com/c"} {https://d.com}', ['https://b.com/c', 'https://d.com']],
+    ['https://b.com/{c}/d', ['https://b.com/{c}/d']],
+    ['https://b.com/a[1]', ['https://b.com/a[1]']],
+    ['https://b.com/?ids[]', ['https://b.com/?ids[]']],
+    ['[see https://b.com/c][1]', ['https://b.com/c']],
+    ['[https://b.com/c](d e)', ['https://b.com/c']],
+    ['请看https://b.com/c', ['https://b.com/c']],
+    ['请看（https://b.com/c）。', ['https://b.com/c']],
+    ['「https://b.com/c」、www.d.com。谢谢', ['https://b.com/c', 'http://www.d.com']],
+    ['写信给ada@example.com吧', ['mailto:ada@example.com']],
+    ['https://b.com/佐々木・ア', ['https://b.com/佐々木・ア']],
+    ['https://b.com/L’Équipe', ['https://b.com/L’Équipe']],
+    ['请打开“https://b.com/c”查看', ['https://b.com/c']],
+    ['见https://b.com/c……然后', ['https://b.com/c']],
+    ['见https://b.com/c——然后', ['https://b.com/c']],
+    ['“https://b.com/c”—good', ['https://b.com/c']],
+    ['see “https://b.com/c”(new)', ['https://b.com/c']],
+    ['«https://b.com/c»: ‹www.d.com›.', ['https://b.com/c', 'http://www.d.com']],
+    ['https://b.com/c\u200b', ['https://b.com/c']],
+    ['https://b.com/c\u060c', ['https://b.com/c']],
+    ['(https://b.com)(https://c.com)', ['https://b.com', 'https://c.com']],
+    ['https://b.com“https://c.com”', ['https://b.com', 'https://c.com']],
+    ['\'ada@b.com\',"c@d.de";(e@f.org)', ['mailto:ada@b.com', 'mailto:c@d.de', 'mailto:e@f.org']],
+    ['“ada@b.com” «c@d.de»', ['mailto:ada@b.com', 'mailto:c@d.de']],
+    ['邮箱：ada@example.com。', ['mailto:ada@example.com']],
+    ['<b>ada@b.com</b>', ['mailto:ada@b.com']],
+  ])('links the bare addresses in %j', (source, addresses) => {
+    const element = show(source)
+    const links = Array.from(element.querySelectorAll('a'), (link) => link.getAttribute('href'))
+    expect(links).toEqual(addresses)
+    expectHarmless(element)
+  })
+
+  it.each([
+    'react@19.2.0',
+    'react@19.0.0-beta',
+    'next@15.0.0-canary',
+    'typescript@5.7.0-rc',
+    'node@20.x',
+    'rails@7.0.0.beta',
+    '@ada@mastodon.social',
+    'ada@example.com@example.org',
+    'http\u017f://evil.com/a',
+    'ssh://git@example.com/a',
+    'ftp://www.example.com',
+    'a@b',
+    'a@b.c-d_',
+    'jürgen@example.com',
+    'xmpp:ada@example.com',
+    'sip:ada@example.com',
+    'postgres://admin:s3cret@db.example.com:5432/app',
+    'redis://:secret@cache.example.com:6379',
+    'amqp://guest:guest@mq.example.com',
+    "o'brien@example.com",
+    'o’brien@example.com',
+    'a%b@example.com',
+    'a=b@example.com',
+    'rails@v7.0.0.beta',
+    'info@mail.straße.de',
+    'info@mail.com.中国',
+    'x:www.example.com',
+    'ftp://example.com',
+    'ahttps://example.com',
+    'https:// www. www..',
+    'http://example.com:99999999',
+  ])('links nothing in %s', (source) => {
+    expect(show(source).innerHTML).toBe(`<p>${source}</p>`)
+  })
+
+  it('links no address in code or in another link', () => {
+    const element = show(
+      '`https://b.com` [https://c.com a@b.de](/d) [www.e.com](javascript:f)\n\n    www.g.com',
+    )
+    expect(Array.from(element.querySelectorAll('a'), ({ outerHTML }) => outerHTML)).toEqual([
+      '<a href="/d">https://c.com a@b.de</a>',
+    ])
   })
 
   it('marks what is done in a list of tasks', () => {

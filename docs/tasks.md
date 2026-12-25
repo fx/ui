@@ -35,3 +35,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Add a board that shows items by status, with cards to move by drag or keyboard.
 - [x] Add a timeline that shows comments and events in one list.
 - [x] Add a component that shows untrusted Markdown, as a module of its own.
+- [x] Turn bare links in Markdown into links.
