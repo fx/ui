@@ -1,6 +1,7 @@
 // Measures text as tx does, which counts the cells of whole grapheme clusters. tx has no `Intl`,
 // so this file finds the clusters itself. The engine knows most properties of Unicode; the lists
-// hold those that it does not know, and the cases where tx differs from them.
+// hold those that it does not know, and the cases where tx differs from them. They also have the
+// characters since Unicode 17, so that the result is the same in an engine that is older than tx.
 
 /** How a character joins its neighbours: https://www.unicode.org/reports/tr29/ */
 type Kind =
@@ -19,13 +20,17 @@ type Kind =
 
 const prepend =
   /[\u0600-\u0605\u06dd\u070f\u0890\u0891\u08e2\u0d4e\u{110bd}\u{110cd}\u{111c2}\u{111c3}\u{113d1}\u{1193f}\u{11941}\u{11a84}-\u{11a89}\u{11d46}\u{11f02}]/u
-const control = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
-const extend = /[\p{Grapheme_Extend}\p{Emoji_Modifier}\u{e0020}-\u{e007f}]/u
-const spacing = /[\p{Mc}\u0e33\u0eb3]/u
+const control = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u2065\ufff0-\ufff8\u{e0000}-\u{e0fff}]/u
+const extend =
+  /[\u1acf-\u1af0\u05c8\u05c9\u0b53\u0b54\u{10ecb}-\u{10ecf}\u{10ef0}-\u{10efb}\u{11b60}\u{11b62}-\u{11b64}\u{11b66}\u{11df0}\u{1d127}\u{1d128}\u{1d250}-\u{1d252}\u{1d25b}\u{1d25c}\u{1d25f}\u{1d280}\u{1d281}\u{1e6e3}\u{1e6e6}\u{1e6ee}\u{1e6ef}\u{1e6f5}\u{e0020}-\u{e007f}\p{Grapheme_Extend}\p{Emoji_Modifier}]/u
+const spacing = /[\p{Mc}\u0e33\u0eb3\u{11b61}\u{11b65}\u{11b67}]/u
 const notSpacing =
   /[\u102b\u102c\u1038\u1062-\u1064\u1067-\u106d\u1083\u1087-\u108c\u108f\u109a-\u109c\u1a61\u1a63\u1a64\uaa7b\uaa7d\u{11720}\u{11721}]/u
 const lead = /[\u1100-\u115f\ua960-\ua97c]/
 const vowel = /[\u1160-\u11a7\ud7b0-\ud7c6\u{16d63}\u{16d67}-\u{16d6a}]/u
+/** An emoji, or a place that Unicode keeps for one. */
+const pictograph =
+  /(?![\u{1f1ae}\u{1f777}-\u{1f77a}\u{1f7da}\u{1f7db}\u{1f7f1}-\u{1f7ff}\u{1f8d0}-\u{1f8d8}\u{1fa54}-\u{1fa57}])(?=\p{Extended_Pictographic})[\p{Emoji}\p{Unassigned}]/u
 const trail = /[\u11a8-\u11ff\ud7cb-\ud7fb]/
 /** A consonant that a linker before it joins to the cluster, as in the Devanagari क्ष. */
 const consonant =
@@ -54,7 +59,7 @@ function kindOf(point: string): Kind {
   if (vowel.test(point)) return 'vowel'
   if (trail.test(point)) return 'trail'
   if (/\p{Regional_Indicator}/u.test(point)) return 'flag'
-  if (/\p{Extended_Pictographic}/u.test(point)) return 'pictograph'
+  if (pictograph.test(point)) return 'pictograph'
   return consonant.test(point) ? 'consonant' : 'other'
 }
 
@@ -100,15 +105,16 @@ export function* clusters(text: string): Generator<string> {
   if (end > start) yield text.slice(start)
 }
 
-/** Characters without a cell. */
+/** Characters without a cell, beside those of `extend`. */
 const zero =
-  /[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Grapheme_Extend}\u0605\u070f\u0890\u0891\u08e2\u0d4e\u1160-\u11ff\ua8fa\ud7b0-\ud7fb\u{111c2}\u{111c3}\u{113d1}\u{1193f}\u{11941}\u{11a84}-\u{11a89}\u{11d46}\u{11f02}]/u
+  /[\p{Cc}\p{Default_Ignorable_Code_Point}\u0605\u070f\u0890\u0891\u08e2\u0d4e\u1160-\u11ff\ua8fa\ud7b0-\ud7c6\ud7cb-\ud7fb\u{111c2}\u{111c3}\u{113d1}\u{1193f}\u{11941}\u{11a84}-\u{11a89}\u{11d46}\u{11f02}]/u
 /** Those of them that have one in tx. */
 const narrow = /[\u2d7f\uff9e\uff9f]/
 const wide =
-  /(?!\p{Regional_Indicator})\p{Emoji_Presentation}|[\u1100-\u115f\u17a4\u17d8\u2329\u232a\u2630-\u2637\u268a-\u268f\u2e80-\u303e\u3041-\u3247\u3250-\ua48c\ua490-\ua4c6\ua960-\ua97c\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6b\uff01-\uff60\uffe0-\uffe6\u{16fe0}-\u{18df2}\u{1aff0}-\u{1b2fb}\u{1d300}-\u{1d356}\u{1d360}-\u{1d376}\u{1f200}-\u{1f265}\u{20000}-\u{2fffd}\u{30000}-\u{3fffd}]/u
+  /(?!\p{Regional_Indicator})\p{Emoji_Presentation}|[\u1100-\u115f\u17a4\u17d8\u2329\u232a\u2630-\u2637\u268a-\u268f\u2e80-\u303e\u3041-\u3247\u3250-\ua48c\ua490-\ua4c6\ua960-\ua97c\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6b\uff01-\uff60\uffe0-\uffe6\u{16fe0}-\u{19191}\u{191a0}-\u{191d2}\u{1aff0}-\u{1b2fb}\u{1d300}-\u{1d356}\u{1d360}-\u{1d376}\u{1f1ae}\u{1f200}-\u{1f265}\u{1f6d8}\u{1f6d9}\u{1f7da}\u{1fa8a}-\u{1fa8e}\u{1fac8}\u{1facc}\u{1facd}\u{1fadd}\u{1faea}\u{1faeb}\u{1faef}\u{1faf9}\u{1fafa}\u{20000}-\u{2fffd}\u{30000}-\u{3fffd}]/u
 /** Characters in the ranges of `wide` that are not. */
-const notWide = /[\u302a-\u302f\u3099\u309a\u3164\u{16fe4}\u{16ff0}\u{16ff1}]/u
+const notWide =
+  /[\u2e9a\u2ef4-\u2eff\u2fd6-\u2fef\u302a-\u302f\u3097-\u309a\u3100-\u3104\u3130\u3164\u318f\u31e6-\u31ee\u321f\ufe53\ufe67\u{16fe4}-\u{16fef}\u{16ff0}\u{16ff1}\u{16ff7}-\u{16fff}\u{18cdb}-\u{18cfe}\u{18d21}-\u{18d7f}\u{18df3}-\u{18dff}\u{1aff4}\u{1affc}\u{1afff}\u{1b129}-\u{1b131}\u{1b133}-\u{1b14f}\u{1b153}\u{1b154}\u{1b156}-\u{1b163}\u{1b169}-\u{1b16f}\u{1f203}-\u{1f20f}\u{1f23c}-\u{1f23f}\u{1f249}-\u{1f24f}\u{1f252}-\u{1f25f}]/u
 /** Characters that a selector after them makes wide. */
 const selectedWide = /(?!\p{Regional_Indicator})\p{Emoji}\ufe0f|[\u2018\u2019\u201c\u201d]\ufe01/u
 /** Emoji that a selector after them makes narrow. The others stay wide in tx. */
@@ -121,7 +127,7 @@ const belowKhmer =
 function cellsOfPoint(point: string): number {
   if (isAscii(point) || narrow.test(point)) return 1
   if (wide.test(point) && !notWide.test(point)) return 2
-  return zero.test(point) ? 0 : 1
+  return zero.test(point) || extend.test(point) ? 0 : 1
 }
 
 /** The cells of one cluster: 0, 1 or 2. */

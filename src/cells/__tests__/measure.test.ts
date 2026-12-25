@@ -14,10 +14,7 @@ describe('width', () => {
     for (const range of ranges.split(' ')) {
       const [first = '', last = first] = range.split('-')
       for (let point = parseInt(first, 16); point <= parseInt(last, 16); point++) {
-        const text = String.fromCodePoint(point)
-        // What an engine says of a character without a meaning depends on its version of Unicode.
-        if (!/\p{Unassigned}/u.test(text) && width(text) !== Number(cell))
-          wrong.push(point.toString(16))
+        if (width(String.fromCodePoint(point)) !== Number(cell)) wrong.push(point.toString(16))
       }
     }
     expect(wrong).toEqual([])
@@ -85,6 +82,10 @@ describe('clusters', () => {
     [['a\u200d', '👍']],
     [['1\ufe0f\u20e3', '#\ufe0f\u20e3', '☺\ufe0e']],
     [['🏴\u{e0067}\u{e0062}\u{e007f}', 'x']],
+    // Marks and invisible characters that the engine may not know yet
+    [['a\u05c8\u1adf\u{10ef9}\u{1d280}', 'b']],
+    [['a', '\u2065', 'b', '\u{e0fff}', '\u0301']],
+    [['👍\u200d', '\u{1f7da}']],
     // A sign for numbers that comes before them
     [['\u06001', '2']],
   ])('splits %j between its parts', (parts) => {
