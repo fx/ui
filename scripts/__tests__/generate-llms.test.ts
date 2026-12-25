@@ -219,6 +219,12 @@ describe('readmeSection', () => {
       expect(section(code)).toBe(code)
   })
 
+  it('resolves links from the directory of the file', () => {
+    expect(readmeSection('# Pond\n[a](b.md) [c](../d.ts)', 'Pond', 'docs/')).toBe(
+      '## Pond\n[a](https://github.com/fx/ui/blob/main/docs/b.md) [c](https://github.com/fx/ui/blob/main/d.ts)',
+    )
+  })
+
   it('fails when the section is missing', () => {
     expect(() => readmeSection(readme, 'Pond')).toThrow('README.md has no section "Pond"')
   })

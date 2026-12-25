@@ -1,6 +1,6 @@
 # @fx/ui
 
-> React components with Tailwind CSS v4 styles, on Base UI primitives, and larger patterns made of them. This file describes all of the public API.
+> React components with Tailwind CSS v4 styles, on Base UI primitives, and larger patterns made of them. Functions that draw cells for tx plugins. This file describes all of the public API.
 
 It has these parts:
 
@@ -8,6 +8,7 @@ It has these parts:
 - Exports of @fx/ui
 - Exports of @fx/ui/charts
 - Exports of @fx/ui/markdown
+- Functions of the tx plugin `ui`: tabs, wrapped text and key hints for a screen made of cells, without React
 - Utility classes
 - Design tokens
 
@@ -2280,6 +2281,286 @@ Extends `Prose`, without `dangerouslySetInnerHTML`.
 
 - `children: string`
 - `images?: boolean = false` Shows images. Otherwise they are links, as loading one tells its host about the reader.
+
+# Functions of the tx plugin `ui`
+
+## Cells for tx plugins
+
+A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` provides three functions that build parts of such a screen: `tabs`, `wrap` and `keyHints`. Each takes one object of plain data and returns one tx node, which you place in your own. The colours come from the theme of tx.
+
+They are not in the npm package.
+
+### Install
+
+Your users need this marketplace beside yours. It works with tx 3.4.0 and later 3.x, and has the functions from version 2.0.0 on:
+
+```sh
+tx marketplace add fx/ui
+```
+
+Say in the manifest of your marketplace that your plugin uses `ui`. The functions need no capability:
+
+```json
+{
+  "tx": "^3.4.0",
+  "plugins": [
+    {
+      "name": "garden",
+      "entry": "garden/index.ts",
+      "description": "Plans the garden",
+      "uses": { "ui": "^2.0.0" }
+    }
+  ]
+}
+```
+
+For the types, copy [`src/cells/api.ts`](https://github.com/fx/ui/blob/main/src/cells/api.ts) from the tag of the version that you use, such as `v2.0.0`, into your plugin. It imports nothing.
+
+### Example
+
+This plugin asks for its tabs and shows the last answer:
+
+```ts
+import type { Cells, Tab } from './ui-cells.ts'
+
+const ui = tx.use<Cells>('ui')
+const tabs: Tab[] = [
+  { id: 'beds', label: 'Beds' },
+  { id: 'seeds', label: 'Seeds' },
+  { id: 'tools', label: 'Tools' },
+]
+
+let active = 'beds'
+let columns = 0
+let asked = 0
+let shown: Node = { type: 'text', text: '' }
+
+const ask = async () => {
+  const mine = ++asked
+  try {
+    await tx.sleep(0) // Without it, an answer asked for in `view` may not be drawn
+    const node = await ui.tabs({ tabs, active, width: columns, click: 'tab:' })
+    if (mine === asked) shown = node
+  } catch (error) {
+    if (mine === asked) shown = { type: 'text', text: String(error), variable: 'danger' }
+  }
+}
+
+const open = (id: string | undefined) => {
+  if (id === undefined || id === active) return
+  active = id
+  void ask()
+}
+
+tx.mount({
+  view: (size) => {
+    if (size.columns !== columns) {
+      columns = size.columns
+      void ask()
+    }
+    return { type: 'col', children: [shown, { type: 'text', text: `The ${active} go here` }] }
+  },
+  key: ({ key }) => {
+    const step = { left: -1, right: 1 }[key] ?? 0
+    open(tabs[tabs.findIndex(({ id }) => id === active) + step]?.id)
+  },
+  event: ({ id, type }) => {
+    if (type === 'click') open(id.replace('tab:', ''))
+  },
+})
+```
+
+Ask once for each change of your data or of the width, and keep the answer. Never ask in every `view`: a call takes a fraction of a millisecond, and tx calls `view` again after each answer, so that would never end. Several calls at once with `Promise.all` cost about as much as one.
+
+### What you do
+
+The functions only draw. These stay in your plugin:
+
+- **State.** Which tab is active, and which part of a long result you show.
+- **Keys, clicks and focus.** Handle them in `key` and `event`. Give every click target a key that does the same.
+- **Timing.** An answer can arrive after a newer question. Drop it, as the example does with `asked`.
+- **Errors.** A call rejects when a request is wrong or tx cannot run `ui`. Catch it, because an uncaught rejection ends your plugin.
+- **Placement.** Put the node where you want it, and give the functions the width that they have there.
+
+### Functions
+
+You can rely on the `type` of a result, its `height`, the `width` that you asked for, its click ids and, in a column, one child for each row. The rest can change in any version, so do not read what is inside a row.
+
+- A `width` or `rows` is a whole number above 0. Leave a member out instead of setting it to `undefined`, which tx refuses.
+- A member of the wrong type throws, for example `tabs: width must be a whole number above 0`. Members that a function does not know are ignored.
+- Text that is cut ends in `…`. A tab or line break in a label becomes a space, and other control characters go.
+- Widths are those of tx: two cells for East Asian wide characters and emoji, none for combining marks.
+- `click` is a prefix for click ids. With `click: 'tab:'`, a click on the tab `beds` reports the id `tab:beds`. Without it, nothing is clickable. An `id` that is needed must not be empty.
+
+#### tabs
+
+```ts
+const node = await ui.tabs({
+  tabs: [
+    { id: 'beds', label: 'Beds' },
+    { id: 'seeds', label: 'Seeds' },
+  ],
+  active: 'beds',
+  width: 40,
+  click: 'tab:',
+})
+```
+
+Returns a row. When the tabs are wider than `width`, it shows those around the active one, with `‹` and `›` where there are more. If `active` is no `id` of a tab, no tab is marked. `focused: false` shows that the keys go elsewhere; it only changes the look.
+
+#### wrap
+
+```ts
+const note = await ui.wrap({ text: 'Water the tomatoes in the evening.', width: 20, rows: 3 })
+const node: Node = { ...note, variable: 'muted' }
+```
+
+Returns one text node with line breaks. Lines break at spaces and between wide characters. A word longer than a line is split, but never inside a character. Empty lines stay. With `rows`, the last line ends in `…` when text is left out. Text can have up to 50,000 UTF-16 units, as `text.length` counts them; longer text throws. The node has no colour, so add your own `variable`.
+
+#### keyHints
+
+```ts
+const node = await ui.keyHints({
+  hints: [
+    { key: 'Enter', label: 'open', id: 'open' },
+    { key: 'Esc', label: 'close' },
+  ],
+  width: 40,
+  rows: 1,
+  click: 'key:',
+})
+```
+
+Returns a column with one child for each row. Hints that do not fit continue on the next row, and `rows` leaves out those at the end. Only hints with an `id` are clickable. Put the important ones first.
+
+### Colours
+
+The nodes name [roles of the tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md) in `variable`, never a colour. They are the roles that the [design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md#host-theme) of the web components follow.
+
+| Role | Used for |
+| --- | --- |
+| `cursor` | The active tab |
+| `strong` | The active tab with `focused: false` |
+| `muted` | The other tabs |
+| `chrome` | Key hints, and the marks for more tabs |
+
+### When tx has it already
+
+Some parts need no function, because tx draws them and handles their keys:
+
+- `grid` lines up a table.
+- `select` and `grid-select` let the user choose from a list, with filtering and scrolling.
+- `input` asks for a line of text.
+
+A `select`, `grid-select` or `input` node also shows its own key hints.
+
+## Types of the functions
+
+```ts
+// What the functions of the tx plugin `ui` take and return. Copy this file into your plugin.
+
+/** A role of the tx theme. */
+export type Role =
+  | 'chrome'
+  | 'content'
+  | 'cursor'
+  | 'marker'
+  | 'muted'
+  | 'strong'
+  | 'positive'
+  | 'caution'
+  | 'danger'
+
+/** A text node of tx. */
+export interface Text {
+  type: 'text'
+  text: string
+  variable?: Role
+  click?: string
+  width?: number
+  height?: number
+}
+
+/** A row node of tx, one cell high. */
+export interface Row {
+  type: 'row'
+  /** How a row is made up can change in any version, so do not read this. */
+  children: Text[]
+  gap?: number
+  /** The width that you asked for. */
+  width?: number
+  height: 1
+}
+
+/** A column node of tx with one child for each row, so you can show a part of its children. */
+export interface Rows {
+  type: 'col'
+  children: Row[]
+  /** The width that you asked for. */
+  width?: number
+  /** The number of rows. */
+  height: number
+}
+
+/** A tab. */
+export interface Tab {
+  /** Your name for the tab. It is not shown. */
+  id: string
+  label: string
+}
+
+/** What `tabs` draws. */
+export interface TabsRequest {
+  tabs: Tab[]
+  /** The `id` of the active tab. Without it, or with one that no tab has, no tab is marked. */
+  active?: string
+  /** The cells there are. Tabs that do not fit are left out, but never the active one. */
+  width?: number
+  /** Whether the tabs have the focus, `true` by default. It only changes how the active tab looks. */
+  focused?: boolean
+  /** Makes the tabs clickable. It comes before the `id`: with `tab:`, the tab `a` reports `tab:a`. */
+  click?: string
+}
+
+/** What `wrap` breaks into lines. */
+export interface WrapRequest {
+  /** At most 50,000 UTF-16 units, as `text.length` counts them. */
+  text: string
+  /** The cells in a line. */
+  width: number
+  /** The most lines there can be. The last one ends in `…` when text is left out. */
+  rows?: number
+}
+
+/** A key and what it does. */
+export interface KeyHint {
+  key: string
+  label: string
+  /** Your name for the hint, which it needs to be clickable. It is not shown. */
+  id?: string
+}
+
+/** What `keyHints` draws. */
+export interface KeyHintsRequest {
+  hints: KeyHint[]
+  /** The cells in a row. Hints that do not fit continue on the next row. */
+  width?: number
+  /** The most rows there can be. The hints after them are left out. */
+  rows?: number
+  /** Makes the hints with an `id` clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
+/** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
+export interface Cells {
+  /** Draws tabs in one row, and marks the active one. */
+  tabs(request: TabsRequest): Promise<Row>
+  /** Breaks text into lines, at spaces and between wide characters. Style the text node yourself. */
+  wrap(request: WrapRequest): Promise<Text>
+  /** Draws keys with what they do. */
+  keyHints(request: KeyHintsRequest): Promise<Rows>
+}
+```
 
 # Utility classes
 

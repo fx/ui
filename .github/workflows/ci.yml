@@ -9,6 +9,7 @@ on:
       - '!**/*.md'
       # Generated, or the source of a generated file, so an edit must run the check below.
       - 'README.md'
+      - 'docs/cells.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'
   pull_request:
@@ -19,6 +20,7 @@ on:
       - '!**/*.md'
       # Generated, or the source of a generated file, so an edit must run the check below.
       - 'README.md'
+      - 'docs/cells.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'
 
