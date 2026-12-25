@@ -146,7 +146,7 @@ function TimelineEvent({ author, time, text }: EntryProps<'event'>) {
       </span>
       <div className="min-w-0 flex-1 wrap-anywhere">
         {author && <span className="font-medium text-foreground">{author.name}</span>} {text}{' '}
-        <span className="text-xs whitespace-nowrap">
+        <span className="text-xs">
           <EntryTime time={time} />
         </span>
       </div>

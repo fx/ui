@@ -248,6 +248,11 @@ test('wraps long words and lines of a timeline in a width of 360', async ({ page
   const texts = page.locator('[data-slot=comment-body], [data-slot=timeline-event]')
   await expect(texts).toHaveCount(4)
   for (const text of await texts.all()) expect(await overflow(text)).toBe(0)
+
+  // The date of an event wraps too.
+  const event = page.locator('[data-slot=timeline-event]').first()
+  await event.evaluate((element) => element.style.setProperty('width', '90px'))
+  expect(await overflow(event)).toBe(0)
 })
 
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
