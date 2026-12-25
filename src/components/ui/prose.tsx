@@ -7,8 +7,8 @@ const proseVariants = cva(
     'prose max-w-none [overflow-wrap:anywhere]',
     '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
     'prose-a:underline-offset-2',
-    'prose-code:before:content-none prose-code:after:content-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-normal',
-    'prose-pre:whitespace-pre-wrap prose-pre:border prose-pre:rounded-none prose-pre:text-xs',
+    'prose-code:before:content-none prose-code:after:content-none prose-code:bg-current/8 prose-code:px-1 prose-code:py-0.5 prose-code:font-normal',
+    'prose-pre:whitespace-pre-wrap prose-pre:border prose-pre:border-current/10 prose-pre:rounded-none prose-pre:text-xs',
     '[&_pre_code]:bg-transparent [&_pre_code]:p-0',
   ],
   {
@@ -43,8 +43,8 @@ interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Typography wrapper for rich text (rendered Markdown, articles) whose colours follow the
- * theme tokens. It styles React children only; parse Markdown or HTML into React nodes first.
+ * Typography wrapper for rich text (rendered Markdown, articles) in the text colour of what it is
+ * placed on. It styles React children only; parse Markdown or HTML into React nodes first.
  */
 function Prose({ size, compactHeadings, className, ref, ...props }: ProseProps) {
   return (

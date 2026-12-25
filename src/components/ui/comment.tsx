@@ -94,6 +94,7 @@ interface CommentAuthorProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `CommentHeader`: who wrote the comment. */
 function CommentAuthor({ avatar, name, meta, className, ref, ...props }: CommentAuthorProps) {
   return (
     <div
@@ -122,6 +123,7 @@ interface CommentMetaProps extends React.HTMLAttributes<HTMLSpanElement> {
   ref?: React.Ref<HTMLSpanElement>
 }
 
+/** Goes in `CommentHeader`, for a detail in muted text, such as the time. */
 function CommentMeta({ className, ref, ...props }: CommentMetaProps) {
   return (
     <span
@@ -137,6 +139,7 @@ interface CommentActionProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes straight in `CommentHeader`, for buttons at its end. */
 function CommentAction({ className, ref, ...props }: CommentActionProps) {
   return (
     <div
@@ -152,6 +155,7 @@ interface CommentBodyProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `Comment`, after the header: the text. */
 function CommentBody({ className, ref, ...props }: CommentBodyProps) {
   return (
     <div
@@ -167,6 +171,7 @@ interface CommentFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `Comment`, after the body, for muted text. */
 function CommentFooter({ className, ref, ...props }: CommentFooterProps) {
   return (
     <div

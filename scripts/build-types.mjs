@@ -6,7 +6,7 @@ import { dts } from 'rollup-plugin-dts'
 // undeclared redux dependency, and a consumer may not be able to resolve its own dependencies.
 const inlined = ['recharts', 'victory-vendor', 'd3-shape', 'd3-path']
 
-for (const name of ['index', 'charts']) {
+for (const name of ['index', 'charts', 'markdown']) {
   const bundle = await rollup({
     input: `dist/types/${name}.d.ts`,
     external: (id) =>

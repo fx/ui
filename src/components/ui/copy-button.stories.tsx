@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CopyButton } from './copy-button'
 
 const meta = {

@@ -3,6 +3,44 @@
 export { type IdentityTone, identityIndex } from './lib/identity'
 export { cn, formatFullTime, formatRelativeTime } from './lib/utils'
 
+// Patterns
+
+export { Board, type BoardProps } from './components/patterns/board'
+export { DetailView, type DetailViewProps } from './components/patterns/detail-view'
+export { EmptyState, type EmptyStateProps } from './components/patterns/empty-state'
+export {
+  FormDialog,
+  type FormDialogProps,
+  type FormErrors,
+} from './components/patterns/form-dialog'
+export type {
+  FormControl,
+  FormDefaultValues,
+  FormField,
+  FormValue,
+  FormValues,
+} from './components/patterns/form-fields'
+export {
+  Page,
+  type PageLink,
+  type PageProps,
+  PageSection,
+  type PageSectionProps,
+} from './components/patterns/page'
+export {
+  applyResourceView,
+  type LoadState,
+  type ResourceField,
+  type ResourceItem,
+  type ResourceKey,
+  type ResourceOption,
+  type ResourceValue,
+  type ResourceView,
+} from './components/patterns/resource'
+export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
+export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
+export { Timeline, type TimelineEntry, type TimelineProps } from './components/patterns/timeline'
+
 // UI Components
 
 // Container

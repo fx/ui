@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 
 interface CheckboxProps extends React.ComponentPropsWithRef<typeof BaseCheckbox.Root> {}
 
+/** A checkbox, which can also show a mixed state with `indeterminate`. */
 function Checkbox({
   className,
   checked: controlledChecked,

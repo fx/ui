@@ -37,6 +37,7 @@ interface SwitchProps
   extends React.ComponentPropsWithRef<typeof BaseSwitch.Root>,
     VariantProps<typeof switchVariants> {}
 
+/** Turns a setting on or off. */
 function Switch({
   className,
   size,

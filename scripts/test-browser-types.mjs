@@ -11,7 +11,8 @@ const copy = (from, to) =>
 
 try {
   copy('tests/browser/types', '.')
-  for (const name of ['core', 'charts']) copy(`dist-browser/${name}.d.ts`, `ui/${name}.d.ts`)
+  for (const name of ['core', 'charts', 'markdown'])
+    copy(`dist-browser/${name}.d.ts`, `ui/${name}.d.ts`)
   for (const name of ['@types/react', 'csstype'])
     copy(`node_modules/${name}`, `node_modules/${name}`)
   execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', fixture], {

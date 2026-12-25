@@ -5,10 +5,12 @@ import { Bar, BarChart, XAxis } from 'recharts'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import * as esmCharts from '../dist/charts.js'
 import * as esm from '../dist/index.js'
+import * as esmMarkdown from '../dist/markdown.js'
 
 const require = createRequire(import.meta.url)
 const cjs = require('../dist/index.cjs') as typeof esm
 const cjsCharts = require('../dist/charts.cjs') as typeof esmCharts
+const cjsMarkdown = require('../dist/markdown.cjs') as typeof esmMarkdown
 
 class ResizeObserverMock {
   constructor(private callback: ResizeObserverCallback) {}
@@ -44,9 +46,9 @@ afterAll(() => {
 })
 
 describe.each([
-  ['ESM', esm, esmCharts],
-  ['CJS', cjs, cjsCharts],
-] as const)('%s built package', (_, ui, charts) => {
+  ['ESM', esm, esmCharts, esmMarkdown],
+  ['CJS', cjs, cjsCharts, cjsMarkdown],
+] as const)('%s built package', (_, ui, charts, { Markdown }) => {
   it('shares the real Recharts context with a consumer chart', async () => {
     const { container } = render(
       <charts.ChartContainer config={{ value: { label: 'Total', color: 'red' } }}>
@@ -104,6 +106,88 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Show 2 earlier comments' })).toBeInTheDocument()
     expect(screen.getByRole('article')).toHaveTextContent('Lorem ipsum')
     expect(ui.identityIndex('a', 0xffffffff)).toBe(0xe40c292c + 1)
+  })
+
+  it('renders a list screen', () => {
+    render(
+      <ui.Page title="Plants">
+        <ui.ResourceList
+          label="plants"
+          items={[{ id: 1, name: 'Fern' }]}
+          fields={[{ id: 'name', label: 'Name' }]}
+          itemHref={({ id }) => `/plants/${id}`}
+        />
+      </ui.Page>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Plants' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'plants' })).toContainElement(
+      screen.getByRole('link', { name: 'Fern' }),
+    )
+  })
+
+  it('renders a detail view', () => {
+    render(<ui.DetailView item={{ name: 'Fern' }} fields={[{ id: 'name', label: 'Name' }]} />)
+    expect(screen.getByRole('term')).toHaveTextContent('Name')
+    expect(screen.getByRole('definition')).toHaveTextContent('Fern')
+  })
+
+  it('renders a board', () => {
+    render(
+      <ui.Board
+        label="plants"
+        items={[{ id: 1, name: 'Fern', status: 'growing' }]}
+        fields={[
+          { id: 'name', label: 'Name' },
+          { id: 'status', label: 'Status', options: [{ value: 'growing', label: 'Growing' }] },
+        ]}
+        laneField="status"
+        onMove={() => {}}
+      />,
+    )
+    expect(screen.getByRole('list', { name: 'Growing' })).toContainElement(
+      screen.getByRole('button', { name: 'Move Fern' }),
+    )
+  })
+
+  it('renders a timeline', () => {
+    render(
+      <ui.Timeline
+        label="Notes"
+        entries={[
+          {
+            kind: 'comment',
+            id: 1,
+            author: { id: 'ada', name: 'Ada' },
+            time: new Date(),
+            body: 'Dry',
+          },
+          { kind: 'event', id: 1, time: new Date(), text: 'It rained' },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('list', { name: 'Notes' })).toContainElement(
+      screen.getByRole('article', { name: 'Ada' }),
+    )
+    expect(screen.getByText(/It rained/)).toBeInTheDocument()
+  })
+
+  it('renders Markdown', () => {
+    render(<Markdown>[Fern](/plants/1)</Markdown>)
+    expect(screen.getByRole('link', { name: 'Fern' })).toHaveAttribute('href', '/plants/1')
+  })
+
+  it('renders a form dialog', () => {
+    render(
+      <ui.FormDialog
+        open
+        title="New plant"
+        fields={[{ name: 'name', label: 'Name' }]}
+        onSubmit={() => {}}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: 'New plant' })).toContainElement(
+      screen.getByRole('textbox', { name: 'Name' }),
+    )
   })
 })
 

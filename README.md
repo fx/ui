@@ -15,8 +15,28 @@ React component library built on Base UI primitives, Tailwind CSS v4, and neutra
 
 ## Installation
 
+The package is on [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry), which asks for a personal access token (classic) with `read:packages` even for public packages; fine-grained tokens do not work. Put the registry and the token in your `.npmrc`, with the token in an environment variable:
+
+```ini
+@fx:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
 ```sh
-bun add @fx/ui
+bun add @fx/ui react react-dom
+bun add --dev tailwindcss @tailwindcss/vite
+```
+
+It needs React 19 and Tailwind CSS v4. With Vite, add its plugin beside those that you have:
+
+```ts
+// vite.config.ts
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [tailwindcss()],
+})
 ```
 
 ## Setup
@@ -38,7 +58,8 @@ Create a CSS file (e.g. `src/index.css`) with the following:
 /* Required: tell Tailwind to scan @fx/ui's compiled ESM files for utility
    classes (bg-primary, text-muted-foreground, etc.). Without this,
    utilities used only inside pre-compiled components are never generated.
-   The pattern includes charts.js, the file behind @fx/ui/charts. */
+   The pattern includes charts.js and markdown.js, the files behind
+   @fx/ui/charts and @fx/ui/markdown. */
 @source '../node_modules/@fx/ui/dist/*.js';
 ```
 
@@ -65,7 +86,7 @@ export default function App() {
 
 ### Tailwind CSS plugin
 
-If you use `@tailwindcss/vite` or `@tailwindcss/postcss` in your project, it will process the CSS automatically — no additional Tailwind configuration is needed.
+Once `@tailwindcss/vite` is in `vite.config.ts`, as shown under Installation, it processes the CSS. No other Tailwind configuration is needed. For a build with PostCSS, [install and register its plugin](https://tailwindcss.com/docs/installation/using-postcss) instead.
 
 ### Typography (prose classes)
 
@@ -185,13 +206,193 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 ## Components
 
+[llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens. It is also in the npm package and beside the browser modules.
+
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
-| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
+| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
-| **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
+| **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState |
+
+### Patterns
+
+Patterns are larger blocks made of the components: whole parts of a screen that lists and shows things. They take data and report what the user does. Fetching, routing and storing stay in your code.
+
+Describe your items once, as a list of fields, and give it to every pattern that shows them:
+
+```tsx
+import { Button, Page, type ResourceField, ResourceList } from '@fx/ui'
+
+interface Plant {
+  id: number
+  name: string
+  status: 'seedling' | 'growing'
+  bed: { name: string } | null
+  planted: Date
+}
+
+const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  {
+    id: 'status',
+    label: 'Status',
+    filter: true,
+    options: [
+      { value: 'seedling', label: 'Seedling' },
+      { value: 'growing', label: 'Growing' },
+    ],
+  },
+  { id: 'bed', label: 'Bed', filter: true, value: (plant) => plant.bed?.name },
+  { id: 'planted', label: 'Planted', search: false },
+]
+
+function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string) => void }) {
+  return (
+    <Page
+      title="Plants"
+      actions={<Button>New plant</Button>}
+      onNavigate={(href, event) => {
+        event.preventDefault()
+        navigate(href)
+      }}
+    >
+      <ResourceList
+        label="plants"
+        items={plants}
+        fields={fields}
+        itemHref={(plant) => `/plants/${plant.id}`}
+      />
+    </Page>
+  )
+}
+```
+
+**Fields.** `id` names a property of the item. For anything else, such as a nested object, `value` returns what to show: text, a number, a boolean, a `Date` or a list of texts. `render` only changes how it looks. `options` gives the possible values labels and an order, `filter` offers a filter, and `sort`, `search` and `hidden` control the rest. `filter` and `sort` only decide which controls are there: a view can use any field. The first visible field is the title of the item, which `itemHref` makes a link, so its `render` must not return a link then.
+
+**Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
+
+**Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
+
+**DetailView.** The visible fields of one item as a list of properties, with your content beside it, or below it where space is short:
+
+```tsx
+<Page title={plant.name} breadcrumbs={[{ label: 'Plants', href: '/plants' }]}>
+  <DetailView item={plant} fields={fields.slice(1)}>
+    <PageSection title="Notes">…</PageSection>
+  </DetailView>
+</Page>
+```
+
+`fields.slice(1)` leaves out the title, which the page shows already. The layout follows the space the view has, not the window, so it also fits in a `Sheet`.
+
+**Timeline.** Comments and events in one list, in the order you give:
+
+```tsx
+<Timeline
+  label="Notes"
+  entries={[
+    { kind: 'event', id: 1, author: ada, time: plant.planted, text: 'planted it' },
+    {
+      kind: 'comment',
+      id: 1,
+      author: ada,
+      time: note.created,
+      body: note.text,
+      actions: <Button size="xs" variant="ghost" onClick={removeNote}>Remove</Button>,
+    },
+  ]}
+>
+  <NoteForm />
+</Timeline>
+```
+
+`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. [`Markdown`](#markdown) does, so it fits as a `body`. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
+
+**Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
+
+```tsx
+import { applyResourceView, Board, ResourceFilters, type ResourceView } from '@fx/ui'
+import { useMemo, useState } from 'react'
+
+interface PlantBoardProps {
+  plants: Plant[]
+  /** Saves the place, then loads the plants again. */
+  savePlace: (id: number, lane: string, before?: number) => Promise<void>
+}
+
+function PlantBoard({ plants, savePlace }: PlantBoardProps) {
+  const [view, setView] = useState<ResourceView>({})
+  const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+  return (
+    <>
+      <ResourceFilters
+        label="plants"
+        items={plants}
+        fields={fields}
+        view={view}
+        onViewChange={setView}
+      />
+      <Board
+        label="plants"
+        items={shown}
+        fields={fields}
+        laneField="status"
+        cardFields={['bed', 'planted']}
+        onMove={(plant, { lane, before }) => savePlace(plant.id, lane, before?.id)}
+      />
+    </>
+  )
+}
+```
+
+`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+
+**FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
+
+```tsx
+<FormDialog
+  title="New plant"
+  trigger={<Button>New plant</Button>}
+  fields={[
+    { name: 'name', label: 'Name', required: true },
+    { name: 'height', label: 'Height (cm)', type: 'number', min: 0 },
+    { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Shade' }] },
+  ]}
+  defaultValues={{ light: 'low' }}
+  onSubmit={async ({ name, height, light }) => {
+    const taken = await addPlant(name, height, light)
+    return taken ? { name: 'There is already a plant with this name' } : undefined
+  }}
+/>
+```
+
+| `type` | Value | Also takes |
+|---|---|---|
+| `text` (default), `email`, `url`, `password` | text | `minLength`, `maxLength`, `pattern` |
+| `date` | text such as `2026-03-14` | `min`, `max` |
+| `textarea` | text | `rows`, `minLength`, `maxLength` |
+| `number` | a number, or `null` if it is empty | `min`, `max`, `step` |
+| `select` | the value of an option, or `''`, which always means no value | `options` |
+| `multiselect` | a list of option values | `options` |
+| `checkbox` | `true` or `false`; `required` means that it must be checked | |
+| `custom` | what you pass to `onValueChange` | `render` |
+
+Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
+
+The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
+
+**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+
+**ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
+
+```ts
+{ search: 'fern', filters: { status: ['growing'], bed: [''] }, sort: { field: 'planted', direction: 'desc' } }
+```
+
+An item matches any of the values of a filter, and every filter. `''` stands for no value, and dates are ISO strings, as from `toISOString()`. The list keeps the view itself, from `defaultView` on, or you control it with `view` and `onViewChange`. With `manual`, the list shows the items as they are, because your server has already applied the view; give the fields with a filter `options` then, as the list does not know the other values. To use the same view on content of your own, combine `ResourceFilters`, the toolbar alone, with `applyResourceView(items, fields, view)`.
 
 ### Charts
 
@@ -227,6 +428,33 @@ export function RainChart() {
 
 `@fx/ui/charts` also exports the common Recharts parts. Import any other part from `recharts`.
 
+### Markdown
+
+`Markdown` shows text that others wrote, in the style of `Prose`. It has its own entry point, because the parser is large:
+
+```tsx
+import { Markdown } from '@fx/ui/markdown'
+
+<Markdown size="sm" compactHeadings>{note.text}</Markdown>
+```
+
+It knows CommonMark and GitHub's tables, task lists, strikethrough and bare links, and is made for untrusted text:
+
+- HTML in the text is shown as text. Markdown between the tags still works.
+- Links are written `[text](url)` or `<url>`. A bare address that starts with `https://`, `http://` or `www.`, and a bare email address, is a link too, without the punctuation after it. Quotation marks and Chinese and Japanese punctuation end an address, but letters straight after one belong to it, so put a space before them. Emphasis and entities in a bare address are read first, so put one like `<https://example.com/_a_>` in angle brackets.
+- Links go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
+- Images are links, because loading one tells its host about the reader. `images` shows those from `http`, `https` and relative addresses.
+- Text that would take the parser too long is shown as it is. The slowest texts found below these limits took about two seconds in Node.js on a server; slower devices need longer:
+  - 100,000 characters
+  - 3,000 lines, where each quote or list that starts on a line counts as one more
+  - 30,000 characters without a blank line between them, where each line break, tab, null character, backslash and `&` counts as ten more
+  - 2,000 of the characters `* _ ~ [` without a blank line between them, where the `!` of an image counts too, and a backtick after a backslash counts as three. Text uses up a share of this limit and of the one above, which grows with the square of its size, and the shares of the whole text add up
+  - 55 quotes and lists in each other, where two columns of indentation before one count as another
+  - 100 levels of nesting of any kind, where a list has two
+  - 100,000 characters added by references such as `[text][name]`, where each adds the address and the title of its definition, and an image without a text adds the address twice
+
+Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
+
 ### Combobox
 
 `ComboboxInput` is the whole control: a box with the input and the button that opens the list. Its `className` goes to the box, and its `ref` and other props to the input. With `multiple`, put `ComboboxChips` in it to show the chosen values. Each `ComboboxChip` has its own remove button.
@@ -245,7 +473,7 @@ export function RainChart() {
 </Combobox>
 ```
 
-With `variant="dropdown"`, `ComboboxInput` is a button that shows the value; put `ComboboxSearch` in the content to filter the list. Set `disabled` on `Combobox` to disable every part.
+With `variant="dropdown"`, `ComboboxInput` is a button that shows the value; put `ComboboxSearch` in the content to filter the list. `disabled` on `ComboboxInput` disables the input, its button and its chips, but not a popup that is kept open with `open`. `disabled` on `Combobox` also disables the popup, and leaves the value out when a form is submitted.
 
 ### Toasts
 
@@ -293,6 +521,19 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
   <ToggleGroupItem value="left">Left</ToggleGroupItem>
   <ToggleGroupItem value="right">Right</ToggleGroupItem>
 </ToggleGroup>
+```
+
+### Date ranges
+
+`DateRangeFields` is two native date inputs under one legend. The value is `{ from, to }`, with dates such as `2026-03-14` or `''` for none. It accepts any order, so check it yourself and pass a message as `error`.
+
+```tsx
+<DateRangeFields
+  legend="Planted"
+  value={range}
+  onChange={setRange}
+  error={range.from && range.to && range.from > range.to ? 'The end is before the start' : undefined}
+/>
 ```
 
 ### Copy buttons
@@ -356,7 +597,7 @@ A square avatar with initials (derived from `label` unless `initials` is given) 
 
 ### Prose
 
-Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. Its `--tw-prose-*` colours map onto the theme tokens, so it follows light and dark mode without `prose-invert`. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
+Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
 
 ### ClampedContent
 
@@ -381,9 +622,10 @@ bun run test         # Run tests
 bun run lint         # Lint with Biome
 bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
 bun run utilities    # Regenerate the utility class reference from src/browser/utilities.ts
+bun run llms         # Regenerate llms.txt from the source and this file
 bun run storybook    # Start Storybook dev server
 ```
 
 ## License
 
-MIT
+[MIT](LICENSE)

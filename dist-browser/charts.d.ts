@@ -5403,9 +5403,17 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
     config: ChartConfig;
     children: React.ComponentProps<typeof ResponsiveContainer>['children'];
 }
+/**
+ * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
+ * `color` in it becomes a CSS variable, `--color-<key>`.
+ */
 declare function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps): react_jsx_runtime.JSX.Element;
 interface ChartTooltipProps extends TooltipProps<string | number, string> {
 }
+/**
+ * The Recharts `Tooltip` with other defaults: `cursor` is `false`, and `content` is a
+ * `ChartTooltipContent`.
+ */
 declare function ChartTooltip(props: ChartTooltipProps): react_jsx_runtime.JSX.Element;
 interface ChartTooltipPayload {
     name?: string;
@@ -5427,9 +5435,14 @@ interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> 
     hideIndicator?: boolean;
     indicator?: 'line' | 'dot' | 'dashed';
 }
+/**
+ * The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in
+ * `ChartContainer`.
+ */
 declare function ChartTooltipContent({ active, payload, className, label, labelKey, nameKey, hideLabel, hideIndicator, indicator, formatter, labelFormatter, }: ChartTooltipContentProps): react_jsx_runtime.JSX.Element | null;
 interface ChartLegendProps extends Props$h {
 }
+/** The Recharts `Legend` with another default: `content` is a `ChartLegendContent`. */
 declare function ChartLegend(props: ChartLegendProps): react_jsx_runtime.JSX.Element;
 interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
     payload?: Array<{
@@ -5442,6 +5455,10 @@ interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
     nameKey?: string;
     hideIcon?: boolean;
 }
+/**
+ * The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in
+ * `ChartContainer`.
+ */
 declare function ChartLegendContent({ className, payload, nameKey, hideIcon, }: ChartLegendContentProps): react_jsx_runtime.JSX.Element | null;
 
 export { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, ComposedChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis };

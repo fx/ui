@@ -6,6 +6,17 @@ import {
   DialogContent,
   DialogTitle,
   DialogTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
   Sheet,
   SheetClose,
   SheetContent,
@@ -17,6 +28,9 @@ import {
   Toaster,
   ToggleGroup,
   ToggleGroupItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toast,
 } from '@fx/ui'
 import { createElement as h, useEffect, useState } from 'react'
@@ -134,6 +148,73 @@ function Copies() {
   )
 }
 
+/** A menu with items on both sides of the trigger of its submenu. */
+function PlantMenu() {
+  const [chosen, setChosen] = useState('')
+  const item = (name) => h(DropdownMenuItem, { key: name, onClick: () => setChosen(name) }, name)
+  return h(
+    'div',
+    null,
+    h(
+      DropdownMenu,
+      null,
+      h(DropdownMenuTrigger, { render: h(Button) }, 'Plant'),
+      h(
+        DropdownMenuContent,
+        null,
+        ['Water', 'Prune'].map(item),
+        h(
+          DropdownMenuSub,
+          null,
+          h(DropdownMenuSubTrigger, null, 'Move to'),
+          h(DropdownMenuSubContent, null, ['Balcony', 'Kitchen', 'Garden'].map(item)),
+        ),
+        ['Rename', 'Remove'].map(item),
+      ),
+    ),
+    h('output', { 'aria-label': 'Chosen' }, chosen),
+  )
+}
+
+/** A popover with a tooltip and a dialog, whose portals are drawn inside its own. */
+function PlantPopover() {
+  const [log, setLog] = useState([])
+  const add = (entry) => setLog((entries) => [...entries, entry])
+  return h(
+    'div',
+    null,
+    h(
+      Popover,
+      null,
+      h(PopoverTrigger, { render: h(Button) }, 'Care'),
+      h(
+        PopoverContent,
+        null,
+        h(PopoverTitle, null, 'Care'),
+        h(Button, { onClick: () => add('feed') }, 'Feed'),
+        h(
+          Tooltip,
+          { onOpenChange: (open) => add(open ? 'tooltip opens' : 'tooltip closes') },
+          h(TooltipTrigger, { render: h(Button), onClick: () => add('mist') }, 'Mist'),
+          h(TooltipContent, null, 'Once a day'),
+        ),
+        h(
+          Dialog,
+          null,
+          h(DialogTrigger, { render: h(Button) }, 'Repot'),
+          h(
+            DialogContent,
+            null,
+            h(DialogTitle, null, 'Choose a pot'),
+            h(Button, { onClick: () => add('clay') }, 'Clay'),
+          ),
+        ),
+      ),
+    ),
+    h('output', { id: 'care-log' }, log.join(', ')),
+  )
+}
+
 function showActions() {
   for (const [title, label] of [
     ['Short label', 'Undo'],
@@ -194,6 +275,8 @@ function Page() {
         ),
       ),
     ),
+    h(PlantMenu),
+    h(PlantPopover),
     location.hash === '#welcome' && h(ToastOnMount),
     h(Toaster),
   )

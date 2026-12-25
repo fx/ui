@@ -45,6 +45,10 @@ interface ConfirmDialogProps
   showCloseButton?: boolean
 }
 
+/**
+ * Asks before an action. It does not close by itself after `onConfirm`: set `open`. While
+ * `pending`, the user can neither confirm again nor close it.
+ */
 function ConfirmDialog({
   open,
   onOpenChange,
@@ -155,7 +159,10 @@ function ConfirmDialog({
 function ConfirmDialogError(props: { id: string; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   // The user may have scrolled away from the end of the content, where the error appears.
-  React.useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  // In braces, because newer browsers return a promise, which is no cleanup function.
+  React.useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
   return (
     <div
       ref={ref}

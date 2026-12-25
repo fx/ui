@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot, MoreHorizontal } from 'lucide-react'
-import type { Meta, StoryObj } from 'storybook'
 import { Avatar, type AvatarTone } from './avatar'
 import { Button } from './button'
 import { ClampedContent } from './clamped-content'

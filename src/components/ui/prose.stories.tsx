@@ -1,4 +1,5 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Card } from './card'
 import { Prose } from './prose'
 
 const meta: Meta<typeof Prose> = {
@@ -55,5 +56,14 @@ export const SmallCompactHeadings: Story = {
     <div className="max-w-xl border bg-card p-3">
       <Prose {...args}>{sample}</Prose>
     </div>
+  ),
+}
+
+/** The text colour of the card is the only one it needs to set. */
+export const OnDarkCard: Story = {
+  render: (args) => (
+    <Card className="max-w-xl bg-black p-6 text-white">
+      <Prose {...args}>{sample}</Prose>
+    </Card>
   ),
 }

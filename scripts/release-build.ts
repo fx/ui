@@ -21,10 +21,14 @@ const supportedTx = '^3.4.0'
 export const builtFiles = [
   'core.js',
   'charts.js',
+  'markdown.js',
   'shared.js',
   'index.css',
   'core.d.ts',
   'charts.d.ts',
+  'markdown.d.ts',
+  'llms.txt',
+  'LICENSE',
   'THIRD-PARTY-LICENSES.txt',
 ].map((file) => `dist-browser/${file}`)
 

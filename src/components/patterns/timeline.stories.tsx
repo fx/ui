@@ -1,0 +1,133 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { plantFields, plants } from './__tests__/story-plants'
+import { DetailView } from './detail-view'
+import { EmptyState } from './empty-state'
+import { Page, PageSection } from './page'
+import { Timeline, type TimelineEntry, type TimelineProps } from './timeline'
+
+const ada = { id: 'ada', name: 'Ada Lovelace' }
+const grace = { id: 'hopper', name: 'Grace Hopper' }
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000)
+
+const entries: TimelineEntry[] = [
+  { kind: 'event', id: 1, author: ada, time: new Date(2026, 2, 14, 9), text: 'planted it' },
+  {
+    kind: 'comment',
+    id: 1,
+    author: ada,
+    time: hoursAgo(52),
+    body: 'The lower leaves turn yellow. It may be too much water, or not enough light behind the shed.',
+  },
+  {
+    kind: 'event',
+    id: 2,
+    author: grace,
+    time: hoursAgo(28),
+    text: (
+      <>
+        moved it from the <b>South</b> bed to the <b>North</b> bed, next to the climbing rose that
+        has covered most of the wall since last summer
+      </>
+    ),
+  },
+  { kind: 'event', id: 3, time: hoursAgo(5), text: 'The first frost of the year' },
+  {
+    kind: 'comment',
+    id: 2,
+    author: grace,
+    time: hoursAgo(1),
+    body: 'It looks better in the shade.',
+    highlighted: true,
+  },
+]
+
+function Composer({ onAdd }: { onAdd: (text: string) => void }) {
+  return (
+    <form
+      className="flex flex-col items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onAdd(String(new FormData(event.currentTarget).get('text')))
+        event.currentTarget.reset()
+      }}
+    >
+      <Textarea name="text" aria-label="New note" placeholder="Add a note" required />
+      <Button type="submit" size="sm">
+        Add note
+      </Button>
+    </form>
+  )
+}
+
+const meta: Meta<typeof Timeline> = {
+  title: 'Patterns/Timeline',
+  component: Timeline,
+  args: { label: 'Notes', entries, children: <Composer onAdd={() => {}} /> },
+}
+
+export default meta
+type Story = StoryObj<typeof Timeline>
+
+function PlantNotes(args: TimelineProps) {
+  const [notes, setNotes] = useState(args.entries)
+  const remove = (note: TimelineEntry) => setNotes((all) => all.filter((other) => other !== note))
+  return (
+    <Timeline
+      {...args}
+      entries={notes.map((note) =>
+        note.kind === 'comment' && note.author === ada
+          ? {
+              ...note,
+              actions: (
+                <Button variant="ghost" size="xs" onClick={() => remove(note)}>
+                  Remove
+                </Button>
+              ),
+            }
+          : note,
+      )}
+    >
+      <Composer
+        onAdd={(body) =>
+          setNotes((all) => [
+            ...all,
+            { kind: 'comment', id: Date.now(), author: ada, time: new Date(), body },
+          ])
+        }
+      />
+    </Timeline>
+  )
+}
+
+/** A whole screen. The page keeps the notes. */
+export const InPage: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <Page title="Fern" breadcrumbs={[{ label: 'Plants', href: '#plants' }]}>
+      <DetailView item={plants[0]} fields={plantFields.slice(1)}>
+        <PageSection title="Notes">
+          <PlantNotes {...args} />
+        </PageSection>
+      </DetailView>
+    </Page>
+  ),
+}
+
+/** The form stays while the notes load. */
+export const Loading: Story = { args: { entries: [], loading: true } }
+
+export const Failed: Story = {
+  args: { entries: [], error: 'The garden did not answer.', onRetry: () => {} },
+}
+
+export const FailedReload: Story = {
+  args: { error: 'The garden did not answer. This may be out of date.', onRetry: () => {} },
+}
+
+export const Empty: Story = {
+  args: { entries: [], empty: <EmptyState title="No notes yet" /> },
+}

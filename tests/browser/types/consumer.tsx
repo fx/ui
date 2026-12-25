@@ -1,5 +1,21 @@
-import { Button, type ButtonProps, Select, SelectContent, SelectItem, SelectTrigger } from '@fx/ui'
+import {
+  Board,
+  Button,
+  type ButtonProps,
+  DetailView,
+  FormDialog,
+  Page,
+  type ResourceField,
+  ResourceList,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  Timeline,
+  type TimelineEntry,
+} from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
+import { Markdown } from '@fx/ui/markdown'
 
 const button: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
 const config: ChartConfig = { rain: { label: 'Rain', color: 'var(--chart-1)' } }
@@ -29,4 +45,79 @@ export const chart = (
       <Bar dataKey="rain" legendType="unknown" />
     </BarChart>
   </ChartContainer>
+)
+
+interface Plant {
+  id: number
+  name: string
+  bed: { name: string }
+}
+const plants: Plant[] = []
+const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  { id: 'bed', label: 'Bed', value: (plant) => plant.bed.name },
+  // @ts-expect-error an object cannot be shown without `value`
+  { id: 'bed', label: 'Bed' },
+]
+
+const notes: TimelineEntry[] = [
+  { kind: 'comment', id: 1, time: new Date(), body: 'Dry', actions: <Button>Remove</Button> },
+  {
+    kind: 'event',
+    id: 1,
+    author: { id: 'ada', name: 'Ada' },
+    time: new Date(),
+    text: 'planted it',
+  },
+  // @ts-expect-error an event has no body
+  { kind: 'event', id: 2, time: new Date(), body: 'Dry' },
+]
+
+export const screen = (
+  <Page title="Plants" onNavigate={(href, event) => href && event.preventDefault()}>
+    <ResourceList
+      label="plants"
+      items={plants}
+      fields={fields}
+      itemHref={(plant) => `/plants/${plant.id}`}
+    />
+    <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
+      <Markdown size="sm">Water it *twice* a week.</Markdown>
+      {/* @ts-expect-error only text */}
+      <Markdown>{1}</Markdown>
+    </DetailView>
+    <Board
+      label="plants"
+      items={plants}
+      fields={fields}
+      laneField="light"
+      cardFields={['bed']}
+      onMove={(plant, { lane, before }) => {
+        const texts: [string, string, string | undefined] = [plant.name, lane, before?.bed.name]
+        void texts
+      }}
+    />
+    {/* @ts-expect-error without the field of the lanes */}
+    <Board label="plants" items={plants} fields={fields} />
+    <Timeline label="Notes" entries={notes} loading empty="No notes yet">
+      Add a note
+    </Timeline>
+  </Page>
+)
+
+export const dialog = (
+  <FormDialog
+    title="New plant"
+    trigger={<Button>New plant</Button>}
+    fields={[
+      { name: 'name', label: 'Name', required: true },
+      { name: 'height', label: 'Height', type: 'number' },
+      { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Low' }] },
+    ]}
+    defaultValues={{ light: 'low' }}
+    onSubmit={async ({ name, height, light }) => {
+      const texts: [string, number | null, 'low' | ''] = [name, height, light]
+      return texts[0] === 'Fern' ? { name: 'Taken' } : undefined
+    }}
+  />
 )

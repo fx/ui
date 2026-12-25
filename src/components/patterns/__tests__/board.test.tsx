@@ -1,0 +1,786 @@
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { createRef, useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { Board, type BoardProps } from '../board'
+import type { ResourceField } from '../resource'
+import { fields, type Plant, plants } from './plants'
+
+const [fern10, basil, fern9, rose] = plants as [Plant, Plant, Plant, Plant]
+const oak: Plant = { ...fern10, id: 5, name: 'Oak' }
+const garden = [...plants, oak]
+
+function setup(props: Partial<BoardProps<Plant>> = {}) {
+  const element = (more: Partial<BoardProps<Plant>> = {}) => (
+    <Board label="plants" items={garden} fields={fields} laneField="light" {...props} {...more} />
+  )
+  const { rerender, unmount } = render(element())
+  return { update: (more: Partial<BoardProps<Plant>>) => rerender(element(more)), unmount }
+}
+
+/** An `onMove` whose promises the test settles, in any order. */
+function deferred() {
+  const saves: { resolve: () => void; reject: (reason: Error) => void }[] = []
+  const onMove = vi.fn(
+    () => new Promise<void>((resolve, reject) => void saves.push({ resolve, reject })),
+  )
+  const settle = (index: number, how: 'resolve' | 'reject') =>
+    act(async () => saves[index]?.[how](new Error('Closed')))
+  return { onMove, settle }
+}
+
+const root = () => document.querySelector('[data-slot=board]') as HTMLElement
+const status = () => screen.getByRole('status')
+const lastMessage = () => status().lastElementChild
+const lane = (name: string) => screen.getByRole('list', { name })
+const card = (name: string) =>
+  screen.getByText(name, { selector: '[data-slot=board-card] *' }).closest('li') as HTMLElement
+const mover = (name: string) => screen.getByRole('button', { name: `Move ${name}` })
+const focusedElement = () => document.activeElement as HTMLElement
+const landing = () => document.querySelector('[data-slot=board-landing]')
+/** The titles by lane. */
+const layout = () =>
+  Object.fromEntries(
+    screen
+      .getAllByRole('list')
+      .map((list) => [
+        document.getElementById(list.getAttribute('aria-labelledby') ?? '')?.textContent,
+        [...list.children].map((item) => item.querySelector('.font-medium')?.textContent),
+      ]),
+  )
+const start = {
+  'Shade lover': ['Fern 10', 'Oak'],
+  'Half sun': ['Fern 9'],
+  'Full sun': ['basil'],
+  moon: ['Älpine rose'],
+}
+
+async function choose(name: string, choice: string) {
+  fireEvent.click(mover(name))
+  const item = await screen.findByRole('menuitem', { name: choice })
+  await waitFor(() => expect(item.closest('[role=menu]')).toContainElement(focusedElement()))
+  // A move that is not deferred settles here.
+  await act(async () => fireEvent.click(item))
+}
+
+function dataTransfer(types: string[] = []) {
+  return {
+    types,
+    effectAllowed: 'all',
+    dropEffect: 'none',
+    setDragImage: vi.fn(),
+    setData: vi.fn((type: string) => void types.push(type)),
+  }
+}
+
+type DragType = 'dragStart' | 'dragEnter' | 'dragOver' | 'dragLeave' | 'drop' | 'dragEnd'
+
+/** Returns whether the browser may do what it does by default. */
+function drag(type: DragType, target: Element, transfer: object, clientY = 0) {
+  const event = createEvent[type](target, { dataTransfer: transfer })
+  Object.defineProperties(event, { clientX: { value: 0 }, clientY: { value: clientY } })
+  return fireEvent(target, event)
+}
+
+/** Every card is 100 px high, below the ones before it. */
+function measureCards() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const index = [...(this.parentElement?.children ?? [])].indexOf(this)
+    return new DOMRect(0, index * 100, 100, 100)
+  })
+}
+
+describe('Board', () => {
+  it('has a lane for each option, and for the other values of the items', () => {
+    const ref = createRef<HTMLDivElement>()
+    setup({ ref, className: 'custom', id: 'garden', items: [fern10, rose, oak] })
+    expect(ref.current).toBe(root())
+    expect(ref.current).toHaveAttribute('id', 'garden')
+    expect(ref.current).toHaveClass('custom')
+    expect(layout()).toEqual({
+      'Shade lover': ['Fern 10', 'Oak'],
+      'Half sun': [],
+      'Full sun': [],
+      moon: ['Älpine rose'],
+    })
+    expect(screen.getByRole('group', { name: 'plants' })).toContainElement(lane('Shade lover'))
+    expect(lane('Shade lover').closest('[data-slot=board-lane]')).toHaveTextContent(/^Shade lover2/)
+    expect(status()).toHaveTextContent(/^$/)
+  })
+
+  it('has a last lane for items without a value', () => {
+    setup({ items: [{ ...basil, light: '' as 'low' }, rose] })
+    expect(Object.keys(layout())).toEqual(['Shade lover', 'Half sun', 'Full sun', 'moon', 'None'])
+    expect(within(lane('None')).getByText('basil')).toBeInTheDocument()
+  })
+
+  it('puts an item with several values in the lane of the first', () => {
+    const options = [
+      { value: 'pot', label: 'In a pot' },
+      { value: 'shade', label: 'Likes shade' },
+    ]
+    setup({
+      items: [fern10, { ...rose, tags: ['pot', 'wild'] }],
+      fields: [
+        { id: 'name', label: 'Name' },
+        { id: 'tags', label: 'Tags', options },
+      ],
+      laneField: 'tags',
+    })
+    expect(layout()).toEqual({ 'In a pot': ['Älpine rose'], 'Likes shade': ['Fern 10'] })
+  })
+
+  it.each(['size', 'bed'])('refuses the field %s, which has no options', (laneField) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => setup({ laneField })).toThrow(`there is no field "${laneField}" with options`)
+    vi.restoreAllMocks()
+  })
+
+  it('refuses fields that are all hidden', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const hidden = fields.map((field) => ({ ...field, hidden: true }))
+    expect(() => setup({ fields: hidden })).toThrow('Board: there is no visible field')
+    vi.restoreAllMocks()
+  })
+
+  it('does not show a hidden field on a card', () => {
+    setup({
+      fields: [...fields, { id: 'id', label: 'Id', hidden: true }],
+      cardFields: ['id', 'height'],
+    })
+    expect(within(card('basil')).getByRole('term')).toHaveTextContent('Height')
+  })
+
+  it('shows the title as a link, and the chosen fields', () => {
+    setup({ itemHref: ({ id }) => `#${id}`, cardFields: ['height', 'nothing', 'bed'] })
+    expect(within(card('basil')).getByRole('link', { name: 'basil' })).toHaveAttribute('href', '#2')
+    const texts = (role: string) =>
+      within(card('basil'))
+        .getAllByRole(role)
+        .map(({ textContent }) => textContent)
+    expect(texts('term')).toEqual(['Height', 'Bed'])
+    expect(texts('definition')).toEqual(['–None', '–None'])
+  })
+
+  it('uses render for the title, and its value for the name of the button', () => {
+    setup({
+      fields: [
+        { id: 'id', label: 'Id', hidden: true },
+        { id: 'name', label: 'Name', render: ({ name }) => <b>{name.toUpperCase()}</b> },
+        ...fields.slice(1),
+      ],
+      onMove: () => {},
+    })
+    expect(screen.getByText('BASIL').tagName).toBe('B')
+    expect(mover('basil')).toBeInTheDocument()
+    expect(card('BASIL').querySelector('dl')).toBeNull()
+  })
+
+  it('cannot move cards without onMove', () => {
+    setup({ itemHref: () => '#' })
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(card('basil')).toHaveAttribute('draggable', 'false')
+    expect(within(card('basil')).getByRole('link')).not.toHaveAttribute('draggable')
+    const transfer = dataTransfer()
+    drag('dragStart', card('basil'), transfer)
+    expect(transfer.setData).not.toHaveBeenCalled()
+    expect(drag('dragOver', lane('Half sun'), transfer)).toBe(true)
+  })
+})
+
+describe('Board states', () => {
+  it('has a tab stop to scroll the lanes only without controls in them', () => {
+    const { update } = setup()
+    const lanes = screen.getByRole('group', { name: 'plants' })
+    expect(lanes).toHaveAttribute('tabindex', '0')
+    update({ onMove: vi.fn() })
+    expect(lanes).not.toHaveAttribute('tabindex')
+    update({ onMove: undefined, itemHref: ({ id }) => `/plants/${id}` })
+    expect(lanes).not.toHaveAttribute('tabindex')
+  })
+
+  it('shows placeholders in its lanes until there are items', () => {
+    const { update } = setup({ items: [], loading: true })
+    expect(status()).toHaveTextContent('Loading')
+    expect(screen.getByRole('group')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByText('Half sun')).toBeInTheDocument()
+    expect(root().querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(2)
+    expect(screen.queryByRole('list')).toBeNull()
+
+    update({ items: garden, loading: false })
+    expect(status()).toHaveTextContent(/^$/)
+    expect(root().querySelector('[data-slot=skeleton]')).toBeNull()
+    expect(layout()).toEqual(start)
+  })
+
+  it('keeps the cards during a reload and after a failed one', () => {
+    const { update } = setup({ loading: true })
+    expect(layout()).toEqual(start)
+    update({ loading: false, error: 'The garden is closed' })
+    expect(screen.getByRole('alert')).toHaveTextContent('The garden is closed')
+    expect(layout()).toEqual(start)
+  })
+
+  it('shows only the error when loading failed', () => {
+    const onRetry = vi.fn()
+    setup({ items: [], error: 'The garden is closed', onRetry })
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(screen.queryByText('Nothing here yet')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('says that there are no items', () => {
+    const { update } = setup({ items: [] })
+    expect(root().querySelector('[data-slot=empty-state]')).toHaveTextContent('Nothing here yet')
+    expect(status()).toHaveTextContent('Empty')
+    expect(screen.queryByRole('group')).toBeNull()
+    update({ empty: 'No plants' })
+    expect(root()).toHaveTextContent('No plants')
+  })
+})
+
+describe('Board moves', () => {
+  it('offers the places that a card can go to', async () => {
+    setup({ onMove: () => {} })
+    fireEvent.click(mover('Fern 10'))
+    const menu = await screen.findByRole('menu')
+    const texts = within(menu)
+      .getAllByRole('menuitem')
+      .map(({ textContent }) => textContent)
+    // Not the lane of the moon, which is not an option.
+    expect(texts).toEqual(['Move up', 'Move down', 'Half sun', 'Full sun'])
+    expect(within(menu).getByRole('menuitem', { name: 'Move up' })).toHaveAttribute('aria-disabled')
+    expect(within(menu).getByRole('menuitem', { name: 'Move down' })).not.toHaveAttribute(
+      'aria-disabled',
+    )
+    expect(within(menu).getByRole('group', { name: 'Move to' })).toHaveTextContent('Half sun')
+  })
+
+  it('moves a card at once, and says where it is', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Fern 10', 'Full sun')
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(fern10, { lane: 'high', before: null })
+    const moved = { ...start, 'Shade lover': ['Oak'], 'Full sun': ['basil', 'Fern 10'] }
+    expect(layout()).toEqual(moved)
+    expect(status()).toHaveTextContent(/^Fern 10 moved to Full sun, 2 of 2$/)
+    expect(mover('Fern 10')).toHaveFocus()
+
+    // Saved, but the parent does not have it yet.
+    await settle(0, 'resolve')
+    expect(layout()).toEqual(moved)
+    update({})
+    expect(layout()).toEqual(moved)
+    // What the parent has then counts, even if it is something else.
+    update({ items: [...garden] })
+    expect(layout()).toEqual(start)
+    expect(status()).toHaveTextContent(/^Fern 10 moved to Full sun, 2 of 2$/)
+  })
+
+  it('moves up and down in a lane', async () => {
+    const onMove = vi.fn()
+    setup({ onMove, items: [fern10, oak, { ...basil, light: 'low' }] })
+    await choose('Fern 10', 'Move down')
+    expect(onMove).toHaveBeenLastCalledWith(fern10, {
+      lane: 'low',
+      before: expect.objectContaining({ name: 'basil' }),
+    })
+    expect(layout()['Shade lover']).toEqual(['Oak', 'Fern 10', 'basil'])
+    await choose('Fern 10', 'Move down')
+    expect(onMove).toHaveBeenLastCalledWith(fern10, { lane: 'low', before: null })
+    expect(layout()['Shade lover']).toEqual(['Oak', 'basil', 'Fern 10'])
+    await choose('basil', 'Move up')
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'basil' }), {
+      lane: 'low',
+      before: oak,
+    })
+    expect(layout()['Shade lover']).toEqual(['basil', 'Oak', 'Fern 10'])
+    await waitFor(() => expect(mover('basil')).toHaveFocus())
+  })
+
+  it('lets a card leave a lane that is not an option', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove })
+    await choose('Älpine rose', 'Half sun')
+    expect(onMove).toHaveBeenCalledWith(rose, { lane: 'medium', before: null })
+    expect(Object.keys(layout())).toEqual(['Shade lover', 'Half sun', 'Full sun'])
+    await settle(0, 'reject')
+    expect(layout()).toEqual(start)
+  })
+
+  it('waits for the save when new items arrive before it', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    update({ items: [oak, fern9] })
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'Oak'])
+    await settle(0, 'resolve')
+    expect(layout()['Half sun']).toEqual(['Fern 9'])
+  })
+
+  it.each([
+    ['rejects', () => Promise.reject(new Error('Closed'))],
+    [
+      'throws',
+      () => {
+        throw new Error('Closed')
+      },
+    ],
+  ])('puts the card back when onMove %s', async (_, onMove) => {
+    setup({ onMove, itemHref: () => '#' })
+    await choose('Oak', 'Half sun')
+    await waitFor(() =>
+      expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Half sun\.$/),
+    )
+    expect(layout()).toEqual(start)
+    expect(mover('Oak')).toHaveFocus()
+  })
+
+  it('settles several moves in any order', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Fern 9', 'Full sun')
+    await choose('Oak', 'Full sun')
+    expect(layout()['Full sun']).toEqual(['basil', 'Fern 9', 'Oak'])
+
+    await settle(0, 'reject')
+    expect(layout()['Full sun']).toEqual(['basil', 'Fern 9', 'Oak'])
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Half sun\.$/)
+    await settle(2, 'resolve')
+    await settle(1, 'reject')
+    expect(layout()).toMatchObject({ 'Half sun': ['Fern 9'], 'Full sun': ['basil', 'Oak'] })
+  })
+
+  it('keeps the saved moves that a pending one builds on', async () => {
+    const { onMove, settle } = deferred()
+    const low = (plant: Plant): Plant => ({ ...plant, light: 'low' })
+    const [a, b, c] = [low(fern10), low(basil), low(fern9)]
+    const { update } = setup({ onMove, items: [a, b, c] })
+    await choose('Fern 10', 'Move down')
+    await choose('basil', 'Move down')
+    const arranged = ['Fern 10', 'basil', 'Fern 9']
+    expect(layout()['Shade lover']).toEqual(arranged)
+    await settle(1, 'resolve')
+    update({ items: [a, b, c] })
+    expect(layout()['Shade lover']).toEqual(arranged)
+    // All have settled: the items of the parent count.
+    await settle(0, 'resolve')
+    update({ items: [b, a, c] })
+    expect(layout()['Shade lover']).toEqual(['basil', 'Fern 10', 'Fern 9'])
+  })
+
+  it('goes back to the lane of an earlier move that worked', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await settle(0, 'resolve')
+    await settle(1, 'reject')
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'Oak'])
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Full sun\.$/)
+  })
+
+  it.each([
+    'resolve',
+    'reject',
+  ] as const)('keeps the last place of a card when an earlier move settles after it (%s)', async (how) => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await settle(1, 'resolve')
+    update({ items: [...plants, { ...oak, light: 'high' }] })
+    expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
+    await settle(0, how)
+    expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
+    expect(lastMessage()).toHaveTextContent(
+      how === 'resolve'
+        ? /^Oak moved to Full sun, 2 of 2$/
+        : /^Oak could not be moved to Half sun\.$/,
+    )
+  })
+
+  it('keeps a card in front of one that has left the lane since then', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({
+      onMove,
+      items: [fern10, basil, fern9, { ...rose, light: 'medium' }],
+    })
+    await choose('Fern 10', 'Half sun')
+    await choose('Fern 10', 'Move up')
+    update({ items: [fern10, basil, fern9, { ...rose, light: 'medium' }] })
+    await choose('basil', 'Half sun')
+    await choose('basil', 'Move up')
+    await choose('basil', 'Move up')
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'basil', 'Fern 10', 'Älpine rose'])
+    await choose('Fern 10', 'Full sun')
+    const moved = { 'Half sun': ['Fern 9', 'basil', 'Älpine rose'], 'Full sun': ['Fern 10'] }
+    expect(layout()).toMatchObject(moved)
+    await settle(5, 'resolve')
+    expect(layout()).toMatchObject(moved)
+    await settle(1, 'resolve')
+    expect(layout()).toMatchObject(moved)
+  })
+
+  describe('with another lane field', () => {
+    const options = [
+      { value: 'low', label: 'Low shelf' },
+      { value: 'high', label: 'High shelf' },
+    ]
+    const shelf: ResourceField<Plant> = { id: 'shelf', label: 'Shelf', value: () => 'low', options }
+    const props = { fields: [...fields, shelf], items: [fern10, oak] }
+
+    it('keeps the moves for the lanes of their own field', async () => {
+      const { onMove, settle } = deferred()
+      const { update } = setup({ ...props, onMove })
+      await choose('Oak', 'Full sun')
+      update({ laneField: 'shelf' })
+      expect(layout()).toEqual({ 'Low shelf': ['Fern 10', 'Oak'], 'High shelf': [] })
+      update({ laneField: 'light' })
+      expect(layout()).toMatchObject({ 'Shade lover': ['Fern 10'], 'Full sun': ['Oak'] })
+      update({ laneField: 'shelf' })
+      await settle(0, 'reject')
+      expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Full sun\.$/)
+    })
+
+    it.each(['resolve', 'reject'] as const)('drops them at the next move (%s)', async (how) => {
+      const { onMove, settle } = deferred()
+      const { update } = setup({ ...props, onMove })
+      await choose('Oak', 'Full sun')
+      update({ laneField: 'shelf' })
+      await choose('Oak', 'High shelf')
+      const shelves = { 'Low shelf': ['Fern 10'], 'High shelf': ['Oak'] }
+      expect(layout()).toEqual(shelves)
+      update({ laneField: 'light' })
+      expect(layout()).toMatchObject({ 'Shade lover': ['Fern 10', 'Oak'], 'Full sun': [] })
+      update({ laneField: 'shelf' })
+      await settle(0, how)
+      expect(layout()).toEqual(shelves)
+      expect(lastMessage()).toHaveTextContent(
+        how === 'resolve'
+          ? /^Oak moved to High shelf, 1 of 1$/
+          : /^Oak could not be moved to Full sun\.$/,
+      )
+    })
+  })
+
+  it('starts from the items that the user saw when onMove changes them at once', async () => {
+    const { onMove, settle } = deferred()
+    function Page() {
+      const [items, setItems] = useState(garden)
+      const move: BoardProps<Plant>['onMove'] = (item, { lane }) => {
+        const light = lane as Plant['light']
+        setItems((all) => all.map((one) => (one.id === item.id ? { ...one, light } : one)))
+        return onMove()
+      }
+      return <Board label="plants" items={items} fields={fields} laneField="light" onMove={move} />
+    }
+    render(<Page />)
+    await choose('Oak', 'Half sun')
+    await choose('basil', 'Half sun')
+    await settle(0, 'reject')
+    expect(layout()).toMatchObject({
+      'Shade lover': ['Fern 10', 'Oak'],
+      'Half sun': ['Fern 9', 'basil'],
+    })
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Half sun\.$/)
+  })
+
+  it('says that a move failed when the board has become empty', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    update({ items: [] })
+    await settle(0, 'reject')
+    expect(status()).toHaveTextContent(
+      /^Empty Oak moved to Half sun, 2 of 2 Oak could not be moved to Half sun\.$/,
+    )
+  })
+
+  it('keeps the arrangement when a move is published before a later one is saved', async () => {
+    const { onMove, settle } = deferred()
+    const medium = (plant: Plant): Plant => ({ ...plant, light: 'medium' })
+    const c: Plant = { ...fern9, light: 'low' }
+    const [a, b, d] = [medium(fern10), medium(basil), medium(rose)]
+    const { update } = setup({ onMove, items: [a, b, c, d] })
+    await choose('Fern 9', 'Half sun')
+    await choose('Fern 9', 'Move up')
+    await choose('Fern 9', 'Move up')
+    await choose('basil', 'Full sun')
+    const arranged = { 'Half sun': ['Fern 10', 'Fern 9', 'Älpine rose'], 'Full sun': ['basil'] }
+    expect(layout()).toMatchObject(arranged)
+    const published = [a, medium(fern9), { ...b, light: 'high' as const }, d]
+    update({ items: published })
+    expect(layout()).toMatchObject(arranged)
+    for (const index of [0, 1, 2, 3]) {
+      await settle(index, 'resolve')
+      expect(layout()).toMatchObject(arranged)
+    }
+  })
+
+  it('keeps a card in front of one whose move is saved', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('basil', 'Half sun')
+    await choose('basil', 'Move up')
+    await settle(0, 'resolve')
+    update({ items: [...plants, { ...oak, light: 'medium' }] })
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'basil', 'Oak'])
+  })
+
+  it('uses the end of the lane when the move of the next card fails', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove, items: [fern10, basil, oak] })
+    await choose('Oak', 'Full sun')
+    await choose('Oak', 'Move up')
+    await choose('Fern 10', 'Full sun')
+    await choose('Fern 10', 'Move up')
+    await choose('Fern 10', 'Move up')
+    expect(layout()['Full sun']).toEqual(['Fern 10', 'Oak', 'basil'])
+    await settle(0, 'reject')
+    await settle(1, 'reject')
+    expect(layout()).toMatchObject({ 'Shade lover': ['Oak'], 'Full sun': ['basil', 'Fern 10'] })
+  })
+
+  it('shows what others change in the items while a save is under way', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Move up')
+    expect(layout()['Half sun']).toEqual(['Oak', 'Fern 9'])
+
+    // The next card has gone, one is new, and one has another name and lane.
+    const fern = { ...fern10, name: 'Fern 11', light: 'high' as const }
+    const moss: Plant = { ...fern9, id: 6, name: 'Moss' }
+    const items = [moss, oak, fern, basil]
+    update({ items })
+    const others = { 'Shade lover': ['Fern 11'], 'Full sun': ['basil'] }
+    expect(layout()).toEqual({ ...others, 'Half sun': ['Oak', 'Moss'] })
+    await choose('Fern 11', 'Half sun')
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: null })
+    await choose('Fern 11', 'Move up')
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: moss })
+    // The new one has gone again.
+    update({ items: [oak, fern, basil] })
+    expect(layout()['Half sun']).toEqual(['Oak', 'Fern 11'])
+
+    for (const index of [0, 1, 2, 3]) await settle(index, 'resolve')
+    expect(layout()).toEqual({
+      'Shade lover': ['Oak'],
+      'Half sun': [],
+      'Full sun': ['Fern 11', 'basil'],
+    })
+  })
+
+  it('announces the same text again and keeps the last five messages', async () => {
+    setup({ onMove: () => Promise.reject(new Error('Closed')) })
+    const moveAndFail = async () => {
+      await choose('Oak', 'Half sun')
+      await waitFor(() => expect(lastMessage()).toHaveTextContent('could not be moved'))
+      return [...status().children]
+    }
+    const first = await moveAndFail()
+    expect(first).toHaveLength(2)
+    const second = await moveAndFail()
+    // The failure is still there after the next move, and only what is new is read.
+    expect(status()).toHaveAttribute('aria-atomic', 'false')
+    expect(second).toHaveLength(4)
+    expect(second.slice(0, 2)).toEqual(first)
+    const third = await moveAndFail()
+    expect(third).toHaveLength(5)
+    expect(third.slice(0, 3)).toEqual(second.slice(1))
+  })
+
+  it('says which moves have failed at the same time', async () => {
+    const { onMove, settle } = deferred()
+    const save = onMove()
+    setup({ onMove: () => save })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await settle(0, 'reject')
+    expect(status()).toHaveTextContent(
+      /^Oak moved to Half sun, 2 of 2 Oak moved to Full sun, 2 of 2 Oak could not be moved to Half sun\. Oak could not be moved to Full sun\.$/,
+    )
+  })
+
+  it('handles an item that goes before its move fails, and an unmount', async () => {
+    const { onMove, settle } = deferred()
+    const { update, unmount } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('basil', 'Half sun')
+    update({ items: plants })
+    await settle(0, 'reject')
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Half sun\.$/)
+    unmount()
+    await settle(1, 'reject')
+  })
+})
+
+describe('Board focus', () => {
+  const inHalfSun = { items: [fern10, basil, fern9, rose, { ...oak, light: 'medium' as const }] }
+
+  it.each(['link', 'button'])('follows a card that others move, on its %s', (role) => {
+    const { update } = setup({ onMove: () => {}, itemHref: () => '#' })
+    within(card('Oak')).getByRole(role).focus()
+    update(inHalfSun)
+    expect(within(lane('Half sun')).getByText('Oak')).toBeInTheDocument()
+    expect(within(card('Oak')).getByRole(role)).toHaveFocus()
+  })
+
+  it('follows a card with an open menu', async () => {
+    const { update } = setup({ onMove: () => {} })
+    mover('Oak').focus()
+    fireEvent.click(mover('Oak'))
+    await waitFor(() => expect(screen.getByRole('menu')).toContainElement(focusedElement()))
+    update(inHalfSun)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(mover('Oak')).toHaveFocus()
+  })
+
+  it('stays away when the focus is somewhere else', () => {
+    const { update } = setup({ onMove: () => {} })
+    mover('Oak').focus()
+    mover('basil').focus()
+    update(inHalfSun)
+    expect(mover('basil')).toHaveFocus()
+    mover('basil').blur()
+    update({ items: [{ ...basil, light: 'low' }] })
+    expect(document.body).toHaveFocus()
+  })
+
+  it('goes to the board when the card is gone', async () => {
+    const { update } = setup({ onMove: () => {} })
+    mover('Oak').focus()
+    update({ items: plants })
+    await waitFor(() => expect(root()).toHaveFocus())
+  })
+})
+
+describe('Board drag and drop', () => {
+  it('moves a card in front of the one whose upper half is under the pointer', async () => {
+    measureCards()
+    const { onMove } = deferred()
+    setup({ onMove, itemHref: () => '#' })
+    const transfer = dataTransfer()
+    expect(within(card('basil')).getByRole('link')).toHaveAttribute('draggable', 'false')
+    // On something in the card
+    drag('dragStart', within(card('basil')).getByRole('link'), transfer)
+    expect(transfer.setDragImage).toHaveBeenCalledWith(card('basil'), 0, expect.any(Number))
+    expect(landing()).toBeNull()
+
+    const target = lane('Shade lover')
+    expect(drag('dragOver', target, transfer, 160)).toBe(false)
+    expect(landing()?.closest('li')).toBeNull()
+    expect(landing()?.parentElement).toContainElement(target)
+    drag('dragOver', target, transfer, 120)
+    expect(landing()?.closest('li')).toBe(card('Oak'))
+    expect(drag('drop', target, transfer, 120)).toBe(false)
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(basil, { lane: 'low', before: oak })
+    expect(layout()['Shade lover']).toEqual(['Fern 10', 'basil', 'Oak'])
+    expect(landing()).toBeNull()
+    expect(mover('basil')).toHaveFocus()
+    vi.restoreAllMocks()
+  })
+
+  it('does nothing for a drop at the same place', () => {
+    measureCards()
+    const onMove = vi.fn()
+    setup({ onMove })
+    for (const [name, clientY] of [
+      ['Fern 10', 10],
+      ['Fern 10', 120],
+      ['Oak', 190],
+      ['Oak', 60],
+    ] as const) {
+      const transfer = dataTransfer()
+      drag('dragStart', card(name), transfer)
+      drag('dragOver', lane('Shade lover'), transfer, clientY)
+      expect(drag('drop', lane('Shade lover'), transfer, clientY)).toBe(false)
+      expect(landing()).toBeNull()
+    }
+    expect(onMove).not.toHaveBeenCalled()
+    expect(document.body).toHaveFocus()
+    vi.restoreAllMocks()
+  })
+
+  it('takes cards only in lanes that are options', () => {
+    const onMove = vi.fn()
+    setup({ onMove })
+    const transfer = dataTransfer()
+    drag('dragStart', card('basil'), transfer)
+    expect(drag('dragOver', lane('moon'), transfer)).toBe(true)
+    drag('drop', lane('moon'), transfer)
+    expect(onMove).not.toHaveBeenCalled()
+  })
+
+  it('ignores files, and the cards of another board', () => {
+    const [onMove, onOther] = [vi.fn(), vi.fn()]
+    render(
+      <>
+        <Board label="a" items={[fern10]} fields={fields} laneField="light" onMove={onMove} />
+        <Board label="b" items={[fern10]} fields={fields} laneField="light" onMove={onOther} />
+      </>,
+    )
+    const [first, second] = screen.getAllByRole('group') as [HTMLElement, HTMLElement]
+    const from = first.querySelector('li') as HTMLElement
+    const to = within(second).getByRole('list', { name: 'Half sun' })
+    const transfer = dataTransfer()
+    drag('dragStart', from, transfer)
+    expect(drag('dragOver', to, transfer)).toBe(true)
+    drag('drop', to, transfer)
+
+    // Still without the `dragend` of the card, which can get lost.
+    const own = within(first).getByRole('list', { name: 'Half sun' })
+    expect(drag('dragOver', own, dataTransfer(['Files']))).toBe(true)
+    drag('drop', own, dataTransfer(['Files']))
+    expect(onMove).not.toHaveBeenCalled()
+    expect(onOther).not.toHaveBeenCalled()
+  })
+
+  it.each(['dragEnd', 'dragLeave'] as const)('forgets the place on %s', (type) => {
+    setup({ onMove: () => {} })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(landing()).not.toBeNull()
+    expect(card('Oak')).toHaveClass('opacity-50')
+    drag(type, type === 'dragEnd' ? card('Oak') : lane('Half sun'), transfer)
+    expect(landing()).toBeNull()
+    expect(card('Oak')).not.toHaveClass('opacity-50')
+  })
+
+  it('shows the place in the next lane as soon as the card enters it', () => {
+    setup({ onMove: () => {} })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(drag('dragEnter', lane('Full sun'), transfer)).toBe(false)
+    drag('dragLeave', lane('Half sun'), transfer)
+    expect(landing()?.parentElement).toContainElement(lane('Full sun'))
+  })
+
+  it('handles a card that goes during the drag', () => {
+    const onMove = vi.fn()
+    const { update } = setup({ onMove })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    update({ items: plants })
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(landing()).toBeNull()
+    drag('drop', lane('Half sun'), transfer)
+    expect(onMove).not.toHaveBeenCalled()
+  })
+})

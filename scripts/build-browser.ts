@@ -10,12 +10,19 @@ import { dts } from 'rollup-plugin-dts'
 import { build as viteBuild } from 'vite'
 import { utilityClasses } from '../src/browser/utilities'
 import { bundledFiles, writeLicenses } from './licenses'
+import { sharedChunk } from './shared-chunk'
 
 const root = join(import.meta.dirname, '..')
 const src = join(root, 'src')
 const outDir = join(root, 'dist-browser')
 
-const entries = { core: join(src, 'core.ts'), charts: join(src, 'charts.ts') }
+const entries = {
+  core: join(src, 'core.ts'),
+  charts: join(src, 'charts.ts'),
+  markdown: join(src, 'markdown.ts'),
+}
+
+const entityDecoder = fileURLToPath(import.meta.resolve('decode-named-character-reference'))
 
 /** The page provides React, so that it and the library share one copy. */
 const isReact = (id: string) => /^react(-dom)?(\/|$)/.test(id)
@@ -26,7 +33,7 @@ function assert(condition: unknown, message: string): asserts condition {
 
 const isChunk = (file: OutputBundle[string]): file is OutputChunk => file.type === 'chunk'
 
-/** Builds core.js, charts.js and shared.js. Returns the modules they contain. */
+/** Builds a module for each entry, and shared.js. Returns the modules they contain. */
 async function buildModules(): Promise<string[]> {
   process.env.NODE_ENV = 'production'
   const result = await viteBuild({
@@ -35,7 +42,13 @@ async function buildModules(): Promise<string[]> {
     publicDir: false,
     logLevel: 'warn',
     mode: 'production',
-    resolve: { alias: { '@': src } },
+    resolve: {
+      alias: {
+        '@': src,
+        // Its build for browsers sets `innerHTML`, which a page can forbid with Trusted Types.
+        'decode-named-character-reference': entityDecoder,
+      },
+    },
     build: {
       outDir,
       emptyOutDir: false,
@@ -49,7 +62,11 @@ async function buildModules(): Promise<string[]> {
           // "use client" means nothing in a browser.
           if (warning.code !== 'MODULE_LEVEL_DIRECTIVE') warn(warning)
         },
-        output: { entryFileNames: '[name].js', chunkFileNames: 'shared.js' },
+        output: {
+          entryFileNames: '[name].js',
+          chunkFileNames: 'shared.js',
+          manualChunks: sharedChunk,
+        },
       },
     },
   })
@@ -60,12 +77,13 @@ async function buildModules(): Promise<string[]> {
 
 function checkModules(chunks: OutputChunk[]): void {
   const files = chunks.map(({ fileName }) => fileName).sort()
-  assert(files.join() === 'charts.js,core.js,shared.js', `Unexpected modules: ${files}`)
+  assert(files.join() === 'charts.js,core.js,markdown.js,shared.js', `Unexpected modules: ${files}`)
   for (const { fileName, code, imports, dynamicImports } of chunks) {
-    const loaded = [...imports, ...dynamicImports]
-    for (const id of loaded) assert(isReact(id) || files.includes(id), `${fileName} imports ${id}`)
+    for (const id of [...imports, ...dynamicImports])
+      assert(isReact(id) || id === 'shared.js', `${fileName} imports ${id}`)
     assert(!/\bprocess\./.test(code), `${fileName} refers to process`)
-    assert(fileName === 'charts.js' || !loaded.includes('charts.js'), `${fileName} loads charts`)
+    if (fileName === 'markdown.js')
+      assert(!/innerHTML|document\.createElement/.test(code), 'markdown.js makes HTML')
   }
 }
 
@@ -127,7 +145,7 @@ function copyFonts(css: string): string {
   return result
 }
 
-/** Builds core.d.ts and charts.d.ts, which import nothing but React's types. */
+/** Builds the types of each entry, which import nothing but React's types. */
 async function buildTypes(): Promise<string[]> {
   const modules: string[] = []
   for (const [name, input] of Object.entries(entries)) {
@@ -148,6 +166,7 @@ async function buildTypes(): Promise<string[]> {
 
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir)
+for (const file of ['llms.txt', 'LICENSE']) copyFileSync(join(root, file), join(outDir, file))
 writeLicenses(outDir, [
   ...(await buildModules()),
   ...(await buildStylesheet()),

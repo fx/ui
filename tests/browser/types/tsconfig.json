@@ -9,7 +9,8 @@
     "skipLibCheck": false,
     "paths": {
       "@fx/ui": ["./ui/core.d.ts"],
-      "@fx/ui/charts": ["./ui/charts.d.ts"]
+      "@fx/ui/charts": ["./ui/charts.d.ts"],
+      "@fx/ui/markdown": ["./ui/markdown.d.ts"]
     }
   },
   "files": ["consumer.tsx"]

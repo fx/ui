@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "tx": "^3.4.0",
   "plugins": [
     {
@@ -13,7 +13,7 @@
         "types": "dist-browser/core.d.ts"
       },
       "provides": {
-        "version": "2.0.0-beta.1"
+        "version": "2.0.0-beta.2"
       }
     },
     {
@@ -27,7 +27,21 @@
         "types": "dist-browser/charts.d.ts"
       },
       "provides": {
-        "version": "2.0.0-beta.1"
+        "version": "2.0.0-beta.2"
+      }
+    },
+    {
+      "name": "ui-markdown",
+      "description": "A React component that shows Markdown on web pages",
+      "web": {
+        "module": "dist-browser/markdown.js",
+        "styles": [
+          "dist-browser/index.css"
+        ],
+        "types": "dist-browser/markdown.d.ts"
+      },
+      "provides": {
+        "version": "2.0.0-beta.2"
       }
     }
   ]

@@ -4,14 +4,17 @@
 
 | File | Content |
 | --- | --- |
-| `core.js` | Every component except the charts, with Base UI included |
+| `core.js` | Every component and pattern except the charts and `Markdown`, with Base UI included |
 | `charts.js` | The chart components, and the Recharts parts to use inside them |
-| `shared.js` | Code that both modules use. They load it themselves |
+| `markdown.js` | The `Markdown` component with its parser |
+| `shared.js` | Code that the modules share. They load it themselves |
 | `index.css`, `fonts/` | The stylesheet and the fonts it loads |
-| `core.d.ts`, `charts.d.ts` | Types |
+| `core.d.ts`, `charts.d.ts`, `markdown.d.ts` | Types |
+| `llms.txt` | A reference of every export, utility class and token in plain text |
+| `LICENSE` | The licence of the library |
 | `THIRD-PARTY-LICENSES.txt` | Licences of the packages in the files above |
 
-Serve the files from one directory and keep their names. `core.js` never loads `charts.js`, so a page without a chart does not download it.
+Serve the files from one directory and keep their names. No module loads another one except `shared.js`, so a page without a chart or Markdown does not download the code for it.
 
 ## Install with tx
 
@@ -25,14 +28,15 @@ tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
 
 Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
 
-This adds two plugins for whatever serves your page:
+This adds three plugins for whatever serves your page:
 
 | Plugin | Module | Types |
 | --- | --- | --- |
 | `ui` | `core.js` | `core.d.ts` |
 | `ui-charts` | `charts.js` | `charts.d.ts` |
+| `ui-markdown` | `markdown.js` | `markdown.d.ts` |
 
-Load `ui-charts` only on a page with a chart. Both plugins name the same `index.css`, so link it once. Serve the two modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
+Load `ui-charts` and `ui-markdown` only on a page that uses them. All plugins name the same `index.css`, so link it once. Serve the modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
 
 The files are also in the commit behind each version tag from 2.0.0 on, in `dist-browser/`.
 
@@ -59,7 +63,8 @@ Serve `dist-browser/` as `/ui/` and `dist-react/` as `/react/`.
           "react-dom": "/react/react-dom.js",
           "react-dom/client": "/react/react-dom-client.js",
           "@fx/ui": "/ui/core.js",
-          "@fx/ui/charts": "/ui/charts.js"
+          "@fx/ui/charts": "/ui/charts.js",
+          "@fx/ui/markdown": "/ui/markdown.js"
         }
       }
     </script>
@@ -95,6 +100,16 @@ import { Bar, BarChart, ChartContainer, ChartTooltip, XAxis } from '@fx/ui/chart
 ```
 
 Take the Recharts parts from this module, not from another copy of Recharts: chart parts only work with the copy that drew the chart. [`src/charts.ts`](../src/charts.ts) lists them.
+
+## Markdown
+
+```js
+import { Markdown } from '@fx/ui/markdown'
+
+createElement(Markdown, { size: 'sm' }, 'Keep it **moist**')
+```
+
+It takes [untrusted text](../README.md#markdown) and also works where the policy has `require-trusted-types-for 'script'`. The policy above lets `images` show only pictures of your own server; add others to `img-src`.
 
 ## Styles
 
@@ -147,14 +162,14 @@ The page background and text take `--tx-background` and `--tx-foreground` when y
 
 An element inside the page can have its own `color-scheme`, with two limits:
 
-- Plain text in it, labels and tables included, keeps the colour of the page around it, and it gets no background. Put `class="bg-background text-foreground"` on the element to give it both.
+- Plain text in it, labels, tables and `Prose` included, keeps the colour of the page around it, and it gets no background. Put `class="bg-background text-foreground"` on the element to give it both.
 - A popup or dialog follows the `color-scheme` of the place where it is drawn. By default that is the body, which has the root element's `color-scheme` unless it sets its own.
 
 Browsers without `light-dark()` use the `dark` class instead: the dark colours apply inside any element that has it, normally the root element, and `--tx-background` and `--tx-foreground` have no effect.
 
 ## Types
 
-`core.d.ts` and `charts.d.ts` import only React's types, from `@types/react`. Point TypeScript at them under the names in the import map:
+The `.d.ts` files import only React's types, from `@types/react`. Point TypeScript at them under the names in the import map:
 
 ```json
 {
@@ -163,7 +178,8 @@ Browsers without `light-dark()` use the `dark` class instead: the dark colours a
     "moduleResolution": "bundler",
     "paths": {
       "@fx/ui": ["./ui/core.d.ts"],
-      "@fx/ui/charts": ["./ui/charts.d.ts"]
+      "@fx/ui/charts": ["./ui/charts.d.ts"],
+      "@fx/ui/markdown": ["./ui/markdown.d.ts"]
     }
   }
 }

@@ -3,8 +3,10 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 // DropdownMenu Root
+/** A menu of actions and choices that opens from a button. */
 function DropdownMenu(props: React.ComponentPropsWithRef<typeof BaseMenu.Root>) {
   return <BaseMenu.Root data-slot="dropdown-menu" {...props} />
 }
@@ -12,18 +14,20 @@ function DropdownMenu(props: React.ComponentPropsWithRef<typeof BaseMenu.Root>) 
 // DropdownMenuTrigger
 interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof BaseMenu.Trigger> {}
 
+/** Goes in `DropdownMenu`: the button that opens it. */
 function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps) {
   return <BaseMenu.Trigger data-slot="dropdown-menu-trigger" className={cn(className)} {...props} />
 }
 
 // DropdownMenuContent (Portal + Positioner + Popup)
+/** Goes in `DropdownMenu`: the popup with the items. */
 function DropdownMenuContent({
   className,
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
   return (
-    <BaseMenu.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseMenu.Portal className={portalClasses}>
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-content"
@@ -43,6 +47,7 @@ function DropdownMenuContent({
 }
 
 // DropdownMenuGroup
+/** Goes in `DropdownMenuContent`, around items that belong together. */
 function DropdownMenuGroup({
   className,
   ...props
@@ -51,6 +56,7 @@ function DropdownMenuGroup({
 }
 
 // DropdownMenuLabel
+/** A title above items. It is plain text, which a screen reader does not connect with them. */
 function DropdownMenuLabel({
   className,
   inset,
@@ -93,6 +99,7 @@ interface DropdownMenuItemProps
   extends React.ComponentPropsWithRef<typeof BaseMenu.Item>,
     VariantProps<typeof dropdownMenuItemVariants> {}
 
+/** Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu closes after it. */
 function DropdownMenuItem({ className, variant, inset, ...props }: DropdownMenuItemProps) {
   return (
     <BaseMenu.Item
@@ -104,6 +111,7 @@ function DropdownMenuItem({ className, variant, inset, ...props }: DropdownMenuI
 }
 
 // DropdownMenuCheckboxItem
+/** Goes in `DropdownMenuContent`: turns an option on or off. By default the menu stays open. */
 function DropdownMenuCheckboxItem({
   className,
   children,
@@ -131,6 +139,7 @@ function DropdownMenuCheckboxItem({
 }
 
 // DropdownMenuRadioGroup
+/** Goes in `DropdownMenuContent`, around `DropdownMenuRadioItem`s, and holds the chosen `value`. */
 function DropdownMenuRadioGroup({
   className,
   ...props
@@ -145,6 +154,7 @@ function DropdownMenuRadioGroup({
 }
 
 // DropdownMenuRadioItem
+/** Goes in `DropdownMenuRadioGroup`: one of its choices. By default the menu stays open. */
 function DropdownMenuRadioItem({
   className,
   children,
@@ -170,6 +180,7 @@ function DropdownMenuRadioItem({
 }
 
 // DropdownMenuSeparator
+/** Goes in `DropdownMenuContent`: a line between items. */
 function DropdownMenuSeparator({
   className,
   ...props
@@ -184,6 +195,7 @@ function DropdownMenuSeparator({
 }
 
 // DropdownMenuShortcut
+/** Goes last in an item, to show its keys. It does not listen for them. */
 function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
@@ -195,6 +207,10 @@ function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTML
 }
 
 // DropdownMenuSub
+/**
+ * Goes in `DropdownMenuContent`: a submenu, around `DropdownMenuSubTrigger` and
+ * `DropdownMenuSubContent`.
+ */
 function DropdownMenuSub(props: React.ComponentPropsWithRef<typeof BaseMenu.SubmenuRoot>) {
   return <BaseMenu.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />
 }
@@ -205,6 +221,7 @@ interface DropdownMenuSubTriggerProps
   inset?: boolean
 }
 
+/** Goes in `DropdownMenuSub`: the item that opens the submenu, with an arrow at its end. */
 function DropdownMenuSubTrigger({
   className,
   inset,
@@ -228,13 +245,17 @@ function DropdownMenuSubTrigger({
 }
 
 // DropdownMenuSubContent
+/**
+ * Goes in `DropdownMenuSub`: the popup of the submenu, with items like those of
+ * `DropdownMenuContent`.
+ */
 function DropdownMenuSubContent({
   className,
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
   return (
-    <BaseMenu.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BaseMenu.Portal className={portalClasses}>
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-sub-content"

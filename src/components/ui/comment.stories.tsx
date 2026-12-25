@@ -1,5 +1,5 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot, MoreHorizontal } from 'lucide-react'
-import type { Meta, StoryObj } from 'storybook'
 import { Avatar } from './avatar'
 import { Button } from './button'
 import {
@@ -25,7 +25,7 @@ const meta: Meta<typeof Comment> = {
 export default meta
 type Story = StoryObj<typeof Comment>
 
-export const Default: Story = {
+export const Default = {
   render: (args) => (
     <Comment {...args} className="max-w-2xl">
       <CommentHeader>
@@ -52,7 +52,7 @@ export const Default: Story = {
       <CommentFooter>Edited 3 min ago</CommentFooter>
     </Comment>
   ),
-}
+} satisfies Story
 
 export const Accents: Story = {
   render: () => (

@@ -1,6 +1,6 @@
 import * as react_jsx_runtime from 'react/jsx-runtime';
 import * as React$1 from 'react';
-import { Ref } from 'react';
+import { ReactNode, Ref } from 'react';
 
 /** One of the eight `--identity-N` colour tokens defined in `tokens.css`. */
 type IdentityTone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -16,95 +16,242 @@ type ClassValue$1 = ClassArray | ClassDictionary | string | number | bigint | nu
 type ClassDictionary = Record<string, any>;
 type ClassArray = ClassValue$1[];
 
+/** Joins class names as `clsx` does. Of Tailwind classes that conflict, the last one stays. */
 declare function cn(...inputs: ClassValue$1[]): string;
+/**
+ * The time since a timestamp in milliseconds, such as "5m ago" or "2d ago". Without a timestamp, or
+ * with 0, "Never".
+ */
 declare function formatRelativeTime(timestampMs: number | null | undefined): string;
+/**
+ * The date and time of a timestamp in milliseconds, in US English and the local time zone. Without
+ * a timestamp, or with 0, "Never".
+ */
 declare function formatFullTime(timestampMs: number | null | undefined): string;
 
-/**
- * Copyright 2022 Joe Bell. All rights reserved.
- *
- * This file is licensed to you under the Apache License, Version 2.0
- * (the "License"); you may not use this file except in compliance with the
- * License. You may obtain a copy of the License at
- *
- *   http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR REPRESENTATIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations under
- * the License.
- */
-
-type ClassValue = ClassValue$1;
-type ClassProp = {
-    class: ClassValue;
-    className?: never;
-} | {
-    class?: never;
-    className: ClassValue;
-} | {
-    class?: never;
-    className?: never;
-};
-type OmitUndefined<T> = T extends undefined ? never : T;
-
-/**
- * Copyright 2022 Joe Bell. All rights reserved.
- *
- * This file is licensed to you under the Apache License, Version 2.0
- * (the "License"); you may not use this file except in compliance with the
- * License. You may obtain a copy of the License at
- *
- *   http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR REPRESENTATIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations under
- * the License.
- */
-
-type VariantProps<Component extends (...args: any) => any> = Omit<OmitUndefined<Parameters<Component>[0]>, "class" | "className">;
-
-declare const alertVariants: (props?: ({
-    variant?: "default" | "destructive" | "success" | "warning" | "info" | null | undefined;
-} & ClassProp) | undefined) => string;
-interface AlertProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof alertVariants> {
-    ref?: React.Ref<HTMLDivElement>;
+/** An item needs an id that is unique in its list, also as text: not both `1` and `'1'`. */
+interface ResourceItem {
+    id: string | number;
 }
-declare function Alert({ className, variant, ref, ...props }: AlertProps): react_jsx_runtime.JSX.Element;
-interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
-    ref?: React.Ref<HTMLDivElement>;
-}
-declare function AlertTitle({ className, ref, ...props }: AlertTitleProps): react_jsx_runtime.JSX.Element;
-interface AlertDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
-    ref?: React.Ref<HTMLDivElement>;
-}
-declare function AlertDescription({ className, ref, ...props }: AlertDescriptionProps): react_jsx_runtime.JSX.Element;
-
-type AvatarTone = 'neutral' | 'inverse' | IdentityTone;
-declare const avatarVariants: (props?: ({
-    tone?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
-    size?: "sm" | "md" | null | undefined;
-} & ClassProp) | undefined) => string;
-interface AvatarProps extends Omit<React$1.HTMLAttributes<HTMLSpanElement>, 'children'> {
-    /** Accessible name, e.g. the person's display name. Also the source of default initials. */
+type ResourceValue = string | number | boolean | Date | null | undefined | readonly string[];
+interface ResourceOption<Value extends string = string> {
+    value: Value;
     label: string;
-    /** Up to two characters shown in place of the derived initials. */
-    initials?: string;
-    /** Icon shown in place of initials. */
-    icon?: React$1.ReactNode;
-    tone?: AvatarTone;
-    size?: 'sm' | 'md';
-    /** Hide the avatar from assistive technology when a visible name sits next to it. */
-    decorative?: boolean;
-    ref?: React$1.Ref<HTMLSpanElement>;
+}
+/** The properties of an item that a field can read by their name alone. */
+type ResourceKey<Item> = {
+    [Key in Extract<keyof Item, string>]: Item[Key] extends ResourceValue ? Key : never;
+}[Extract<keyof Item, string>];
+/** Describes one property of an item. The first visible field is the title of the item. */
+type ResourceField<Item> = {
+    label: string;
+    /** Shows the value in another way. Search, sort and filter still use the value. */
+    render?: (item: Item) => ReactNode;
+    /** The possible values, in the order to sort them. Their labels are shown. */
+    options?: readonly ResourceOption[];
+    /** Offers a filter: the `options`, or else the values that the items have. A view can filter without it. */
+    filter?: boolean;
+    /**
+     * Default true. A function compares two items in ascending order. Empty values stay last.
+     * `false` only removes the sort button: a view that names the field still sorts by it.
+     */
+    sort?: boolean | ((a: Item, b: Item) => number);
+    /** Default true. */
+    search?: boolean;
+    /** Not shown, only for search, sort and filter. */
+    hidden?: boolean;
+    align?: 'start' | 'end';
+} & ({
+    id: ResourceKey<Item>;
+    value?: (item: Item) => ResourceValue;
+} | {
+    id: string;
+    value: (item: Item) => ResourceValue;
+});
+/** What a list shows, as plain JSON. `{}` is everything in the given order. */
+interface ResourceView {
+    search?: string;
+    /** Values per field id: any of a field, and every field. `''` is no value, a date its ISO string. */
+    filters?: Readonly<Record<string, readonly string[]>>;
+    sort?: {
+        field: string;
+        direction: 'asc' | 'desc';
+    };
+}
+interface LoadState {
+    /** Shows placeholders, or keeps the data that is already there. */
+    loading?: boolean;
+    /** Shown above the data that is already there. */
+    error?: ReactNode;
+    /** Adds a "Try again" button to the error. */
+    onRetry?: () => void;
+}
+/** Searches, filters and sorts items as a `ResourceList` does. Returns a new array. */
+declare function applyResourceView<Item>(items: readonly Item[], fields: readonly ResourceField<Item>[], view: ResourceView): Item[];
+
+type OnMove<Item> = (item: Item, to: {
+    lane: string;
+    before: Item | null;
+}) => void | Promise<void>;
+
+interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
+    /** Accessible name of the lanes, such as "Plants". */
+    label: string;
+    /** The cards of a lane keep this order. */
+    items: readonly Item[];
+    /** The first visible one is the title of a card. */
+    fields: readonly ResourceField<Item>[];
+    /** The id of a field with `options`: each one is a lane. */
+    laneField: string;
+    /** The ids of the fields to show under the title. */
+    cardFields?: readonly string[];
+    /** Makes the title a link. */
+    itemHref?: (item: Item) => string;
+    /**
+     * Makes the cards movable. The card moves at once, and goes back if the promise rejects.
+     * `before` is the card that it now stands in front of, or `null` at the end of the lane.
+     */
+    onMove?: OnMove<Item>;
+    /** Shown when there are no items at all. */
+    empty?: React$1.ReactNode;
+}
+/** Items as cards in lanes, one lane for each option of a field. */
+declare function Board<Item extends ResourceItem>({ label, items, fields, laneField: laneFieldId, cardFields, itemHref, onMove, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: BoardProps<Item>): react_jsx_runtime.JSX.Element;
+
+interface DetailViewProps<Item> extends LoadState, React$1.ComponentPropsWithRef<'div'> {
+    item: Item | null | undefined;
+    /** The properties. Leave out the title if it is shown above: `fields.slice(1)`. */
+    fields: readonly ResourceField<Item>[];
+    /** Shown when there is no item, unless it is loading or failed. */
+    empty?: React$1.ReactNode;
+    /** The main content, beside the properties. Shown only with an item. */
+    children?: React$1.ReactNode;
+}
+/** The properties of one item, and its content. */
+declare function DetailView<Item>({ item, fields, loading, error, onRetry, empty, tabIndex, className, children, onFocus, onBlur, ...props }: DetailViewProps<Item>): react_jsx_runtime.JSX.Element;
+
+interface EmptyStateProps extends Omit<React$1.ComponentPropsWithRef<'div'>, 'title'> {
+    title: React$1.ReactNode;
+    description?: React$1.ReactNode;
+    /** Actions, such as a button. */
+    children?: React$1.ReactNode;
+}
+/** Stands in for content that is not there. */
+declare function EmptyState({ title, description, children, className, ...props }: EmptyStateProps): react_jsx_runtime.JSX.Element;
+
+/** What a `custom` field gives to its control. Pass on all of it that the control supports. */
+interface FormControl {
+    /** The element with this id gets the focus when the field has an error. */
+    id: string;
+    value: unknown;
+    onValueChange: (value: unknown) => void;
+    disabled: boolean;
+    required: boolean;
+    invalid: boolean;
+    'aria-labelledby': string;
+    'aria-describedby': string | undefined;
+}
+interface FormFieldBase {
+    /** Unique in the form. */
+    name: string;
+    label: string;
+    description?: React$1.ReactNode;
+    required?: boolean;
+    /** Submits its default value. */
+    disabled?: boolean;
+    placeholder?: string;
+}
+/** Describes one field of a form. The limits work as on the native controls. */
+type FormField = FormFieldBase & ({
+    type?: 'text' | 'email' | 'url' | 'password' | 'date';
+    minLength?: number;
+    maxLength?: number;
+    pattern?: string;
+    min?: string;
+    max?: string;
+} | {
+    type: 'textarea';
+    rows?: number;
+    minLength?: number;
+    maxLength?: number;
+} | {
+    type: 'number';
+    min?: number;
+    max?: number;
+    step?: number | 'any';
+} | {
+    type: 'select';
+    options: readonly ResourceOption[];
+} | {
+    type: 'multiselect';
+    options: readonly ResourceOption[];
+} | {
+    type: 'checkbox';
+} | {
+    type: 'custom';
+    render: (control: FormControl) => React$1.ReactNode;
+});
+type OptionValue<Field> = Field extends {
+    options: readonly ResourceOption<infer Value>[];
+} ? Value : string;
+/** `Empty`, unless the form cannot be submitted without a value. A disabled field is not checked. */
+type Unfilled<Field, Empty> = Field extends {
+    required: true;
+    disabled?: false;
+} ? never : Empty;
+type FormValue<Field extends FormField> = Field extends {
+    type: 'checkbox';
+} ? boolean : Field extends {
+    type: 'number';
+} ? number | Unfilled<Field, null> : Field extends {
+    type: 'select';
+} ? OptionValue<Field> | Unfilled<Field, ''> : Field extends {
+    type: 'multiselect';
+} ? OptionValue<Field>[] : Field extends {
+    type: 'custom';
+} ? unknown : string;
+/** The values of a form by field name, from the types and options of its fields. */
+type FormValues<Fields extends readonly FormField[]> = {
+    [Field in Fields[number] as Field['name']]: FormValue<Field>;
+};
+/** The values a form can start with: also no value in a required field. */
+type FormDefaultValues<Fields extends readonly FormField[]> = {
+    [Field in Fields[number] as Field['name']]?: FormValue<Field> | (Field extends {
+        type: 'number';
+    } ? null : Field extends {
+        type: 'select';
+    } ? '' : never);
+};
+
+/** Messages by field name. */
+type FormErrors<Name extends string = string> = {
+    readonly [Key in Name]?: string | undefined;
+};
+type FormResult<Fields extends readonly FormField[]> = void | FormErrors<Fields[number]['name']>;
+interface FormDialogProps<Fields extends readonly FormField[]> {
+    title: React$1.ReactNode;
+    description?: React$1.ReactNode;
+    fields: Fields;
+    /** The values at each opening. */
+    defaultValues?: FormDefaultValues<NoInfer<Fields>>;
+    /** Return messages by field name, or throw, to keep the dialog open with the error. */
+    onSubmit: (values: FormValues<NoInfer<Fields>>) => FormResult<NoInfer<Fields>> | Promise<FormResult<NoInfer<Fields>>>;
+    /** Default "Save". */
+    submitLabel?: string;
+    /** Default "Cancel". */
+    cancelLabel?: string;
+    /** The button that opens the dialog. */
+    trigger?: React$1.ReactElement;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** Shown below the fields. */
+    children?: React$1.ReactNode;
 }
 /**
- * A square avatar showing initials or an icon, optionally filled with an identity tone.
+ * A form in a dialog. It closes when `onSubmit` succeeds, and stays open while that is pending. A
+ * press outside does not close it, so that no input is lost.
  */
-declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
+declare function FormDialog<const Fields extends readonly FormField[]>({ title, description, fields, defaultValues, onSubmit, submitLabel, cancelLabel, trigger, open: controlledOpen, onOpenChange, children, }: FormDialogProps<Fields>): react_jsx_runtime.JSX.Element;
 
 declare const none: 'none';
 declare const triggerPress: 'trigger-press';
@@ -382,11 +529,211 @@ declare namespace useRender {
   type ReturnValue<Enabled extends boolean | undefined> = UseRenderReturnValue<Enabled>;
 }
 
+interface PageLink {
+    label: React$1.ReactNode;
+    href: string;
+    /** Marks the link to the page that is open. */
+    current?: boolean;
+}
+interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
+    /** The `h1`. */
+    title: React$1.ReactNode;
+    description?: React$1.ReactNode;
+    /** The pages above this one. */
+    breadcrumbs?: readonly PageLink[];
+    /** Links to the views of this page, shown like tabs. */
+    navigation?: readonly PageLink[];
+    /** Accessible name of the navigation. Default "Views". */
+    navigationLabel?: string;
+    /** Buttons beside the title. */
+    actions?: React$1.ReactNode;
+    width?: 'narrow' | 'default' | 'full';
+    /** A plain click on a relative link inside. Call `event.preventDefault()` if you handle it. */
+    onNavigate?: (href: string, event: React$1.MouseEvent<HTMLElement>) => void;
+}
+/** The frame of a screen: title, links to other pages, actions and content. */
+declare function Page({ title, description, breadcrumbs, navigation, navigationLabel, actions, width, onNavigate, onClick, className, children, render, ref, ...props }: PageProps): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
+interface PageSectionProps extends Omit<React$1.ComponentPropsWithRef<'section'>, 'title'> {
+    /** The `h2`, which also names the region. */
+    title: React$1.ReactNode;
+    description?: React$1.ReactNode;
+    /** Buttons beside the title. */
+    actions?: React$1.ReactNode;
+}
+/** A titled part of a page. */
+declare function PageSection({ title, description, actions, className, children, ...props }: PageSectionProps): react_jsx_runtime.JSX.Element;
+
+interface ResourceFiltersProps<Item> extends React$1.ComponentPropsWithRef<'div'> {
+    /** Names what is searched, such as "Plants". */
+    label: string;
+    /** All items, not only those that match. */
+    items: readonly Item[];
+    fields: readonly ResourceField<Item>[];
+    view: ResourceView;
+    onViewChange: (view: ResourceView) => void;
+    /** Default true. */
+    search?: boolean;
+    /** Shown after the filters. */
+    children?: React$1.ReactNode;
+}
+/** Search and filters for a `ResourceView`. `ResourceList` includes them. */
+declare function ResourceFilters<Item>({ label, items, fields, view, onViewChange, search, className, children, onFocus, onBlur, ...props }: ResourceFiltersProps<Item>): react_jsx_runtime.JSX.Element;
+
+interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
+    /** Accessible name of the table, such as "Plants". The search uses it too. */
+    label: string;
+    items: readonly Item[];
+    /** The columns. The first visible one is the title of the item. */
+    fields: readonly ResourceField<Item>[];
+    /** Makes the title a link. */
+    itemHref?: (item: Item) => string;
+    view?: ResourceView;
+    defaultView?: ResourceView;
+    onViewChange?: (view: ResourceView) => void;
+    /** The items are already searched, filtered and sorted, such as by a server. */
+    manual?: boolean;
+    /** Default true. */
+    search?: boolean;
+    /** Shown after the filters. */
+    toolbar?: React$1.ReactNode;
+    /** Shown when there are no items at all. */
+    empty?: React$1.ReactNode;
+}
+/** A table of items that can be searched, filtered and sorted. */
+declare function ResourceList<Item extends ResourceItem>({ label, items, fields, itemHref, view: controlledView, defaultView, onViewChange, manual, search, toolbar, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: ResourceListProps<Item>): react_jsx_runtime.JSX.Element;
+
+type TimelineEntry = {
+    /** Unique among the entries of its kind, also as text. */
+    id: string | number;
+    /** The `id` gives the author a colour. */
+    author?: {
+        id: string;
+        name: string;
+    };
+    time: Date;
+} & ({
+    kind: 'comment';
+    body: React$1.ReactNode;
+    /** Buttons at the end of the header. */
+    actions?: React$1.ReactNode;
+    /** Draws a ring around the comment, such as one that a link points to. */
+    highlighted?: boolean;
+} | {
+    kind: 'event';
+    /** What happened. It follows the name of the author. */
+    text: React$1.ReactNode;
+});
+interface TimelineProps extends LoadState, React$1.ComponentPropsWithRef<'div'> {
+    /** Accessible name of the list, such as "Notes". */
+    label: string;
+    /** Shown in this order. */
+    entries: readonly TimelineEntry[];
+    /** Shown when there are no entries, unless they are loading or failed. */
+    empty?: React$1.ReactNode;
+    /** Always shown below the entries, such as a form for a new comment. */
+    children?: React$1.ReactNode;
+}
+/** Comments and events in one list. */
+declare function Timeline({ label, entries, loading, error, onRetry, empty, tabIndex, className, children, onFocus, onBlur, ...props }: TimelineProps): react_jsx_runtime.JSX.Element;
+
+/**
+ * Copyright 2022 Joe Bell. All rights reserved.
+ *
+ * This file is licensed to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR REPRESENTATIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+type ClassValue = ClassValue$1;
+type ClassProp = {
+    class: ClassValue;
+    className?: never;
+} | {
+    class?: never;
+    className: ClassValue;
+} | {
+    class?: never;
+    className?: never;
+};
+type OmitUndefined<T> = T extends undefined ? never : T;
+
+/**
+ * Copyright 2022 Joe Bell. All rights reserved.
+ *
+ * This file is licensed to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR REPRESENTATIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+type VariantProps<Component extends (...args: any) => any> = Omit<OmitUndefined<Parameters<Component>[0]>, "class" | "className">;
+
+declare const alertVariants: (props?: ({
+    variant?: "default" | "destructive" | "success" | "warning" | "info" | null | undefined;
+} & ClassProp) | undefined) => string;
+interface AlertProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof alertVariants> {
+    ref?: React.Ref<HTMLDivElement>;
+}
+/**
+ * A message in the page. An `<svg>` as its first child becomes the icon. Its `role` is `alert` by
+ * default.
+ */
+declare function Alert({ className, variant, ref, ...props }: AlertProps): react_jsx_runtime.JSX.Element;
+interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
+}
+/** Goes in `Alert`, above the description: a title of one line. */
+declare function AlertTitle({ className, ref, ...props }: AlertTitleProps): react_jsx_runtime.JSX.Element;
+interface AlertDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
+}
+/** Goes in `Alert`: the message itself. */
+declare function AlertDescription({ className, ref, ...props }: AlertDescriptionProps): react_jsx_runtime.JSX.Element;
+
+type AvatarTone = 'neutral' | 'inverse' | IdentityTone;
+declare const avatarVariants: (props?: ({
+    tone?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
+    size?: "sm" | "md" | null | undefined;
+} & ClassProp) | undefined) => string;
+interface AvatarProps extends Omit<React$1.HTMLAttributes<HTMLSpanElement>, 'children'> {
+    /** Accessible name, e.g. the person's display name. Also the source of default initials. */
+    label: string;
+    /** Up to two characters shown in place of the derived initials. */
+    initials?: string;
+    /** Icon shown in place of initials. */
+    icon?: React$1.ReactNode;
+    tone?: AvatarTone;
+    size?: 'sm' | 'md';
+    /** Hide the avatar from assistive technology when a visible name sits next to it. */
+    decorative?: boolean;
+    ref?: React$1.Ref<HTMLSpanElement>;
+}
+/**
+ * A square avatar showing initials or an icon, optionally filled with an identity tone.
+ */
+declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
+
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "outline" | "secondary" | "destructive" | "ghost" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
+/** A small label, such as a status or a count. Pass `render` to make it a link. */
 declare function Badge({ className, variant, render, ref, ...props }: BadgeProps): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
 
 interface ButtonState {
@@ -415,15 +762,9 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "outline" | "secondary" | "destructive" | "ghost" | "link" | null | undefined;
-    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "default" | "link" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
-/**
- * Base UI types its button props as a union discriminated by `nativeButton`, so
- * this has to stay an intersection: an interface cannot extend a union, and
- * declaring it as one silently emits a `ButtonProps` with none of the union's
- * members — no `children`, no `className`, no native button attributes.
- */
 type ButtonProps = React$1.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
  * A button component built on Base UI's Button primitive.
@@ -436,30 +777,37 @@ declare function Button({ className, variant, size, ...props }: ButtonProps): re
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** A box for content that belongs together. Its parts are all optional. */
 declare function Card({ className, ref, ...props }: CardProps): react_jsx_runtime.JSX.Element;
 interface CardHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** The top of a `Card`, for `CardTitle`, `CardDescription` and `CardAction`. */
 declare function CardHeader({ className, ref, ...props }: CardHeaderProps): react_jsx_runtime.JSX.Element;
 interface CardTitleProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** Goes in `CardHeader`. A `<div>`, so put a heading in it if the page needs one. */
 declare function CardTitle({ className, ref, ...props }: CardTitleProps): react_jsx_runtime.JSX.Element;
 interface CardDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** Goes in `CardHeader`, after the title, in muted text. */
 declare function CardDescription({ className, ref, ...props }: CardDescriptionProps): react_jsx_runtime.JSX.Element;
 interface CardActionProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** Goes in `CardHeader`, for a button or menu at the end of it. */
 declare function CardAction({ className, ref, ...props }: CardActionProps): react_jsx_runtime.JSX.Element;
 interface CardContentProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** The main part of a `Card`, after `CardHeader`. */
 declare function CardContent({ className, ref, ...props }: CardContentProps): react_jsx_runtime.JSX.Element;
 interface CardFooterProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** The end of a `Card`, such as for its buttons, in a row. */
 declare function CardFooter({ className, ref, ...props }: CardFooterProps): react_jsx_runtime.JSX.Element;
 
 interface FieldRootState {
@@ -606,6 +954,7 @@ type TransitionStatus = 'starting' | 'ending' | 'idle' | undefined;
 
 interface CheckboxProps extends React.ComponentPropsWithRef<typeof CheckboxRoot> {
 }
+/** A checkbox, which can also show a mixed state with `indeterminate`. */
 declare function Checkbox({ className, checked: controlledChecked, defaultChecked, indeterminate, onCheckedChange, ...props }: CheckboxProps): react_jsx_runtime.JSX.Element;
 
 interface ClampedContentProps extends React$1.HTMLAttributes<HTMLDivElement> {
@@ -749,12 +1098,15 @@ declare namespace CollapsiblePanel {
 
 interface CollapsibleProps extends React$1.ComponentPropsWithRef<typeof CollapsibleRoot> {
 }
+/** Content that opens and closes with a button. */
 declare function Collapsible(props: CollapsibleProps): react_jsx_runtime.JSX.Element;
 interface CollapsibleTriggerProps extends React$1.ComponentPropsWithRef<typeof CollapsibleTrigger$1> {
 }
+/** Goes in `Collapsible`: the button that opens and closes it. */
 declare function CollapsibleTrigger(props: CollapsibleTriggerProps): react_jsx_runtime.JSX.Element;
 interface CollapsibleContentProps extends React$1.ComponentPropsWithRef<typeof CollapsiblePanel> {
 }
+/** Goes in `Collapsible`: what the button opens and closes. */
 declare function CollapsibleContent({ className, ...props }: CollapsibleContentProps): react_jsx_runtime.JSX.Element;
 
 interface Group<Item = any> {
@@ -1877,6 +2229,11 @@ interface ComboboxProps<Value, Multiple extends boolean | undefined = false> ext
     size?: ComboboxSize;
     variant?: ComboboxVariant;
 }
+/**
+ * Chooses one value, or several with `multiple`, from a list that typing can filter. By default,
+ * objects are equal when their JSON is. Comparing those that JSON cannot hold, such as with a cycle
+ * or a bigint, then throws: set `isItemEqualToValue` for them.
+ */
 declare function Combobox<Value, Multiple extends boolean | undefined = false>({ size, variant, isItemEqualToValue, ...props }: ComboboxProps<Value, Multiple>): react_jsx_runtime.JSX.Element;
 interface ComboboxInputProps extends Omit<React$1.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children' | 'className' | 'ref'> {
     /** Goes to the box around the input. The popup of the default variant is as wide as the box. */
@@ -1893,17 +2250,31 @@ interface ComboboxSearchProps extends Omit<React$1.ComponentPropsWithRef<typeof 
 /** The search field at the top of the popup, for the dropdown variant. */
 declare function ComboboxSearch({ className, ...props }: ComboboxSearchProps): react_jsx_runtime.JSX.Element;
 interface ComboboxContentProps extends React$1.ComponentPropsWithRef<typeof ComboboxPopup> {
-    /** Render within the current DOM tree, for example inside a dialog. */
+    /** `false` renders the popup in place, not at the end of the body: for example, inside a dialog. */
     portal?: boolean;
 }
+/** Goes in `Combobox`, after `ComboboxInput`: the popup with the options. */
 declare function ComboboxContent({ className, children, portal, ...props }: ComboboxContentProps): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `ComboboxContent`, around the options. A function as its child draws each match in
+ * `items`: a `ComboboxItem`, or for grouped items a `ComboboxGroup` with an item for each of
+ * `group.items`. Typing does not filter options that are plain children.
+ */
 declare function ComboboxList(props: React$1.ComponentPropsWithRef<typeof ComboboxList$1>): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `ComboboxContent`, before the list. Shows its text when nothing matches: "No results
+ * found." by default.
+ */
 declare function ComboboxEmpty({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxEmpty$1>): react_jsx_runtime.JSX.Element;
 interface ComboboxItemProps extends React$1.ComponentPropsWithRef<typeof ComboboxItem$1> {
 }
+/** Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. */
 declare function ComboboxItem({ className, children, ...props }: ComboboxItemProps): react_jsx_runtime.JSX.Element;
+/** Goes around options that belong together and their `ComboboxLabel`. */
 declare function ComboboxGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxGroup$1>): react_jsx_runtime.JSX.Element;
+/** The title of a `ComboboxGroup`. It fails outside one. */
 declare function ComboboxLabel({ className, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxGroupLabel>): react_jsx_runtime.JSX.Element;
+/** Goes in `ComboboxList`: a line between options or groups. */
 declare function ComboboxSeparator({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 interface ComboboxChipsProps extends Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
     /** The chips, or a function that draws the chip of one selected value. */
@@ -1915,6 +2286,7 @@ interface ComboboxChipProps extends React$1.ComponentPropsWithRef<typeof Combobo
     /** Accessible name of the remove button. "Remove" and the chip's text by default. */
     removeLabel?: string;
 }
+/** Goes in `ComboboxChips`: one chosen value, with a button that removes it. */
 declare function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxChipProps): react_jsx_runtime.JSX.Element;
 
 type CopyButtonProps = Omit<ButtonProps, 'children' | 'dangerouslySetInnerHTML' | 'onClick' | 'aria-label' | 'render' | 'nativeButton'> & {
@@ -1922,6 +2294,7 @@ type CopyButtonProps = Omit<ButtonProps, 'children' | 'dangerouslySetInnerHTML' 
     /** Copies the text instead of the browser's clipboard. A throw or rejection shows as a failure. */
     copy?: ((text: string) => void | Promise<void>) | undefined;
 };
+/** An icon button that copies `text`, and shows for a moment if that worked. */
 declare function CopyButton({ text, copy, variant, size, ...props }: CopyButtonProps): react_jsx_runtime.JSX.Element;
 
 type CommandBlockProps = Omit<React$1.ComponentProps<'div'>, 'children' | 'dangerouslySetInnerHTML'> & {
@@ -1930,6 +2303,10 @@ type CommandBlockProps = Omit<React$1.ComponentProps<'div'>, 'children' | 'dange
     /** Copies the commands instead of the browser's clipboard, as in `CopyButton`. */
     copy?: CopyButtonProps['copy'];
 };
+/**
+ * Commands for a terminal, each on a line of its own after a `$`, with a button that copies all of
+ * them.
+ */
 declare function CommandBlock({ commands, label, copy, className, ...props }: CommandBlockProps): react_jsx_runtime.JSX.Element;
 
 type CommentAccent = 'neutral' | 'inverse' | IdentityTone;
@@ -1961,22 +2338,27 @@ interface CommentAuthorProps extends Omit<React$1.HTMLAttributes<HTMLDivElement>
     meta?: React$1.ReactNode;
     ref?: React$1.Ref<HTMLDivElement>;
 }
+/** Goes in `CommentHeader`: who wrote the comment. */
 declare function CommentAuthor({ avatar, name, meta, className, ref, ...props }: CommentAuthorProps): react_jsx_runtime.JSX.Element;
 interface CommentMetaProps extends React$1.HTMLAttributes<HTMLSpanElement> {
     ref?: React$1.Ref<HTMLSpanElement>;
 }
+/** Goes in `CommentHeader`, for a detail in muted text, such as the time. */
 declare function CommentMeta({ className, ref, ...props }: CommentMetaProps): react_jsx_runtime.JSX.Element;
 interface CommentActionProps extends React$1.HTMLAttributes<HTMLDivElement> {
     ref?: React$1.Ref<HTMLDivElement>;
 }
+/** Goes straight in `CommentHeader`, for buttons at its end. */
 declare function CommentAction({ className, ref, ...props }: CommentActionProps): react_jsx_runtime.JSX.Element;
 interface CommentBodyProps extends React$1.HTMLAttributes<HTMLDivElement> {
     ref?: React$1.Ref<HTMLDivElement>;
 }
+/** Goes in `Comment`, after the header: the text. */
 declare function CommentBody({ className, ref, ...props }: CommentBodyProps): react_jsx_runtime.JSX.Element;
 interface CommentFooterProps extends React$1.HTMLAttributes<HTMLDivElement> {
     ref?: React$1.Ref<HTMLDivElement>;
 }
+/** Goes in `Comment`, after the body, for muted text. */
 declare function CommentFooter({ className, ref, ...props }: CommentFooterProps): react_jsx_runtime.JSX.Element;
 
 type TimeoutId = number;
@@ -7452,6 +7834,10 @@ interface ConfirmDialogProps extends Omit<React$1.ComponentPropsWithRef<typeof D
     variant?: 'default' | 'destructive';
     showCloseButton?: boolean;
 }
+/**
+ * Asks before an action. It does not close by itself after `onConfirm`: set `open`. While
+ * `pending`, the user can neither confirm again nor close it.
+ */
 declare function ConfirmDialog({ open, onOpenChange, title, description, children, confirmLabel, cancelLabel, onConfirm, pending, error, variant, size, showCloseButton, initialFocus, className, ...props }: ConfirmDialogProps): react_jsx_runtime.JSX.Element;
 
 interface DateRangeValue {
@@ -7466,12 +7852,19 @@ interface DateRangeFieldsProps extends Omit<React$1.ComponentPropsWithRef<'field
     toLabel?: React$1.ReactNode;
     error?: React$1.ReactNode;
 }
+/**
+ * Two date inputs in a fieldset. The dates are texts such as `2026-03-14`, or `''` for none. It
+ * does not check their order; show a problem with `error`.
+ */
 declare function DateRangeFields({ value, onChange, legend, fromLabel, toLabel, error, className, disabled, ...props }: DateRangeFieldsProps): react_jsx_runtime.JSX.Element;
 
+/** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
 declare function Dialog(props: React$1.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
 interface DialogTriggerProps extends React$1.ComponentPropsWithRef<typeof DialogTrigger$1> {
 }
+/** Goes in `Dialog`: the button that opens it. */
 declare function DialogTrigger({ className, ...props }: DialogTriggerProps): react_jsx_runtime.JSX.Element;
+/** Goes in `DialogContent`: a button that closes the dialog, such as "Cancel". */
 declare function DialogClose({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
 /**
  * When the content is taller than the dialog, the content itself takes the initial focus, so that
@@ -7480,21 +7873,31 @@ declare function DialogClose({ className, ...props }: React$1.ComponentPropsWith
 interface DialogContentProps extends React$1.ComponentPropsWithRef<typeof DialogPopup> {
     showCloseButton?: boolean;
 }
+/** Goes in `Dialog`: the window itself, by default with a close button in its corner. */
 declare function DialogContent({ className, children, showCloseButton, initialFocus, ...props }: DialogContentProps): react_jsx_runtime.JSX.Element;
+/** Goes in `DialogContent`, around `DialogTitle` and `DialogDescription`. */
 declare function DialogHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 interface DialogFooterProps extends React$1.HTMLAttributes<HTMLDivElement> {
     showCloseButton?: boolean;
 }
+/** Goes last in `DialogContent`, for the buttons. */
 declare function DialogFooter({ className, children, showCloseButton, ...props }: DialogFooterProps): react_jsx_runtime.JSX.Element;
+/** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
 declare function DialogTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+/** Goes in `DialogHeader`, after the title. A screen reader reads it with the title. */
 declare function DialogDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
+/** A menu of actions and choices that opens from a button. */
 declare function DropdownMenu(props: React$1.ComponentPropsWithRef<typeof MenuRoot>): react_jsx_runtime.JSX.Element;
 interface DropdownMenuTriggerProps extends React$1.ComponentPropsWithRef<typeof MenuTrigger> {
 }
+/** Goes in `DropdownMenu`: the button that opens it. */
 declare function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenu`: the popup with the items. */
 declare function DropdownMenuContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenuContent`, around items that belong together. */
 declare function DropdownMenuGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof MenuGroup>): react_jsx_runtime.JSX.Element;
+/** A title above items. It is plain text, which a screen reader does not connect with them. */
 declare function DropdownMenuLabel({ className, inset, ...props }: React$1.HTMLAttributes<HTMLDivElement> & {
     inset?: boolean;
 }): react_jsx_runtime.JSX.Element;
@@ -7504,36 +7907,60 @@ declare const dropdownMenuItemVariants: (props?: ({
 } & ClassProp) | undefined) => string;
 interface DropdownMenuItemProps extends React$1.ComponentPropsWithRef<typeof MenuItem>, VariantProps<typeof dropdownMenuItemVariants> {
 }
+/** Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu closes after it. */
 declare function DropdownMenuItem({ className, variant, inset, ...props }: DropdownMenuItemProps): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenuContent`: turns an option on or off. By default the menu stays open. */
 declare function DropdownMenuCheckboxItem({ className, children, checked, ...props }: React$1.ComponentPropsWithRef<typeof MenuCheckboxItem>): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenuContent`, around `DropdownMenuRadioItem`s, and holds the chosen `value`. */
 declare function DropdownMenuRadioGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof MenuRadioGroup>): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenuRadioGroup`: one of its choices. By default the menu stays open. */
 declare function DropdownMenuRadioItem({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuRadioItem>): react_jsx_runtime.JSX.Element;
+/** Goes in `DropdownMenuContent`: a line between items. */
 declare function DropdownMenuSeparator({ className, ...props }: React$1.ComponentPropsWithRef<typeof Separator$1>): react_jsx_runtime.JSX.Element;
+/** Goes last in an item, to show its keys. It does not listen for them. */
 declare function DropdownMenuShortcut({ className, ...props }: React$1.HTMLAttributes<HTMLSpanElement>): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `DropdownMenuContent`: a submenu, around `DropdownMenuSubTrigger` and
+ * `DropdownMenuSubContent`.
+ */
 declare function DropdownMenuSub(props: React$1.ComponentPropsWithRef<typeof MenuSubmenuRoot>): react_jsx_runtime.JSX.Element;
 interface DropdownMenuSubTriggerProps extends React$1.ComponentPropsWithRef<typeof MenuSubmenuTrigger> {
     inset?: boolean;
 }
+/** Goes in `DropdownMenuSub`: the item that opens the submenu, with an arrow at its end. */
 declare function DropdownMenuSubTrigger({ className, inset, children, ...props }: DropdownMenuSubTriggerProps): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `DropdownMenuSub`: the popup of the submenu, with items like those of
+ * `DropdownMenuContent`.
+ */
 declare function DropdownMenuSubContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
 
 interface InputProps extends React.ComponentPropsWithRef<typeof Input$1> {
 }
+/** A native `<input>`. `onValueChange` gets the text, `onChange` the event. */
 declare function Input({ className, ...props }: InputProps): react_jsx_runtime.JSX.Element;
 
 interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
     ref?: React.Ref<HTMLLabelElement>;
 }
+/** The label of a control. Connect the two with `htmlFor`, or put the control inside. */
 declare function Label({ className, ref, ...props }: LabelProps): react_jsx_runtime.JSX.Element;
 
+/** A panel that opens beside its trigger, for more than a tooltip can hold. */
 declare function Popover(props: React$1.ComponentPropsWithRef<typeof PopoverRoot>): react_jsx_runtime.JSX.Element;
 interface PopoverTriggerProps extends React$1.ComponentPropsWithRef<typeof PopoverTrigger$1> {
 }
+/** Goes in `Popover`: the button that opens it. */
 declare function PopoverTrigger({ className, ...props }: PopoverTriggerProps): react_jsx_runtime.JSX.Element;
+/** A plain `<div>`. It does not move the popover, which stays at its trigger. */
 declare function PopoverAnchor({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/** Goes in `Popover`: the panel that it opens. */
 declare function PopoverContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof PopoverPopup>): react_jsx_runtime.JSX.Element;
+/** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
 declare function PopoverHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/** Goes in `PopoverHeader`, or straight in `PopoverContent`: the name of the popover. */
 declare function PopoverTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof PopoverTitle$1>): react_jsx_runtime.JSX.Element;
+/** Goes in `PopoverHeader`, after the title. A screen reader reads it with the title. */
 declare function PopoverDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof PopoverDescription$1>): react_jsx_runtime.JSX.Element;
 
 interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof ProgressRoot>, 'value'> {
@@ -7541,10 +7968,11 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
     trackClassName?: string;
     indicatorClassName?: string;
 }
+/** A bar for a `value` from 0 to 100. Name it with `aria-label` or `aria-labelledby`. */
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "sm" | "base" | null | undefined;
+    size?: "base" | "sm" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React$1.HTMLAttributes<HTMLDivElement> {
@@ -7554,29 +7982,36 @@ interface ProseProps extends React$1.HTMLAttributes<HTMLDivElement> {
     ref?: React$1.Ref<HTMLDivElement>;
 }
 /**
- * Typography wrapper for rich text (rendered Markdown, articles) whose colours follow the
- * theme tokens. It styles React children only; parse Markdown or HTML into React nodes first.
+ * Typography wrapper for rich text (rendered Markdown, articles) in the text colour of what it is
+ * placed on. It styles React children only; parse Markdown or HTML into React nodes first.
  */
 declare function Prose({ size, compactHeadings, className, ref, ...props }: ProseProps): react_jsx_runtime.JSX.Element;
 
 declare const selectTriggerVariants: (props?: ({
     size?: "default" | "sm" | null | undefined;
 } & ClassProp) | undefined) => string;
+/**
+ * Chooses one value from a list, or several with `multiple`. `items` can give the values labels for
+ * `SelectValue` to show.
+ */
 declare function Select({ ...props }: React$1.ComponentPropsWithRef<typeof SelectRoot>): react_jsx_runtime.JSX.Element;
 interface SelectTriggerProps extends React$1.ComponentPropsWithRef<typeof SelectTrigger$1>, VariantProps<typeof selectTriggerVariants> {
 }
+/** Goes in `Select`, around `SelectValue`: the button that opens the list. */
 declare function SelectTrigger({ className, size, children, ...props }: SelectTriggerProps): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `SelectTrigger`, to show the choice. Children, or a function that takes the value,
+ * replace what it shows.
+ */
 declare function SelectValue({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectValue$1>): react_jsx_runtime.JSX.Element;
 interface SelectContentProps extends React$1.ComponentPropsWithRef<typeof SelectPopup> {
     /**
-     * The positioning mode for the select content.
-     * - 'popper': Uses Floating UI positioning (default)
-     * - 'item-aligned': Aligns the selected item with the trigger
+     * `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
      * @default 'popper'
      */
     position?: 'item-aligned' | 'popper';
     /**
-     * Which side of the trigger to position against.
+     * The side of the trigger to open on, if there is room.
      * @default 'bottom'
      */
     side?: 'top' | 'bottom';
@@ -7586,25 +8021,41 @@ interface SelectContentProps extends React$1.ComponentPropsWithRef<typeof Select
      */
     align?: 'start' | 'center' | 'end';
 }
+/** Goes in `Select`: the popup with the options. */
 declare function SelectContent({ className, children, position, side, align, ...props }: SelectContentProps): react_jsx_runtime.JSX.Element;
 interface SelectItemProps extends React$1.ComponentPropsWithRef<typeof SelectItem$1> {
 }
+/** Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. */
 declare function SelectItem({ className, children, ...props }: SelectItemProps): react_jsx_runtime.JSX.Element;
+/** Goes in `SelectContent`, around the options that belong together and their `SelectLabel`. */
 declare function SelectGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectGroup$1>): react_jsx_runtime.JSX.Element;
+/** The title of a `SelectGroup`. It fails outside one. */
 declare function SelectLabel({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectGroupLabel>): react_jsx_runtime.JSX.Element;
+/** Goes in `SelectContent`: a line between options or groups. */
 declare function SelectSeparator({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/** Goes first in `SelectContent`: an arrow that scrolls a long list up while the mouse is on it. */
 declare function SelectScrollUpButton({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof SelectScrollUpArrow>): react_jsx_runtime.JSX.Element;
+/**
+ * Goes last in `SelectContent`: an arrow that scrolls a long list down while the mouse is on it.
+ */
 declare function SelectScrollDownButton({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof SelectScrollDownArrow>): react_jsx_runtime.JSX.Element;
 
 interface SeparatorProps extends React.ComponentPropsWithRef<typeof Separator$1> {
     orientation?: 'horizontal' | 'vertical';
 }
+/** A thin line between things, horizontal by default. */
 declare function Separator({ className, orientation, ...props }: SeparatorProps): react_jsx_runtime.JSX.Element;
 
+/**
+ * A dialog that slides in from an edge of the screen. Give it a `SheetTitle`, which names it for a
+ * screen reader.
+ */
 declare function Sheet(props: React$1.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
 interface SheetTriggerProps extends React$1.ComponentPropsWithRef<typeof DialogTrigger$1> {
 }
+/** Goes in `Sheet`: the button that opens it. */
 declare function SheetTrigger({ className, ...props }: SheetTriggerProps): react_jsx_runtime.JSX.Element;
+/** Goes in `SheetContent`: a button that closes the sheet, such as "Done". */
 declare function SheetClose({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
 declare const sheetContentVariants: (props?: ({
     side?: "top" | "bottom" | "left" | "right" | null | undefined;
@@ -7618,20 +8069,30 @@ interface SheetContentProps extends React$1.ComponentPropsWithRef<typeof DialogP
     flush?: boolean;
     showCloseButton?: boolean;
 }
+/** Goes in `Sheet`: the sheet itself, by default with a close button in its corner. */
 declare function SheetContent({ side, className, children, flush, showCloseButton, initialFocus, ...props }: SheetContentProps): react_jsx_runtime.JSX.Element;
+/** Goes in `SheetContent`, around `SheetTitle` and `SheetDescription`. */
 declare function SheetHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/** Goes last in `SheetContent`, for the buttons. */
 declare function SheetFooter({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
 declare function SheetTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+/** Goes in `SheetHeader`, after the title. A screen reader reads it with the title. */
 declare function SheetDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
+/** Stands in for content while it loads. It has no size of its own: set one with `className`. */
 declare function Skeleton({ className, ref, ...props }: SkeletonProps): react_jsx_runtime.JSX.Element;
 
 type SliderProps<Value extends number | readonly number[] = number> = Omit<SliderRoot.Props<Value>, 'children'> & Pick<SliderThumb.Props, 'getAriaLabel' | 'getAriaValueText'> & {
     ref?: Ref<HTMLDivElement>;
 };
+/**
+ * Chooses a number, or several with an array as the value: it has a thumb for each. Without
+ * `value`, `defaultValue` decides how many there are.
+ */
 declare function Slider<Value extends number | readonly number[] = number>({ className, getAriaLabel, getAriaValueText, onValueChange, onValueCommitted, ...props }: SliderProps<Value>): react_jsx_runtime.JSX.Element;
 
 declare const switchVariants: (props?: ({
@@ -7639,44 +8100,57 @@ declare const switchVariants: (props?: ({
 } & ClassProp) | undefined) => string;
 interface SwitchProps extends React.ComponentPropsWithRef<typeof SwitchRoot>, VariantProps<typeof switchVariants> {
 }
+/** Turns a setting on or off. */
 declare function Switch({ className, size, checked: controlledChecked, defaultChecked, onCheckedChange, ...props }: SwitchProps): react_jsx_runtime.JSX.Element;
 
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
     ref?: React.Ref<HTMLTableElement>;
 }
+/**
+ * A native `<table>` that scrolls sideways when it is too wide. Its props go to the `<table>`, not
+ * to the box around it.
+ */
 declare function Table({ className, ref, ...props }: TableProps): react_jsx_runtime.JSX.Element;
 interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement> {
     ref?: React.Ref<HTMLTableSectionElement>;
 }
+/** Goes in `Table`, around the `TableRow` with the names of the columns. */
 declare function TableHeader({ className, ref, ...props }: TableHeaderProps): react_jsx_runtime.JSX.Element;
 interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {
     ref?: React.Ref<HTMLTableSectionElement>;
 }
+/** Goes in `Table`, around the rows with the data. */
 declare function TableBody({ className, ref, ...props }: TableBodyProps): react_jsx_runtime.JSX.Element;
 interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionElement> {
     ref?: React.Ref<HTMLTableSectionElement>;
 }
+/** Goes in `Table`, after the body, around rows such as totals. */
 declare function TableFooter({ className, ref, ...props }: TableFooterProps): react_jsx_runtime.JSX.Element;
 interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
     ref?: React.Ref<HTMLTableRowElement>;
 }
+/** Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. */
 declare function TableRow({ className, ref, ...props }: TableRowProps): react_jsx_runtime.JSX.Element;
 interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
     ref?: React.Ref<HTMLTableCellElement>;
 }
+/** Goes in `TableRow`: a cell that names its column, or its row with `scope="row"`. */
 declare function TableHead({ className, ref, ...props }: TableHeadProps): react_jsx_runtime.JSX.Element;
 interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
     ref?: React.Ref<HTMLTableCellElement>;
 }
+/** Goes in `TableRow`: a cell with data. */
 declare function TableCell({ className, ref, ...props }: TableCellProps): react_jsx_runtime.JSX.Element;
 interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement> {
     ref?: React.Ref<HTMLTableCaptionElement>;
 }
+/** Goes first in `Table`: its title, by default drawn below it. */
 declare function TableCaption({ className, ref, ...props }: TableCaptionProps): react_jsx_runtime.JSX.Element;
 
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
     ref?: React.Ref<HTMLTextAreaElement>;
 }
+/** A native `<textarea>`. In browsers with `field-sizing` it grows with its text. */
 declare function Textarea({ className, ref, ...props }: TextareaProps): react_jsx_runtime.JSX.Element;
 
 type ThreadProps = Omit<React$1.OlHTMLAttributes<HTMLOListElement>, 'aria-label'> & {
@@ -7693,6 +8167,7 @@ declare function Thread({ className, ref, ...props }: ThreadProps): react_jsx_ru
 interface ThreadItemProps extends React$1.LiHTMLAttributes<HTMLLIElement> {
     ref?: React$1.Ref<HTMLLIElement>;
 }
+/** Goes in `Thread`, around a `Comment`, a `ThreadExpander` or anything else in the list. */
 declare function ThreadItem({ className, ref, ...props }: ThreadItemProps): react_jsx_runtime.JSX.Element;
 interface ThreadExpanderProps extends Omit<React$1.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onClick'> {
     /** Number of hidden items. */
@@ -7767,29 +8242,45 @@ declare const toggleVariants: (props?: ({
 interface ToggleProps extends Omit<React$1.ComponentPropsWithRef<typeof Toggle$1>, 'className'>, VariantProps<typeof toggleVariants> {
     className?: string | undefined;
 }
+/** A button that is either pressed or not. */
 declare function Toggle({ className, variant, size, ...props }: ToggleProps): react_jsx_runtime.JSX.Element;
 
 interface ToggleGroupProps<Value extends string = string> extends Omit<ToggleGroup$1.Props<Value>, 'className'>, VariantProps<typeof toggleVariants> {
     className?: string | undefined;
     ref?: React$1.Ref<HTMLDivElement> | undefined;
 }
+/**
+ * Toggles that belong together. The value is always an array, also when only one can be pressed.
+ * `variant` and `size` apply to every item that does not set its own.
+ */
 declare function ToggleGroup<Value extends string>({ className, variant, size, ...props }: ToggleGroupProps<Value>): react_jsx_runtime.JSX.Element;
 interface ToggleGroupItemProps extends Omit<ToggleProps, 'pressed' | 'defaultPressed'> {
     value: string;
 }
+/**
+ * Goes in `ToggleGroup`: a `Toggle` for one `value`. Without a `variant` or `size`, or with `null`,
+ * it takes that of the group.
+ */
 declare function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItemProps): react_jsx_runtime.JSX.Element;
 
 interface TooltipProviderProps extends React$1.ComponentPropsWithRef<typeof TooltipProvider$1> {
 }
+/** Goes around several `Tooltip`s, so that right after one the next opens at once. */
 declare function TooltipProvider({ ...props }: TooltipProviderProps): react_jsx_runtime.JSX.Element;
 interface TooltipProps extends Omit<React$1.ComponentPropsWithRef<typeof TooltipRoot>, 'delay'> {
     delayDuration?: number;
 }
+/**
+ * A short hint for the element that has the pointer or the focus. `delayDuration` is the usual wait
+ * in milliseconds before the pointer opens it.
+ */
 declare function Tooltip({ delayDuration, ...props }: TooltipProps): react_jsx_runtime.JSX.Element;
 interface TooltipTriggerProps extends React$1.ComponentPropsWithRef<typeof TooltipTrigger$1> {
 }
+/** Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it. */
 declare function TooltipTrigger({ className, ...props }: TooltipTriggerProps): react_jsx_runtime.JSX.Element;
+/** Goes in `Tooltip`: the hint itself, in a few words. */
 declare function TooltipContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
 
-export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, Input, Label, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Textarea, Thread, ThreadExpander, ThreadItem, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
-export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, IdentityTone, InputProps, LabelProps, PopoverTriggerProps, ProgressProps, ProseProps, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };
+export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
+export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormErrors, FormField, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceValue, ResourceView, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineEntry, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };

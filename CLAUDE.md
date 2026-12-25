@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 35 components built on Base UI primitives with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 36 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,14 +22,17 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (971 tests across 48 suites)
+bun run test             # Run all tests (1545 tests across 61 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
+bun run typecheck        # Type-check the source, the stories and the Storybook config
 bun run tokens           # Generate both tokens.css files and docs/tokens.md from src/tokens/tokens.ts
 bun run tokens:check     # Fail if a generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
 bun run utilities:check  # Fail if it is out of date
+bun run llms             # Generate llms.txt from the source and README.md
+bun run llms:check       # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
 bun run build:react      # Build React as browser modules into dist-react/
 bun run size             # Build browser modules and record their sizes in browser-size.json
@@ -43,15 +46,19 @@ bun run build-storybook  # Build static Storybook
 
 ## Architecture
 
-**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for two entries: `@fx/ui` (`dist/index.*`) and `@fx/ui/charts` (`dist/charts.*`). `dist/shared.*` holds the code both use. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
+**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for three entries: `@fx/ui` (`dist/index.*`), `@fx/ui/charts` (`dist/charts.*`) and `@fx/ui/markdown` (`dist/markdown.*`). `dist/shared.*` holds the code more than one uses; `scripts/shared-chunk.ts` keeps it in one file. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
-**Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+**Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
 
-**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui` and `ui-charts`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
+**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
 
-**Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
+**Barrel export:** `src/core.ts` exports everything except the charts and `Markdown`. `src/charts.ts` exports the charts together with the Recharts parts to use inside them, and `src/markdown.ts` exports `Markdown`, whose parser is large. The npm package and the browser build share the lists. `recharts` is an optional peer dependency, so only the chart module may import it, and only `markdown.tsx` may import the parser. Every public component, type, and variant function must be exported from one of the three lists.
+
+**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board` and `FormDialog`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
+
+**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, the utility classes and the tokens; commit it with the change. The command fails for a component or function without the description that the component pattern below asks for. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and the component table of `README.md` every component.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 
@@ -66,11 +73,15 @@ Every component follows the same structure (see `button.tsx` as reference):
 5. Apply `cn(variants({ variant, size }), className)` for class merging
 6. Export component, variants, and types as named exports
 
-**19 components use Base UI primitives**, 16 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the scrolling and close button that the popups share, and is not exported.
+Every exported component and helper function has a JSDoc description for its users (the `…Variants` functions need none). Keep notes for maintainers out of these descriptions.
+
+**19 components use Base UI primitives**, 17 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+
+**`Markdown`** renders the parser's syntax tree to React elements. It finds bare links itself, in the texts of the tree, because the parser's extension for them is slow on hostile text. It never makes HTML, and it checks every address against a list of allowed schemes. Its root is a `Prose` and keeps `data-slot="prose"`, which the styles need.
 
 ## Testing Pattern
 
-Tests live in `src/components/ui/__tests__/[component].test.tsx`. Pattern:
+Tests live in `src/components/ui/__tests__/[component].test.tsx`, and those of patterns in `src/components/patterns/__tests__/`. Pattern:
 - Import from `@testing-library/react` and `vitest`
 - Test: renders, has `data-slot`, applies variants, merges className, forwards ref, handles disabled/interactive states
 - Vitest globals are enabled (`describe`, `it`, `expect` available without import, but convention is to import them)
@@ -78,9 +89,9 @@ Tests live in `src/components/ui/__tests__/[component].test.tsx`. Pattern:
 
 ## Stories Pattern
 
-Stories live alongside components at `src/components/ui/[component].stories.tsx`. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`. Organized by category: Foundation, Form, Container, Overlay, Complex.
+Stories live alongside components at `src/components/ui/[component].stories.tsx`, and alongside patterns. CSF3 format with `Meta<typeof Component>` and `StoryObj<typeof Component>`, imported from `@storybook/react-vite`. Organized by category: Foundation, Form, Container, Overlay, Complex, Patterns.
 
-**Every component MUST have a corresponding Storybook story.** When adding a new component, always create its story file. When modifying a component's API or visual behavior, update its story to reflect the changes.
+**Every component and pattern MUST have a corresponding Storybook story.** When adding a new component, always create its story file. When modifying a component's API or visual behavior, update its story to reflect the changes.
 
 ## Code Style
 

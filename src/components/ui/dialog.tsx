@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Dialog Root
+/** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
 function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="dialog" {...props} />
 }
@@ -11,11 +12,13 @@ function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
 // DialogTrigger
 interface DialogTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {}
 
+/** Goes in `Dialog`: the button that opens it. */
 function DialogTrigger({ className, ...props }: DialogTriggerProps) {
   return <BaseDialog.Trigger data-slot="dialog-trigger" className={cn(className)} {...props} />
 }
 
 // DialogClose
+/** Goes in `DialogContent`: a button that closes the dialog, such as "Cancel". */
 function DialogClose({
   className,
   ...props
@@ -32,6 +35,7 @@ interface DialogContentProps extends React.ComponentPropsWithRef<typeof BaseDial
   showCloseButton?: boolean
 }
 
+/** Goes in `Dialog`: the window itself, by default with a close button in its corner. */
 function DialogContent({
   className,
   children,
@@ -68,6 +72,7 @@ function DialogContent({
 }
 
 // DialogHeader
+/** Goes in `DialogContent`, around `DialogTitle` and `DialogDescription`. */
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -83,6 +88,7 @@ interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   showCloseButton?: boolean
 }
 
+/** Goes last in `DialogContent`, for the buttons. */
 function DialogFooter({
   className,
   children,
@@ -102,6 +108,7 @@ function DialogFooter({
 }
 
 // DialogTitle
+/** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
 function DialogTitle({
   className,
   ...props
@@ -116,6 +123,7 @@ function DialogTitle({
 }
 
 // DialogDescription
+/** Goes in `DialogHeader`, after the title. A screen reader reads it with the title. */
 function DialogDescription({
   className,
   ...props

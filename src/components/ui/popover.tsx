@@ -1,8 +1,10 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
+import { portalClasses } from './overlay'
 
 // Popover Root
+/** A panel that opens beside its trigger, for more than a tooltip can hold. */
 function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
   return <BasePopover.Root data-slot="popover" {...props} />
 }
@@ -10,23 +12,26 @@ function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
 // PopoverTrigger
 interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePopover.Trigger> {}
 
+/** Goes in `Popover`: the button that opens it. */
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
   return <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props} />
 }
 
 // PopoverAnchor (plain div - Base UI Popover does not expose an Anchor primitive)
+/** A plain `<div>`. It does not move the popover, which stays at its trigger. */
 function PopoverAnchor({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div data-slot="popover-anchor" className={cn(className)} {...props} />
 }
 
 // PopoverContent (Portal + Positioner + Popup + Arrow)
+/** Goes in `Popover`: the panel that it opens. */
 function PopoverContent({
   className,
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BasePopover.Popup>) {
   return (
-    <BasePopover.Portal className="fixed inset-0 z-[60] pointer-events-none [&>*]:pointer-events-auto">
+    <BasePopover.Portal className={portalClasses}>
       <BasePopover.Positioner>
         <BasePopover.Popup
           data-slot="popover-content"
@@ -50,6 +55,7 @@ function PopoverContent({
 }
 
 // PopoverHeader
+/** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
 function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div data-slot="popover-header" className={cn('flex flex-col gap-1.5', className)} {...props} />
@@ -57,6 +63,7 @@ function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElem
 }
 
 // PopoverTitle
+/** Goes in `PopoverHeader`, or straight in `PopoverContent`: the name of the popover. */
 function PopoverTitle({
   className,
   ...props
@@ -71,6 +78,7 @@ function PopoverTitle({
 }
 
 // PopoverDescription
+/** Goes in `PopoverHeader`, after the title. A screen reader reads it with the title. */
 function PopoverDescription({
   className,
   ...props

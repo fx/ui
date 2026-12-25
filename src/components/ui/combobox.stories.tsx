@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from 'storybook'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Combobox,
   ComboboxChip,
@@ -442,6 +442,16 @@ export const DisabledAndInvalid: Story = {
       </Combobox>
       <Combobox items={fruits} multiple disabled defaultValue={fruits.slice(0, 2)}>
         <ComboboxInput aria-label="Disabled with chips" className="w-full">
+          <ComboboxChips>
+            {(value: unknown) => {
+              const item = value as Item
+              return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
+            }}
+          </ComboboxChips>
+        </ComboboxInput>
+      </Combobox>
+      <Combobox items={fruits} multiple defaultValue={fruits.slice(0, 2)}>
+        <ComboboxInput aria-label="Disabled input with chips" disabled className="w-full">
           <ComboboxChips>
             {(value: unknown) => {
               const item = value as Item

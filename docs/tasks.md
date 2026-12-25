@@ -26,3 +26,15 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Move charts to their own entry point and trim the combobox to twelve parts.
 - [x] Improve the contrast of destructive actions and give controls their own text colour.
 - [x] Offer the browser modules as tx plugins, with the built files in release tags.
+- [x] Type-check the stories and the Storybook config in CI.
+- [x] Keep a popup opened from inside another one, such as a submenu, open and clickable under the mouse.
+- [x] Draw prose in the text colour of whatever it is placed on.
+- [x] Disable the chips of a combobox together with its input.
+- [x] Add patterns above the components: a page frame, a resource list with search, filters and sorting, a detail view and a form dialog.
+- [x] Keep a confirmation dialog working when its error goes away in browsers where scrolling returns a promise.
+- [x] Add a board that shows items by status, with cards to move by drag or keyboard.
+- [x] Add a timeline that shows comments and events in one list.
+- [x] Add a component that shows untrusted Markdown, as a module of its own.
+- [x] Turn bare links in Markdown into links.
+- [x] Describe every component and utility function in its source, and add the licence file.
+- [x] Generate one plain-text reference of every export, `llms.txt`, and ship it and the licence with each release.
