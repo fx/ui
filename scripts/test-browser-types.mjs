@@ -27,12 +27,15 @@ function check(source, run) {
   }
 }
 
-/** The text of a diff without the lines that it removes (`-`) or adds (`+`). */
+/**
+ * The text of a diff without the lines that it removes (`-`) or adds (`+`). Throws for a line
+ * without a mark.
+ */
 const without = (diff, sign) =>
   diff
     .split(/^/m)
     .filter((line) => !line.startsWith(sign))
-    .map((line) => line.replace(/^./, ''))
+    .map((line) => line.match(/^[ +-](.*\n)/)[1])
     .join('')
 
 /** Does what a section of the guide says. A line with only a path in backticks names the file of the blocks after it. */
