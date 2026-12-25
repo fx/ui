@@ -233,6 +233,9 @@ describe('content in a chart', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       () => new DOMRect(0, 0, size.width, size.height),
     )
+    // Newer Recharts versions read these instead
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => size.width)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => size.height)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
