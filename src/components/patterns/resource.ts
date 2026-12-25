@@ -211,7 +211,15 @@ function applyResourceView<Item>(
   return sort && sortField ? sortItems(matches, sortField, sort.direction) : matches
 }
 
-export { applyResourceView, entriesText, fieldEntries, filterChoices, filterValues, isNarrowed }
+export {
+  applyResourceView,
+  entriesText,
+  entryKey,
+  fieldEntries,
+  filterChoices,
+  filterValues,
+  isNarrowed,
+}
 export type {
   LoadState,
   ResourceField,

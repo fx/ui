@@ -1,17 +1,21 @@
 // Screens made of patterns alone. The address decides which one is open.
 import {
+  applyResourceView,
   Badge,
+  Board,
   Button,
   DetailView,
   EmptyState,
   FormDialog,
   Page,
   PageSection,
+  ResourceFilters,
   ResourceList,
+  Toggle,
   ToggleGroup,
   ToggleGroupItem,
 } from '@fx/ui'
-import { createElement as h, useEffect, useRef, useState } from 'react'
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const statuses = [
@@ -127,17 +131,20 @@ function PlantDialog({ plants, plant, onSave, ...props }) {
   })
 }
 
+const views = [
+  { label: 'List', href: '?' },
+  { label: 'Board', href: '?board' },
+  { label: 'Fern', href: '?plant=1' },
+  { label: 'ClimbingRoseBehindTheShedThatCoversTheWall', href: '?plant=2' },
+]
+
 function ListScreen({ plants, onSave, ...props }) {
   return h(
     Page,
     {
       title: 'Plants',
       description: 'Everything that grows in the garden',
-      navigation: [
-        { label: 'List', href: '?', current: true },
-        { label: 'Fern', href: '?plant=1' },
-        { label: 'ClimbingRoseBehindTheShedThatCoversTheWall', href: '?plant=2' },
-      ],
+      navigation: views.map((view) => ({ ...view, current: view.href === '?' })),
       actions: h(PlantDialog, {
         plants,
         onSave,
@@ -153,6 +160,53 @@ function ListScreen({ plants, onSave, ...props }) {
       items: plants,
       fields,
       itemHref: ({ id }) => `?plant=${id}`,
+    }),
+  )
+}
+
+function BoardScreen({ plants, onPlantsChange, ...props }) {
+  const [view, setView] = useState({})
+  const [fails, setFails] = useState(false)
+  const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+  return h(
+    Page,
+    {
+      title: 'Plants',
+      navigation: views.map((other) => ({ ...other, current: other.href === '?board' })),
+      actions: h(
+        Toggle,
+        { variant: 'outline', pressed: fails, onPressedChange: setFails },
+        'Lock the garden',
+      ),
+      width: 'full',
+      ...props,
+    },
+    h(ResourceFilters, {
+      label: 'plants',
+      items: plants,
+      fields,
+      view,
+      onViewChange: setView,
+    }),
+    h(Board, {
+      label: 'plants',
+      items: shown,
+      fields,
+      laneField: 'status',
+      cardFields: ['spot', 'height'],
+      itemHref: ({ id }) => `?plant=${id}`,
+      onMove: async (plant, { lane, before }) => {
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        if (fails) throw new Error('The garden is locked')
+        onPlantsChange((all) => {
+          const others = all.filter(({ id }) => id !== plant.id)
+          const index = others.findIndex(({ id }) => id === before?.id)
+          return others.toSpliced(index === -1 ? others.length : index, 0, {
+            ...plant,
+            status: lane,
+          })
+        })
+      },
     }),
   )
 }
@@ -271,7 +325,9 @@ function Garden() {
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
-  const shared = { plants, onSave, ref: page, tabIndex: -1, onNavigate }
+  const frame = { ref: page, tabIndex: -1, onNavigate }
+  if (address === '?board') return h(BoardScreen, { plants, onPlantsChange: setPlants, ...frame })
+  const shared = { plants, onSave, ...frame }
   return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)
 }
 

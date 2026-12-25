@@ -1,4 +1,5 @@
 import {
+  Board,
   Button,
   type ButtonProps,
   DetailView,
@@ -67,6 +68,19 @@ export const screen = (
     <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
       Water it twice a week.
     </DetailView>
+    <Board
+      label="plants"
+      items={plants}
+      fields={fields}
+      laneField="light"
+      cardFields={['bed']}
+      onMove={(plant, { lane, before }) => {
+        const texts: [string, string, string | undefined] = [plant.name, lane, before?.bed.name]
+        void texts
+      }}
+    />
+    {/* @ts-expect-error without the field of the lanes */}
+    <Board label="plants" items={plants} fields={fields} />
   </Page>
 )
 

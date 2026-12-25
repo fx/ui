@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { test } from './fixtures'
 
 const rose = 'Climbing rose that has covered most of the wall behind the shed since last summer'
@@ -16,7 +16,7 @@ test('names the page and the table', async ({ page }) => {
   await expect(page.getByRole('main')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants')
   const views = page.getByRole('navigation', { name: 'Views' }).getByRole('link')
-  await expect(views).toHaveText(['List', 'Fern', /^ClimbingRose/])
+  await expect(views).toHaveText(['List', 'Board', 'Fern', /^ClimbingRose/])
   await expect(views.first()).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('main')).not.toBeFocused()
   const table = page.getByRole('table', { name: 'plants' })
@@ -191,6 +191,155 @@ test('fits placeholders of details in a very narrow space', async ({ page }) => 
     expect(right(await skeleton.boundingBox())).toBeLessThanOrEqual(206)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(222)
 })
+
+const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
+const card = (page: Page, name: string) =>
+  page.locator('[data-slot=board-card]').filter({ has: page.getByRole('link', { name }) })
+const cards = (page: Page, name: string) => lane(page, name).getByRole('link')
+const landing = (page: Page) => page.locator('[data-slot=board-landing]')
+
+/** Drags with the real mouse, from the lower part of a card. The mouse stays pressed. */
+async function dragCard(page: Page, name: string, to: Locator, height: number) {
+  const from = (await card(page, name).boundingBox()) ?? expect.fail()
+  const target = (await to.boundingBox()) ?? expect.fail()
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height - 8)
+  await page.mouse.down()
+  // The first moves start the drag, the last one is over the target.
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height - 12, { steps: 3 })
+  const [x, y] = [target.x + target.width / 2, target.y + target.height * height]
+  await page.mouse.move(x, y, { steps: 5 })
+  await page.mouse.move(x + 1, y)
+}
+
+test('moves a card to another lane with the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await dragCard(page, 'Lavender', card(page, 'Basil'), 0.2)
+  await expect(landing(page)).toHaveCount(1)
+  await expect(card(page, 'Basil').locator(landing(page))).toBeVisible()
+  await expect(card(page, 'Lavender')).toHaveCSS('opacity', '0.5')
+  await page.mouse.up()
+  await expect(cards(page, 'Seedling')).toHaveText(['Lavender', 'Basil'])
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Moss'])
+  await expect(count(page)).toHaveText('Lavender moved to Seedling, 1 of 2')
+  await expect(landing(page)).toHaveCount(0)
+  await expect(card(page, 'Lavender')).toHaveCSS('opacity', '1')
+  await expect(button(page, 'Move Lavender')).toBeFocused()
+
+  // Below the cards, and with a card that the last drag has drawn anew.
+  await dragCard(page, 'Lavender', page.locator('[data-slot=board-lane]').last(), 0.95)
+  await page.mouse.up()
+  await expect(cards(page, 'Resting')).toHaveText([rose, 'Lavender'])
+  await expect(button(page, 'Move Lavender')).toBeFocused()
+
+  // The page has it too.
+  await page.getByRole('link', { name: 'List' }).click()
+  await expect(page.getByRole('row', { name: /Lavender/ })).toContainText('Resting')
+})
+
+test('moves a card in its lane with the mouse, and gives up with Escape', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  await dragCard(page, 'Moss', card(page, 'Fern'), 0.2)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Moss', 'Fern', 'Lavender'])
+  await expect(count(page)).toHaveText('Moss moved to Growing, 1 of 3')
+  await expect(button(page, 'Move Moss')).toBeFocused()
+
+  await dragCard(page, 'Moss', card(page, 'Basil'), 0.2)
+  await expect(landing(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(landing(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Moss', 'Fern', 'Lavender'])
+})
+
+test('drags a card by its link', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  const link = cards(page, 'Growing').filter({ hasText: 'Moss' })
+  await link.hover()
+  await page.mouse.down()
+  const target = (await card(page, 'Basil').boundingBox()) ?? expect.fail()
+  await page.mouse.move(target.x + 50, target.y + target.height - 10, { steps: 8 })
+  await page.mouse.move(target.x + 51, target.y + target.height - 10)
+  await page.mouse.up()
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil', 'Moss'])
+  await expect(page).toHaveURL(/\?board$/)
+})
+
+test('moves cards with the keyboard alone', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  const choose = async (name: string) => {
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[role=menuitem]:focus')).toHaveCount(1)
+    while ((await page.locator('[role=menuitem]:focus').textContent()) !== name)
+      await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+  await cards(page, 'Growing').first().focus()
+  if (test.info().project.name === 'webkit') await button(page, 'Move Fern').focus()
+  else await page.keyboard.press('Tab')
+  await expect(button(page, 'Move Fern')).toBeFocused()
+
+  await choose('Move down')
+  await expect(cards(page, 'Growing')).toHaveText(['Lavender', 'Fern', 'Moss'])
+  await expect(count(page)).toHaveText('Fern moved to Growing, 2 of 3')
+  await expect(button(page, 'Move Fern')).toBeFocused()
+
+  await choose('Resting')
+  await expect(cards(page, 'Resting')).toHaveText([rose, 'Fern'])
+  await expect(count(page)).toHaveText('Fern moved to Resting, 2 of 2')
+  await expect(button(page, 'Move Fern')).toBeFocused()
+  // Also after the page has the new items.
+  await page.waitForTimeout(400)
+  await expect(button(page, 'Move Fern')).toBeFocused()
+  await expect(cards(page, 'Resting')).toHaveText([rose, 'Fern'])
+})
+
+test('puts a card back when saving fails', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  await button(page, 'Lock the garden').click()
+  await button(page, 'Move Fern').focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: 'Seedling' }).click()
+  await expect(count(page)).toHaveText('Fern could not be moved. It is back in Growing.')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil'])
+  await expect(button(page, 'Move Fern')).toBeFocused()
+})
+
+test('filters the cards of a board', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  await search(page).fill('moss')
+  await expect(cards(page, 'Growing')).toHaveText(['Moss'])
+  await expect(lane(page, 'Seedling').getByRole('listitem')).toHaveCount(0)
+  await dragCard(page, 'Moss', page.locator('[data-slot=board-lane]').first(), 0.8)
+  await page.mouse.up()
+  await expect(cards(page, 'Seedling')).toHaveText(['Moss'])
+})
+
+for (const width of [1280, 360])
+  test(`fits a board in a width of ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/patterns.html?board')
+    const lanes = page.locator('[data-slot=board-lane]')
+    await expect(lanes).toHaveCount(3)
+    const widths = await lanes.evaluateAll((all) => all.map((one) => one.clientWidth))
+    expect(new Set(widths).size).toBe(1)
+    expect(widths[0]).toBeGreaterThan(250)
+    const board = page.locator('[data-slot=board-lanes]')
+    const hidden = await board.evaluate((region) => region.scrollWidth - region.clientWidth)
+    if (width === 360) expect(hidden).toBeGreaterThan(300)
+    else expect(hidden).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+
+    // The card stays in view with the focus on it.
+    await button(page, 'Move Basil').click()
+    await page.getByRole('menuitem', { name: 'Resting' }).click()
+    await expect(button(page, 'Move Basil')).toBeFocused()
+    await expect(button(page, 'Move Basil')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const field = (page: Page, name: string) => dialog(page).getByRole('textbox', { name })

@@ -5,6 +5,7 @@ export { cn, formatFullTime, formatRelativeTime } from './lib/utils'
 
 // Patterns
 
+export { Board, type BoardProps } from './components/patterns/board'
 export { DetailView, type DetailViewProps } from './components/patterns/detail-view'
 export { EmptyState, type EmptyStateProps } from './components/patterns/empty-state'
 export {

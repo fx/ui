@@ -192,7 +192,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, FormDialog, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Board, FormDialog, EmptyState |
 
 ### Patterns
 
@@ -265,6 +265,27 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 
 `fields.slice(1)` leaves out the title, which the page shows already. The layout follows the space the view has, not the window, so it also fits in a `Sheet`.
 
+**Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
+
+```tsx
+const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+
+<ResourceFilters label="plants" items={plants} fields={fields} view={view} onViewChange={setView} />
+<Board
+  label="plants"
+  items={shown}
+  fields={fields}
+  laneField="status"
+  cardFields={['bed', 'planted']}
+  onMove={async (plant, { lane, before }) => {
+    await savePlace(plant.id, lane, before?.id)
+    setPlants(await loadPlants())
+  }}
+/>
+```
+
+`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. Until the promise settles, the move also stays on top of new `items`; after that, the next new array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 
 ```tsx
@@ -299,7 +320,7 @@ Every field can have a `description`, `required` and `disabled`, and all but `ch
 
 The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
 
-**Loading and errors.** `ResourceList` and `DetailView` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+**Loading and errors.** `ResourceList`, `DetailView` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 
