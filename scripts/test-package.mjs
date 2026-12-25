@@ -38,6 +38,12 @@ try {
     '--no-audit',
     '--no-fund',
   ])
+  for (const file of ['llms.txt', 'LICENSE'])
+    assert.equal(
+      await readFile(join(destination, file), 'utf8'),
+      await readFile(join(root, file), 'utf8'),
+      `${file} is not in the package`,
+    )
   const files = await readdir(join(destination, 'dist'))
   assert.deepEqual(files.sort(), [
     'charts.cjs',

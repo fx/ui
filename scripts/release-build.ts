@@ -27,6 +27,8 @@ export const builtFiles = [
   'core.d.ts',
   'charts.d.ts',
   'markdown.d.ts',
+  'llms.txt',
+  'LICENSE',
   'THIRD-PARTY-LICENSES.txt',
 ].map((file) => `dist-browser/${file}`)
 

@@ -206,7 +206,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 ## Components
 
-[llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens.
+[llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens. It is also in the npm package and beside the browser modules.
 
 | Category | Components |
 |---|---|
