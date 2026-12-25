@@ -90,7 +90,7 @@ export function markdown({ text, width }: MarkdownRequest): Rows {
       const [line = '', ...others] = first.lines
       const [found, state] = /^\[([ xX])\](?:[ \t]+(?=[^ \t])|[ \t]*$)/.exec(line) ?? []
       if (!found || (found === line && others.length === 0)) return mark
-      first.lines = [line.slice(found.length), ...others]
+      first.lines = found === line ? others : [line.slice(found.length), ...others]
       const box = state === ' ' ? '☐' : '☑'
       return start === undefined ? box : `${mark} ${box}`
     })
