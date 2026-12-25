@@ -236,11 +236,11 @@ const addresses = new RegExp(
 )
 
 /**
- * Punctuation of Chinese and Japanese ends an address too, as these put no space after one. A
- * single quote can also be an apostrophe.
+ * Quotation marks end an address, but `'` and `’` can also be an apostrophe. Punctuation of Chinese
+ * and Japanese ends one too, as these put no space after it.
  */
 const webAddressEnd =
-  /^(?:[\s<>"“”„‟«»‹›…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]|['’](?![\p{L}\p{N}]))/u
+  /^(?:(?!’)[\s<>"\p{Pi}\p{Pf}‚„⹂…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]|['’](?![\p{L}\p{N}]))/u
 
 /** Makes links of the bare addresses. */
 function renderText(text: string, context: Context) {
@@ -252,7 +252,7 @@ function renderText(text: string, context: Context) {
     let end = groups?.email ? index + found.length : findEnd(text, index)
     addresses.lastIndex = end
     // What ends the sentence, also in Arabic and Hindi.
-    while (/[!*,.:;?_~‘\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
+    while (/[!*,.:;?_~\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
     const value = text.slice(index, end)
     const scheme = groups?.www ? 'http://' : groups?.email && !groups.mailto ? 'mailto:' : ''
     parts.push(text.slice(done, index), {
@@ -275,7 +275,8 @@ function findEnd(text: string, start: number): number {
   let end = start
   for (; end < text.length; end++) {
     const char = text.charAt(end)
-    if (webAddressEnd.test(text.slice(end, end + 2))) break
+    // Up to two more, as the letter after an apostrophe can take two.
+    if (webAddressEnd.test(text.slice(end, end + 3))) break
     if (/[([{]/.test(char)) open.push(brackets[char])
     else if (/[)\]}]/.test(char) && open.pop() !== char) break
   }

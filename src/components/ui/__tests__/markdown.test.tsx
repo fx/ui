@@ -396,6 +396,11 @@ describe('Markdown', () => {
     ["https://b.com/it's/c", ["https://b.com/it's/c"]],
     ["'https://b.com/c','https://d.com'", ['https://b.com/c', 'https://d.com']],
     ['‘https://b.com/c’—‘https://d.com.’', ['https://b.com/c', 'https://d.com']],
+    ['https://b.com/c‘note’', ['https://b.com/c']],
+    ["https://b.com/l'𠮷 https://b.com/l’𠮷'", ["https://b.com/l'𠮷", 'https://b.com/l’𠮷']],
+    ["https://b.com/c'😀 https://b.com/😀.", ['https://b.com/c', 'https://b.com/😀']],
+    ['𠮷www.b.com 𠮷ada@b.com😀', ['http://www.b.com', 'mailto:ada@b.com']],
+    ['https://𠮷.jp。𠮷', ['https://𠮷.jp']],
     ['http://[::1]:3000/c', ['http://[::1]:3000/c']],
     ['[see http://[::1]/c]', ['http://[::1]/c']],
     ['https://[c](/d)', ['/d']],
@@ -457,6 +462,16 @@ describe('Markdown', () => {
     'https://[',
   ])('links nothing in %s', (source) => {
     expect(show(source).innerHTML).toBe(`<p>${source}</p>`)
+  })
+
+  it('ends a bare address at every quotation mark but an apostrophe', () => {
+    const marks = Array.from({ length: 0x10000 }, (_, code) => String.fromCharCode(code)).filter(
+      (char) => /[\p{Pi}\p{Pf}"‚„⹂〝〞〟＂＇]/u.test(char) && char !== '’',
+    )
+    expect(marks.length).toBeGreaterThan(20)
+    const element = show(marks.map((mark) => `https://b.com/c${mark}d`).join('\n\n'))
+    const links = Array.from(element.querySelectorAll('a'), (link) => link.getAttribute('href'))
+    expect(links).toEqual(marks.map(() => 'https://b.com/c'))
   })
 
   it('links no address in code or in another link', () => {
