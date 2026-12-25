@@ -206,11 +206,14 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 ## Cells for tx plugins
 
-A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` of this repository has functions for that too, without React: plain data in, one tx node out, in the colours of the tx theme.
+A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` of this repository has functions for that too, without React: plain data in, one tx node or a list of ids out, in the colours of the tx theme.
 
 - `tabs` draws tabs in one row and marks the active one.
 - `wrap` breaks text into lines.
 - `keyHints` draws keys with what they do.
+- `table` draws rows in columns, with a head, an active row and scrolling.
+- `filter` finds the items that match a query, the best first.
+- `palette` draws the query and those items.
 
 [docs/cells.md](https://github.com/fx/ui/blob/main/docs/cells.md) explains how to install and call them. They are not in the npm package.
 

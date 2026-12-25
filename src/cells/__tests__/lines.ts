@@ -1,0 +1,35 @@
+// Reads the nodes of the cells as tx draws them, for the tests.
+import { expect } from 'vitest'
+import type { Row, Rows } from '../api'
+import { width as widthOf } from '../measure'
+
+/** The text of a row, with its spaces. Fails when a text is wider than its place. */
+export function lineOf({ children, width = 0 }: Row): string {
+  let line = ''
+  for (const { text, width: own = widthOf(text) } of children) {
+    expect(widthOf(text)).toBeLessThanOrEqual(own)
+    line += text + ' '.repeat(own - widthOf(text))
+  }
+  expect(widthOf(line)).toBeLessThanOrEqual(width)
+  return line
+}
+
+/** The lines of a column. Fails when a row is not as wide as the column. */
+export function linesOf({ children, width, height }: Rows): string[] {
+  expect(height).toBe(children.length)
+  for (const row of children) expect([row.type, row.height, row.width]).toEqual(['row', 1, width])
+  return children.map(lineOf)
+}
+
+/** Texts for every combination of a size: ASCII, wide, emoji, joined, with marks, and none. */
+export const samples = [
+  'Tomatoes and peas',
+  '中文字符',
+  '👍🏽 ok',
+  '👨‍👩‍👧👨‍👩‍👧',
+  'e\u0301e\u0301e\u0301',
+  'क्षि a',
+  '\u0301',
+  '',
+  'a\t\u001b\ud83d',
+]

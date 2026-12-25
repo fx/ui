@@ -27,6 +27,8 @@ export interface Row {
   type: 'row'
   /** How a row is made up can change in any version, so do not read this. */
   children: Text[]
+  variable?: Role
+  click?: string
   gap?: number
   /** The width that you asked for. */
   width?: number
@@ -95,6 +97,92 @@ export interface KeyHintsRequest {
   click?: string
 }
 
+/** A column of a table. */
+export interface TableColumn {
+  /** The head of the column. Without any title, the table has no head row. */
+  title?: string
+  /** The side that the text is on, `start` by default. */
+  align?: 'start' | 'end'
+  /** The cells of the column, as many as its longest text by default. */
+  width?: number
+  /** Whether it takes a share of the space that is left. It has no effect with `width`. */
+  grow?: boolean
+}
+
+/** Text in a table, alone or with a role. The active row shows no roles of its cells. */
+export type Cell = string | { text: string; variable?: Role }
+
+/** A row of a table. */
+export interface TableRow {
+  /** Your name for the row. It is not shown. */
+  id: string
+  /** One for each column. Missing ones are empty. More than there are columns are not drawn. */
+  cells: Cell[]
+}
+
+/** What `table` draws. All its texts together have at most 50,000 UTF-16 units. */
+export interface TableRequest {
+  /**
+   * At most 1,000. There can be 10,000 cells: the number of rows times that of columns, and the
+   * entries of rows beyond the columns, which are checked too.
+   */
+  columns: TableColumn[]
+  /** At most 5,000. */
+  rows: TableRow[]
+  /** The cells there are. Columns that are too wide lose cells, and those at the end can go. */
+  width: number
+  /** The most rows there can be, with the head. More than 1,000 are never drawn at once. */
+  height?: number
+  /** The index of the first row to show. Without it, the active row stays in view. */
+  top?: number
+  /** The `id` of the active row. Without it, or with one that no row has, no row is marked. */
+  active?: string
+  /** Whether the table has the focus, `true` by default. It only changes how the active row looks. */
+  focused?: boolean
+  /** What to show when there are no rows. */
+  empty?: string
+  /** Makes the rows clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
+/** Something to find and choose. */
+export interface Item {
+  /** Your name for the item. It is not shown. */
+  id: string
+  /** What the query is compared with. */
+  label: string
+  /** More about the item, at the right edge. */
+  hint?: string
+  /** The title of its group. Items of a group stay together. */
+  group?: string
+}
+
+/** What `filter` looks for. */
+export interface FilterRequest {
+  /** Every word of it must be in a label. Only its first 200 UTF-16 units count. */
+  query: string
+  /** At most 5,000, and 50,000 UTF-16 units in all of their texts together. */
+  items: Item[]
+}
+
+/** What `palette` draws. */
+export interface PaletteRequest extends FilterRequest {
+  /** The `id` of the active item. With one that does not match the query, no item is marked. */
+  active?: string
+  /** Whether the palette has the focus, `true` by default. Without it, there is no caret. */
+  focused?: boolean
+  /** The cells in a row. */
+  width: number
+  /** The most rows there can be, with the query. More than 1,000 are never drawn at once. */
+  height: number
+  /** What to show while the query is empty. */
+  placeholder?: string
+  /** What to show when nothing matches. */
+  empty?: string
+  /** Makes the items clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
 /** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
@@ -103,4 +191,10 @@ export interface Cells {
   wrap(request: WrapRequest): Promise<Text>
   /** Draws keys with what they do. */
   keyHints(request: KeyHintsRequest): Promise<Rows>
+  /** Draws rows in columns that line up, and marks the active row. */
+  table(request: TableRequest): Promise<Rows>
+  /** Finds the items that match a query, and returns the `id` of each, the best first. */
+  filter(request: FilterRequest): Promise<string[]>
+  /** Draws a query and the items that match it, in the order of `filter`. */
+  palette(request: PaletteRequest): Promise<Rows>
 }
