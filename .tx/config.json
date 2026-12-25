@@ -23,6 +23,17 @@
         ],
         "types": "dist-browser/charts.d.ts"
       }
+    },
+    {
+      "name": "ui-markdown",
+      "description": "A React component that shows Markdown on web pages",
+      "web": {
+        "module": "dist-browser/markdown.js",
+        "styles": [
+          "dist-browser/index.css"
+        ],
+        "types": "dist-browser/markdown.d.ts"
+      }
     }
   ]
 }

@@ -215,8 +215,12 @@ describe('recordRelease', () => {
 describe('the manifest on the main branch', () => {
   const manifest = JSON.parse(sourceManifest)
 
-  it('offers the components and the charts, from files the build makes', () => {
-    expect(manifest.plugins.map(({ name }: { name: string }) => name)).toEqual(['ui', 'ui-charts'])
+  it('offers the components, the charts and Markdown, from files the build makes', () => {
+    expect(manifest.plugins.map(({ name }: { name: string }) => name)).toEqual([
+      'ui',
+      'ui-charts',
+      'ui-markdown',
+    ])
     for (const { web } of manifest.plugins)
       for (const file of [web.module, web.types, ...web.styles]) expect(builtFiles).toContain(file)
   })

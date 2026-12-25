@@ -5,10 +5,12 @@ import { Bar, BarChart, XAxis } from 'recharts'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import * as esmCharts from '../dist/charts.js'
 import * as esm from '../dist/index.js'
+import * as esmMarkdown from '../dist/markdown.js'
 
 const require = createRequire(import.meta.url)
 const cjs = require('../dist/index.cjs') as typeof esm
 const cjsCharts = require('../dist/charts.cjs') as typeof esmCharts
+const cjsMarkdown = require('../dist/markdown.cjs') as typeof esmMarkdown
 
 class ResizeObserverMock {
   constructor(private callback: ResizeObserverCallback) {}
@@ -44,9 +46,9 @@ afterAll(() => {
 })
 
 describe.each([
-  ['ESM', esm, esmCharts],
-  ['CJS', cjs, cjsCharts],
-] as const)('%s built package', (_, ui, charts) => {
+  ['ESM', esm, esmCharts, esmMarkdown],
+  ['CJS', cjs, cjsCharts, cjsMarkdown],
+] as const)('%s built package', (_, ui, charts, { Markdown }) => {
   it('shares the real Recharts context with a consumer chart', async () => {
     const { container } = render(
       <charts.ChartContainer config={{ value: { label: 'Total', color: 'red' } }}>
@@ -167,6 +169,11 @@ describe.each([
       screen.getByRole('article', { name: 'Ada' }),
     )
     expect(screen.getByText(/It rained/)).toBeInTheDocument()
+  })
+
+  it('renders Markdown', () => {
+    render(<Markdown>[Fern](/plants/1)</Markdown>)
+    expect(screen.getByRole('link', { name: 'Fern' })).toHaveAttribute('href', '/plants/1')
   })
 
   it('renders a form dialog', () => {

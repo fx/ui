@@ -38,7 +38,8 @@ Create a CSS file (e.g. `src/index.css`) with the following:
 /* Required: tell Tailwind to scan @fx/ui's compiled ESM files for utility
    classes (bg-primary, text-muted-foreground, etc.). Without this,
    utilities used only inside pre-compiled components are never generated.
-   The pattern includes charts.js, the file behind @fx/ui/charts. */
+   The pattern includes charts.js and markdown.js, the files behind
+   @fx/ui/charts and @fx/ui/markdown. */
 @source '../node_modules/@fx/ui/dist/*.js';
 ```
 
@@ -191,7 +192,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
-| **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
+| **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
 | **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState |
 
 ### Patterns
@@ -286,7 +287,7 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 </Timeline>
 ```
 
-`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
+`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. [`Markdown`](#markdown) does, so it fits as a `body`. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
 
 **Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
 
@@ -404,6 +405,25 @@ export function RainChart() {
 ```
 
 `@fx/ui/charts` also exports the common Recharts parts. Import any other part from `recharts`.
+
+### Markdown
+
+`Markdown` shows text that others wrote, in the style of `Prose`. It has its own entry point, because the parser is large:
+
+```tsx
+import { Markdown } from '@fx/ui/markdown'
+
+<Markdown size="sm" compactHeadings>{note.text}</Markdown>
+```
+
+It knows CommonMark and GitHub's tables, task lists, strikethrough and bare links, and is made for untrusted text:
+
+- HTML in the text is shown as text.
+- Links go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
+- Images are links, because loading one tells its host about the reader. `images` shows those from `http`, `https` and relative addresses.
+- Text that would take the parser too long is shown as it is: with more than 10,000 lines, more than 2,000 of the characters `* _ ~ [ <` without a blank line between them, or quotes and lists nested deeper than about 50 levels. The largest text below these limits can still take a few seconds, so also limit its length where you store it.
+
+Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
 ### Combobox
 
