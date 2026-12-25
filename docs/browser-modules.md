@@ -28,13 +28,15 @@ tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
 
 Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
 
-This adds three plugins for whatever serves your page:
+This adds three plugins. Whatever serves your page finds these files in them:
 
 | Plugin | Module | Types |
 | --- | --- | --- |
 | `ui` | `core.js` | `core.d.ts` |
 | `ui-charts` | `charts.js` | `charts.d.ts` |
 | `ui-markdown` | `markdown.js` | `markdown.d.ts` |
+
+`ui` also has [functions for other tx plugins](cells.md), which draw in cells and have nothing to do with a page.
 
 Load `ui-charts` and `ui-markdown` only on a page that uses them. All plugins name the same `index.css`, so link it once. Serve the modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
 

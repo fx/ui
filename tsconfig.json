@@ -19,5 +19,5 @@
     "skipLibCheck": true
   },
   "include": ["src", ".storybook/*.ts"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.test.tsx"]
+  "exclude": ["src/cells", "node_modules", "dist", "**/*.test.ts", "**/*.test.tsx"]
 }

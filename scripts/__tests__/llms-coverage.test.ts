@@ -47,6 +47,11 @@ const entries = Object.entries(JSON.parse(read('package.json')).exports as Recor
     return { path: path.replace('.', '@fx/ui'), file: file.replace('/index.ts', '/core.ts') }
   })
 
+/** The part of llms.txt with this `#` title. */
+function part(title: string): string {
+  return read('llms.txt').split(`\n# ${title}\n`)[1]?.split('\n# ')[0] ?? ''
+}
+
 /** The names in the `###` titles of the part of llms.txt about an entry. */
 function documentedNames(path: string): string[] {
   const lines = read('llms.txt').split('\n')
@@ -85,8 +90,44 @@ describe('the utility classes of llms.txt', () => {
   it('include every one that the stylesheet defines', () => {
     const [, ...definitions] = read('src/styles/globals.css').split('@utility ')
     const names = definitions.map((definition) => definition.split('{')[0]?.trim())
-    const part = read('llms.txt').split('\n# Utility classes\n')[1]?.split('\n# ')[0] ?? ''
-    expect(names.filter((name) => !part.includes(`\n- \`${name}\` `))).toEqual([])
+    const text = part('Utility classes')
+    expect(names.filter((name) => !text.includes(`\n- \`${name}\` `))).toEqual([])
+  })
+})
+
+describe('the functions for tx plugins in llms.txt', () => {
+  const text = part('Functions of the tx plugin `ui`')
+  const source = ts.createSourceFile(
+    'api.ts',
+    read('src/cells/api.ts'),
+    ts.ScriptTarget.Latest,
+    true,
+  )
+  const types = source.statements.filter(
+    (statement) => ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement),
+  )
+  const cells = types.find(({ name }) => name.text === 'Cells')
+  const methods = cells && ts.isInterfaceDeclaration(cells) ? [...cells.members] : []
+
+  it('have a section and an example each', () => {
+    const names = methods.map(({ name }) => name?.getText() ?? '')
+    expect(names.length).toBeGreaterThan(0)
+    const sections = [...text.matchAll(/^#### (\w+)\n\n```ts\n[\s\S]*?```/gm)]
+    expect(sections.map(([, name]) => name)).toEqual(names)
+    for (const [index, [section]] of sections.entries())
+      expect(section).toContain(`ui.${names[index]}(`)
+  })
+
+  it('have every exported type, as the source has it', () => {
+    expect(types).toHaveLength(source.statements.length)
+    for (const type of types) expect(text).toContain(`\nexport ${type.getText().slice(7)}\n`)
+  })
+
+  it('have a description for each type and function', () => {
+    const undescribed = [...types, ...methods].filter(
+      (node) => ts.getJSDocCommentsAndTags(node).length === 0,
+    )
+    expect(undescribed.map(({ name }) => name?.getText())).toEqual([])
   })
 })
 

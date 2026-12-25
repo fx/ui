@@ -22,16 +22,16 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1625 tests across 63 suites)
+bun run test             # Run all tests (1829 tests across 70 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
-bun run typecheck        # Type-check the source, the stories and the Storybook config
+bun run typecheck        # Type-check the source, the stories, the Storybook config and the cells
 bun run tokens           # Generate both tokens.css files and docs/tokens.md from src/tokens/tokens.ts
 bun run tokens:check     # Fail if a generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
 bun run utilities:check  # Fail if it is out of date
-bun run llms             # Generate llms.txt from the source and README.md
+bun run llms             # Generate llms.txt from the source, README.md and docs/cells.md
 bun run llms:check       # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
 bun run build:react      # Build React as browser modules into dist-react/
@@ -50,15 +50,17 @@ bun run build-storybook  # Build static Storybook
 
 **Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
 
-**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
+**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. The plugin `ui` also has an `entry`, `src/cells/index.ts`, which tx runs from the source. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
 
 **Barrel export:** `src/core.ts` exports everything except the charts and `Markdown`. `src/charts.ts` exports the charts together with the Recharts parts to use inside them, and `src/markdown.ts` exports `Markdown`, whose parser is large. The npm package and the browser build share the lists. `recharts` is an optional peer dependency, so only the chart module may import it, and only `markdown.tsx` may import the parser. Every public component, type, and variant function must be exported from one of the three lists.
 
 **Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board` and `FormDialog`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
+**Cells:** `src/cells/` is the entry of the tx plugin `ui`: functions that take plain data and return tx nodes, for plugins that draw cells. It is in no package and no build. tx fetches only this directory, removes the types and runs the files, so they import each other with `./` and `.ts`, use only syntax that disappears with the types, and have no packages, DOM or `Intl`. It has its own `tsconfig.json`. `api.ts` holds the public types, which plugins copy, so it imports nothing. `index.ts` checks the requests. `measure.ts` measures text exactly as tx does. A result may not have `undefined`, `-0` or half a surrogate pair, and names theme roles, never colours. `tests/cells/` type-checks a plugin against the types of tx; `docs/cells.md` shows its `example.ts`.
+
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 
-**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, the utility classes and the tokens; commit it with the change. The command fails for a component or function without the description that the component pattern below asks for. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and the component table of `README.md` every component.
+**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, `docs/cells.md` with `src/cells/api.ts`, the utility classes and the tokens; commit it with the change. The command fails for a component or function without the description that the component pattern below asks for. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and every function for tx plugins, and the component table of `README.md` every component.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 

@@ -1,4 +1,5 @@
-// Generates llms.txt: how to use the library, from README.md, and a reference of all it exports.
+// Generates llms.txt: how to use the library, from README.md, a reference of all it exports, and the
+// functions for tx plugins, from docs/cells.md and their types.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { utilityGroups } from '../src/browser/utilities'
@@ -34,14 +35,17 @@ const guide = [
   'Comment threads',
 ]
 
+const cells = 'Functions of the tx plugin `ui`'
+
 const introduction = `# @fx/ui
 
-> React components with Tailwind CSS v4 styles, on Base UI primitives, and larger patterns made of them. This file describes all of the public API.
+> React components with Tailwind CSS v4 styles, on Base UI primitives, and larger patterns made of them. Functions that draw cells for tx plugins. This file describes all of the public API.
 
 It has these parts:
 
 - Guide: how to install, set up and use the library, with examples
 - ${entries.map(([path]) => `Exports of ${path}`).join('\n- ')}
+- ${cells}: tabs, wrapped text and key hints for a screen made of cells, without React
 - Utility classes
 - Design tokens
 
@@ -71,8 +75,8 @@ Import each name from the path in the title of its part. A \`##\` title is one m
 const codeOrLink =
   /^```[\s\S]*?^```|(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)|\[((?:`[^`]*`|[^`\]])+)\]\(([^)\s]+)\)/gm
 
-/** A section of README.md, up to the next heading of its level, with that heading as a `##`. */
-export function readmeSection(readme: string, title: string): string {
+/** A section of README.md, or of a file in another directory, up to the next heading of its level, with that heading as a `##`. */
+export function readmeSection(readme: string, title: string, directory = ''): string {
   const lines = readme.split('\n')
   // A line that starts with # in a code block is no heading.
   let inCode = false
@@ -95,7 +99,9 @@ export function readmeSection(readme: string, title: string): string {
     .join('\n')
     .replace(codeOrLink, (match, _marks, text?: string, target = '') => {
       if (!text || /^[a-z][a-z\d+.-]*:/i.test(target)) return match
-      return target.startsWith('#') ? text : `[${text}](${new URL(target, `${repository}/`)})`
+      return target.startsWith('#')
+        ? text
+        : `[${text}](${new URL(target, `${repository}/${directory}`)})`
     })
     .trim()
 }
@@ -156,6 +162,18 @@ function renderStyles(): string {
   ].join('\n')
 }
 
+/** The guide for plugins, and the file with the types as it is, because plugins copy it. */
+function renderCells(): string {
+  const guide = readFileSync(join(root, 'docs/cells.md'), 'utf8')
+  const types = readFileSync(join(root, 'src/cells/api.ts'), 'utf8')
+  return [
+    `# ${cells}`,
+    readmeSection(guide, 'Cells for tx plugins', 'docs/'),
+    '## Types of the functions',
+    `\`\`\`ts\n${types}\`\`\``,
+  ].join('\n\n')
+}
+
 function render(): string {
   const { text, variantProps } = renderReference(entries)
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
@@ -164,13 +182,14 @@ function render(): string {
     ...guide.map((title) => readmeSection(readme, title)),
     renderNotes(variantProps),
     text,
+    renderCells(),
     renderStyles(),
   ].join('\n\n')}\n`
 }
 
 if (import.meta.main)
   writeOrCheck({
-    source: 'src/ and README.md',
+    source: 'src/, README.md and docs/cells.md',
     command: 'bun run llms',
     outputs: [['llms.txt', render()]],
   })
