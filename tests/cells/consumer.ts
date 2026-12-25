@@ -3,6 +3,7 @@ import type {
   Cells,
   Item,
   KeyHintsRequest,
+  MarkdownRequest,
   PaletteRequest,
   Role,
   Row,
@@ -58,6 +59,13 @@ export const drawBeds = async ({ columns: width, rows }: Size): Promise<Node> =>
     empty: 'No beds',
   })
   return { type: 'col', children: [table] }
+}
+
+/** Ten rows of a note, from `top` on. */
+export const drawNote = async (request: MarkdownRequest, top: number): Promise<Node> => {
+  const note: Rows = await ui.markdown(request)
+  const children = note.children.slice(top, top + 10)
+  return { ...note, children, height: children.length }
 }
 
 /** The roles are the theme variables of tx, no more and no less. */

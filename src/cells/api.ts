@@ -18,6 +18,8 @@ export interface Text {
   text: string
   variable?: Role
   click?: string
+  /** Makes it a link, which tx opens on a click. */
+  href?: string
   width?: number
   height?: number
 }
@@ -183,6 +185,17 @@ export interface PaletteRequest extends FilterRequest {
   click?: string
 }
 
+/** What `markdown` draws. */
+export interface MarkdownRequest {
+  /** At most 20,000 UTF-16 units. HTML and links by reference stay as they are. */
+  text: string
+  /**
+   * The cells in a row. Longer lines wrap, also those in code and tables. There can be at most 5,000
+   * rows.
+   */
+  width: number
+}
+
 /** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
@@ -197,4 +210,6 @@ export interface Cells {
   filter(request: FilterRequest): Promise<string[]>
   /** Draws a query and the items that match it, in the order of `filter`. */
   palette(request: PaletteRequest): Promise<Rows>
+  /** Draws Markdown with a row for each line, and an empty one between two blocks. */
+  markdown(request: MarkdownRequest): Promise<Rows>
 }

@@ -1,4 +1,4 @@
-// What `table` and `palette` share: rows of texts, and the part of a list that fits.
+// What `table`, `palette` and `markdown` share: rows of texts, and the part of a list that fits.
 import type { Role, Row, Text } from './api.ts'
 
 /** Text at a cell of a row. */
@@ -6,6 +6,7 @@ export interface Piece {
   at: number
   text: string
   variable?: Role
+  href?: string
 }
 
 /**
@@ -17,7 +18,7 @@ export function rowOf(width: number, pieces: Piece[], variable?: Role, click?: s
   const children: Text[] = []
   let last: Text = { type: 'text', text: '' }
   let start = 0
-  for (const { at, text, variable: own } of pieces) {
+  for (const { at, text, variable: own, href } of pieces) {
     if (text === '') continue
     if (at > start) {
       if (children.length === 0) children.push(last)
@@ -25,6 +26,7 @@ export function rowOf(width: number, pieces: Piece[], variable?: Role, click?: s
     }
     last = { type: 'text', text }
     if (own && !variable) last.variable = own
+    if (href !== undefined) last.href = href
     children.push(last)
     start = at
   }
