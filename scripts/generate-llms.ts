@@ -1,0 +1,149 @@
+// Generates llms.txt: how to use the library, from README.md, and a reference of all it exports.
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { utilityGroups } from '../src/browser/utilities'
+import { animations, colors, fonts, radius, radiusScale } from '../src/tokens/tokens'
+import { writeOrCheck } from './generated-files'
+import { type Entry, renderReference } from './llms-reference'
+
+const root = join(import.meta.dirname, '..')
+const repository = 'https://github.com/fx/ui/blob/main'
+
+const entries: readonly Entry[] = [
+  ['@fx/ui', 'src/core.ts'],
+  ['@fx/ui/charts', 'src/charts.ts'],
+  ['@fx/ui/markdown', 'src/markdown.ts'],
+]
+
+/** The sections of README.md that explain how to use the library. */
+const guide = [
+  'Installation',
+  'Setup',
+  'Composing with `render`',
+  'Light and dark',
+  'Without a bundler',
+  'Patterns',
+  'Charts',
+  'Markdown',
+  'Combobox',
+  'Toasts',
+  'Confirmations and sheets',
+  'Toggle groups',
+  'Date ranges',
+  'Copy buttons',
+  'Comment threads',
+]
+
+const introduction = `# @fx/ui
+
+> React components with Tailwind CSS v4 styles, on Base UI primitives, and larger patterns made of them. This file describes all of the public API.
+
+It has these parts:
+
+- Guide: how to install, set up and use the library, with examples
+- ${entries.map(([path]) => `Exports of ${path}`).join('\n- ')}
+- Utility classes
+- Design tokens
+
+More documentation:
+
+- [Browser modules](${repository}/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
+- [Design tokens](${repository}/docs/tokens.md): their values in both themes, and how they follow a host theme
+- [Utility classes](${repository}/docs/utilities.md): those in the browser stylesheet
+- [Base UI](https://base-ui.com/react/overview/quick-start): the primitives, with every prop explained
+
+# Guide`
+
+const referenceNotes = `# How to read the exports
+
+Import each name from the path in the title of its part. A \`##\` title is one module, and each \`###\` title below it has the names that it exports. A component stands together with the type of its props.
+
+- "Extends \`<div>\`" means that the component also takes the props of that element or component and passes them on: for an element \`className\`, \`style\`, \`ref\` and \`children\` too. A prop after "without" is not in its type.
+- Classes in \`className\` win over conflicting ones of the component. Pass it as text: Base UI's types also allow a function, but most components ignore it.
+- "Base UI props" are those that the Base UI part adds. A part that draws an element also takes \`render\`, which replaces the element. Rare props are left out: see the page of the primitive at \`https://base-ui.com/react/components/\`.
+- \`nativeButton\` says whether the element in \`render\` is a \`<button>\`.
+- \`EventDetails\` is an object of Base UI about the change. It has the \`reason\` and the \`event\`. In \`onOpenChange\`, \`onValueChange\` and the like, its \`cancel()\` stops the component from changing its own state.
+- \`Focus\` is what takes the focus when a popup opens or closes: a ref, \`false\` for no change, \`true\` for the default, or a function that returns an element or a boolean.
+- \`= value\` after a type is the default.`
+
+/** A section of README.md, up to the next heading of its level, with that heading as a \`##\`. */
+export function readmeSection(readme: string, title: string): string {
+  const lines = readme.split('\n')
+  // A line that starts with # in a code block is no heading.
+  let inCode = false
+  const levels = lines.map((line) => {
+    if (line.startsWith('```')) inCode = !inCode
+    return inCode ? 0 : (line.match(/^(#+) /)?.[1]?.length ?? 0)
+  })
+  const start = lines.findIndex(
+    (line, index) => levels[index] && line.replace(/^#+ /, '') === title,
+  )
+  if (start === -1) throw new Error(`README.md has no section "${title}"`)
+  const level = levels[start] ?? 0
+  const length = levels.slice(start + 1).findIndex((other) => other > 0 && other <= level)
+  const end = length === -1 ? lines.length : start + 1 + length
+  return lines
+    .slice(start, end)
+    .map((line, index) =>
+      levels[start + index] ? line.replace(/^#+/, (marks) => `#${marks.slice(level - 1)}`) : line,
+    )
+    .join('\n')
+    .replace(/\[([^\]]+)\]\(#[^)]*\)/g, '$1')
+    .replace(/\]\(([^):#]+)(#[^)]*)?\)/g, (link, path: string, anchor = '') =>
+      existsSync(join(root, path)) ? `](${repository}/${path}${anchor})` : link,
+    )
+    .trim()
+}
+
+const describeTokens = (tokens: Readonly<Record<string, { description: string }>>) =>
+  Object.entries(tokens).map(([name, { description }]) => `- \`--${name}\` ${description}`)
+
+function renderStyles(): string {
+  return [
+    '# Utility classes',
+    '',
+    `With the npm package, Tailwind CSS makes every class that your code uses. The stylesheet of the browser modules is already compiled and only has these for certain. \`{a,b}\` stands for each of its options.`,
+    '',
+    ...utilityGroups.map(
+      ({ title, patterns }) => `- ${title}: ${patterns.map((p) => `\`${p}\``).join(', ')}`,
+    ),
+    '',
+    '# Design tokens',
+    '',
+    'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.',
+    '',
+    '## Colours',
+    '',
+    ...describeTokens(colors),
+    '',
+    '## Radius',
+    '',
+    ...describeTokens({ radius, ...radiusScale }),
+    '',
+    '## Fonts',
+    '',
+    ...describeTokens(fonts),
+    '',
+    '## Animations',
+    '',
+    ...describeTokens(animations),
+  ].join('\n')
+}
+
+function render(): string {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8')
+  return `${[
+    introduction,
+    ...guide.map((title) => readmeSection(readme, title)),
+    referenceNotes,
+    renderReference(entries),
+    renderStyles(),
+  ].join('\n\n')}\n`
+}
+
+if (import.meta.main)
+  writeOrCheck({
+    source: 'src/ and README.md',
+    command: 'bun run llms',
+    outputs: [['llms.txt', render()]],
+  })

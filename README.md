@@ -15,9 +15,19 @@ React component library built on Base UI primitives, Tailwind CSS v4, and neutra
 
 ## Installation
 
-```sh
-bun add @fx/ui
+The package is on [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry), which asks for a token with `read:packages` even for public packages. Put both in your `.npmrc`, with the token in an environment variable:
+
+```ini
+@fx:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
+
+```sh
+bun add @fx/ui react react-dom
+bun add --dev tailwindcss @tailwindcss/vite
+```
+
+It needs React 19 and Tailwind CSS v4, here as the plugin for Vite.
 
 ## Setup
 
@@ -186,10 +196,12 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 ## Components
 
+[llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens. It is also in the npm package and beside the browser modules.
+
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
-| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
+| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
@@ -501,6 +513,19 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 </ToggleGroup>
 ```
 
+### Date ranges
+
+`DateRangeFields` is two native date inputs under one legend. The value is `{ from, to }`, with dates such as `2026-03-14` or `''` for none. It accepts any order, so check it yourself and pass a message as `error`.
+
+```tsx
+<DateRangeFields
+  legend="Planted"
+  value={range}
+  onChange={setRange}
+  error={range.from && range.to && range.from > range.to ? 'The end is before the start' : undefined}
+/>
+```
+
 ### Copy buttons
 
 `CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
@@ -587,6 +612,7 @@ bun run test         # Run tests
 bun run lint         # Lint with Biome
 bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
 bun run utilities    # Regenerate the utility class reference from src/browser/utilities.ts
+bun run llms         # Regenerate llms.txt from the source and this file
 bun run storybook    # Start Storybook dev server
 ```
 
