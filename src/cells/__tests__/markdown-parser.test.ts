@@ -164,9 +164,14 @@ describe('the parser of Markdown', () => {
       '<https://a.com|https://a.com/><https://b.com|https://b.com/><name|https://c.com/>',
     ],
     [
-      '[*&#7;*](https://a.com)[*&#7;*](https://b.com)[*&#7;*](https://b.com)[name](https://c.com)',
-      '<name|https://c.com/>',
+      '[*&#7;*](https://a.com)[***&#7;***](https://b.com)[name](https://c.com)',
+      '<https://a.com|https://a.com/><https://b.com|https://b.com/><name|https://c.com/>',
     ],
+    ['![**&nbsp;**](https://a.com/b.png)', '<\u00a0https://a.com/b.png|https://a.com/b.png>'],
+    ['[![**&nbsp;**](https://a.com)](https://b.com)', '<\u00a0https://a.com|https://b.com/>'],
+    ['[![]()](https://a.com)', '<https://a.com|https://a.com/>'],
+    ['[*](https://a.com)', '<*|https://a.com/>'],
+    ['[***&#7;*](https://a.com)', '<**|https://a.com/>'],
     ['[&nbsp;](https://a.com)', '<\u00a0https://a.com|https://a.com/>'],
     ['[x](https://example.com/a&q\\*;)', '<x|https://example.com/a&q*;>'],
     ['[https://example.com](docs.md)', 'https://example.com (docs.md)'],
@@ -197,7 +202,7 @@ describe('the parser of Markdown', () => {
   it('stays fast on hostile text', () => {
     const start = performance.now()
     const parts =
-      '*|_|~|*a |**a* |a* |*_|[|![|](|[a](|[](|[a](b "|[a|]|<|<a:|>|> |- |`a`b``|&|\\|http://|http://a(|a\n|a\n\n|\t|a      |[&#7;](http://a)|[](http://a)|&a|&#|[a](http://a/&|[a](http://a/&a;)|𐄀*|![a](b)|![![a](b)](c)'
+      '*|_|~|*a |**a* |a* |*_|[|![|](|[a](|[](|[a](b "|[a|]|<|<a:|>|> |- |`a`b``|&|\\|http://|http://a(|a\n|a\n\n|\t|a      |[&#7;](http://a)|[](http://a)|&a|&#|[a](http://a/&|[a](http://a/&a;)|𐄀*|![a](b)|![![a](b)](c)|[*&#7;*](http://a)|[![**&nbsp;**](|*&#7;*](http://a)'
     for (const part of [...parts.split('|'), '|', '|a', 'a|b\n-|-\n\n', '- a\n  - b\n']) {
       const text = part.repeat(20_000 / part.length)
       for (const block of blocksOf(text)) if ('lines' in block) inline(block.lines.join('\n'))

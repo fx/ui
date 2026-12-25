@@ -128,8 +128,8 @@ function isPair(opener: Delimiter, closer: Delimiter): boolean {
   return !isEither || (opener.size + closer.size) % 3 !== 0 || opener.size % 3 === 0
 }
 
-/** Finds the pairs of some marks, and takes them from the text. */
-function pair(delimiters: Delimiter[], parts: Part[]): void {
+/** Finds the pairs of some marks, and takes them from the text. Returns how many rows are all gone. */
+function pair(delimiters: Delimiter[], parts: Part[]): number {
   const openers: Delimiter[] = []
   /** The last opener that marks of a kind were compared with, so that none does it twice. */
   const compared = new Map<string, number>()
@@ -156,10 +156,13 @@ function pair(delimiters: Delimiter[], parts: Part[]): void {
     }
     if (canOpen && closer.left > 0) openers.push(closer)
   }
+  let gone = 0
   for (const { mark, part, left } of delimiters) {
     const own = parts[part]
     if (own) own.text = mark.repeat(left)
+    if (left === 0) gone++
   }
+  return gone
 }
 
 /** The runs of parts with the same look. */
@@ -172,7 +175,6 @@ function merge(parts: Part[], links: Link[]): Run[] {
     strong += part.strong
     struck += part.struck
     if (part.text === '') continue
-    // Links without a text to see have no part here.
     while (index >= (links[next]?.end ?? Number.POSITIVE_INFINITY)) next++
     const link = links[next]
     const run: Run = { text: part.text }
@@ -285,13 +287,15 @@ export function inline(source: string): Run[] {
       return at + 1
     }
     const { address, end } = target
-    pair(delimiters.splice(opener.delimiters), parts)
+    shown -= pair(delimiters.splice(opener.delimiters), parts)
     const bracket = parts[opener.part]
     if (bracket) bracket.text = ''
     const label = text.slice(opener.from, at)
     const href = addressOf(address)
     if (shown === opener.shown) push(address)
     else if (href === undefined && address !== '' && address !== label) push(` (${address})`)
+    // The sign that starts it is not shown.
+    shown--
     link(opener.part, href)
     if (!opener.isImage) closed = brackets.length
     return end

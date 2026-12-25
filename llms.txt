@@ -2379,7 +2379,7 @@ Ask once for each change of your data or of the width, and keep the answer. Neve
 The functions only draw. These stay in your plugin:
 
 - **State.** Which tab, row or item is active, the query, and which part of a long result you show.
-- **Keys, clicks and focus.** Handle them in `key` and `event`. Give every target with a click id a key that does the same. Links in `markdown` have no id: tx opens them itself, with the mouse only.
+- **Keys, clicks and focus.** Handle them in `key` and `event`. Give every target with a click id a key that does the same. The links that `markdown` can open have no id: tx opens them itself, with the mouse only.
 - **Timing.** An answer can arrive after a newer question. Drop it, as the example does with `asked`.
 - **Errors.** A call rejects when a request is wrong or tx cannot run `ui`. Catch it, because an uncaught rejection ends your plugin.
 - **Placement.** Put the node where you want it, and give the functions the width that they have there.
@@ -2392,7 +2392,7 @@ You can rely on the `type` of a result, its `height`, the `width` that you asked
 - A member of the wrong type throws, for example `tabs: width must be a whole number above 0`. Members that a function does not know are ignored.
 - Text that is cut ends in `…`. A tab or line break in a label becomes a space, and other control characters go.
 - Widths are those of tx. Most characters take one cell, East Asian wide characters and most emoji take two, and most combining marks take none.
-- `click` is a prefix for click ids. With `click: 'tab:'`, a click on the tab `beds` reports the id `tab:beds`. Without it, nothing has a click id. Links in `markdown` need no `click`, and always open. An `id` that is needed must not be empty.
+- `click` is a prefix for click ids. With `click: 'tab:'`, a click on the tab `beds` reports the id `tab:beds`. Without it, nothing has a click id. The links that `markdown` can open need no `click`. An `id` that is needed must not be empty.
 - A result can have at most 1,000,000 bytes as JSON in UTF-8, because tx takes no more than 1,048,576. A larger one throws. It takes thousands of tabs, cells or rows, or a very long `click` or address, to get there.
 
 #### tabs
