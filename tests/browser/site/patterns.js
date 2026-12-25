@@ -17,6 +17,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@fx/ui'
+import { Markdown } from '@fx/ui/markdown'
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -32,6 +33,18 @@ const tags = [
   { value: 'winter', label: 'Winter hardy' },
 ]
 
+const fernDescription = `
+Keep it **moist**, but never wet. It grew from a cutting of the [climbing rose's](?plant=2) neighbour.
+
+- [x] Move it into the shade
+- [ ] Cut the brown leaves
+
+| Month | Water | Light | Temperature | Fertilizer |
+| --- | --: | --- | --- | --- |
+| January | 100 ml | North window | 15 degrees | None |
+| July | 400 ml | Behind the shed | 25 degrees | Every other week |
+`
+
 const firstPlants = [
   {
     id: 1,
@@ -41,6 +54,7 @@ const firstPlants = [
     spot: 'Spot 2',
     tags: ['shade'],
     planted: '2026-03-14',
+    description: fernDescription,
   },
   {
     id: 2,
@@ -224,7 +238,7 @@ const fernNotes = [
     id: 1,
     author: ada,
     time: hoursAgo(50),
-    body: 'The lower leaves turn yellow.',
+    body: 'The lower leaves turn *yellow*.',
   },
   {
     kind: 'event',
@@ -238,10 +252,7 @@ const fernNotes = [
     id: 2,
     author: grace,
     time: hoursAgo(3),
-    body: [
-      h('p', { key: 'text' }, views[3].label.repeat(3)),
-      h('pre', { key: 'log', className: 'whitespace-pre-wrap' }, `${'dry '.repeat(40)}\nwet`),
-    ],
+    body: `${views[3].label.repeat(3)}\n\n\`\`\`\n${'dry '.repeat(40)}\nwet\n\`\`\``,
   },
 ]
 
@@ -262,14 +273,13 @@ function PlantNotes({ first }) {
     {
       label: 'Notes',
       entries: notes.map((note) =>
-        note.kind === 'comment' && note.author === ada
+        note.kind === 'comment'
           ? {
               ...note,
-              actions: h(
-                Button,
-                { variant: 'ghost', size: 'xs', onClick: () => remove(note) },
-                'Remove',
-              ),
+              body: h(Markdown, { size: 'sm', compactHeadings: true }, note.body),
+              actions:
+                note.author === ada &&
+                h(Button, { variant: 'ghost', size: 'xs', onClick: () => remove(note) }, 'Remove'),
             }
           : note,
       ),
@@ -302,6 +312,7 @@ function PlantScreen({ plants, plant, onSave, ...props }) {
     h(
       DetailView,
       { item: plant, fields: fields.slice(1) },
+      plant.description && h(Markdown, { size: 'sm' }, plant.description),
       h(
         PageSection,
         { title: 'Care' },

@@ -15,6 +15,7 @@ import {
   type TimelineEntry,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
+import { Markdown } from '@fx/ui/markdown'
 
 const button: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
 const config: ChartConfig = { rain: { label: 'Rain', color: 'var(--chart-1)' } }
@@ -81,7 +82,9 @@ export const screen = (
       itemHref={(plant) => `/plants/${plant.id}`}
     />
     <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
-      Water it twice a week.
+      <Markdown size="sm">Water it *twice* a week.</Markdown>
+      {/* @ts-expect-error only text */}
+      <Markdown>{1}</Markdown>
     </DetailView>
     <Board
       label="plants"

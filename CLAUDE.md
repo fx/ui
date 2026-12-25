@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 35 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 36 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1253 tests across 58 suites)
+bun run test             # Run all tests (1410 tests across 59 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -44,13 +44,13 @@ bun run build-storybook  # Build static Storybook
 
 ## Architecture
 
-**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for two entries: `@fx/ui` (`dist/index.*`) and `@fx/ui/charts` (`dist/charts.*`). `dist/shared.*` holds the code both use. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
+**Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for three entries: `@fx/ui` (`dist/index.*`), `@fx/ui/charts` (`dist/charts.*`) and `@fx/ui/markdown` (`dist/markdown.*`). `dist/shared.*` holds the code more than one uses; `scripts/shared-chunk.ts` keeps it in one file. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
-**Browser build:** `scripts/build-browser.ts` builds `src/core.ts` and `src/charts.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+**Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
 
-**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui` and `ui-charts`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
+**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
 
-**Barrel export:** `src/core.ts` exports everything except the charts, and `src/charts.ts` exports those together with the Recharts parts to use inside them. The npm package and the browser build share both lists. `recharts` is an optional peer dependency, so only the chart module may import it. Every public component, type, and variant function must be exported from one of the two lists.
+**Barrel export:** `src/core.ts` exports everything except the charts and `Markdown`. `src/charts.ts` exports the charts together with the Recharts parts to use inside them, and `src/markdown.ts` exports `Markdown`, whose parser is large. The npm package and the browser build share the lists. `recharts` is an optional peer dependency, so only the chart module may import it, and only `markdown.tsx` may import the parser. Every public component, type, and variant function must be exported from one of the three lists.
 
 **Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board` and `FormDialog`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
@@ -69,7 +69,9 @@ Every component follows the same structure (see `button.tsx` as reference):
 5. Apply `cn(variants({ variant, size }), className)` for class merging
 6. Export component, variants, and types as named exports
 
-**19 components use Base UI primitives**, 16 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+**19 components use Base UI primitives**, 17 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+
+**`Markdown`** renders the parser's syntax tree to React elements. It never makes HTML, and it checks every address against a list of allowed schemes. Its root is a `Prose` and keeps `data-slot="prose"`, which the styles need.
 
 ## Testing Pattern
 

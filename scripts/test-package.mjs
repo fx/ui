@@ -48,6 +48,10 @@ try {
     'index.d.cts',
     'index.d.ts',
     'index.js',
+    'markdown.cjs',
+    'markdown.d.cts',
+    'markdown.d.ts',
+    'markdown.js',
     'shared.cjs',
     'shared.js',
     'styles',
@@ -87,7 +91,7 @@ try {
     inspectImports(parseAst(await readFile(join(destination, 'dist', file), 'utf8')), file)
   }
 
-  for (const file of files.filter((name) => /^(index|shared)\./.test(name)))
+  for (const file of files.filter((name) => /^(index|markdown|shared)\./.test(name)))
     assert.ok(
       !(await readFile(join(destination, 'dist', file), 'utf8')).includes('recharts'),
       `${file} refers to recharts`,
@@ -113,8 +117,16 @@ try {
     join(fixture, 'charts-cjs.cjs'),
     "const { BarChart, ChartContainer } = require('@fx/ui/charts'); if (!ChartContainer || BarChart !== require('recharts').BarChart) throw Error('CJS charts exports');\n",
   )
-  run(process.execPath, ['esm.mjs'])
-  run(process.execPath, ['cjs.cjs'])
+  await writeFile(
+    join(fixture, 'markdown-esm.mjs'),
+    "import { Markdown } from '@fx/ui/markdown'; import { createElement } from 'react'; import { renderToString } from 'react-dom/server'; if (!renderToString(createElement(Markdown, null, '*a* &amp;')).includes('<em>a</em> &amp;')) throw Error('ESM Markdown');\n",
+  )
+  await writeFile(
+    join(fixture, 'markdown-cjs.cjs'),
+    "const { Markdown } = require('@fx/ui/markdown'); const { createElement } = require('react'); const { renderToString } = require('react-dom/server'); if (!renderToString(createElement(Markdown, null, '*a*')).includes('<em>a</em>')) throw Error('CJS Markdown');\n",
+  )
+  const scripts = ['esm.mjs', 'cjs.cjs', 'markdown-esm.mjs', 'markdown-cjs.cjs']
+  for (const script of scripts) run(process.execPath, [script])
 
   run('npm', [
     'install',
@@ -147,10 +159,12 @@ try {
   await writeFile(
     join(fixture, 'consumer.mts'),
     `import { Button, type ButtonProps } from '@fx/ui'
+import { Markdown, type MarkdownProps } from '@fx/ui/markdown'
 const props: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
 // @ts-expect-error unknown button variant
 const bad: ButtonProps = { variant: 'unknown' }
-void [Button, props, bad]
+const markdown: MarkdownProps = { children: '*a*', images: true }
+void [Button, props, bad, Markdown, markdown]
 `,
   )
   await writeFile(
@@ -247,8 +261,7 @@ void [charts.BarChart, charts.ChartContainer, config]
     'consumer.cts',
     'tsconfig.json',
     'tsconfig-bundler.json',
-    'esm.mjs',
-    'cjs.cjs',
+    ...scripts,
     'charts.mts',
     'charts.cts',
     'example.tsx',
@@ -281,8 +294,7 @@ void [charts.BarChart, charts.ChartContainer, config]
   const isolatedTsc = join(isolated, 'node_modules/.bin/tsc')
   run(isolatedTsc, ['-p', 'tsconfig.json'], isolated)
   run(isolatedTsc, ['-p', 'tsconfig-bundler.json'], isolated)
-  run(process.execPath, ['esm.mjs'], isolated)
-  run(process.execPath, ['cjs.cjs'], isolated)
+  for (const script of scripts) run(process.execPath, [script], isolated)
   pnpm('add', recharts)
   run(isolatedTsc, ['-p', 'tsconfig-charts.json'], isolated)
   run(isolatedTsc, ['-p', 'tsconfig-charts-bundler.json'], isolated)
@@ -340,7 +352,9 @@ void [charts.BarChart, charts.ChartContainer, config]
     transform({ filename: 'consumer.css', code: css, errorRecovery: true }).warnings,
     [],
   )
-  console.log(`Packed ESM, CJS, types, charts, and Tailwind CSS verified (${css.length} bytes)`)
+  console.log(
+    `Packed ESM, CJS, types, charts, Markdown, and Tailwind CSS verified (${css.length} bytes)`,
+  )
 } finally {
   await rm(fixture, { recursive: true, force: true })
 }
