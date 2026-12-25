@@ -18,7 +18,7 @@ const allowedElements = new Set(
     .map((name) => name.toUpperCase()),
 )
 const allowedAttributes = new Set(
-  'href,src,alt,title,start,class,role,tabindex,aria-label'.split(','),
+  'href,src,alt,title,start,colspan,class,role,tabindex,aria-label'.split(','),
 )
 
 function expectHarmless(element: HTMLElement) {
@@ -357,9 +357,15 @@ describe('Markdown', () => {
     const classes = ['text-left', 'text-center', 'text-right']
     expect(screen.getAllByRole('columnheader').map(({ className }) => className)).toEqual(classes)
     const cells = screen.getAllByRole('cell')
-    expect(cells.map(({ textContent }) => textContent)).toEqual(['1', '2', '3', '4'])
+    expect(cells.map(({ textContent }) => textContent)).toEqual(['1', '2', '3', '4', ''])
+    expect(cells[4]).toHaveAttribute('colspan', '2')
     expect(cells.slice(0, 3).map(({ className }) => className)).toEqual(classes)
     expect(area.querySelector('[style], [align]')).toBeNull()
+  })
+
+  it('leaves out cells beyond the header of a table', () => {
+    show('| a | b |\n| - | - |\n| 1 | 2 | 3 | 4 |')
+    expect(screen.getAllByRole('cell').map(({ textContent }) => textContent)).toEqual(['1', '2'])
   })
 
   it.each([

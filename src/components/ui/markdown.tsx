@@ -218,15 +218,22 @@ function TaskMark({ done }: { done: boolean }) {
 }
 
 function renderTable({ align, children: [head, ...body] }: Table, context: Context) {
-  const renderRow = (row: TableRow | undefined, Cell: 'th' | 'td') => (
-    <tr>
-      {each(row?.children ?? [], (cell, column) => (
-        <Cell className={alignments[align?.[column] ?? 'none']}>
-          {renderChildren(cell, context)}
-        </Cell>
-      ))}
-    </tr>
-  )
+  const columns = head?.children.length ?? 0
+  const renderRow = (row: TableRow | undefined, Cell: 'th' | 'td') => {
+    const cells = row?.children.slice(0, columns) ?? []
+    const missing = columns - cells.length
+    return (
+      <tr>
+        {each(cells, (cell, column) => (
+          <Cell className={alignments[align?.[column] ?? 'none']}>
+            {renderChildren(cell, context)}
+          </Cell>
+        ))}
+        {/* One cell for all, as a short text can have many columns and many short rows. */}
+        {missing > 0 && <Cell colSpan={missing} />}
+      </tr>
+    )
+  }
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms
     <div
