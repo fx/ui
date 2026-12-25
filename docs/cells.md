@@ -94,7 +94,7 @@ The functions only draw. These stay in your plugin:
 
 - **State.** Which tab, row or item is active, the query, and which part of a long result you show.
 - **Keys, clicks and focus.** Handle them in `key` and `event`. Give every target with a click id a key that does the same. The links that `markdown` can open have no id: tx opens them itself, with the mouse only.
-- **Double clicks.** `tabs`, `table` and `palette` can scroll when another entry becomes active, so the second click of a double click can land on a different one. Make an entry active only on a click with a `count` of 1. On a click with a `count` of 2, open the active entry, not the one in `id`. In a `palette`, the second click can also land on the title of a group, which reports nothing, so open its items with one click.
+- **Double clicks.** `tabs`, `table` and `palette` can scroll when another entry becomes active, so the second click of a double click can land on a different one. Make an entry active only on a click with a `count` of 1. In a `table`, a click with a `count` of 2 can then open the active row, not the one in `id`. Use one click for tabs and for items of a `palette`: there the second can land on `‹`, `›` or the title of a group, which report nothing.
 - **Timing.** An answer can arrive after a newer question. Drop it, as the example does with `asked`.
 - **Errors.** A call rejects when a request is wrong or tx cannot run `ui`. Catch it, because an uncaught rejection ends your plugin.
 - **Placement.** Put the node where you want it, and give the functions the width that they have there.
