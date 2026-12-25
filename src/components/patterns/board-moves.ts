@@ -19,8 +19,6 @@ interface Lane<Item> {
 
 interface Move<Item extends ResourceItem> {
   item: Item
-  /** The id of the field that the lanes come from. */
-  field: string
   lane: string
   before: Item['id'] | null
   /** The `items` that it was made on. */
@@ -30,6 +28,8 @@ interface Move<Item extends ResourceItem> {
 
 /** The moves of the user, and the items that they start from. */
 interface Log<Item extends ResourceItem> {
+  /** The id of the field that the lanes come from. */
+  field: string
   /** The `items` at the first move, then those that were new at a later one. */
   snapshot: readonly Item[]
   moves: readonly Move<Item>[]
@@ -43,10 +43,11 @@ interface MoveState<Item extends ResourceItem> {
 }
 
 type MoveAction<Item extends ResourceItem> =
-  | { type: 'start' | 'save' | 'fail'; move: Move<Item> }
+  | { type: 'start'; move: Move<Item>; field: string }
+  | { type: 'save' | 'fail'; move: Move<Item> }
   | { type: 'settle' }
 
-const noMoves = { snapshot: [], moves: [] }
+const noMoves = { field: '', snapshot: [], moves: [] }
 
 function findCard<Item extends ResourceItem>(
   lanes: readonly Lane<Item>[],
@@ -69,8 +70,9 @@ function addNew<Item extends ResourceItem>(snapshot: readonly Item[], items: rea
 function arrange<Item extends ResourceItem>(
   field: ResourceField<Item>,
   items: readonly Item[],
-  { snapshot, moves }: Log<Item>,
+  log: Log<Item>,
 ): Lane<Item>[] {
+  const { snapshot, moves } = log.field === field.id ? log : noMoves
   const cards = addNew(snapshot, items)
   const lanes = filterChoices(field, cards, []).map<Lane<Item>>(({ value, label }) => ({
     value,
@@ -84,7 +86,6 @@ function arrange<Item extends ResourceItem>(
     byValue.get(entry === undefined ? '' : entryKey(entry))?.items.push(item)
   }
   for (const move of moves) {
-    if (move.field !== field.id) continue
     const card = findCard(lanes, move.item.id)
     const to = byValue.get(move.lane)
     if (!card || !to) continue
@@ -94,7 +95,8 @@ function arrange<Item extends ResourceItem>(
   }
   // Only now, because a move may be in front of a card that has gone since then.
   const current = new Map(items.map((item) => [item.id, item]))
-  for (const lane of lanes) lane.items = lane.items.flatMap(({ id }) => current.get(id) ?? [])
+  for (const lane of lanes)
+    lane.items = lane.items.map(({ id }) => current.get(id)).filter((item) => item !== undefined)
   return lanes.filter((lane) => !lane.extra || lane.items.length > 0)
 }
 
@@ -114,30 +116,27 @@ function useMoves<Item extends ResourceItem>(
     log.moves.every(({ saved }) => saved) && log.moves.at(-1)?.base !== items ? noMoves : log
   // React calls this while it renders, so it knows the current items.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
-    const { snapshot, moves } = state.log
     if (action.type === 'settle') return { ...state, log: settle(state.log) }
     const { type, move } = action
+    const field = type === 'start' ? action.field : state.log.field
+    // A move under another field starts a new log.
+    const { snapshot, moves } = field === state.log.field ? state.log : noMoves
     if (type === 'save') {
       const saved = moves.map((other) => (other === move ? { ...move, saved: true } : other))
-      return { ...state, log: { snapshot, moves: saved } }
+      return { ...state, log: { field, snapshot, moves: saved } }
     }
     const failed = type === 'fail'
     const log = failed
-      ? settle({ snapshot, moves: moves.filter((other) => other !== move) })
-      : { snapshot: addNew(snapshot, items), moves: [...moves, move] }
-    const ofCard = moves.filter(
-      ({ item, field }) => item.id === move.item.id && field === move.field,
-    )
-    // The card was moved again since then, and that place stands.
-    if (failed && ofCard.at(-1) !== move) return { ...state, log }
-    const lanes = move.field === laneField.id ? arrange(laneField, items, log) : []
-    const card = findCard(lanes, move.item.id)
+      ? settle({ field, snapshot, moves: moves.filter((other) => other !== move) })
+      : { field, snapshot: addNew(snapshot, move.base), moves: [...moves, move] }
+    const known = field === laneField.id && (!failed || moves.includes(move))
+    const card = known && findCard(arrange(laneField, items, log), move.item.id)
     const title = titleText(move.item)
     let message = failed ? `${title} could not be moved.` : ''
     if (card) {
       const { label, items: cards } = card.lane
       message = failed
-        ? `${message} It is back in ${label}.`
+        ? `${message} It is in ${label}.`
         : `${title} moved to ${label}, ${card.index + 1} of ${cards.length}`
     }
     return { log, message, messageId: state.messageId + 1 }
@@ -156,15 +155,8 @@ function useMoves<Item extends ResourceItem>(
     if (!onMove || !card) return false
     const next = card.lane.items[card.index + 1] ?? null
     if (card.lane.value === lane && next === before) return false
-    const move = {
-      item,
-      field: laneField.id,
-      lane,
-      before: before?.id ?? null,
-      base: items,
-      saved: false,
-    }
-    dispatch({ type: 'start', move })
+    const move = { item, lane, before: before?.id ?? null, base: items, saved: false }
+    dispatch({ type: 'start', move, field: laneField.id })
     // Async, to catch what `onMove` throws too.
     const save = async () => onMove(item, { lane, before })
     save().then(
