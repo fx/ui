@@ -23,6 +23,8 @@ interface Move<Item extends ResourceItem> {
   before: Item['id'] | null
   /** The `items` that it was made on. */
   base: readonly Item[]
+  /** What to announce if it fails. */
+  failure: string
   saved: boolean
 }
 
@@ -37,7 +39,7 @@ interface Log<Item extends ResourceItem> {
 
 interface MoveState<Item extends ResourceItem> {
   log: Log<Item>
-  /** The last move, and what has failed since then. A new key announces the same text again. */
+  /** The last few, newest last. A new key announces the same text again. */
   messages: readonly { key: number; text: string }[]
 }
 
@@ -110,48 +112,45 @@ function useMoves<Item extends ResourceItem>(
   titleText: (item: Item) => string,
   onMove: OnMove<Item> | undefined,
 ) {
-  /** Drops the moves when all are saved and the parent has new items. */
-  const settle = (log: Log<Item>): Log<Item> =>
-    log.moves.every(({ saved }) => saved) && log.moves.at(-1)?.base !== items ? noMoves : log
   // React calls this while it renders, so it knows the current items.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
-    if (action.type === 'settle') return { ...state, log: settle(state.log) }
+    if (action.type === 'settle') return { ...state, log: noMoves }
     const { type, move } = action
-    const field = type === 'start' ? action.field : state.log.field
-    // A move under another field starts a new log.
-    const { snapshot, moves } = field === state.log.field ? state.log : noMoves
+    const announce = (text: string) =>
+      [...state.messages, { key: (state.messages.at(-1)?.key ?? 0) + 1, text }].slice(-5)
+    if (type === 'start') {
+      const { field } = action
+      // A move under another field starts a new log.
+      const { snapshot, moves } = field === state.log.field ? state.log : noMoves
+      const log = { field, snapshot: addNew(snapshot, move.base), moves: [...moves, move] }
+      const card = field === laneField.id && findCard(arrange(laneField, items, log), move.item.id)
+      if (!card) return { ...state, log }
+      const place = `${card.lane.label}, ${card.index + 1} of ${card.lane.items.length}`
+      return { log, messages: announce(`${titleText(move.item)} moved to ${place}`) }
+    }
+    const { log } = state
     if (type === 'save') {
-      const saved = moves.map((other) => (other === move ? { ...move, saved: true } : other))
-      return { ...state, log: { field, snapshot, moves: saved } }
+      const moves = log.moves.map((other) => (other === move ? { ...move, saved: true } : other))
+      return { ...state, log: { ...log, moves } }
     }
-    const failed = type === 'fail'
-    const log = failed
-      ? settle({ field, snapshot, moves: moves.filter((other) => other !== move) })
-      : { field, snapshot: addNew(snapshot, move.base), moves: [...moves, move] }
-    const known = field === laneField.id && (!failed || moves.includes(move))
-    const card = known && findCard(arrange(laneField, items, log), move.item.id)
-    const title = titleText(move.item)
-    let text = failed ? `${title} could not be moved.` : ''
-    if (card) {
-      const { label, items: cards } = card.lane
-      text = failed
-        ? `${text} It is in ${label}.`
-        : `${title} moved to ${label}, ${card.index + 1} of ${cards.length}`
-    }
-    const message = { key: (state.messages.at(-1)?.key ?? 0) + 1, text }
-    return { log, messages: failed ? [...state.messages, message] : [message] }
+    const moves = log.moves.filter((other) => other !== move)
+    return { log: { ...log, moves }, messages: announce(move.failure) }
   }
   const [{ log, messages }, dispatch] = React.useReducer(reduce, { log: noMoves, messages: [] })
-  if (settle(log) !== log) dispatch({ type: 'settle' })
+  // The moves go when all are saved and the parent has new items.
+  const settled = log.moves.every(({ saved }) => saved) && log.moves.at(-1)?.base !== items
+  if (settled && log !== noMoves) dispatch({ type: 'settle' })
   const lanes = arrange(laneField, items, log)
 
   /** Returns false if the card is there already. */
   const moveCard = (item: Item, lane: string, before: Item | null) => {
     const card = findCard(lanes, item.id)
-    if (!onMove || !card) return false
+    const to = lanes.find(({ value }) => value === lane)
+    if (!onMove || !card || !to) return false
     const next = card.lane.items[card.index + 1] ?? null
     if (card.lane.value === lane && next === before) return false
-    const move = { item, lane, before: before?.id ?? null, base: items, saved: false }
+    const failure = `${titleText(item)} could not be moved to ${to.label}.`
+    const move = { item, lane, before: before?.id ?? null, base: items, failure, saved: false }
     dispatch({ type: 'start', move, field: laneField.id })
     // Async, to catch what `onMove` throws too.
     const save = async () => onMove(item, { lane, before })

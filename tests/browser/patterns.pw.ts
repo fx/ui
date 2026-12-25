@@ -9,6 +9,7 @@ const option = (page: Page, name: string) =>
   page.getByRole('menuitemcheckbox', { name, exact: true })
 const names = (page: Page) => page.getByRole('rowheader')
 const count = (page: Page) => page.getByRole('status')
+const lastMessage = (page: Page) => count(page).locator('span').last()
 
 test.beforeEach(({ page }) => page.goto('/patterns.html'))
 
@@ -301,12 +302,12 @@ test('moves cards with the keyboard alone', async ({ page }) => {
 
   await choose('Move down')
   await expect(cards(page, 'Growing')).toHaveText(['Lavender', 'Fern', 'Moss'])
-  await expect(count(page)).toHaveText('Fern moved to Growing, 2 of 3')
+  await expect(lastMessage(page)).toHaveText('Fern moved to Growing, 2 of 3')
   await expect(button(page, 'Move Fern')).toBeFocused()
 
   await choose('Resting')
   await expect(cards(page, 'Resting')).toHaveText([rose, 'Fern'])
-  await expect(count(page)).toHaveText('Fern moved to Resting, 2 of 2')
+  await expect(lastMessage(page)).toHaveText('Fern moved to Resting, 2 of 2')
   await expect(button(page, 'Move Fern')).toBeFocused()
   // Also after the page has the new items.
   await page.waitForTimeout(400)
@@ -320,9 +321,7 @@ test('puts a card back when saving fails', async ({ page }) => {
   await button(page, 'Move Fern').focus()
   await page.keyboard.press('Enter')
   await page.getByRole('menuitem', { name: 'Seedling' }).click()
-  await expect(count(page).locator('span').last()).toHaveText(
-    'Fern could not be moved. It is in Growing.',
-  )
+  await expect(lastMessage(page)).toHaveText('Fern could not be moved to Seedling.')
   await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
   await expect(cards(page, 'Seedling')).toHaveText(['Basil'])
   await expect(button(page, 'Move Fern')).toBeFocused()
