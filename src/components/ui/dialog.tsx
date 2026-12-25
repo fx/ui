@@ -4,9 +4,7 @@ import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Dialog Root
-/**
- * A window above the page. Always give it a `DialogTitle`, or an `aria-label` on `DialogContent`.
- */
+/** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
 function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="dialog" {...props} />
 }
@@ -110,7 +108,7 @@ function DialogFooter({
 }
 
 // DialogTitle
-/** Goes in `DialogHeader`, or straight in `DialogContent`. Names the dialog for a screen reader. */
+/** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
 function DialogTitle({
   className,
   ...props

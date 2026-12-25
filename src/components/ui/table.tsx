@@ -126,7 +126,7 @@ interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement
   ref?: React.Ref<HTMLTableCaptionElement>
 }
 
-/** Goes first in `Table`: its title, which appears below it. */
+/** Goes first in `Table`: its title, by default drawn below it. */
 function TableCaption({ className, ref, ...props }: TableCaptionProps) {
   return (
     <caption

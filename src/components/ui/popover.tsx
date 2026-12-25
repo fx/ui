@@ -63,9 +63,7 @@ function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElem
 }
 
 // PopoverTitle
-/**
- * Goes in `PopoverHeader`, or straight in `PopoverContent`. Names the popover for a screen reader.
- */
+/** Goes in `PopoverHeader`, or straight in `PopoverContent`: the name of the popover. */
 function PopoverTitle({
   className,
   ...props

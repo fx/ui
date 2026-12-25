@@ -29,8 +29,8 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Fits a Recharts chart to its width and gives the tooltip and legend their labels. Each colour in
- * `config` becomes a CSS variable, `--color-<key>`.
+ * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
+ * `color` in it becomes a CSS variable, `--color-<key>`.
  */
 function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps) {
   const id = React.useId()
@@ -75,8 +75,8 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
 interface ChartTooltipProps extends TooltipProps<string | number, string> {}
 
 /**
- * The Recharts `Tooltip`, drawn by `ChartTooltipContent` and with `cursor={false}`, unless you set
- * `content` or `cursor`.
+ * The Recharts `Tooltip` with other defaults: `cursor` is `false`, and `content` is a
+ * `ChartTooltipContent`.
  */
 function ChartTooltip(props: ChartTooltipProps) {
   return <Tooltip cursor={false} content={<ChartTooltipContent />} {...props} />
@@ -115,7 +115,7 @@ interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> 
 }
 
 /**
- * What `ChartTooltip` draws. Pass one to its `content` to change it. It only works in
+ * The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in
  * `ChartContainer`.
  */
 function ChartTooltipContent({
@@ -200,7 +200,7 @@ function ChartTooltipContent({
 // ChartLegend
 interface ChartLegendProps extends LegendProps {}
 
-/** The Recharts `Legend`, drawn by `ChartLegendContent` unless you set `content`. */
+/** The Recharts `Legend` with another default: `content` is a `ChartLegendContent`. */
 function ChartLegend(props: ChartLegendProps) {
   return <Legend content={<ChartLegendContent />} {...props} />
 }
@@ -219,7 +219,7 @@ interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * What `ChartLegend` draws. Pass one to its `content` to change it. It only works in
+ * The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in
  * `ChartContainer`.
  */
 function ChartLegendContent({

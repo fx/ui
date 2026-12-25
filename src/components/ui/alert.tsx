@@ -48,7 +48,7 @@ interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
-/** Goes in `Alert`, above the description. It has one line, and cuts off a longer text. */
+/** Goes in `Alert`, above the description: a title of one line. */
 function AlertTitle({ className, ref, ...props }: AlertTitleProps) {
   return (
     <div

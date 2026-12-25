@@ -7,8 +7,8 @@ import { portalClasses } from './overlay'
 interface TooltipProviderProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Provider> {}
 
 /**
- * Goes around several `Tooltip`s. While one is open, or closed less than `timeout` milliseconds
- * ago, the next one opens at once. Its `delay` has no effect, because `Tooltip` sets one.
+ * Goes around several `Tooltip`s, so that right after one the next opens at once. Set delays on the
+ * `Tooltip`s, not here.
  */
 function TooltipProvider({ ...props }: TooltipProviderProps) {
   return <BaseTooltip.Provider data-slot="tooltip-provider" {...props} />
@@ -22,8 +22,8 @@ interface TooltipProps extends Omit<React.ComponentPropsWithRef<typeof BaseToolt
 }
 
 /**
- * A short hint for the element that has the pointer or the focus. The pointer has to rest on it for
- * `delayDuration` milliseconds, or the `delay` of its `TooltipTrigger`.
+ * A short hint for the element that has the pointer or the focus. `delayDuration` is the usual wait
+ * in milliseconds before the pointer opens it.
  */
 function Tooltip({ delayDuration = 0, ...props }: TooltipProps) {
   return (

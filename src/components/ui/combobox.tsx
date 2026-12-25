@@ -137,9 +137,9 @@ function defaultIsItemEqualToValue<Value>(a: Value, b: Value): boolean {
 }
 
 /**
- * Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when
- * their JSON is. Set `isItemEqualToValue` for those that JSON cannot hold, such as with a cycle or
- * a bigint, because comparing them throws.
+ * Chooses one value, or several with `multiple`, from a list that typing can filter. By default,
+ * objects are equal when their JSON is. Comparing those that JSON cannot hold, such as with a cycle
+ * or a bigint, then throws: set `isItemEqualToValue` for them.
  */
 function Combobox<Value, Multiple extends boolean | undefined = false>({
   size = 'default',
@@ -308,15 +308,17 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
 }
 
 /**
- * Goes in `ComboboxContent`. Its child is a function that draws a `ComboboxItem` for each match.
+ * Goes in `ComboboxContent`, around the options. A function as its child draws each match in
+ * `items`: a `ComboboxItem`, or for grouped items a `ComboboxGroup` with an item for each of
+ * `group.items`. Plain children work too.
  */
 function ComboboxList(props: React.ComponentPropsWithRef<typeof BaseCombobox.List>) {
   return <BaseCombobox.List data-slot="combobox-list" {...props} />
 }
 
 /**
- * Goes in `ComboboxContent`, before the list. Shows its text, "No results found." by default, when
- * nothing matches the `items` of `Combobox`.
+ * Goes in `ComboboxContent`, before the list. Shows its text when nothing in `items` matches, so
+ * `Combobox` needs `items`. The text is "No results found." by default.
  */
 function ComboboxEmpty({
   className,
@@ -336,7 +338,7 @@ function ComboboxEmpty({
 
 interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Item> {}
 
-/** Goes in `ComboboxList`: an option, with a check mark when it is chosen. */
+/** Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. */
 function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
   const size = useSize()
   return (
@@ -353,7 +355,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
   )
 }
 
-/** Goes in `ComboboxList`, around the options that belong together and their `ComboboxLabel`. */
+/** Goes around options that belong together and their `ComboboxLabel`. */
 function ComboboxGroup({
   className,
   ...props

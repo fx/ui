@@ -6,8 +6,8 @@ import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } fr
 
 // Sheet Root
 /**
- * A dialog that slides in from an edge of the screen. Always give it a `SheetTitle`, or an
- * `aria-label` on `SheetContent`.
+ * A dialog that slides in from an edge of the screen. Give it a `SheetTitle`, which names it for a
+ * screen reader.
  */
 function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="sheet" {...props} />
@@ -127,7 +127,7 @@ function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 // SheetTitle
-/** Goes in `SheetHeader`, or straight in `SheetContent`. Names the sheet for a screen reader. */
+/** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
 function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof BaseDialog.Title>) {
   return (
     <BaseDialog.Title

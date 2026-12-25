@@ -1067,7 +1067,7 @@ Extends `<div>`.
 
 ### AlertTitle, AlertTitleProps
 
-Goes in `Alert`, above the description. It has one line, and cuts off a longer text.
+Goes in `Alert`, above the description: a title of one line.
 
 Extends `<div>`.
 
@@ -1137,7 +1137,7 @@ Base UI props: `focusableWhenDisabled?: boolean`, `nativeButton?: boolean`
 
 ### Card, CardProps
 
-A box for content that belongs together. `CardAction` goes in `CardHeader`, where it stays at the top right.
+A box for content that belongs together. Its parts are all optional.
 
 Extends `<div>`.
 
@@ -1181,7 +1181,7 @@ Extends `<div>`.
 
 ### Checkbox, CheckboxProps
 
-A checkbox. `indeterminate` shows a mixed state, whatever `checked` is.
+A checkbox, which can also show a mixed state with `indeterminate`.
 
 Extends Base UI `Checkbox.Root`.
 
@@ -1234,7 +1234,7 @@ Base UI props: `hiddenUntilFound?: boolean`, `keepMounted?: boolean`
 
 ### Combobox, ComboboxProps
 
-Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when their JSON is. Set `isItemEqualToValue` for those that JSON cannot hold, such as with a cycle or a bigint, because comparing them throws.
+Chooses one value, or several with `multiple`, from a list that typing can filter. By default, objects are equal when their JSON is. Comparing those that JSON cannot hold, such as with a cycle or a bigint, then throws: set `isItemEqualToValue` for them.
 
 Type parameters: `<Value, Multiple extends boolean | undefined = false>`. Extends Base UI `Combobox.Root`.
 
@@ -1287,19 +1287,19 @@ Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 ### ComboboxList
 
-Goes in `ComboboxContent`. Its child is a function that draws a `ComboboxItem` for each match.
+Goes in `ComboboxContent`, around the options. A function as its child draws each match in `items`: a `ComboboxItem`, or for grouped items a `ComboboxGroup` with an item for each of `group.items`. Plain children work too.
 
 Extends Base UI `Combobox.List`.
 
 ### ComboboxEmpty
 
-Goes in `ComboboxContent`, before the list. Shows its text, "No results found." by default, when nothing matches the `items` of `Combobox`.
+Goes in `ComboboxContent`, before the list. Shows its text when nothing in `items` matches, so `Combobox` needs `items`. The text is "No results found." by default.
 
 Extends Base UI `Combobox.Empty`.
 
 ### ComboboxItem, ComboboxItemProps
 
-Goes in `ComboboxList`: an option, with a check mark when it is chosen.
+Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen.
 
 Extends Base UI `Combobox.Item`.
 
@@ -1307,7 +1307,7 @@ Base UI props: `disabled?: boolean`, `index?: number`, `nativeButton?: boolean`,
 
 ### ComboboxGroup
 
-Goes in `ComboboxList`, around the options that belong together and their `ComboboxLabel`.
+Goes around options that belong together and their `ComboboxLabel`.
 
 Extends Base UI `Combobox.Group`.
 
@@ -1481,7 +1481,7 @@ interface DateRangeValue {
 
 ### Dialog
 
-A window above the page. Always give it a `DialogTitle`, or an `aria-label` on `DialogContent`.
+A window above the page. Give it a `DialogTitle`, which names it for a screen reader.
 
 Extends Base UI `Dialog.Root`.
 
@@ -1531,7 +1531,7 @@ Extends `<div>`, without `ref`.
 
 ### DialogTitle
 
-Goes in `DialogHeader`, or straight in `DialogContent`. Names the dialog for a screen reader.
+Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog.
 
 Extends Base UI `Dialog.Title`.
 
@@ -1714,7 +1714,7 @@ Extends `<div>`, without `ref`.
 
 ### PopoverTitle
 
-Goes in `PopoverHeader`, or straight in `PopoverContent`. Names the popover for a screen reader.
+Goes in `PopoverHeader`, or straight in `PopoverContent`: the name of the popover.
 
 Extends Base UI `Popover.Title`.
 
@@ -1757,7 +1757,7 @@ Extends `<div>`.
 
 ### Select
 
-Chooses one value from a list, or several with `multiple`. Give it `items`, the values with their labels, so that `SelectValue` shows the label and not the value.
+Chooses one value from a list, or several with `multiple`. `items` can give the values labels for `SelectValue` to show.
 
 Extends Base UI `Select.Root`.
 
@@ -1775,7 +1775,7 @@ Base UI props: `disabled?: boolean`, `nativeButton?: boolean`
 
 ### SelectValue
 
-Goes in `SelectTrigger`: the chosen value, or the `placeholder`. Its children, or a function that takes the value, say what to show instead.
+Goes in `SelectTrigger`, to show the choice. `placeholder` is for when there is none. Children, or a function that takes the value, replace what it shows.
 
 Extends Base UI `Select.Value`.
 
@@ -1787,8 +1787,8 @@ Goes in `Select`: the popup with the options.
 
 Extends Base UI `Select.Popup`.
 
-- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` with the selected item over it.
-- `side?: 'top' | 'bottom' = 'bottom'` The side of the trigger that the list opens on.
+- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
+- `side?: 'top' | 'bottom' = 'bottom'` The side of the trigger to open on, if there is room.
 - `align?: 'start' | 'center' | 'end' = 'center'` How to align the popup relative to the trigger.
 
 Base UI props: `finalFocus?: Focus`
@@ -1849,7 +1849,7 @@ Extends Base UI `Separator`.
 
 ### Sheet
 
-A dialog that slides in from an edge of the screen. Always give it a `SheetTitle`, or an `aria-label` on `SheetContent`.
+A dialog that slides in from an edge of the screen. Give it a `SheetTitle`, which names it for a screen reader.
 
 Extends Base UI `Dialog.Root`.
 
@@ -1899,7 +1899,7 @@ Extends `<div>`, without `ref`.
 
 ### SheetTitle
 
-Goes in `SheetHeader`, or straight in `SheetContent`. Names the sheet for a screen reader.
+Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet.
 
 Extends Base UI `Dialog.Title`.
 
@@ -1989,7 +1989,7 @@ Extends `<td>`.
 
 ### TableCaption, TableCaptionProps
 
-Goes first in `Table`: its title, which appears below it.
+Goes first in `Table`: its title, by default drawn below it.
 
 Extends `<caption>`.
 
@@ -2153,7 +2153,7 @@ Extends `Toggle`, without `pressed`, `defaultPressed`.
 
 ### Tooltip, TooltipProps
 
-A short hint for the element that has the pointer or the focus. The pointer has to rest on it for `delayDuration` milliseconds, or the `delay` of its `TooltipTrigger`.
+A short hint for the element that has the pointer or the focus. `delayDuration` is the usual wait in milliseconds before the pointer opens it.
 
 Extends Base UI `Tooltip.Root`, without `delay`.
 
@@ -2163,7 +2163,7 @@ Base UI props: `defaultOpen?: boolean`, `disableHoverablePopup?: boolean`, `disa
 
 ### TooltipProvider, TooltipProviderProps
 
-Goes around several `Tooltip`s. While one is open, or closed less than `timeout` milliseconds ago, the next one opens at once. Its `delay` has no effect, because `Tooltip` sets one.
+Goes around several `Tooltip`s, so that right after one the next opens at once. Set delays on the `Tooltip`s, not here.
 
 Extends Base UI `Tooltip.Provider`.
 
@@ -2195,7 +2195,7 @@ Re-exported from `recharts`, which documents them.
 
 ### ChartContainer, ChartContainerProps
 
-Fits a Recharts chart to its width and gives the tooltip and legend their labels. Each colour in `config` becomes a CSS variable, `--color-<key>`.
+Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`.
 
 Extends `<div>`, without `ref`.
 
@@ -2216,7 +2216,7 @@ interface ChartConfig {
 
 ### ChartTooltip, ChartTooltipProps
 
-The Recharts `Tooltip`, drawn by `ChartTooltipContent` and with `cursor={false}`, unless you set `content` or `cursor`.
+The Recharts `Tooltip` with other defaults: `cursor` is `false`, and `content` is a `ChartTooltipContent`.
 
 Extends `Tooltip` of recharts, with the props of `TooltipProps<string | number, string>`.
 
@@ -2235,7 +2235,7 @@ interface ChartTooltipPayload {
 
 ### ChartTooltipContent, ChartTooltipContentProps
 
-What `ChartTooltip` draws. Pass one to its `content` to change it. It only works in `ChartContainer`.
+The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
 Takes only the props below and `className`.
 
@@ -2252,13 +2252,13 @@ Takes only the props below and `className`.
 
 ### ChartLegend, ChartLegendProps
 
-The Recharts `Legend`, drawn by `ChartLegendContent` unless you set `content`.
+The Recharts `Legend` with another default: `content` is a `ChartLegendContent`.
 
 Extends `Legend` of recharts, with the props of `LegendProps`.
 
 ### ChartLegendContent, ChartLegendContentProps
 
-What `ChartLegend` draws. Pass one to its `content` to change it. It only works in `ChartContainer`.
+The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
 Takes only the props below and `className`.
 

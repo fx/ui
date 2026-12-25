@@ -4,10 +4,7 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
-/**
- * A box for content that belongs together. `CardAction` goes in `CardHeader`, where it stays at the
- * top right.
- */
+/** A box for content that belongs together. Its parts are all optional. */
 function Card({ className, ref, ...props }: CardProps) {
   return (
     <div
