@@ -37,7 +37,7 @@ bun run build:browser    # Build browser modules and their stylesheet into dist-
 bun run build:react      # Build React as browser modules into dist-react/
 bun run size             # Build browser modules and record their sizes in browser-size.json
 bun run size:check       # Fail if the current dist-browser/ differs from the record by more than 1%
-bun run test:browser-types # Type-check a consumer of dist-browser/
+bun run test:browser-types # Type-check a consumer of dist-browser/, and the code in docs/web-faces.md
 bun run test:browser     # Build both, then test a plain page in Chromium, Firefox and WebKit
 bun scripts/release-build.ts commit <version> # Commit and tag dist-browser/ locally, beside the branch
 bun run storybook        # Storybook dev server on port 6006
@@ -48,7 +48,7 @@ bun run build-storybook  # Build static Storybook
 
 **Build:** Vite 7.x library mode (`vite.config.ts`) outputs ESM + CJS + rolled-up types for three entries: `@fx/ui` (`dist/index.*`), `@fx/ui/charts` (`dist/charts.*`) and `@fx/ui/markdown` (`dist/markdown.*`). `dist/shared.*` holds the code more than one uses; `scripts/shared-chunk.ts` keeps it in one file. `src/styles/*.css` is copied separately to `dist/styles/`. React/react-dom are externalized as peer dependencies.
 
-**Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`.
+**Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`. `docs/web-faces.md` is a guide whose code `scripts/test-browser-types.mjs` follows: a line with only a path in backticks names the file of the code blocks after it, and a `diff` block edits that file.
 
 **Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. The plugin `ui` also has an `entry`, `src/cells/index.ts`, which tx runs from the source. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
 
