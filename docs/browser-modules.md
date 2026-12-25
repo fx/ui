@@ -26,7 +26,7 @@ tx marketplace add fx/ui@2.0.0         # One release
 tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
 ```
 
-Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
+Without a version, tx takes the newest release. For a pre-release, name the version.
 
 This adds three plugins. Whatever serves your page finds these files in them:
 
@@ -191,6 +191,8 @@ The `.d.ts` files import only React's types, from `@types/react`. Point TypeScri
   }
 }
 ```
+
+For a [tx web face](web-faces.md#check-the-types), tx prints the same declarations with `tx web types ui`.
 
 ## Sizes
 
