@@ -41,7 +41,7 @@ tx.mount({
     const step = { left: -1, right: 1 }[key] ?? 0
     open(tabs[tabs.findIndex(({ id }) => id === active) + step]?.id)
   },
-  event: ({ id, type }) => {
-    if (type === 'click') open(id.replace('tab:', ''))
+  event: (event) => {
+    if (event.type === 'click' && event.count === 1) open(event.id.replace('tab:', ''))
   },
 })
