@@ -23,6 +23,7 @@ interface CardHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** The top of a `Card`, for `CardTitle`, `CardDescription` and `CardAction`. */
 function CardHeader({ className, ref, ...props }: CardHeaderProps) {
   return (
     <div
@@ -41,6 +42,7 @@ interface CardTitleProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `CardHeader`. A `<div>`, so put a heading in it if the page needs one. */
 function CardTitle({ className, ref, ...props }: CardTitleProps) {
   return (
     <div
@@ -56,6 +58,7 @@ interface CardDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `CardHeader`, after the title, in muted text. */
 function CardDescription({ className, ref, ...props }: CardDescriptionProps) {
   return (
     <div
@@ -71,6 +74,7 @@ interface CardActionProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `CardHeader`, for a button or menu at the end of it. */
 function CardAction({ className, ref, ...props }: CardActionProps) {
   return (
     <div
@@ -86,6 +90,7 @@ interface CardContentProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** The main part of a `Card`, after `CardHeader`. */
 function CardContent({ className, ref, ...props }: CardContentProps) {
   return <div ref={ref} data-slot="card-content" className={cn('px-6', className)} {...props} />
 }
@@ -94,6 +99,7 @@ interface CardFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** The end of a `Card`, such as for its buttons, in a row. */
 function CardFooter({ className, ref, ...props }: CardFooterProps) {
   return (
     <div

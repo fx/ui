@@ -44,6 +44,10 @@ interface ToggleGroupItemProps extends Omit<ToggleProps, 'pressed' | 'defaultPre
   value: string
 }
 
+/**
+ * Goes in `ToggleGroup`: a `Toggle` for one `value`. Without a `variant` or `size`, or with `null`,
+ * it takes that of the group.
+ */
 function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItemProps) {
   const group = React.useContext(ToggleGroupContext)
   return (

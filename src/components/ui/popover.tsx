@@ -12,6 +12,7 @@ function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
 // PopoverTrigger
 interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePopover.Trigger> {}
 
+/** Goes in `Popover`: the button that opens it. */
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
   return <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props} />
 }
@@ -23,6 +24,7 @@ function PopoverAnchor({ className, ...props }: React.HTMLAttributes<HTMLDivElem
 }
 
 // PopoverContent (Portal + Positioner + Popup + Arrow)
+/** Goes in `Popover`: the panel that it opens. */
 function PopoverContent({
   className,
   children,
@@ -53,6 +55,7 @@ function PopoverContent({
 }
 
 // PopoverHeader
+/** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
 function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div data-slot="popover-header" className={cn('flex flex-col gap-1.5', className)} {...props} />
@@ -60,6 +63,9 @@ function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElem
 }
 
 // PopoverTitle
+/**
+ * Goes in `PopoverHeader`, or straight in `PopoverContent`. Names the popover for a screen reader.
+ */
 function PopoverTitle({
   className,
   ...props
@@ -74,6 +80,7 @@ function PopoverTitle({
 }
 
 // PopoverDescription
+/** Goes in `PopoverHeader`, after the title. A screen reader reads it with the title. */
 function PopoverDescription({
   className,
   ...props

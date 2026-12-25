@@ -592,6 +592,7 @@ Import each name from the path in the title of its part. A `##` title is one mod
 - `EventDetails` is an object of Base UI about the change. It has the `reason` and the `event`. In `onOpenChange`, `onValueChange` and the like, its `cancel()` stops the component from changing its own state.
 - `Focus` is what takes the focus when a popup opens or closes: a ref, `false` for no change, `true` for the default, or a function that returns an element or a boolean.
 - `= value` after a type is the default.
+- These props choose a variant and also take `null`, for none of its classes unless the component says otherwise. Leave one out for the default. `Alert`: `variant`; `Badge`: `variant`; `Button`: `variant`, `size`; `ConfirmDialog`: `size`; `CopyButton`: `variant`, `size`; `DropdownMenuItem`: `variant`, `inset`; `SelectTrigger`: `size`; `SheetContent`: `side`; `Switch`: `size`; `Toggle`: `variant`, `size`; `ToggleGroup`: `variant`, `size`; `ToggleGroupItem`: `variant`, `size`.
 
 # Exports of @fx/ui
 
@@ -1054,7 +1055,7 @@ type TimelineEntry = {
 
 ### Alert, AlertProps
 
-A message in the page. An `<svg>` as its first child becomes the icon. It has the role `alert`, so a screen reader reads it out when it appears.
+A message in the page. An `<svg>` as its first child becomes the icon. Its `role` is `alert` by default, so a screen reader reads it out when it appears.
 
 Extends `<div>`.
 
@@ -1066,9 +1067,13 @@ Extends `<div>`.
 
 ### AlertTitle, AlertTitleProps
 
+Goes in `Alert`, above the description. It has one line, and cuts off a longer text.
+
 Extends `<div>`.
 
 ### AlertDescription, AlertDescriptionProps
+
+Goes in `Alert`: the message itself.
 
 Extends `<div>`.
 
@@ -1138,25 +1143,37 @@ Extends `<div>`.
 
 ### CardHeader, CardHeaderProps
 
+The top of a `Card`, for `CardTitle`, `CardDescription` and `CardAction`.
+
 Extends `<div>`.
 
 ### CardTitle, CardTitleProps
+
+Goes in `CardHeader`. A `<div>`, so put a heading in it if the page needs one.
 
 Extends `<div>`.
 
 ### CardDescription, CardDescriptionProps
 
+Goes in `CardHeader`, after the title, in muted text.
+
 Extends `<div>`.
 
 ### CardAction, CardActionProps
+
+Goes in `CardHeader`, for a button or menu at the end of it.
 
 Extends `<div>`.
 
 ### CardContent, CardContentProps
 
+The main part of a `Card`, after `CardHeader`.
+
 Extends `<div>`.
 
 ### CardFooter, CardFooterProps
+
+The end of a `Card`, such as for its buttons, in a row.
 
 Extends `<div>`.
 
@@ -1199,11 +1216,15 @@ Base UI props: `defaultOpen?: boolean`, `disabled?: boolean`, `onOpenChange?: (o
 
 ### CollapsibleTrigger, CollapsibleTriggerProps
 
+Goes in `Collapsible`: the button that opens and closes it.
+
 Extends Base UI `Collapsible.Trigger`.
 
 Base UI props: `nativeButton?: boolean`
 
 ### CollapsibleContent, CollapsibleContentProps
+
+Goes in `Collapsible`: what the button opens and closes.
 
 Extends Base UI `Collapsible.Panel`.
 
@@ -1213,7 +1234,7 @@ Base UI props: `hiddenUntilFound?: boolean`, `keepMounted?: boolean`
 
 ### Combobox, ComboboxProps
 
-Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when their JSON is, unless `isItemEqualToValue` compares them.
+Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when their JSON is. Set `isItemEqualToValue` for those that JSON cannot hold, such as with a cycle or a bigint, because comparing them throws.
 
 Type parameters: `<Value, Multiple extends boolean | undefined = false>`. Extends Base UI `Combobox.Root`.
 
@@ -1256,6 +1277,8 @@ Base UI props: `disabled?: boolean`
 
 ### ComboboxContent, ComboboxContentProps
 
+Goes in `Combobox`, after `ComboboxInput`: the popup, for `ComboboxEmpty` and `ComboboxList`.
+
 Extends Base UI `Combobox.Popup`.
 
 - `portal?: boolean = true` `false` renders the popup in place, not at the end of the body: for example, inside a dialog.
@@ -1264,13 +1287,19 @@ Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 ### ComboboxList
 
+Goes in `ComboboxContent`. Its child is a function that draws a `ComboboxItem` for each match.
+
 Extends Base UI `Combobox.List`.
 
 ### ComboboxEmpty
 
+Goes in `ComboboxContent`, before the list. Shows its text, "No results found." by default, when nothing matches the `items` of `Combobox`.
+
 Extends Base UI `Combobox.Empty`.
 
 ### ComboboxItem, ComboboxItemProps
+
+Goes in `ComboboxList`: an option, with a check mark when it is chosen.
 
 Extends Base UI `Combobox.Item`.
 
@@ -1278,15 +1307,21 @@ Base UI props: `disabled?: boolean`, `index?: number`, `nativeButton?: boolean`,
 
 ### ComboboxGroup
 
+Goes in `ComboboxList`, around the options that belong together and their `ComboboxLabel`.
+
 Extends Base UI `Combobox.Group`.
 
 Base UI props: `items?: readonly any[]`
 
 ### ComboboxLabel
 
+The title of a `ComboboxGroup`. It fails outside one.
+
 Extends Base UI `Combobox.GroupLabel`.
 
 ### ComboboxSeparator
+
+Goes in `ComboboxList`: a line between options or groups.
 
 Extends `<div>`, without `ref`.
 
@@ -1299,6 +1334,8 @@ Extends `<div>`.
 - `children?: React.ReactNode | ((value: unknown, index: number) => React.ReactNode)` The chips, or a function that draws the chip of one selected value.
 
 ### ComboboxChip, ComboboxChipProps
+
+Goes in `ComboboxChips`: one chosen value, with a button that removes it.
 
 Extends Base UI `Combobox.Chip`.
 
@@ -1345,6 +1382,8 @@ Extends `<div>`.
 
 ### CommentAuthor, CommentAuthorProps
 
+Goes in `CommentHeader`: who wrote the comment.
+
 Extends `<div>`, without `children`.
 
 - `avatar?: React.ReactNode`
@@ -1353,17 +1392,25 @@ Extends `<div>`, without `children`.
 
 ### CommentMeta, CommentMetaProps
 
+Goes in `CommentHeader`, for a detail in muted text, such as the time.
+
 Extends `<span>`.
 
 ### CommentAction, CommentActionProps
+
+Goes in `CommentHeader`, for buttons at its end.
 
 Extends `<div>`.
 
 ### CommentBody, CommentBodyProps
 
+Goes in `Comment`, after the header: the text.
+
 Extends `<div>`.
 
 ### CommentFooter, CommentFooterProps
+
+Goes in `Comment`, after the body, for muted text.
 
 Extends `<div>`.
 
@@ -1434,7 +1481,7 @@ interface DateRangeValue {
 
 ### Dialog
 
-A window above the page. `DialogTitle` gives it its accessible name.
+A window above the page. Always give it a `DialogTitle`, or an `aria-label` on `DialogContent`.
 
 Extends Base UI `Dialog.Root`.
 
@@ -1442,17 +1489,23 @@ Base UI props: `defaultOpen?: boolean`, `disablePointerDismissal?: boolean`, `mo
 
 ### DialogTrigger, DialogTriggerProps
 
+Goes in `Dialog`: the button that opens it.
+
 Extends Base UI `Dialog.Trigger`.
 
 Base UI props: `nativeButton?: boolean`
 
 ### DialogClose
 
+Goes in `DialogContent`: a button that closes the dialog, such as "Cancel".
+
 Extends Base UI `Dialog.Close`.
 
 Base UI props: `nativeButton?: boolean`
 
 ### DialogContent, DialogContentProps
+
+Goes in `Dialog`: the window itself, by default with a close button in its corner.
 
 When the content is taller than the dialog, the content itself takes the initial focus, so that the dialog opens at its beginning. Set `initialFocus` to focus something else.
 
@@ -1464,9 +1517,13 @@ Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 ### DialogHeader
 
+Goes in `DialogContent`, around `DialogTitle` and `DialogDescription`.
+
 Extends `<div>`, without `ref`.
 
 ### DialogFooter, DialogFooterProps
+
+Goes last in `DialogContent`, for the buttons.
 
 Extends `<div>`, without `ref`.
 
@@ -1474,9 +1531,13 @@ Extends `<div>`, without `ref`.
 
 ### DialogTitle
 
+Goes in `DialogHeader`, or straight in `DialogContent`. Names the dialog for a screen reader.
+
 Extends Base UI `Dialog.Title`.
 
 ### DialogDescription
+
+Goes in `DialogHeader`, after the title. A screen reader reads it with the title.
 
 Extends Base UI `Dialog.Description`.
 
@@ -1492,11 +1553,15 @@ Base UI props: `closeParentOnEsc?: boolean`, `defaultOpen?: boolean`, `disabled?
 
 ### DropdownMenuTrigger, DropdownMenuTriggerProps
 
+Goes in `DropdownMenu`: the button that opens it.
+
 Extends Base UI `Menu.Trigger`.
 
 Base UI props: `closeDelay?: number`, `delay?: number`, `disabled?: boolean`, `nativeButton?: boolean`, `openOnHover?: boolean`
 
 ### DropdownMenuContent
+
+Goes in `DropdownMenu`: the popup with the items.
 
 Extends Base UI `Menu.Popup`.
 
@@ -1504,15 +1569,21 @@ Base UI props: `finalFocus?: Focus`
 
 ### DropdownMenuGroup
 
+Goes in `DropdownMenuContent`, around items that belong together.
+
 Extends Base UI `Menu.Group`.
 
 ### DropdownMenuLabel
+
+A title above items. It is plain text, which a screen reader does not connect with them.
 
 Extends `<div>`, without `ref`.
 
 - `inset?: boolean`
 
 ### DropdownMenuItem, DropdownMenuItemProps
+
+Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu closes after it.
 
 Extends Base UI `Menu.Item`.
 
@@ -1523,11 +1594,15 @@ Base UI props: `closeOnClick?: boolean`, `disabled?: boolean`, `label?: string`,
 
 ### DropdownMenuCheckboxItem
 
+Goes in `DropdownMenuContent`: turns an option on or off. By default the menu stays open.
+
 Extends Base UI `Menu.CheckboxItem`.
 
 Base UI props: `checked?: boolean`, `closeOnClick?: boolean`, `defaultChecked?: boolean`, `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`, `onCheckedChange?: (checked: boolean, eventDetails: EventDetails) => void`
 
 ### DropdownMenuRadioGroup
+
+Goes in `DropdownMenuContent`, around `DropdownMenuRadioItem`s, and holds the chosen `value`.
 
 Extends Base UI `Menu.RadioGroup`.
 
@@ -1535,11 +1610,15 @@ Base UI props: `defaultValue?: unknown`, `disabled?: boolean`, `onValueChange?: 
 
 ### DropdownMenuRadioItem
 
+Goes in `DropdownMenuRadioGroup`: one of its choices. By default the menu stays open.
+
 Extends Base UI `Menu.RadioItem`.
 
 Base UI props: `closeOnClick?: boolean`, `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`, `value: any`
 
 ### DropdownMenuSeparator
+
+Goes in `DropdownMenuContent`: a line between items.
 
 Extends Base UI `Menu.Separator`.
 
@@ -1547,15 +1626,21 @@ Base UI props: `orientation?: 'horizontal' | 'vertical'`
 
 ### DropdownMenuShortcut
 
+Goes last in an item, to show its keys. It does not listen for them.
+
 Extends `<span>`, without `ref`.
 
 ### DropdownMenuSub
+
+Goes in `DropdownMenuContent`: a submenu, around `DropdownMenuSubTrigger` and `DropdownMenuSubContent`.
 
 Extends Base UI `Menu.SubmenuRoot`.
 
 Base UI props: `closeParentOnEsc?: boolean`, `defaultOpen?: boolean`, `disabled?: boolean`, `highlightItemOnHover?: boolean`, `loopFocus?: boolean`, `onItemHighlighted?: (highlightedItem: HTMLElement | undefined, eventDetails: EventDetails) => void`, `onOpenChange?: (open: boolean, eventDetails: EventDetails) => void`, `open?: boolean`, `orientation?: 'horizontal' | 'vertical'`
 
 ### DropdownMenuSubTrigger, DropdownMenuSubTriggerProps
+
+Goes in `DropdownMenuSub`: the item that opens the submenu, with an arrow at its end.
 
 Extends Base UI `Menu.SubmenuTrigger`.
 
@@ -1564,6 +1649,8 @@ Extends Base UI `Menu.SubmenuTrigger`.
 Base UI props: `closeDelay?: number`, `delay?: number`, `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`, `openOnHover?: boolean`
 
 ### DropdownMenuSubContent
+
+Goes in `DropdownMenuSub`: the popup of the submenu, with items like those of `DropdownMenuContent`.
 
 Extends Base UI `Menu.Popup`.
 
@@ -1599,6 +1686,8 @@ Base UI props: `defaultOpen?: boolean`, `modal?: 'trap-focus' | boolean`, `onOpe
 
 ### PopoverTrigger, PopoverTriggerProps
 
+Goes in `Popover`: the button that opens it.
+
 Extends Base UI `Popover.Trigger`.
 
 Base UI props: `closeDelay?: number`, `delay?: number`, `nativeButton?: boolean`, `openOnHover?: boolean`
@@ -1611,19 +1700,27 @@ Extends `<div>`, without `ref`.
 
 ### PopoverContent
 
+Goes in `Popover`: the panel that it opens.
+
 Extends Base UI `Popover.Popup`.
 
 Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 ### PopoverHeader
 
+Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`.
+
 Extends `<div>`, without `ref`.
 
 ### PopoverTitle
 
+Goes in `PopoverHeader`, or straight in `PopoverContent`. Names the popover for a screen reader.
+
 Extends Base UI `Popover.Title`.
 
 ### PopoverDescription
+
+Goes in `PopoverHeader`, after the title. A screen reader reads it with the title.
 
 Extends Base UI `Popover.Description`.
 
@@ -1660,13 +1757,15 @@ Extends `<div>`.
 
 ### Select
 
-Chooses one value from a list, or several with `multiple`. `SelectValue` shows the label of the value if you give `items` to `Select`, and otherwise the value itself.
+Chooses one value from a list, or several with `multiple`. Give it `items`, the values with their labels, so that `SelectValue` shows the label and not the value.
 
 Extends Base UI `Select.Root`.
 
 Base UI props: `autoComplete?: string`, `defaultOpen?: boolean`, `defaultValue?: unknown`, `disabled?: boolean`, `form?: string`, `highlightItemOnHover?: boolean`, `inputRef?: React.Ref<HTMLInputElement>`, `isItemEqualToValue?: (itemValue: unknown, value: unknown) => boolean`, `itemToStringLabel?: (itemValue: unknown) => string`, `itemToStringValue?: (itemValue: unknown) => string`, `items?: Record<string, React.ReactNode> | readonly Group<any>[] | readonly { label: React.ReactNode; value: any }[]`, `modal?: boolean`, `multiple?: boolean`, `name?: string`, `onItemHighlighted?: (itemValue: unknown, eventDetails: EventDetails) => void`, `onOpenChange?: (open: boolean, eventDetails: EventDetails) => void`, `onValueChange?: (value: unknown, eventDetails: EventDetails) => void`, `open?: boolean`, `readOnly?: boolean`, `required?: boolean`, `value?: unknown`
 
 ### SelectTrigger, SelectTriggerProps
+
+Goes in `Select`, around `SelectValue`: the button that opens the list.
 
 Extends Base UI `Select.Trigger`.
 
@@ -1676,11 +1775,15 @@ Base UI props: `disabled?: boolean`, `nativeButton?: boolean`
 
 ### SelectValue
 
+Goes in `SelectTrigger`: the chosen value, or the `placeholder`. Its children, or a function that takes the value, say what to show instead.
+
 Extends Base UI `Select.Value`.
 
 Base UI props: `placeholder?: React.ReactNode`
 
 ### SelectContent, SelectContentProps
+
+Goes in `Select`: the popup with the options.
 
 Extends Base UI `Select.Popup`.
 
@@ -1692,29 +1795,41 @@ Base UI props: `finalFocus?: Focus`
 
 ### SelectItem, SelectItemProps
 
+Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen.
+
 Extends Base UI `Select.Item`.
 
 Base UI props: `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`, `value?: any`
 
 ### SelectGroup
 
+Goes in `SelectContent`, around the options that belong together and their `SelectLabel`.
+
 Extends Base UI `Select.Group`.
 
 ### SelectLabel
+
+The title of a `SelectGroup`. It fails outside one.
 
 Extends Base UI `Select.GroupLabel`.
 
 ### SelectSeparator
 
+Goes in `SelectContent`: a line between options or groups.
+
 Extends `<div>`, without `ref`.
 
 ### SelectScrollUpButton
+
+Goes first in `SelectContent`: an arrow that scrolls a long list up while the mouse is on it.
 
 Extends Base UI `Select.ScrollUpArrow`.
 
 Base UI props: `keepMounted?: boolean`
 
 ### SelectScrollDownButton
+
+Goes last in `SelectContent`: an arrow that scrolls a long list down while the mouse is on it.
 
 Extends Base UI `Select.ScrollDownArrow`.
 
@@ -1734,7 +1849,7 @@ Extends Base UI `Separator`.
 
 ### Sheet
 
-A dialog that slides in from an edge of the screen. `SheetTitle` gives it its accessible name.
+A dialog that slides in from an edge of the screen. Always give it a `SheetTitle`, or an `aria-label` on `SheetContent`.
 
 Extends Base UI `Dialog.Root`.
 
@@ -1742,17 +1857,23 @@ Base UI props: `defaultOpen?: boolean`, `disablePointerDismissal?: boolean`, `mo
 
 ### SheetTrigger, SheetTriggerProps
 
+Goes in `Sheet`: the button that opens it.
+
 Extends Base UI `Dialog.Trigger`.
 
 Base UI props: `nativeButton?: boolean`
 
 ### SheetClose
 
+Goes in `SheetContent`: a button that closes the sheet, such as "Done".
+
 Extends Base UI `Dialog.Close`.
 
 Base UI props: `nativeButton?: boolean`
 
 ### SheetContent, SheetContentProps
+
+Goes in `Sheet`: the sheet itself, by default with a close button in its corner.
 
 When the content is taller than the sheet, the content itself takes the initial focus, so that the sheet opens at its beginning. Set `initialFocus` to focus something else.
 
@@ -1766,17 +1887,25 @@ Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 ### SheetHeader
 
+Goes in `SheetContent`, around `SheetTitle` and `SheetDescription`.
+
 Extends `<div>`, without `ref`.
 
 ### SheetFooter
+
+Goes last in `SheetContent`, for the buttons.
 
 Extends `<div>`, without `ref`.
 
 ### SheetTitle
 
+Goes in `SheetHeader`, or straight in `SheetContent`. Names the sheet for a screen reader.
+
 Extends Base UI `Dialog.Title`.
 
 ### SheetDescription
+
+Goes in `SheetHeader`, after the title. A screen reader reads it with the title.
 
 Extends Base UI `Dialog.Description`.
 
@@ -1824,29 +1953,43 @@ Extends `<table>`.
 
 ### TableHeader, TableHeaderProps
 
+Goes in `Table`, around the `TableRow` with the names of the columns.
+
 Extends `<thead>`.
 
 ### TableBody, TableBodyProps
+
+Goes in `Table`, around the rows with the data.
 
 Extends `<tbody>`.
 
 ### TableFooter, TableFooterProps
 
+Goes in `Table`, after the body, around rows such as totals.
+
 Extends `<tfoot>`.
 
 ### TableRow, TableRowProps
+
+Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`.
 
 Extends `<tr>`.
 
 ### TableHead, TableHeadProps
 
+Goes in `TableRow`: a cell that names its column, or its row with `scope="row"`.
+
 Extends `<th>`.
 
 ### TableCell, TableCellProps
 
+Goes in `TableRow`: a cell with data.
+
 Extends `<td>`.
 
 ### TableCaption, TableCaptionProps
+
+Goes first in `Table`: its title, which appears below it.
 
 Extends `<caption>`.
 
@@ -1869,6 +2012,8 @@ Extends `<ol>`.
 - `aria-label?: string`
 
 ### ThreadItem, ThreadItemProps
+
+Goes in `Thread`, around a `Comment`, a `ThreadExpander` or anything else in the list.
 
 Extends `<li>`.
 
@@ -1998,6 +2143,8 @@ Base UI props: `defaultValue?: readonly Value[]`, `disabled?: boolean`, `loopFoc
 
 ### ToggleGroupItem, ToggleGroupItemProps
 
+Goes in `ToggleGroup`: a `Toggle` for one `value`. Without a `variant` or `size`, or with `null`, it takes that of the group.
+
 Extends `Toggle`, without `pressed`, `defaultPressed`.
 
 - `value: string` A unique string that identifies the toggle when used inside a toggle group.
@@ -2006,7 +2153,7 @@ Extends `Toggle`, without `pressed`, `defaultPressed`.
 
 ### Tooltip, TooltipProps
 
-A short hint for the element that has the pointer or the focus. It opens after `delayDuration` milliseconds, whatever the `delay` of a `TooltipProvider` is.
+A short hint for the element that has the pointer or the focus. The pointer has to rest on it for `delayDuration` milliseconds, or the `delay` of its `TooltipTrigger`.
 
 Extends Base UI `Tooltip.Root`, without `delay`.
 
@@ -2016,17 +2163,23 @@ Base UI props: `defaultOpen?: boolean`, `disableHoverablePopup?: boolean`, `disa
 
 ### TooltipProvider, TooltipProviderProps
 
+Goes around several `Tooltip`s. While one is open, or closed less than `timeout` milliseconds ago, the next one opens at once. Its `delay` has no effect, because `Tooltip` sets one.
+
 Extends Base UI `Tooltip.Provider`.
 
 Base UI props: `closeDelay?: number`, `delay?: number`, `timeout?: number`
 
 ### TooltipTrigger, TooltipTriggerProps
 
+Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it.
+
 Extends Base UI `Tooltip.Trigger`.
 
 Base UI props: `closeDelay?: number`, `closeOnClick?: boolean`, `delay?: number`, `disabled?: boolean`
 
 ### TooltipContent
+
+Goes in `Tooltip`: the hint itself, in a few words.
 
 Extends Base UI `Tooltip.Popup`.
 
@@ -2063,9 +2216,9 @@ interface ChartConfig {
 
 ### ChartTooltip, ChartTooltipProps
 
-The Recharts `Tooltip`, drawn by `ChartTooltipContent` unless `content` says otherwise.
+The Recharts `Tooltip`, drawn by `ChartTooltipContent` and with `cursor={false}`, unless you set `content` or `cursor`.
 
-Extends `Tooltip` of recharts.
+Extends `Tooltip` of recharts, with the props of `TooltipProps<string | number, string>`.
 
 ### ChartTooltipPayload
 
@@ -2082,6 +2235,8 @@ interface ChartTooltipPayload {
 
 ### ChartTooltipContent, ChartTooltipContentProps
 
+What `ChartTooltip` draws. Pass one to its `content` to change it. It only works in `ChartContainer`.
+
 Takes only the props below and `className`.
 
 - `active?: boolean`
@@ -2097,11 +2252,13 @@ Takes only the props below and `className`.
 
 ### ChartLegend, ChartLegendProps
 
-The Recharts `Legend`, drawn by `ChartLegendContent` unless `content` says otherwise.
+The Recharts `Legend`, drawn by `ChartLegendContent` unless you set `content`.
 
-Extends `Legend` of recharts.
+Extends `Legend` of recharts, with the props of `LegendProps`.
 
 ### ChartLegendContent, ChartLegendContentProps
+
+What `ChartLegend` draws. Pass one to its `content` to change it. It only works in `ChartContainer`.
 
 Takes only the props below and `className`.
 

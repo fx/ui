@@ -8,7 +8,7 @@ import { renderReference } from '../llms-reference'
 const src = join(import.meta.dirname, '../../src')
 
 /** Describes a module that is not on disk, as if an entry exported these names from it. */
-function render(names: string, source: string): string {
+function describeModule(names: string, source: string) {
   const files = new Map([
     [join(src, 'example-entry.ts'), `export { ${names} } from './example'`],
     [join(src, 'example.tsx'), source],
@@ -18,6 +18,8 @@ function render(names: string, source: string): string {
     (path) => files.get(path) ?? ts.sys.readFile(path),
   )
 }
+
+const render = (names: string, source: string) => describeModule(names, source).text
 
 const plant = `
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -111,17 +113,42 @@ describe('renderReference', { timeout: 60_000 }, () => {
     expect(text).not.toContain('Unrelated')
   })
 
-  it('fails when a component has no description', () => {
-    expect(() => render('Plant', plant.replace('/** A plant. */', ''))).toThrow(
-      'Plant has no description',
+  it('names the props that choose a variant', () => {
+    const { variantProps } = describeModule('Plant', plant)
+    expect([...variantProps]).toEqual([['Plant', ['size', 'tall']]])
+  })
+
+  it('shows the type of the props that a component takes from another package', () => {
+    const text = render(
+      'PlantTooltip, type PlantTooltipProps',
+      `import { Tooltip, type TooltipProps } from 'recharts'
+      export interface PlantTooltipProps extends TooltipProps<number, string> {}
+      /** A hint. */
+      export function PlantTooltip(props: PlantTooltipProps) {
+        return <Tooltip {...props} />
+      }`,
     )
+    expect(text).toContain(
+      'Extends `Tooltip` of recharts, with the props of `TooltipProps<number, string>`.',
+    )
+  })
+
+  it.each(['Plant', 'PlantLeaf'])('fails when %s has no description', (name) => {
+    const source = `${plant}
+      /** A leaf. */
+      export function PlantLeaf() {
+        return <i />
+      }`
+    const undescribed = source.replace(name === 'Plant' ? '/** A plant. */' : '/** A leaf. */', '')
+    expect(() => render('Plant, PlantLeaf', source)).not.toThrow()
+    expect(() => render('Plant, PlantLeaf', undescribed)).toThrow(`${name} has no description`)
   })
 })
 
 describe('readmeSection', () => {
   const readme = [
     '## Garden',
-    'See [beds](#beds), [the tokens](docs/tokens.md#radius) and [text](url).',
+    'See [beds](#beds), [the tokens](docs/tokens.md#radius) and `[text](url)`.',
     '### Beds',
     '```sh',
     '# no heading',
@@ -134,7 +161,7 @@ describe('readmeSection', () => {
     expect(readmeSection(readme, 'Garden')).toBe(
       [
         '## Garden',
-        'See beds, [the tokens](https://github.com/fx/ui/blob/main/docs/tokens.md#radius) and [text](url).',
+        'See beds, [the tokens](https://github.com/fx/ui/blob/main/docs/tokens.md#radius) and `[text](url)`.',
         '### Beds',
         '```sh',
         '# no heading',
@@ -142,6 +169,18 @@ describe('readmeSection', () => {
       ].join('\n'),
     )
     expect(readmeSection(readme, 'Beds')).toMatch(/^## Beds\n```sh\n# no heading\n```$/)
+  })
+
+  it('rewrites links from their text alone, and none in code', () => {
+    const section = (text: string) => readmeSection(`## Garden\n${text}`, 'Garden').slice(10)
+    const missing = 'https://github.com/fx/ui/blob/main/docs/missing.md'
+    expect(section('[a](docs/missing.md)')).toBe(`[a](${missing})`)
+    expect(section('[a](./docs/missing.md#b)')).toBe(`[a](${missing}#b)`)
+    expect(section('[`a`](#b) and [c](mailto:d@example.com)')).toBe(
+      '`a` and [c](mailto:d@example.com)',
+    )
+    for (const code of ['`[a](b.md)`', '``` [a](b.md) ```', '```md\n[a](b.md)\n```'])
+      expect(section(code)).toBe(code)
   })
 
   it('fails when the section is missing', () => {

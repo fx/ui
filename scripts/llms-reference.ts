@@ -28,11 +28,18 @@ function unwrap(text: string): string {
 const pascal = (name: string) => name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase())
 const codeBlock = (text: string) => `\`\`\`ts\n${text}\n\`\`\``
 
-/** The entries in the order given, each with its modules and their exports. */
+export interface Reference {
+  /** The entries in the order given, each with its modules and their exports. */
+  text: string
+  /** The props that choose a variant and so also take `null`, by component. */
+  variantProps: ReadonlyMap<string, readonly string[]>
+}
+
 export function renderReference(
   entries: readonly Entry[],
   readFile: (path: string) => string | undefined = ts.sys.readFile,
-): string {
+): Reference {
+  const variantProps = new Map<string, string[]>()
   const { config } = ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile)
   const { options } = ts.parseJsonConfigFileContent(config, ts.sys, root)
   const host = ts.createCompilerHost(options)
@@ -186,7 +193,8 @@ export function renderReference(
       const from = (specifier.parent.parent.parent.moduleSpecifier as ts.StringLiteral).text
       const name = code([(specifier.propertyName ?? specifier.name).text, ...rest].join('.'))
       if (from.startsWith('@base-ui/')) return { text: `Base UI ${name}` }
-      if (!from.startsWith('.') && !from.startsWith('@/')) return { text: `${name} of ${from}` }
+      if (!from.startsWith('.') && !from.startsWith('@/'))
+        return { text: `${name} of ${from}`, isForeign: true }
     }
     const component = symbolAt(start)
     return component && publicNames.has(component) ? { text: code(first), component } : undefined
@@ -200,7 +208,7 @@ export function renderReference(
       ? parameter.elements.find(({ dotDotDotToken }) => dotDotDotToken)?.name
       : parameter
     if (!rest) return
-    let target: { text: string; component?: ts.Symbol } | undefined
+    let target: { text: string; isForeign?: boolean; component?: ts.Symbol } | undefined
     const visit = (node: ts.Node) => {
       if (target) return
       if (ts.isJsxSpreadAttribute(node) && node.expression.getText() === rest.getText())
@@ -231,9 +239,22 @@ export function renderReference(
     return [...names]
   }
 
-  function renderComponent(symbol: ts.Symbol, component: ts.FunctionDeclaration): string[] {
+  /** The type of another package's props that a component takes, as the source has it. */
+  function foreignType(declaration: ts.Node | undefined): string {
+    if (!declaration || !ts.isInterfaceDeclaration(declaration)) return ''
+    const types = declaration.heritageClauses?.flatMap(({ types }) =>
+      types.map((type) => print(type)),
+    )
+    return types ? `, with the props of ${code(types.join(' & '))}` : ''
+  }
+
+  function renderComponent(
+    symbol: ts.Symbol,
+    name: string,
+    component: ts.FunctionDeclaration,
+  ): string[] {
     const [parameter] = component.parameters
-    const lines = [describe(symbol)].filter(Boolean)
+    const lines = [requireDescription(symbol, name)]
     if (!parameter?.type) return lines
     const defaults = defaultsOf(component)
     const target = targetOf(component)
@@ -256,7 +277,8 @@ export function renderReference(
       const omitted = omittedNames(typeDeclaration ?? parameter.type, names)
       if (target.text.startsWith('`<') && !names.has('ref')) omitted.push('ref')
       const without = omitted.length > 0 ? `, without ${omitted.map(code).join(', ')}` : ''
-      summary.push(`Extends ${target.text}${without}.`)
+      const foreign = target.isForeign ? foreignType(typeDeclaration) : ''
+      summary.push(`Extends ${target.text}${foreign}${without}.`)
     } else {
       const taken = /[{\s]className\b/.test(parameter.name.getText())
       const className = props.find(({ name }) => name === 'className')
@@ -272,6 +294,8 @@ export function renderReference(
     for (const prop of props) {
       const { name } = prop
       const declaration = declarationOf(prop)
+      if (declaration && ts.isPropertyAssignment(declaration))
+        variantProps.set(symbol.name, [...(variantProps.get(symbol.name) ?? []), name])
       const doc = describe(prop)
       const optional = prop.flags & ts.SymbolFlags.Optional ? '?' : ''
       const value = /\bdefault\b/i.test(doc) ? undefined : defaults[name]
@@ -394,7 +418,6 @@ export function renderReference(
     items.sort((a, b) => (a.declaration?.pos ?? 0) - (b.declaration?.pos ?? 0))
     const components = items.filter(({ name, declaration }) => isComponent(name, declaration))
     const main = components.find(({ name }) => name === title) ?? components[0]
-    if (main) requireDescription(main.symbol, main.name)
 
     /** The exported type of a component's props, which is described with the component. */
     const propsOf = (declaration: ts.Node | undefined) => {
@@ -410,7 +433,7 @@ export function renderReference(
       if (isComponent(name, declaration)) {
         const names = [name, propsOf(declaration)?.name].filter(Boolean).join(', ')
         const component = declaration as ts.FunctionDeclaration
-        lines.push(`### ${names}`, ...renderComponent(symbol, component))
+        lines.push(`### ${names}`, ...renderComponent(symbol, name, component))
       } else if (variants) {
         const call = `${name}({ ${[...variants.names, 'className'].join(', ')} })`
         const component = pascal(name.replace(/Variants$/, ''))
@@ -448,5 +471,5 @@ export function renderReference(
       ...[...modules].flatMap(([path, symbols]) => renderModule(path, symbols)),
     ]
   })
-  return parts.join('\n\n')
+  return { text: parts.join('\n\n'), variantProps }
 }

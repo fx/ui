@@ -1,10 +1,10 @@
 // Generates llms.txt: how to use the library, from README.md, and a reference of all it exports.
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { utilityGroups } from '../src/browser/utilities'
 import { animations, colors, fonts, radius, radiusScale } from '../src/tokens/tokens'
 import { writeOrCheck } from './generated-files'
-import { type Entry, renderReference } from './llms-reference'
+import { type Entry, type Reference, renderReference } from './llms-reference'
 
 const root = join(import.meta.dirname, '..')
 const repository = 'https://github.com/fx/ui/blob/main'
@@ -54,7 +54,7 @@ More documentation:
 
 # Guide`
 
-const referenceNotes = `# How to read the exports
+const renderNotes = (variantProps: Reference['variantProps']) => `# How to read the exports
 
 Import each name from the path in the title of its part. A \`##\` title is one module, and each \`###\` title below it has the names that it exports. A component stands together with the type of its props.
 
@@ -64,9 +64,14 @@ Import each name from the path in the title of its part. A \`##\` title is one m
 - \`nativeButton\` says whether the element in \`render\` is a \`<button>\`.
 - \`EventDetails\` is an object of Base UI about the change. It has the \`reason\` and the \`event\`. In \`onOpenChange\`, \`onValueChange\` and the like, its \`cancel()\` stops the component from changing its own state.
 - \`Focus\` is what takes the focus when a popup opens or closes: a ref, \`false\` for no change, \`true\` for the default, or a function that returns an element or a boolean.
-- \`= value\` after a type is the default.`
+- \`= value\` after a type is the default.
+- These props choose a variant and also take \`null\`, for none of its classes unless the component says otherwise. Leave one out for the default. ${[...variantProps].map(([component, props]) => `\`${component}\`: ${props.map((prop) => `\`${prop}\``).join(', ')}`).join('; ')}.`
 
-/** A section of README.md, up to the next heading of its level, with that heading as a \`##\`. */
+/** Code comes first, as it can look like a link. The text of a link can have code in it. */
+const codeOrLink =
+  /^```[\s\S]*?^```|(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)|\[((?:`[^`]*`|[^`\]])+)\]\(([^)\s]+)\)/gm
+
+/** A section of README.md, up to the next heading of its level, with that heading as a `##`. */
 export function readmeSection(readme: string, title: string): string {
   const lines = readme.split('\n')
   // A line that starts with # in a code block is no heading.
@@ -88,10 +93,10 @@ export function readmeSection(readme: string, title: string): string {
       levels[start + index] ? line.replace(/^#+/, (marks) => `#${marks.slice(level - 1)}`) : line,
     )
     .join('\n')
-    .replace(/\[([^\]]+)\]\(#[^)]*\)/g, '$1')
-    .replace(/\]\(([^):#]+)(#[^)]*)?\)/g, (link, path: string, anchor = '') =>
-      existsSync(join(root, path)) ? `](${repository}/${path}${anchor})` : link,
-    )
+    .replace(codeOrLink, (match, _marks, text?: string, target = '') => {
+      if (!text || /^[a-z][a-z\d+.-]*:/i.test(target)) return match
+      return target.startsWith('#') ? text : `[${text}](${new URL(target, `${repository}/`)})`
+    })
     .trim()
 }
 
@@ -131,12 +136,13 @@ function renderStyles(): string {
 }
 
 function render(): string {
+  const { text, variantProps } = renderReference(entries)
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
   return `${[
     introduction,
     ...guide.map((title) => readmeSection(readme, title)),
-    referenceNotes,
-    renderReference(entries),
+    renderNotes(variantProps),
+    text,
     renderStyles(),
   ].join('\n\n')}\n`
 }

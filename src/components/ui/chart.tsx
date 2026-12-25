@@ -74,7 +74,10 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
 // ChartTooltip
 interface ChartTooltipProps extends TooltipProps<string | number, string> {}
 
-/** The Recharts `Tooltip`, drawn by `ChartTooltipContent` unless `content` says otherwise. */
+/**
+ * The Recharts `Tooltip`, drawn by `ChartTooltipContent` and with `cursor={false}`, unless you set
+ * `content` or `cursor`.
+ */
 function ChartTooltip(props: ChartTooltipProps) {
   return <Tooltip cursor={false} content={<ChartTooltipContent />} {...props} />
 }
@@ -111,6 +114,10 @@ interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> 
   indicator?: 'line' | 'dot' | 'dashed'
 }
 
+/**
+ * What `ChartTooltip` draws. Pass one to its `content` to change it. It only works in
+ * `ChartContainer`.
+ */
 function ChartTooltipContent({
   active,
   payload,
@@ -193,7 +200,7 @@ function ChartTooltipContent({
 // ChartLegend
 interface ChartLegendProps extends LegendProps {}
 
-/** The Recharts `Legend`, drawn by `ChartLegendContent` unless `content` says otherwise. */
+/** The Recharts `Legend`, drawn by `ChartLegendContent` unless you set `content`. */
 function ChartLegend(props: ChartLegendProps) {
   return <Legend content={<ChartLegendContent />} {...props} />
 }
@@ -211,6 +218,10 @@ interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
   hideIcon?: boolean
 }
 
+/**
+ * What `ChartLegend` draws. Pass one to its `content` to change it. It only works in
+ * `ChartContainer`.
+ */
 function ChartLegendContent({
   className,
   payload,

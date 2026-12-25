@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1535 tests across 61 suites)
+bun run test             # Run all tests (1539 tests across 61 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -58,7 +58,7 @@ bun run build-storybook  # Build static Storybook
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
 
-**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, the utility classes and the tokens; commit it with the change. A component or function without a JSDoc description fails the command. JSDoc is for users: write notes for maintainers as plain comments. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and the component table of `README.md` every component.
+**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, the utility classes and the tokens; commit it with the change. An exported component, part of one or function without a JSDoc description fails the command: say what it is for and, for a part, where it goes. JSDoc is for users: write notes for maintainers as plain comments. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and the component table of `README.md` every component.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 

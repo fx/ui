@@ -29,8 +29,8 @@ interface AlertProps
 }
 
 /**
- * A message in the page. An `<svg>` as its first child becomes the icon. It has the role `alert`,
- * so a screen reader reads it out when it appears.
+ * A message in the page. An `<svg>` as its first child becomes the icon. Its `role` is `alert` by
+ * default, so a screen reader reads it out when it appears.
  */
 function Alert({ className, variant, ref, ...props }: AlertProps) {
   return (
@@ -48,6 +48,7 @@ interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `Alert`, above the description. It has one line, and cuts off a longer text. */
 function AlertTitle({ className, ref, ...props }: AlertTitleProps) {
   return (
     <div
@@ -63,6 +64,7 @@ interface AlertDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Goes in `Alert`: the message itself. */
 function AlertDescription({ className, ref, ...props }: AlertDescriptionProps) {
   return (
     <div

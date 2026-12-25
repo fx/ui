@@ -23,8 +23,8 @@ const selectTriggerVariants = cva(
 
 // Select Root
 /**
- * Chooses one value from a list, or several with `multiple`. `SelectValue` shows the label of the
- * value if you give `items` to `Select`, and otherwise the value itself.
+ * Chooses one value from a list, or several with `multiple`. Give it `items`, the values with their
+ * labels, so that `SelectValue` shows the label and not the value.
  */
 function Select({ ...props }: React.ComponentPropsWithRef<typeof BaseSelect.Root>) {
   return <BaseSelect.Root data-slot="select" {...props} />
@@ -35,6 +35,7 @@ interface SelectTriggerProps
   extends React.ComponentPropsWithRef<typeof BaseSelect.Trigger>,
     VariantProps<typeof selectTriggerVariants> {}
 
+/** Goes in `Select`, around `SelectValue`: the button that opens the list. */
 function SelectTrigger({ className, size, children, ...props }: SelectTriggerProps) {
   return (
     <BaseSelect.Trigger
@@ -51,6 +52,10 @@ function SelectTrigger({ className, size, children, ...props }: SelectTriggerPro
 }
 
 // SelectValue
+/**
+ * Goes in `SelectTrigger`: the chosen value, or the `placeholder`. Its children, or a function that
+ * takes the value, say what to show instead.
+ */
 function SelectValue({
   className,
   ...props
@@ -83,6 +88,7 @@ interface SelectContentProps extends React.ComponentPropsWithRef<typeof BaseSele
   align?: 'start' | 'center' | 'end'
 }
 
+/** Goes in `Select`: the popup with the options. */
 function SelectContent({
   className,
   children,
@@ -119,6 +125,7 @@ function SelectContent({
 // SelectItem
 interface SelectItemProps extends React.ComponentPropsWithRef<typeof BaseSelect.Item> {}
 
+/** Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. */
 function SelectItem({ className, children, ...props }: SelectItemProps) {
   return (
     <BaseSelect.Item
@@ -138,6 +145,7 @@ function SelectItem({ className, children, ...props }: SelectItemProps) {
 }
 
 // SelectGroup
+/** Goes in `SelectContent`, around the options that belong together and their `SelectLabel`. */
 function SelectGroup({
   className,
   ...props
@@ -146,6 +154,7 @@ function SelectGroup({
 }
 
 // SelectLabel
+/** The title of a `SelectGroup`. It fails outside one. */
 function SelectLabel({
   className,
   ...props
@@ -160,6 +169,7 @@ function SelectLabel({
 }
 
 // SelectSeparator
+/** Goes in `SelectContent`: a line between options or groups. */
 function SelectSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -171,6 +181,7 @@ function SelectSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 }
 
 // SelectScrollUpButton
+/** Goes first in `SelectContent`: an arrow that scrolls a long list up while the mouse is on it. */
 function SelectScrollUpButton({
   className,
   children,
@@ -188,6 +199,9 @@ function SelectScrollUpButton({
 }
 
 // SelectScrollDownButton
+/**
+ * Goes last in `SelectContent`: an arrow that scrolls a long list down while the mouse is on it.
+ */
 function SelectScrollDownButton({
   className,
   children,

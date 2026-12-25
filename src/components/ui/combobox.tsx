@@ -138,7 +138,8 @@ function defaultIsItemEqualToValue<Value>(a: Value, b: Value): boolean {
 
 /**
  * Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when
- * their JSON is, unless `isItemEqualToValue` compares them.
+ * their JSON is. Set `isItemEqualToValue` for those that JSON cannot hold, such as with a cycle or
+ * a bigint, because comparing them throws.
  */
 function Combobox<Value, Multiple extends boolean | undefined = false>({
   size = 'default',
@@ -277,6 +278,7 @@ interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof BaseCo
   portal?: boolean
 }
 
+/** Goes in `Combobox`, after `ComboboxInput`: the popup, for `ComboboxEmpty` and `ComboboxList`. */
 function ComboboxContent({ className, children, portal = true, ...props }: ComboboxContentProps) {
   const { variant } = React.useContext(ComboboxContext)
   const containerRef = React.useRef<HTMLDivElement>(null)
@@ -305,10 +307,17 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
   )
 }
 
+/**
+ * Goes in `ComboboxContent`. Its child is a function that draws a `ComboboxItem` for each match.
+ */
 function ComboboxList(props: React.ComponentPropsWithRef<typeof BaseCombobox.List>) {
   return <BaseCombobox.List data-slot="combobox-list" {...props} />
 }
 
+/**
+ * Goes in `ComboboxContent`, before the list. Shows its text, "No results found." by default, when
+ * nothing matches the `items` of `Combobox`.
+ */
 function ComboboxEmpty({
   className,
   children,
@@ -327,6 +336,7 @@ function ComboboxEmpty({
 
 interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Item> {}
 
+/** Goes in `ComboboxList`: an option, with a check mark when it is chosen. */
 function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
   const size = useSize()
   return (
@@ -343,6 +353,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
   )
 }
 
+/** Goes in `ComboboxList`, around the options that belong together and their `ComboboxLabel`. */
 function ComboboxGroup({
   className,
   ...props
@@ -352,6 +363,7 @@ function ComboboxGroup({
   )
 }
 
+/** The title of a `ComboboxGroup`. It fails outside one. */
 function ComboboxLabel({
   className,
   ...props
@@ -365,6 +377,7 @@ function ComboboxLabel({
   )
 }
 
+/** Goes in `ComboboxList`: a line between options or groups. */
 function ComboboxSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -406,6 +419,7 @@ interface ComboboxChipProps extends React.ComponentPropsWithRef<typeof BaseCombo
   removeLabel?: string
 }
 
+/** Goes in `ComboboxChips`: one chosen value, with a button that removes it. */
 function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxChipProps) {
   const size = useSize()
   const inputDisabled = React.useContext(InputDisabledContext)

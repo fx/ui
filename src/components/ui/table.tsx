@@ -25,6 +25,7 @@ interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement>
   ref?: React.Ref<HTMLTableSectionElement>
 }
 
+/** Goes in `Table`, around the `TableRow` with the names of the columns. */
 function TableHeader({ className, ref, ...props }: TableHeaderProps) {
   return (
     <thead
@@ -40,6 +41,7 @@ interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   ref?: React.Ref<HTMLTableSectionElement>
 }
 
+/** Goes in `Table`, around the rows with the data. */
 function TableBody({ className, ref, ...props }: TableBodyProps) {
   return <tbody ref={ref} data-slot="table-body" className={cn(className)} {...props} />
 }
@@ -48,6 +50,7 @@ interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionElement>
   ref?: React.Ref<HTMLTableSectionElement>
 }
 
+/** Goes in `Table`, after the body, around rows such as totals. */
 function TableFooter({ className, ref, ...props }: TableFooterProps) {
   return (
     <tfoot
@@ -66,6 +69,7 @@ interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
   ref?: React.Ref<HTMLTableRowElement>
 }
 
+/** Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. */
 function TableRow({ className, ref, ...props }: TableRowProps) {
   return (
     <tr
@@ -84,6 +88,7 @@ interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
   ref?: React.Ref<HTMLTableCellElement>
 }
 
+/** Goes in `TableRow`: a cell that names its column, or its row with `scope="row"`. */
 function TableHead({ className, ref, ...props }: TableHeadProps) {
   return (
     <th
@@ -102,6 +107,7 @@ interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
   ref?: React.Ref<HTMLTableCellElement>
 }
 
+/** Goes in `TableRow`: a cell with data. */
 function TableCell({ className, ref, ...props }: TableCellProps) {
   return (
     <td
@@ -120,6 +126,7 @@ interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement
   ref?: React.Ref<HTMLTableCaptionElement>
 }
 
+/** Goes first in `Table`: its title, which appears below it. */
 function TableCaption({ className, ref, ...props }: TableCaptionProps) {
   return (
     <caption
