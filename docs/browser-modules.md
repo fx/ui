@@ -192,7 +192,7 @@ The `.d.ts` files import only React's types, from `@types/react`. Point TypeScri
 }
 ```
 
-For a [tx web face](web-faces.md#check-the-types), tx prints the same declarations with `tx web types ui`.
+For a [tx web face](web-faces.md#check-the-types), tx prints the same declarations: `core.d.ts` with `tx web types ui`, `charts.d.ts` with `tx web types ui-charts` and `markdown.d.ts` with `tx web types ui-markdown`.
 
 ## Sizes
 
