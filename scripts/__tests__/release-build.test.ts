@@ -171,7 +171,7 @@ describe('commitBuild', () => {
 
 describe('the entry of a plugin', () => {
   const refuses = () => {
-    expect(() => commitBuild(repo, '2.0.0')).toThrow(`${entry} is not a file in the current commit`)
+    expect(() => commitBuild(repo, '2.0.0')).toThrow(`${entry} is not a file in the commit`)
     expect(git('tag')).toBe('')
   }
 
@@ -188,6 +188,20 @@ describe('the entry of a plugin', () => {
     else write(`${entry}/index.ts`, 'tx.provide({})\n')
     commitSource(kind)
     refuses()
+  })
+})
+
+describe('the entry in the manifest', () => {
+  it.each([
+    ':/src/cells/index.ts',
+    './src/cells/index.ts',
+    'src/cells/*.ts',
+    '.github/workflows/ci.yml',
+  ])('must be the path of a file in the tagged commit, not %s', (path) => {
+    write(manifestPath, startManifest.replace(entry, path))
+    commitSource('manifest')
+    expect(() => commitBuild(repo, '2.0.0')).toThrow(`${path} is not a file in the commit`)
+    expect(git('tag')).toBe('')
   })
 })
 

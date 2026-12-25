@@ -60,15 +60,15 @@ function checkBuild(dir: string): void {
 const readManifest = (dir: string, ref: string): Manifest =>
   JSON.parse(git(dir, ['show', `${ref}:${manifestPath}`]))
 
-/** The commit takes its source from HEAD, so an entry that is not there would be missing in it. */
-function checkEntries(dir: string, { plugins }: Manifest): void {
+/** The tree has the source of HEAD, without workflows. A link or a directory is no entry. */
+function checkEntries(dir: string, tree: string, { plugins }: Manifest): void {
+  // Each line is `<mode> <type> <object>\t<path>`, and the mode of a file starts with 100.
+  const files = git(dir, ['ls-tree', '-r', '-z', tree])
+    .split('\0')
+    .filter((line) => line.startsWith('100'))
+    .map((line) => line.slice(line.indexOf('\t') + 1))
   for (const { entry } of plugins)
-    if (entry !== undefined)
-      assert(
-        // A directory or a symbolic link has another mode.
-        git(dir, ['ls-tree', 'HEAD', '--', entry]).startsWith('100'),
-        `${entry} is not a file in the current commit`,
-      )
+    if (entry !== undefined) assert(files.includes(entry), `${entry} is not a file in the commit`)
 }
 
 const serialize = (manifest: Manifest) => `${JSON.stringify(manifest, null, 2)}\n`
@@ -108,7 +108,6 @@ export function commitBuild(dir: string, version: string): void {
   checkVersion(version)
   checkBuild(dir)
   const source = readManifest(dir, 'HEAD')
-  checkEntries(dir, source)
   const tree = writeTree(dir, {
     version,
     tx: supportedTx,
@@ -117,6 +116,7 @@ export function commitBuild(dir: string, version: string): void {
       provides: { version },
     })),
   })
+  checkEntries(dir, tree, source)
   // `tx update` only moves to a commit that has the installed one in its history.
   const parents = [...latestBuilds(dir), git(dir, ['rev-parse', 'HEAD'])]
   const commit = git(dir, [

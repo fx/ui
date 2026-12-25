@@ -43,7 +43,7 @@ This does steps 2 and 3 from the tag `ui-v2.0.0`. If the tag `v2.0.0` is there a
 
 `.tx/config.json` on `main` names files that only the tags have. Its `tx` range, `<0.0.0-0`, matches no version of tx, so tx never installs `main` itself. It takes the newest release in `versions` instead.
 
-The `entry` of a plugin is source code. The script that makes the commit behind a tag refuses one that is not a file in the current commit. For an entry, tx may fetch only its directory, so nothing in `src/cells/` imports a file from outside it.
+The `entry` of a plugin is source code. The script that makes the commit behind a tag refuses one that is not a file in that commit. For an entry, tx may fetch only its directory, so nothing in `src/cells/` imports a file from outside it.
 
 Each build commit has all earlier builds in its history, so that `tx update` can move from one to the next.
 
