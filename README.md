@@ -302,7 +302,7 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 }
 ```
 
-`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. Until every move has settled, all of them stay on top of new `items`; after that, the next new array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
 
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 

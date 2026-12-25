@@ -462,13 +462,80 @@ describe('Board moves', () => {
     expect(status()).toHaveTextContent(/^Empty Oak could not be moved\.$/)
   })
 
-  it('uses the end of the lane when the next card has left it', async () => {
-    const { onMove } = deferred()
+  it('keeps the arrangement when a move is published before a later one is saved', async () => {
+    const { onMove, settle } = deferred()
+    const medium = (plant: Plant): Plant => ({ ...plant, light: 'medium' })
+    const c: Plant = { ...fern9, light: 'low' }
+    const [a, b, d] = [medium(fern10), medium(basil), medium(rose)]
+    const { update } = setup({ onMove, items: [a, b, c, d] })
+    await choose('Fern 9', 'Half sun')
+    await choose('Fern 9', 'Move up')
+    await choose('Fern 9', 'Move up')
+    await choose('basil', 'Full sun')
+    const arranged = { 'Half sun': ['Fern 10', 'Fern 9', 'Älpine rose'], 'Full sun': ['basil'] }
+    expect(layout()).toMatchObject(arranged)
+    const published = [a, medium(fern9), { ...b, light: 'high' as const }, d]
+    update({ items: published })
+    expect(layout()).toMatchObject(arranged)
+    for (const index of [0, 1, 2, 3]) {
+      await settle(index, 'resolve')
+      expect(layout()).toMatchObject(arranged)
+    }
+  })
+
+  it('keeps a card in front of one whose move is saved', async () => {
+    const { onMove, settle } = deferred()
     const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('basil', 'Half sun')
+    await choose('basil', 'Move up')
+    await settle(0, 'resolve')
+    update({ items: [...plants, { ...oak, light: 'medium' }] })
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'basil', 'Oak'])
+  })
+
+  it('uses the end of the lane when the move of the next card fails', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove, items: [fern10, basil, oak] })
+    await choose('Oak', 'Full sun')
     await choose('Oak', 'Move up')
-    expect(layout()['Shade lover']).toEqual(['Oak', 'Fern 10'])
-    update({ items: [oak, { ...fern9, light: 'low' }, { ...fern10, light: 'high' }] })
-    expect(layout()).toMatchObject({ 'Shade lover': ['Fern 9', 'Oak'], 'Full sun': ['Fern 10'] })
+    await choose('Fern 10', 'Full sun')
+    await choose('Fern 10', 'Move up')
+    await choose('Fern 10', 'Move up')
+    expect(layout()['Full sun']).toEqual(['Fern 10', 'Oak', 'basil'])
+    await settle(0, 'reject')
+    await settle(1, 'reject')
+    expect(layout()).toMatchObject({ 'Shade lover': ['Oak'], 'Full sun': ['basil', 'Fern 10'] })
+  })
+
+  it('shows what others change in the items while a save is under way', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Move up')
+    expect(layout()['Half sun']).toEqual(['Oak', 'Fern 9'])
+
+    // The next card has gone, one is new, and one has another name and lane.
+    const fern = { ...fern10, name: 'Fern 11', light: 'high' as const }
+    const moss: Plant = { ...fern9, id: 6, name: 'Moss' }
+    const items = [moss, oak, fern, basil]
+    update({ items })
+    const others = { 'Shade lover': ['Fern 11'], 'Full sun': ['basil'] }
+    expect(layout()).toEqual({ ...others, 'Half sun': ['Oak', 'Moss'] })
+    await choose('Fern 11', 'Half sun')
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: null })
+    await choose('Fern 11', 'Move up')
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: moss })
+    // The new one has gone again.
+    update({ items: [oak, fern, basil] })
+    expect(layout()['Half sun']).toEqual(['Oak', 'Fern 11'])
+
+    for (const index of [0, 1, 2, 3]) await settle(index, 'resolve')
+    expect(layout()).toEqual({
+      'Shade lover': ['Oak'],
+      'Half sun': [],
+      'Full sun': ['Fern 11', 'basil'],
+    })
   })
 
   it('announces the same text again', async () => {

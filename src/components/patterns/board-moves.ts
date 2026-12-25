@@ -17,7 +17,6 @@ interface Lane<Item> {
   items: Item[]
 }
 
-/** One entry in the log of moves. */
 interface Move<Item extends ResourceItem> {
   item: Item
   /** The id of the field that the lanes come from. */
@@ -29,8 +28,15 @@ interface Move<Item extends ResourceItem> {
   saved: boolean
 }
 
-interface MoveState<Item extends ResourceItem> {
+/** The moves of the user, and the items that they start from. */
+interface Log<Item extends ResourceItem> {
+  /** The `items` at the first move, then those that were new at a later one. */
+  snapshot: readonly Item[]
   moves: readonly Move<Item>[]
+}
+
+interface MoveState<Item extends ResourceItem> {
+  log: Log<Item>
   message: string
   /** Counts the messages, to announce the same one again. */
   messageId: number
@@ -38,7 +44,9 @@ interface MoveState<Item extends ResourceItem> {
 
 type MoveAction<Item extends ResourceItem> =
   | { type: 'start' | 'save' | 'fail'; move: Move<Item> }
-  | { type: 'prune' }
+  | { type: 'settle' }
+
+const noMoves = { snapshot: [], moves: [] }
 
 function findCard<Item extends ResourceItem>(
   lanes: readonly Lane<Item>[],
@@ -52,20 +60,26 @@ function findCard<Item extends ResourceItem>(
   return undefined
 }
 
-/** Puts the items in their lanes, then repeats the moves between these in order. */
+function addNew<Item extends ResourceItem>(snapshot: readonly Item[], items: readonly Item[]) {
+  const known = new Set(snapshot.map(({ id }) => id))
+  return [...snapshot, ...items.filter(({ id }) => !known.has(id))]
+}
+
+/** Repeats the moves on the snapshot, then shows the cards as they are in `items` now. */
 function arrange<Item extends ResourceItem>(
   field: ResourceField<Item>,
   items: readonly Item[],
-  moves: readonly Move<Item>[],
+  { snapshot, moves }: Log<Item>,
 ): Lane<Item>[] {
-  const lanes = filterChoices(field, items, []).map<Lane<Item>>(({ value, label }) => ({
+  const cards = addNew(snapshot, items)
+  const lanes = filterChoices(field, cards, []).map<Lane<Item>>(({ value, label }) => ({
     value,
     label,
     extra: !field.options?.some((option) => option.value === value),
     items: [],
   }))
   const byValue = new Map(lanes.map((lane) => [lane.value, lane]))
-  for (const item of items) {
+  for (const item of cards) {
     const [entry] = fieldEntries(field, item)
     byValue.get(entry === undefined ? '' : entryKey(entry))?.items.push(item)
   }
@@ -78,11 +92,15 @@ function arrange<Item extends ResourceItem>(
     const index = to.items.findIndex(({ id }) => id === move.before)
     to.items.splice(index === -1 ? to.items.length : index, 0, card.item)
   }
-  return lanes.filter(({ extra, items: cards }) => !extra || cards.length > 0)
+  // Only now, because a move may be in front of a card that has gone since then.
+  const current = new Map(items.map((item) => [item.id, item]))
+  for (const lane of lanes) lane.items = lane.items.flatMap(({ id }) => current.get(id) ?? [])
+  return lanes.filter((lane) => !lane.extra || lane.items.length > 0)
 }
 
 /**
- * The lanes of a board with the moves that `items` may not have yet, and what to announce of them.
+ * The lanes of a board, and what to announce of its moves. While any save is under way, the board
+ * shows the arrangement that the user made. When every move has settled, `items` count.
  * Internal: a part of `Board`.
  */
 function useMoves<Item extends ResourceItem>(
@@ -91,29 +109,28 @@ function useMoves<Item extends ResourceItem>(
   titleText: (item: Item) => string,
   onMove: OnMove<Item> | undefined,
 ) {
-  // Moves build on each other, so they go together: when all are saved and the parent has new items.
-  const dropDone = (moves: readonly Move<Item>[]) => {
-    const last = moves.at(-1)
-    return last && last.base !== items && moves.every(({ saved }) => saved) ? [] : moves
-  }
+  /** Drops the moves when all are saved and the parent has new items. */
+  const settle = (log: Log<Item>): Log<Item> =>
+    log.moves.every(({ saved }) => saved) && log.moves.at(-1)?.base !== items ? noMoves : log
   // React calls this while it renders, so it knows the current items.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
-    if (action.type === 'prune') return { ...state, moves: dropDone(state.moves) }
+    const { snapshot, moves } = state.log
+    if (action.type === 'settle') return { ...state, log: settle(state.log) }
     const { type, move } = action
     if (type === 'save') {
-      const moves = state.moves.map((other) => (other === move ? { ...move, saved: true } : other))
-      return { ...state, moves }
+      const saved = moves.map((other) => (other === move ? { ...move, saved: true } : other))
+      return { ...state, log: { snapshot, moves: saved } }
     }
     const failed = type === 'fail'
-    const moves = failed
-      ? dropDone(state.moves.filter((other) => other !== move))
-      : [...state.moves, move]
-    const ofCard = state.moves.filter(
+    const log = failed
+      ? settle({ snapshot, moves: moves.filter((other) => other !== move) })
+      : { snapshot: addNew(snapshot, items), moves: [...moves, move] }
+    const ofCard = moves.filter(
       ({ item, field }) => item.id === move.item.id && field === move.field,
     )
     // The card was moved again since then, and that place stands.
-    if (failed && ofCard.at(-1) !== move) return { ...state, moves }
-    const lanes = move.field === laneField.id ? arrange(laneField, items, moves) : []
+    if (failed && ofCard.at(-1) !== move) return { ...state, log }
+    const lanes = move.field === laneField.id ? arrange(laneField, items, log) : []
     const card = findCard(lanes, move.item.id)
     const title = titleText(move.item)
     let message = failed ? `${title} could not be moved.` : ''
@@ -123,15 +140,15 @@ function useMoves<Item extends ResourceItem>(
         ? `${message} It is back in ${label}.`
         : `${title} moved to ${label}, ${card.index + 1} of ${cards.length}`
     }
-    return { moves, message, messageId: state.messageId + 1 }
+    return { log, message, messageId: state.messageId + 1 }
   }
-  const [{ moves, message, messageId }, dispatch] = React.useReducer(reduce, {
-    moves: [],
+  const [{ log, message, messageId }, dispatch] = React.useReducer(reduce, {
+    log: noMoves,
     message: '',
     messageId: 0,
   })
-  if (dropDone(moves) !== moves) dispatch({ type: 'prune' })
-  const lanes = arrange(laneField, items, moves)
+  if (settle(log) !== log) dispatch({ type: 'settle' })
+  const lanes = arrange(laneField, items, log)
 
   /** Returns false if the card is there already. */
   const moveCard = (item: Item, lane: string, before: Item | null) => {
