@@ -1,6 +1,18 @@
 import type { Text, WrapRequest } from './api.ts'
 import { cells, clean, clusters, cut } from './measure.ts'
 
+const isWord = (cluster: string) => /^[\p{Letter}\p{Number}]/u.test(cluster)
+const isOpening = (cluster: string) =>
+  /^[\p{Open_Punctuation}\p{Initial_Punctuation}]/u.test(cluster)
+const isPunctuation = (cluster: string) => /^\p{Punctuation}/u.test(cluster)
+
+/** Whether a line can end between two clusters that are not spaces, by the cells they take. */
+function canBreak(before: string, cellsBefore: number, after: string, cells: number): boolean {
+  if (cells === 2 && cellsBefore === 2) return true
+  if (cellsBefore === 2) return isWord(after) && !isOpening(before)
+  return cells === 2 && isWord(before) && (isOpening(after) || !isPunctuation(after))
+}
+
 /** The lines of a text without line breaks, one at a time. */
 function* linesOf(text: string, space: number): Generator<string> {
   let start = 0
@@ -24,7 +36,7 @@ function* linesOf(text: string, space: number): Generator<string> {
     const size = cells(cluster)
     // Spaces never start a line. Those after its last word do not count.
     if (cluster !== ' ') {
-      if (before === ' ' || (size === 2 && cellsBefore === 2)) {
+      if (before === ' ' || canBreak(before, cellsBefore, cluster, size)) {
         next = position
         usedBefore = used
       }

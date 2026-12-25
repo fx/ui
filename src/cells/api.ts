@@ -96,7 +96,7 @@ export interface KeyHintsRequest {
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
   tabs(request: TabsRequest): Promise<Row>
-  /** Breaks text into lines, at spaces and between wide characters. Style the text node yourself. */
+  /** Breaks text into lines, at spaces and beside wide characters. Style the text node yourself. */
   wrap(request: WrapRequest): Promise<Text>
   /** Draws keys with what they do. */
   keyHints(request: KeyHintsRequest): Promise<Rows>
