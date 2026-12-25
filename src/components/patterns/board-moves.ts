@@ -20,6 +20,8 @@ interface Lane<Item> {
 /** A move that `items` may not have yet. */
 interface Move<Item extends ResourceItem> {
   item: Item
+  /** The id of the field that the lanes come from. */
+  field: string
   lane: string
   before: Item['id'] | null
   /** The `items` that it was made on. */
@@ -50,7 +52,7 @@ function findCard<Item extends ResourceItem>(
   return undefined
 }
 
-/** Puts the items in their lanes, then repeats the moves in order. */
+/** Puts the items in their lanes, then repeats the moves between these in order. */
 function arrange<Item extends ResourceItem>(
   field: ResourceField<Item>,
   items: readonly Item[],
@@ -68,6 +70,7 @@ function arrange<Item extends ResourceItem>(
     byValue.get(entry === undefined ? '' : entryKey(entry))?.items.push(item)
   }
   for (const move of moves) {
+    if (move.field !== field.id) continue
     const card = findCard(lanes, move.item.id)
     const to = byValue.get(move.lane)
     if (!card || !to) continue
@@ -94,18 +97,27 @@ function useMoves<Item extends ResourceItem>(
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
     if (action.type === 'prune') return { ...state, moves: state.moves.filter(isCurrent) }
     const { type, move } = action
+    // A later move of the card was saved before this one.
+    if (type !== 'start' && !state.moves.includes(move)) return state
+    const sameCard = state.moves.filter(
+      ({ item, field }) => item.id === move.item.id && field === move.field,
+    )
     if (type === 'save') {
-      const moves = state.moves.map((other) => (other === move ? { ...move, saved: true } : other))
+      const older = sameCard.slice(0, sameCard.indexOf(move))
+      const moves = state.moves
+        .filter((other) => !older.includes(other))
+        .map((other) => (other === move ? { ...move, saved: true } : other))
       return { ...state, moves }
     }
     const failed = type === 'fail'
     const moves = failed ? state.moves.filter((other) => other !== move) : [...state.moves, move]
-    const card = findCard(arrange(laneField, items, moves), move.item.id)
+    const lanes = move.field === laneField.id ? arrange(laneField, items, moves) : []
+    const card = findCard(lanes, move.item.id)
     const title = titleText(move.item)
     let message = failed ? `${title} could not be moved.` : ''
     if (card && failed) {
       // Not back if it was moved again since then.
-      const isLast = state.moves.filter(({ item }) => item.id === move.item.id).at(-1) === move
+      const isLast = sameCard.at(-1) === move
       message += ` It is ${isLast ? 'back ' : ''}in ${card.lane.label}.`
     } else if (card) {
       message = `${title} moved to ${card.lane.label}, ${card.index + 1} of ${card.lane.items.length}`
@@ -126,7 +138,14 @@ function useMoves<Item extends ResourceItem>(
     if (!onMove || !card) return false
     const next = card.lane.items[card.index + 1] ?? null
     if (card.lane.value === lane && next === before) return false
-    const move = { item, lane, before: before?.id ?? null, base: items, saved: false }
+    const move = {
+      item,
+      field: laneField.id,
+      lane,
+      before: before?.id ?? null,
+      base: items,
+      saved: false,
+    }
     dispatch({ type: 'start', move })
     // Async, to catch what `onMove` throws too.
     const save = async () => onMove(item, { lane, before })

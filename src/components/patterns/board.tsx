@@ -64,6 +64,12 @@ function getLaneField<Item>(fields: readonly ResourceField<Item>[], id: string) 
   return field
 }
 
+function getTitleField<Item>(fields: readonly ResourceField<Item>[]) {
+  const field = fields.find(({ hidden }) => !hidden)
+  if (!field) throw new Error('Board: there is no visible field')
+  return field
+}
+
 /** Items as cards in lanes, one lane for each option of a field. */
 function Board<Item extends ResourceItem>({
   label,
@@ -85,10 +91,12 @@ function Board<Item extends ResourceItem>({
 }: BoardProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
   const laneField = getLaneField(fields, laneFieldId)
-  const titleField = fields.find(({ hidden }) => !hidden) ?? laneField
+  const titleField = getTitleField(fields)
   const titleText = (item: Item) => entriesText(titleField, fieldEntries(titleField, item))
   const { lanes, moveCard, message, messageId } = useMoves(items, laneField, titleText, onMove)
-  const details = cardFields.flatMap((id) => fields.find((field) => field.id === id) ?? [])
+  const details = cardFields.flatMap(
+    (id) => fields.find((field) => field.id === id && !field.hidden) ?? [],
+  )
 
   const focused = React.useRef<FocusedCard>(null)
   const dragged = React.useRef<Item['id']>(undefined)
@@ -163,9 +171,9 @@ function Board<Item extends ResourceItem>({
     >
       {/* Always there, so that a change is announced. */}
       <output className="sr-only">
-        {pending && 'Loading'}
-        {isEmpty && 'Empty'}
-        {items.length > 0 && <span key={messageId}>{message}</span>}
+        {pending && 'Loading '}
+        {isEmpty && 'Empty '}
+        <span key={messageId}>{message}</span>
       </output>
       <LoadError error={error} onRetry={onRetry} />
       {isEmpty && empty}

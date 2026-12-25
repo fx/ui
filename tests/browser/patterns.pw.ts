@@ -253,6 +253,24 @@ test('moves a card in its lane with the mouse, and gives up with Escape', async 
   await expect(cards(page, 'Growing')).toHaveText(['Moss', 'Fern', 'Lavender'])
 })
 
+test('keeps the order of the cards when a plant is edited', async ({ page }) => {
+  await page.goto('/patterns.html?board')
+  await button(page, 'Move Fern').click()
+  await page.getByRole('menuitem', { name: 'Move down' }).click()
+  await expect(cards(page, 'Growing')).toHaveText(['Lavender', 'Fern', 'Moss'])
+  // Until the page has the new order.
+  await page.waitForTimeout(400)
+  await cards(page, 'Growing').filter({ hasText: 'Moss' }).click()
+  await button(page, 'Edit').click()
+  await dialog(page).getByRole('button', { name: 'Little' }).click()
+  await field(page, 'Name').fill('Peat moss')
+  await button(page, 'Save').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Peat moss')
+  await page.getByRole('link', { name: 'Plants' }).click()
+  await page.getByRole('link', { name: 'Board' }).click()
+  await expect(cards(page, 'Growing')).toHaveText(['Lavender', 'Fern', 'Peat moss'])
+})
+
 test('drags a card by its link', async ({ page }) => {
   await page.goto('/patterns.html?board')
   const link = cards(page, 'Growing').filter({ hasText: 'Moss' })

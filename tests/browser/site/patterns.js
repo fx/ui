@@ -305,7 +305,9 @@ function Garden() {
   const [plants, setPlants] = useState(firstPlants)
   const onSave = (saved) =>
     setPlants((all) =>
-      [...all.filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.id - b.id),
+      all.some(({ id }) => id === saved.id)
+        ? all.map((plant) => (plant.id === saved.id ? saved : plant))
+        : [...all, saved],
     )
   const page = useRef(null)
   const shown = useRef(address)

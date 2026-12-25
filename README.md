@@ -268,20 +268,38 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 **Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
 
 ```tsx
-const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+import { applyResourceView, Board, ResourceFilters, type ResourceView } from '@fx/ui'
+import { useMemo, useState } from 'react'
 
-<ResourceFilters label="plants" items={plants} fields={fields} view={view} onViewChange={setView} />
-<Board
-  label="plants"
-  items={shown}
-  fields={fields}
-  laneField="status"
-  cardFields={['bed', 'planted']}
-  onMove={async (plant, { lane, before }) => {
-    await savePlace(plant.id, lane, before?.id)
-    setPlants(await loadPlants())
-  }}
-/>
+interface PlantBoardProps {
+  plants: Plant[]
+  /** Saves the place, then loads the plants again. */
+  savePlace: (id: number, lane: string, before?: number) => Promise<void>
+}
+
+function PlantBoard({ plants, savePlace }: PlantBoardProps) {
+  const [view, setView] = useState<ResourceView>({})
+  const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+  return (
+    <>
+      <ResourceFilters
+        label="plants"
+        items={plants}
+        fields={fields}
+        view={view}
+        onViewChange={setView}
+      />
+      <Board
+        label="plants"
+        items={shown}
+        fields={fields}
+        laneField="status"
+        cardFields={['bed', 'planted']}
+        onMove={(plant, { lane, before }) => savePlace(plant.id, lane, before?.id)}
+      />
+    </>
+  )
+}
 ```
 
 `before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. Until the promise settles, the move also stays on top of new `items`; after that, the next new array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.

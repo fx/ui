@@ -10,6 +10,7 @@ import {
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Board, type BoardProps } from '../board'
+import type { ResourceField } from '../resource'
 import { fields, type Plant, plants } from './plants'
 
 const [fern10, basil, fern9, rose] = plants as [Plant, Plant, Plant, Plant]
@@ -141,6 +142,21 @@ describe('Board', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => setup({ laneField })).toThrow(`there is no field "${laneField}" with options`)
     vi.restoreAllMocks()
+  })
+
+  it('refuses fields that are all hidden', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const hidden = fields.map((field) => ({ ...field, hidden: true }))
+    expect(() => setup({ fields: hidden })).toThrow('Board: there is no visible field')
+    vi.restoreAllMocks()
+  })
+
+  it('does not show a hidden field on a card', () => {
+    setup({
+      fields: [...fields, { id: 'id', label: 'Id', hidden: true }],
+      cardFields: ['id', 'height'],
+    })
+    expect(within(card('basil')).getByRole('term')).toHaveTextContent('Height')
   })
 
   it('shows the title as a link, and the chosen fields', () => {
@@ -344,6 +360,55 @@ describe('Board moves', () => {
     await settle(1, 'reject')
     expect(layout()['Half sun']).toEqual(['Fern 9', 'Oak'])
     expect(status()).toHaveTextContent(/^Oak could not be moved\. It is back in Half sun\.$/)
+  })
+
+  it.each([
+    'resolve',
+    'reject',
+  ] as const)('keeps the last place of a card when an earlier move settles after it (%s)', async (how) => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await settle(1, 'resolve')
+    update({ items: [...plants, { ...oak, light: 'high' }] })
+    expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
+    const message = status().firstElementChild
+    await settle(0, how)
+    expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
+    expect(status()).toHaveTextContent(/^Oak moved to Full sun, 2 of 2$/)
+    expect(status().firstElementChild).toBe(message)
+  })
+
+  it('repeats a move only in the lanes of its own field', async () => {
+    const options = [
+      { value: 'low', label: 'Low shelf' },
+      { value: 'high', label: 'High shelf' },
+    ]
+    const shelf: ResourceField<Plant> = { id: 'shelf', label: 'Shelf', value: () => 'low', options }
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, fields: [...fields, shelf], items: [fern10, oak] })
+    await choose('Oak', 'Full sun')
+    update({ laneField: 'shelf' })
+    expect(layout()).toEqual({ 'Low shelf': ['Fern 10', 'Oak'], 'High shelf': [] })
+    await choose('Oak', 'High shelf')
+    await settle(1, 'resolve')
+    update({ laneField: 'light' })
+    expect(layout()).toMatchObject({ 'Shade lover': ['Fern 10'], 'Full sun': ['Oak'] })
+
+    update({ laneField: 'shelf' })
+    await settle(0, 'reject')
+    expect(layout()).toEqual({ 'Low shelf': ['Fern 10'], 'High shelf': ['Oak'] })
+    expect(status()).toHaveTextContent(/^Oak could not be moved\.$/)
+  })
+
+  it('says that a move failed when the board has become empty', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    update({ items: [] })
+    await settle(0, 'reject')
+    expect(status()).toHaveTextContent(/^Empty Oak could not be moved\.$/)
   })
 
   it('uses the end of the lane when the next card has left it', async () => {
