@@ -31,3 +31,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Draw prose in the text colour of whatever it is placed on.
 - [x] Disable the chips of a combobox together with its input.
 - [x] Add patterns above the components: a page frame, a resource list with search, filters and sorting, a detail view and a form dialog.
+- [x] Keep a confirmation dialog working when its error goes away in browsers where scrolling returns a promise.
