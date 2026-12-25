@@ -15,9 +15,9 @@
     "brotli": 13937
   },
   "markdown.js": {
-    "raw": 111014,
-    "gzip": 36400,
-    "brotli": 31141
+    "raw": 111123,
+    "gzip": 36465,
+    "brotli": 31229
   },
   "shared.js": {
     "raw": 32281,

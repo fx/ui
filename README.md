@@ -421,7 +421,7 @@ It knows CommonMark and GitHub's tables, task lists, strikethrough and bare link
 - HTML in the text is shown as text.
 - Links go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
 - Images are links, because loading one tells its host about the reader. `images` shows those from `http`, `https` and relative addresses.
-- Text that would take the parser too long is shown as it is: above 100,000 characters, 4,000 lines (each quote or list that starts on a line counts as one more), about 2,000 of the characters `* _ ~ [ < !` without a blank line between them, 200 punctuation characters in a row, or 100 levels of nesting (about 50 of lists). Many blocks with hundreds of those characters each also add up to the limit. The slowest texts found below the limits took about 1.5 seconds to parse in Node.js on a server, so slower devices need longer.
+- Text that would take the parser too long is shown as it is: above 100,000 characters, 4,000 lines (each quote or list that starts on a line counts as one more), about 2,000 of the characters `* _ ~ [ < !` without a blank line between them, 200 punctuation characters in a row, 100 levels of nesting, or about 50 quotes and lists in each other (two columns of indentation before a quote or list count as one). Many blocks with hundreds of those characters each also add up to the limit. The slowest texts found below the limits took about 1.5 seconds to parse in Node.js on a server, so slower devices need longer.
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 

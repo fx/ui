@@ -38,6 +38,7 @@ function Markdown({ children, images = false, ...props }: MarkdownProps) {
 const maxLength = 100_000
 const maxLines = 4000
 const maxMarks = 2000
+const maxContainers = 55
 const maxDepth = 100
 
 /** The quotes and lists that start on a line. */
@@ -48,7 +49,8 @@ const longPunctuation = /(?:[!"'),.:;?\]_~*]|&[a-z]+;){201}/i
 
 /**
  * The parser's time grows with the square of the number of lines, quotes and lists, and of the
- * marks between two blank lines. Deep nesting on a line overflows its stack.
+ * marks between two blank lines. Deep nesting overflows its stack. Text in a list is indented by
+ * at least two columns, so the indentation shows how many lists a line can be in.
  */
 function isTooComplex(source: string): boolean {
   if (source.length > maxLength || longPunctuation.test(source)) return true
@@ -56,8 +58,10 @@ function isTooComplex(source: string): boolean {
   let lines = 0
   for (const line of text.split('\n')) {
     const start = line.match(containers)?.[0] ?? ''
-    lines += 1 + count(start, /[>+*-]|\d+/g)
-    if (start.length > maxDepth || lines > maxLines) return true
+    const markers = count(start, /[>+*-]|\d+/g)
+    const indentation = start.replace(/(?:[>+*-]|\d+[.)]) ?/g, '').replace(/\t/g, '    ')
+    lines += 1 + markers
+    if (indentation.length / 2 + markers > maxContainers || lines > maxLines) return true
   }
   const blocks = text.split(/\n[ \t]*\n/)
   const cost = blocks.reduce((sum, block) => sum + count(block, /[!*_~[<]/g) ** 2, 0)
@@ -86,7 +90,9 @@ interface Context {
   inLink: boolean
 }
 
-function renderMarkdown(source: string, images: boolean): React.ReactNode {
+function renderMarkdown(text: string, images: boolean): React.ReactNode {
+  // The parser skips a byte order mark, so the check must not see any.
+  const source = text.replace(/^\uFEFF+/, '')
   if (isTooComplex(source)) return plainText(source)
   const root = fromMarkdown(source, options)
   if (isTooDeep(root)) return plainText(source)

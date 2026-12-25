@@ -144,7 +144,7 @@ describe('Markdown with untrusted input', () => {
   it.each([
     ['quotes above the limit', many('>')],
     ['lists above the limit', `${many('- ')}a`],
-    ['quotes', `${many('>', 98)}a`],
+    ['quotes', `${many('>', 55)}a`],
     ['quotes on many lines', many(`${many('> ', 49)}a\n\n`, 78)],
     ['quotes with blank lines between', many('> a\n\n', 1300)],
     ['lists on many lines', many(`${many('- ', 49)}a\n`, 79)],
@@ -152,6 +152,10 @@ describe('Markdown with untrusted input', () => {
     [
       'lists that get deeper',
       Array.from({ length: 1900 }, (_, i) => `${many(' ', (i % 45) * 2)}- a`).join('\n'),
+    ],
+    [
+      'text in deep lists',
+      `${Array.from({ length: 54 }, (_, i) => `${many('  ', i)}- a\n`).join('')}${many(`${many('\t', 27)}b\n`, 1500)}`,
     ],
     ['quotes and lists', many(`${many('> - ', 24)}a\n`, 80)],
     ['lines that continue a quote', `> a\n${many('b\n', 3990)}`],
@@ -200,7 +204,13 @@ describe('Markdown with untrusted input', () => {
     ['nesting of marks', `${many('*a ', 400)}${many('b* ', 400)}`],
     [
       'nesting of different kinds',
-      many('>', 60) + many('- ', 20) + many('*a ', 20) + many('b* ', 20),
+      many('>', 40) + many('- ', 5) + many('*a ', 60) + many('b* ', 60),
+    ],
+    ['quotes after a byte order mark', `\uFEFF${many('>')}a`],
+    ['lists after byte order marks', `\uFEFF\uFEFF${many('- ', 3000)}a`],
+    [
+      'lists that go on in the next line',
+      Array.from({ length: 50 }, (_, i) => `${many('\t', i * 10)}${many('- ', 20)}a`).join('\n'),
     ],
     ['characters', many('a ', 50_001)],
     ['lines', many('a\n', 4001)],
@@ -215,7 +225,12 @@ describe('Markdown with untrusted input', () => {
     const element = show(source)
     expect(element.children).toHaveLength(1)
     expect(element.firstElementChild).toHaveClass('whitespace-pre-wrap')
-    expect(element.textContent).toBe(source)
+    expect(element.textContent).toBe(source.replace(/^\uFEFF+/, ''))
+  })
+
+  it('renders code that is indented far', () => {
+    const code = `${many(' ', 101)}- x`
+    expect(show(`# a\n\n\`\`\`\n${code}\n\`\`\``).querySelector('pre')?.textContent).toBe(code)
   })
 
   it('renders nesting up to the limit completely on a server', () => {
