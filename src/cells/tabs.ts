@@ -10,7 +10,7 @@ export function tabs({ tabs, active, width, focused = true, click }: TabsRequest
     type: 'text',
     text,
     variable: index !== activeIndex ? 'muted' : focused ? 'cursor' : 'strong',
-    ...(click !== undefined && { click: clean(`${click}${tabs[index]?.id}`) }),
+    ...(click !== undefined && { click: `${click}${tabs[index]?.id}` }),
   })
   if (width === undefined || tabs.length === 0)
     return {

@@ -106,9 +106,11 @@ const wide =
   /(?!\p{Regional_Indicator})\p{Emoji_Presentation}|[\u1100-\u115f\u17a4\u17d8\u2329\u232a\u2630-\u2637\u268a-\u268f\u2e80-\u303e\u3041-\u3247\u3250-\ua48c\ua490-\ua4c6\ua960-\ua97c\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6b\uff01-\uff60\uffe0-\uffe6\u{16fe0}-\u{18df2}\u{1aff0}-\u{1b2fb}\u{1d300}-\u{1d356}\u{1d360}-\u{1d376}\u{1f200}-\u{1f265}\u{20000}-\u{2fffd}\u{30000}-\u{3fffd}]/u
 /** Characters in the ranges of `wide` that are not. */
 const notWide = /[\u302a-\u302f\u3099\u309a\u3164\u{16fe4}\u{16ff0}\u{16ff1}]/u
-/** Emoji that a text selector after them makes narrow. The others stay wide in tx. */
+/** Characters that a selector after them makes wide. */
+const selectedWide = /(?!\p{Regional_Indicator})\p{Emoji}\ufe0f|[\u2018\u2019\u201c\u201d]\ufe01/u
+/** Emoji that a selector after them makes narrow. The others stay wide in tx. */
 const textEmoji =
-  /^(?:(?=\p{Emoji_Presentation})[\u2300-\u2bff]|[\u{1f004}\u{1f30d}-\u{1f30f}\u{1f315}\u{1f31c}\u{1f378}\u{1f393}\u{1f3a7}\u{1f3ac}-\u{1f3ae}\u{1f3c2}\u{1f3c4}\u{1f3c6}\u{1f3ca}\u{1f3e0}\u{1f3ed}\u{1f408}\u{1f415}\u{1f41f}\u{1f426}\u{1f442}\u{1f446}-\u{1f449}\u{1f44d}-\u{1f44e}\u{1f453}\u{1f46a}\u{1f47d}\u{1f4a3}\u{1f4b0}\u{1f4b3}\u{1f4bb}\u{1f4bf}\u{1f4cb}\u{1f4da}\u{1f4df}\u{1f4e4}-\u{1f4e6}\u{1f4ea}-\u{1f4ed}\u{1f4f7}\u{1f4f9}-\u{1f4fb}\u{1f508}\u{1f50d}\u{1f512}-\u{1f513}\u{1f550}-\u{1f567}\u{1f610}\u{1f687}\u{1f68d}\u{1f691}\u{1f694}\u{1f698}\u{1f6ad}\u{1f6b2}\u{1f6b9}-\u{1f6ba}\u{1f6bc}])\ufe0e/u
+  /(?:(?=\p{Emoji_Presentation})[\u2300-\u2bff]|[\u{1f004}\u{1f30d}-\u{1f30f}\u{1f315}\u{1f31c}\u{1f378}\u{1f393}\u{1f3a7}\u{1f3ac}-\u{1f3ae}\u{1f3c2}\u{1f3c4}\u{1f3c6}\u{1f3ca}\u{1f3e0}\u{1f3ed}\u{1f408}\u{1f415}\u{1f41f}\u{1f426}\u{1f442}\u{1f446}-\u{1f449}\u{1f44d}-\u{1f44e}\u{1f453}\u{1f46a}\u{1f47d}\u{1f4a3}\u{1f4b0}\u{1f4b3}\u{1f4bb}\u{1f4bf}\u{1f4cb}\u{1f4da}\u{1f4df}\u{1f4e4}-\u{1f4e6}\u{1f4ea}-\u{1f4ed}\u{1f4f7}\u{1f4f9}-\u{1f4fb}\u{1f508}\u{1f50d}\u{1f512}-\u{1f513}\u{1f550}-\u{1f567}\u{1f610}\u{1f687}\u{1f68d}\u{1f691}\u{1f694}\u{1f698}\u{1f6ad}\u{1f6b2}\u{1f6b9}-\u{1f6ba}\u{1f6bc}])\ufe0e/gu
 /** Khmer consonants that a sign before them puts below another one, where they take no cell. */
 const belowKhmer =
   /\u17d2[\u1780-\u1782\u1784-\u1787\u1789-\u178c\u178e-\u1793\u1795-\u1798\u179b-\u179d\u17a0\u17a2\u17a7\u17ab\u17ac\u17af]/g
@@ -123,12 +125,9 @@ function cellsOfPoint(point: string): number {
 export function cells(cluster: string): number {
   if (isAscii(cluster) && cluster.length === 1) return 1
   if (/^\p{Cc}/u.test(cluster)) return 0
-  if (/^(?!\p{Regional_Indicator})\p{Emoji}\ufe0f/u.test(cluster)) return 2
-  if (textEmoji.test(cluster)) return 1
-  // This selector asks for the wide form of a quotation mark.
-  if (/^[\u2018\u2019\u201c\u201d]\ufe01/.test(cluster)) return 2
+  if (selectedWide.test(cluster)) return 2
   let sum = 0
-  for (const point of cluster.replace(belowKhmer, '')) {
+  for (const point of cluster.replace(textEmoji, 'a').replace(belowKhmer, '')) {
     sum += cellsOfPoint(point)
     if (sum >= 2) return 2
   }
@@ -142,6 +141,17 @@ export function width(text: string): number {
   return sum
 }
 
+/** Removes the spaces at the end, but not one that belongs to a cluster, as after U+0600. */
+export function trimEnd(text: string): string {
+  let end = text.length
+  while (
+    text[end - 1] === ' ' &&
+    !prepend.test([...text.slice(Math.max(end - 3, 0), end - 1)].at(-1) ?? '')
+  )
+    end--
+  return text.slice(0, end)
+}
+
 /** Text that is wider than the space loses its end, and gets `…` instead. */
 export function cut(text: string, space: number): string {
   let used = 0
@@ -149,7 +159,7 @@ export function cut(text: string, space: number): string {
   let kept = 0
   for (const cluster of clusters(text)) {
     used += cells(cluster)
-    if (used > space) return `${text.slice(0, kept).trimEnd()}…`
+    if (used > space) return `${trimEnd(text.slice(0, kept))}…`
     position += cluster.length
     if (used < space) kept = position
   }

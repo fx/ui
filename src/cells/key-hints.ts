@@ -8,7 +8,7 @@ export function keyHints({ hints, width, rows, click }: KeyHintsRequest): Rows {
   let line: Text[] = []
   let used = 0
   for (const { key, label, id } of hints) {
-    const full = clean(`${key} ${label}`).trim()
+    const full = [clean(key), clean(label)].filter(Boolean).join(' ')
     const text = width === undefined ? full : cut(full, width)
     const size = width === undefined ? 0 : widthOf(text)
     if (lines.length === 0 || (width !== undefined && used + gap + size > width)) {
@@ -21,7 +21,7 @@ export function keyHints({ hints, width, rows, click }: KeyHintsRequest): Rows {
       type: 'text',
       text,
       variable: 'chrome',
-      ...(click !== undefined && id !== undefined && { click: clean(`${click}${id}`) }),
+      ...(click !== undefined && id !== undefined && { click: `${click}${id}` }),
     })
   }
   return {

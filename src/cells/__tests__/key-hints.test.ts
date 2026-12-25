@@ -59,6 +59,16 @@ describe('keyHints', () => {
     expect(clicks({ hints })).toEqual([undefined, undefined, undefined])
   })
 
+  it('leaves ids as they are, so that different ones stay different', () => {
+    const odd = ['a\nb', 'a b'].map((id) => ({ key: 'a', label: 'b', id }))
+    const [row] = keyHints({ hints: odd, click: 'key\t' }).children
+    expect(row?.children.map(({ click }) => click)).toEqual(['key\ta\nb', 'key\ta b'])
+  })
+
+  it('does not split a character that has a space', () => {
+    expect(draw({ hints: [{ key: ' \u0301', label: 'a\u0600 ' }] })).toEqual([' \u0301 a\u0600 '])
+  })
+
   it('draws no hints', () => {
     expect(keyHints({ hints: [] })).toEqual({ type: 'col', height: 0, children: [] })
   })

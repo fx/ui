@@ -41,6 +41,12 @@ describe('width', () => {
     ['☺\ufe0f', 2],
     ['⌚', 2],
     ['⌚\ufe0e', 1],
+    // A selector counts for the character before it, wherever that is in the cluster
+    ['⌚\ufe0e\u0903', 2],
+    ['⌚\ufe0e\u0301', 1],
+    ['\u0605☺\ufe0f', 2],
+    ['\u0605⌚\ufe0e', 1],
+    ['\u0605‘\ufe01', 2],
     ['क्षि', 2],
     ['ក្ក', 1],
     ['a\u200bb', 2],
@@ -124,6 +130,8 @@ describe('cut', () => {
     ['中', 1, '…'],
     ['👨‍👩‍👧👍', 3, '👨‍👩‍👧…'],
     ['', 1, ''],
+    ['a\u0600 bc', 4, 'a\u0600 …'],
+    ['a  bc', 4, 'a…'],
   ])('makes %j fit into %i', (text, space, expected) => {
     expect(cut(text, space)).toBe(expected)
   })

@@ -31,11 +31,14 @@ describe('the provided functions', () => {
 
   it.each([
     ['tabs', { tabs, active: 'a', width: 9, focused: false, click: 'tab:' }],
-    ['tabs', { tabs: [{ id: '\ud83d', label: '\ud83d' }], click: 'tab:\udc4d' }],
+    ['tabs', { tabs: [{ id: 'a\nb', label: '\ud83d' }], click: 'tab:' }],
     ['tabs', { tabs: [] }],
     ['wrap', { text: 'a\ud83d b', width: 1, rows: 1 }],
     ['wrap', { text: '', width: 1 }],
-    ['keyHints', { hints: [{ ...hints[0], id: '\ud83d' }], width: 3, rows: 1, click: 'key:' }],
+    [
+      'keyHints',
+      { hints: [{ ...hints[0], id: 'close', label: '\ud83d' }], width: 3, rows: 1, click: 'key:' },
+    ],
     ['keyHints', { hints }],
   ])('%s returns data that tx takes', (name, request) => {
     const visit = (value: unknown): void => {

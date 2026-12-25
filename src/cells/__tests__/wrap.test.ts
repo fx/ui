@@ -22,6 +22,10 @@ describe('wrap', () => {
     ['spaces at a break go', 'one    two', 4, ['one', 'two']],
     ['spaces in a line stay', 'a   b c', 5, ['a   b', 'c']],
     ['an indent stays', '  one two', 5, ['  one', 'two']],
+    ['an indent goes when no word fits after it', '     pea', 3, ['pea']],
+    ['an indent goes before a long word', '  tomatoes', 5, ['tomat', 'oes']],
+    ['a line of spaces is empty', '     \n  a', 3, ['', '  a']],
+    ['a space that belongs to a character stays', 'a\u0600  b', 3, ['a\u0600 ', 'b']],
     ['a long word is split', 'a tomatoes b', 4, ['a', 'toma', 'toes', 'b']],
     ['a long word at the start is split', 'tomatoes', 3, ['tom', 'ato', 'es']],
     ['empty lines stay', 'a\n\nb\n', 5, ['a', '', 'b', '']],
@@ -46,6 +50,7 @@ describe('wrap', () => {
 
   it.each([
     ['one two three', 5, 1, ['one…']],
+    ['     pea', 3, 1, ['pea']],
     ['one two three', 3, 2, ['one', 'tw…']],
     ['one two', 3, 2, ['one', 'two']],
     ['one\n\n', 5, 1, ['one']],

@@ -41,6 +41,12 @@ describe('tabs', () => {
     expect(tabs({ tabs: beds }).children.some((child) => 'click' in child)).toBe(false)
   })
 
+  it('leaves ids as they are, so that different ones stay different', () => {
+    const odd = ['a\nb', 'a b', 'a\u0000'].map((id) => ({ id, label: 'One' }))
+    const { children } = tabs({ tabs: odd, click: 'tab\t' })
+    expect(children.map(({ click }) => click)).toEqual(odd.map(({ id }) => `tab\t${id}`))
+  })
+
   it('draws no tabs', () => {
     expect(tabs({ tabs: [], width: 5 })).toEqual({ type: 'row', height: 1, width: 5, children: [] })
   })

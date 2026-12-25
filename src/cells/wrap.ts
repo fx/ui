@@ -1,5 +1,5 @@
 import type { Text, WrapRequest } from './api.ts'
-import { cells, clean, clusters, cut } from './measure.ts'
+import { cells, clean, clusters, cut, trimEnd } from './measure.ts'
 
 const isWord = (cluster: string) => /^[\p{Letter}\p{Number}]/u.test(cluster)
 const isOpening = (cluster: string) =>
@@ -26,9 +26,7 @@ function* linesOf(text: string, space: number): Generator<string> {
 
   /** The text from the start of the line. One wide character can be more than fits. */
   const line = (end: number) => {
-    let last = end
-    while (last > start && text[last - 1] === ' ') last--
-    const found = text.slice(start, last)
+    const found = trimEnd(text.slice(start, end))
     return space === 1 ? cut(found, space) : found
   }
 
@@ -41,7 +39,9 @@ function* linesOf(text: string, space: number): Generator<string> {
         usedBefore = used
       }
       if (used + size > space && next > start) {
-        yield line(next)
+        // An indent with no room for a word after it goes.
+        const found = line(next)
+        if (found !== '') yield found
         start = next
         used -= usedBefore
       }
