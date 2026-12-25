@@ -1,11 +1,37 @@
 // Type-checks code that has only the browser build's declarations and React's types: a consumer, and
 // the web face that docs/web-faces.md builds, after each section of the guide.
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
+
+/**
+ * Removes the global `React` from a copy of React's types. The declarations must import the types that
+ * they use, because a consumer's React types may have no such global.
+ */
+function removeGlobalReact(directory) {
+  const line = /^export as namespace React;\r?\n/m
+  let found = false
+  for (const name of readdirSync(directory, { recursive: true })) {
+    if (!name.endsWith('.d.ts')) continue
+    const path = join(directory, name)
+    const text = readFileSync(path, 'utf8')
+    if (!line.test(text)) continue
+    writeFileSync(path, text.replace(line, ''))
+    found = true
+  }
+  if (!found) throw new Error('@types/react has no line "export as namespace React;" to remove')
+}
 
 function check(source, run) {
   const fixture = mkdtempSync(join(tmpdir(), 'fx-ui-browser-types-'))
@@ -21,6 +47,7 @@ function check(source, run) {
       copy(`dist-browser/${name}.d.ts`, `ui/${name}.d.ts`)
     for (const name of ['@types/react', 'csstype'])
       copy(`node_modules/${name}`, `node_modules/${name}`)
+    removeGlobalReact(join(fixture, 'node_modules/@types/react'))
     run(fixture, typecheck)
   } finally {
     rmSync(fixture, { recursive: true, force: true })

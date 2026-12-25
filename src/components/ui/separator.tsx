@@ -1,4 +1,5 @@
 import { Separator as BaseSeparator } from '@base-ui/react/separator'
+import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 
 interface SeparatorProps extends React.ComponentPropsWithRef<typeof BaseSeparator> {

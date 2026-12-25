@@ -1,5 +1,6 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check, Minus } from 'lucide-react'
+import type * as React from 'react'
 import { useCallback, useState } from 'react'
 import { mergeClassName } from '@/lib/class-name'
 

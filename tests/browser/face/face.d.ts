@@ -1,6 +1,6 @@
 /*
  * The types of a web face in tx, unchanged below this comment:
- * https://github.com/fx/tx/blob/7a774bd57c9d8acb7686888b578678f81d6f0513/plugins/web/types/face.d.ts
+ * https://github.com/fx/tx/blob/6549964dee05ebb3f44ce48e753cf140b09a526d/plugins/web/types/face.d.ts
  *
  * MIT License
  *
@@ -119,4 +119,17 @@ declare module "tx:web" {
     source: { readonly load: () => Promise<T>; readonly watch?: () => Promise<Watched> },
     deps: readonly unknown[],
   ): Live<T>;
+
+  export interface Plugin extends PluginInfo {
+    readonly face: boolean;
+  }
+
+  export interface Command {
+    readonly name: string;
+    readonly run: () => void;
+  }
+
+  export function usePlugins(): readonly Plugin[];
+
+  export function useCommands(commands: readonly Command[]): void;
 }
