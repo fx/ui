@@ -69,7 +69,10 @@ export interface WrapRequest {
   text: string
   /** The cells in a line. */
   width: number
-  /** The most lines there can be. The last one ends in `…` when text is left out. */
+  /**
+   * The most lines there can be. The last one ends in `…` when text is left out. Empty lines at the
+   * end go without a mark.
+   */
   rows?: number
 }
 

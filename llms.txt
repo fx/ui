@@ -2417,7 +2417,7 @@ const note = await ui.wrap({ text: 'Water the tomatoes in the evening.', width: 
 const node: Node = { ...note, variable: 'muted' }
 ```
 
-Returns one text node with line breaks. Lines break at spaces, between wide characters, and between one and a letter or digit. A word longer than a line is split, but never inside a character. Empty lines stay. With `rows`, the last line ends in `…` when text is left out. Text can have up to 50,000 UTF-16 units, as `text.length` counts them; longer text throws. The node has no colour, so add your own `variable`.
+Returns one text node with line breaks. Lines break at spaces, between wide characters, and between one and a letter or digit. A word longer than a line is split, but never inside a character. Empty lines stay. With `rows`, the last line ends in `…` when text is left out. Empty lines at the end go without a mark. Text can have up to 50,000 UTF-16 units, as `text.length` counts them; longer text throws. The node has no colour, so add your own `variable`.
 
 #### keyHints
 
@@ -2530,7 +2530,10 @@ export interface WrapRequest {
   text: string
   /** The cells in a line. */
   width: number
-  /** The most lines there can be. The last one ends in `…` when text is left out. */
+  /**
+   * The most lines there can be. The last one ends in `…` when text is left out. Empty lines at the
+   * end go without a mark.
+   */
   rows?: number
 }
 
