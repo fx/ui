@@ -38,3 +38,19 @@ export const Delayed: Story = {
     </TooltipProvider>
   ),
 }
+
+/** Both wait for the delay of the provider. Right after one of them, the other opens at once. */
+export const ProviderDelay: Story = {
+  render: () => (
+    <TooltipProvider delay={500}>
+      <div className="flex gap-2">
+        {['Water', 'Prune'].map((name) => (
+          <Tooltip key={name}>
+            <TooltipTrigger render={<Button variant="outline" />}>{name}</TooltipTrigger>
+            <TooltipContent>Once a week</TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
+    </TooltipProvider>
+  ),
+}

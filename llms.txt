@@ -2157,13 +2157,13 @@ A short hint for the element that has the pointer or the focus. `delayDuration` 
 
 Extends Base UI `Tooltip.Root`, without `delay`.
 
-- `delayDuration?: number = 0`
+- `delayDuration?: number` Default: the `delay` of the `TooltipProvider`, or 0.
 
 Base UI props: `defaultOpen?: boolean`, `disableHoverablePopup?: boolean`, `disabled?: boolean`, `onOpenChange?: (open: boolean, eventDetails: EventDetails) => void`, `open?: boolean`, `trackCursorAxis?: 'both' | 'none' | 'x' | 'y'`
 
 ### TooltipProvider, TooltipProviderProps
 
-Goes around several `Tooltip`s, so that right after one the next opens at once.
+Goes around several `Tooltip`s, so that right after one the next opens at once. `delay` is the usual wait in milliseconds of those that set no `delayDuration`. Without it, that of a provider further out applies, or 0.
 
 Extends Base UI `Tooltip.Provider`.
 
