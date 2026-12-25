@@ -166,6 +166,7 @@ async function buildTypes(): Promise<string[]> {
 
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir)
+for (const file of ['llms.txt', 'LICENSE']) copyFileSync(join(root, file), join(outDir, file))
 writeLicenses(outDir, [
   ...(await buildModules()),
   ...(await buildStylesheet()),

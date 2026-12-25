@@ -41,7 +41,8 @@
     "./styles/globals.css": "./dist/styles/globals.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt"
   ],
   "sideEffects": [
     "*.css"
