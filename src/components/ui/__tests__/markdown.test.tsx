@@ -235,6 +235,9 @@ describe('Markdown with untrusted input', () => {
     ['marks around a line break of two characters', many('*a*\r\n', 1001)],
     ['marks around a line that only looks blank', many('*a*\n\f\n', 1001)],
     ['blocks with many marks', many(`${many('*a*', 500)}\n\n`, 5)],
+    ['references to a long address', `[a]: /${many('b')}\n\n${many('[a] ', 10)}`],
+    ['references to a long title', `[a]: b '${many('c')}'\n\n*${many('[a] ', 10)}*`],
+    ['images with a long address', `[a]: /${many('b')}\n\n${many('![][a] ', 5)}`],
   ])('shows text with too much of this as it is: %s', (_, source) => {
     const element = show(source)
     expect(element.children).toHaveLength(1)
@@ -277,6 +280,13 @@ describe('Markdown with untrusted input', () => {
     expect(element.querySelectorAll('pre')).toHaveLength(7)
     expect(element.querySelectorAll('td')).toHaveLength(7 * 15 * 5)
     expect(element.querySelectorAll('li a')).toHaveLength(7 * 20 + 200)
+  })
+
+  it('renders many references', () => {
+    const element = show(
+      `${many('See [the plan][plan] and ![a map][plan].\n\n', 900)}[plan]: https://example.com/water_plan 'Water plan'`,
+    )
+    expect(element.querySelectorAll('a[title="Water plan"]')).toHaveLength(1800)
   })
 
   it('renders a long text and a large table', () => {

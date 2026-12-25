@@ -106,12 +106,27 @@ function renderMarkdown(text: string, images: boolean): React.ReactNode {
   if (isTooDeep(root)) return plainText(source)
   const definitions = new Map<string, Definition>()
   findDefinitions(root, definitions)
+  if (addedLength(root, definitions) > maxLength) return plainText(source)
   return renderNode(root, { images, definitions, inLink: false })
 }
 
 function findDefinitions(node: Nodes, found: Map<string, Definition>): void {
   if (node.type === 'definition' && !found.has(node.identifier)) found.set(node.identifier, node)
   if ('children' in node) for (const child of node.children) findDefinitions(child, found)
+}
+
+/** What references add to the text: each repeats the address and the title of its definition. */
+function addedLength(node: Nodes, definitions: Context['definitions']): number {
+  let length = 0
+  if (node.type === 'linkReference' || node.type === 'imageReference') {
+    const { url = '', title } = definitions.get(node.identifier) ?? {}
+    // An image without a text shows its address.
+    const isShown = node.type === 'imageReference' && !node.alt
+    length = url.length * (isShown ? 2 : 1) + (title?.length ?? 0)
+  }
+  if ('children' in node)
+    for (const child of node.children) length += addedLength(child, definitions)
+  return length
 }
 
 const plainText = (text: string) => <p className="whitespace-pre-wrap">{text}</p>

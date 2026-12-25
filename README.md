@@ -428,6 +428,7 @@ It knows CommonMark and GitHub's tables, task lists and strikethrough, and is ma
   - 2,000 of the characters `* _ ~ [` without a blank line between them, where the `!` of an image counts too, and a backtick after a backslash counts as three. Text uses up a share of this limit and of the one above, which grows with the square of its size, and the shares of the whole text add up
   - 55 quotes and lists in each other, where two columns of indentation before one count as another
   - 100 levels of nesting of any kind, where a list has two
+  - 100,000 characters added by references such as `[text][name]`, where each adds the address and the title of its definition, and an image without a text adds the address twice
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
