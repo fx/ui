@@ -202,7 +202,7 @@ Text and line colours can come from the theme of the application around yours. T
 
 ## Without a bundler
 
-The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them.
+The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them, and [docs/web-faces.md](https://github.com/fx/ui/blob/main/docs/web-faces.md) how to write a web face for [tx](https://github.com/fx/tx) with them.
 
 ## Cells for tx plugins
 

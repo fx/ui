@@ -1,5 +1,6 @@
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import { cva, type VariantProps } from 'class-variance-authority'
+import type * as React from 'react'
 import { useCallback, useState } from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'

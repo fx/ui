@@ -1,5 +1,5 @@
 import * as react_jsx_runtime from 'react/jsx-runtime';
-import * as React$1 from 'react';
+import * as React from 'react';
 import { ReactNode, Ref } from 'react';
 
 /** One of the eight `--identity-N` colour tokens defined in `tokens.css`. */
@@ -94,7 +94,7 @@ type OnMove<Item> = (item: Item, to: {
     before: Item | null;
 }) => void | Promise<void>;
 
-interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
+interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
     /** Accessible name of the lanes, such as "Plants". */
     label: string;
     /** The cards of a lane keep this order. */
@@ -113,28 +113,28 @@ interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React$1.
      */
     onMove?: OnMove<Item>;
     /** Shown when there are no items at all. */
-    empty?: React$1.ReactNode;
+    empty?: React.ReactNode;
 }
 /** Items as cards in lanes, one lane for each option of a field. */
 declare function Board<Item extends ResourceItem>({ label, items, fields, laneField: laneFieldId, cardFields, itemHref, onMove, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: BoardProps<Item>): react_jsx_runtime.JSX.Element;
 
-interface DetailViewProps<Item> extends LoadState, React$1.ComponentPropsWithRef<'div'> {
+interface DetailViewProps<Item> extends LoadState, React.ComponentPropsWithRef<'div'> {
     item: Item | null | undefined;
     /** The properties. Leave out the title if it is shown above: `fields.slice(1)`. */
     fields: readonly ResourceField<Item>[];
     /** Shown when there is no item, unless it is loading or failed. */
-    empty?: React$1.ReactNode;
+    empty?: React.ReactNode;
     /** The main content, beside the properties. Shown only with an item. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
 }
 /** The properties of one item, and its content. */
 declare function DetailView<Item>({ item, fields, loading, error, onRetry, empty, tabIndex, className, children, onFocus, onBlur, ...props }: DetailViewProps<Item>): react_jsx_runtime.JSX.Element;
 
-interface EmptyStateProps extends Omit<React$1.ComponentPropsWithRef<'div'>, 'title'> {
-    title: React$1.ReactNode;
-    description?: React$1.ReactNode;
+interface EmptyStateProps extends Omit<React.ComponentPropsWithRef<'div'>, 'title'> {
+    title: React.ReactNode;
+    description?: React.ReactNode;
     /** Actions, such as a button. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
 }
 /** Stands in for content that is not there. */
 declare function EmptyState({ title, description, children, className, ...props }: EmptyStateProps): react_jsx_runtime.JSX.Element;
@@ -155,7 +155,7 @@ interface FormFieldBase {
     /** Unique in the form. */
     name: string;
     label: string;
-    description?: React$1.ReactNode;
+    description?: React.ReactNode;
     required?: boolean;
     /** Submits its default value. */
     disabled?: boolean;
@@ -189,7 +189,7 @@ type FormField = FormFieldBase & ({
     type: 'checkbox';
 } | {
     type: 'custom';
-    render: (control: FormControl) => React$1.ReactNode;
+    render: (control: FormControl) => React.ReactNode;
 });
 type OptionValue<Field> = Field extends {
     options: readonly ResourceOption<infer Value>[];
@@ -229,8 +229,8 @@ type FormErrors<Name extends string = string> = {
 };
 type FormResult<Fields extends readonly FormField[]> = void | FormErrors<Fields[number]['name']>;
 interface FormDialogProps<Fields extends readonly FormField[]> {
-    title: React$1.ReactNode;
-    description?: React$1.ReactNode;
+    title: React.ReactNode;
+    description?: React.ReactNode;
     fields: Fields;
     /** The values at each opening. */
     defaultValues?: FormDefaultValues<NoInfer<Fields>>;
@@ -241,11 +241,11 @@ interface FormDialogProps<Fields extends readonly FormField[]> {
     /** Default "Cancel". */
     cancelLabel?: string;
     /** The button that opens the dialog. */
-    trigger?: React$1.ReactElement;
+    trigger?: React.ReactElement;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     /** Shown below the fields. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
 }
 /**
  * A form in a dialog. It closes when `onSubmit` succeeds, and stays open while that is pending. A
@@ -391,8 +391,8 @@ type BaseUIHighlightEventDetails<Reason extends string, CustomProperties extends
   event: MouseEvent | PointerEvent;
 } & CustomProperties : BaseUIGenericEventDetails<Reason, CustomProperties>;
 
-type HTMLProps<T = any> = React$1.HTMLAttributes<T> & {
-  ref?: React$1.Ref<T> | undefined;
+type HTMLProps<T = any> = React.HTMLAttributes<T> & {
+  ref?: React.Ref<T> | undefined;
 };
 /**
  * Shape of the render prop: a function that takes props to be spread on the element and component's state and returns a React element.
@@ -400,8 +400,8 @@ type HTMLProps<T = any> = React$1.HTMLAttributes<T> & {
  * @template Props Props to be spread on the rendered element.
  * @template State Component's internal state.
  */
-type ComponentRenderFn<Props, State> = (props: Props, state: State) => React$1.ReactElement<unknown>;
-type BaseUIEvent<E extends React$1.SyntheticEvent<Element, Event>> = E & {
+type ComponentRenderFn<Props, State> = (props: Props, state: State) => React.ReactElement<unknown>;
+type BaseUIEvent<E extends React.SyntheticEvent<Element, Event>> = E & {
   preventBaseUIHandler: () => void;
   readonly baseUIHandlerPrevented?: boolean | undefined;
 };
@@ -412,7 +412,7 @@ interface FloatingUIOpenChangeDetails {
   nativeEvent: Event;
   triggerElement?: Element | undefined;
 }
-type WithPreventBaseUIHandler<T> = T extends ((event: infer E) => any) ? E extends React$1.SyntheticEvent<Element, Event> ? (event: BaseUIEvent<E>) => ReturnType<T> : T : T extends undefined ? undefined : T;
+type WithPreventBaseUIHandler<T> = T extends ((event: infer E) => any) ? E extends React.SyntheticEvent<Element, Event> ? (event: BaseUIEvent<E>) => ReturnType<T> : T : T extends undefined ? undefined : T;
 /**
  * Adds a `preventBaseUIHandler` method to all event handlers.
  */
@@ -421,7 +421,7 @@ type WithBaseUIEvent<T> = { [K in keyof T]: WithPreventBaseUIHandler<T[K]> };
  * Props shared by all Base UI components.
  * Contains `className` (string or callback taking the component's state as an argument) and `render` (function to customize rendering).
  */
-type BaseUIComponentProps<ElementType extends React$1.ElementType, State, RenderFunctionProps = HTMLProps> = Omit<WithBaseUIEvent<React$1.ComponentPropsWithRef<ElementType>>, 'className' | 'color' | 'defaultValue' | 'defaultChecked' | 'style'> & {
+type BaseUIComponentProps<ElementType extends React.ElementType, State, RenderFunctionProps = HTMLProps> = Omit<WithBaseUIEvent<React.ComponentPropsWithRef<ElementType>>, 'className' | 'color' | 'defaultValue' | 'defaultChecked' | 'style'> & {
   /**
    * CSS class applied to the element, or a function that
    * returns a class based on the component's state.
@@ -433,12 +433,12 @@ type BaseUIComponentProps<ElementType extends React$1.ElementType, State, Render
    *
    * Accepts a `ReactElement` or a function that returns the element to render.
    */
-  render?: React$1.ReactElement | ComponentRenderFn<RenderFunctionProps, State> | undefined;
+  render?: React.ReactElement | ComponentRenderFn<RenderFunctionProps, State> | undefined;
   /**
    * Style applied to the element, or a function that
    * returns a style object based on the component's state.
    */
-  style?: React$1.CSSProperties | ((state: State) => React$1.CSSProperties | undefined) | undefined;
+  style?: React.CSSProperties | ((state: State) => React.CSSProperties | undefined) | undefined;
 };
 interface NativeButtonProps {
   /**
@@ -462,16 +462,16 @@ type Orientation = 'horizontal' | 'vertical';
 
 type StateAttributesMapping<State> = { [Property in keyof State]?: (state: State[Property]) => Record<string, string> | null };
 
-type UseRenderRenderProp<State = Record<string, unknown>> = React$1.ReactElement | ComponentRenderFn<React$1.HTMLAttributes<any>, State>;
-type UseRenderElementProps<ElementType extends React$1.ElementType> = React$1.ComponentPropsWithRef<ElementType>;
-type UseRenderComponentProps<ElementType extends React$1.ElementType, State = {}, RenderFunctionProps = HTMLProps> = React$1.ComponentPropsWithRef<ElementType> & {
+type UseRenderRenderProp<State = Record<string, unknown>> = React.ReactElement | ComponentRenderFn<React.HTMLAttributes<any>, State>;
+type UseRenderElementProps<ElementType extends React.ElementType> = React.ComponentPropsWithRef<ElementType>;
+type UseRenderComponentProps<ElementType extends React.ElementType, State = {}, RenderFunctionProps = HTMLProps> = React.ComponentPropsWithRef<ElementType> & {
   /**
    * Allows you to replace the component's HTML element
    * with a different tag, or compose it with another component.
    *
    * Accepts a `ReactElement` or a function that returns the element to render.
    */
-  render?: React$1.ReactElement | ComponentRenderFn<RenderFunctionProps, State> | undefined;
+  render?: React.ReactElement | ComponentRenderFn<RenderFunctionProps, State> | undefined;
 };
 interface UseRenderParameters<State, RenderedElementType extends Element, Enabled extends boolean | undefined> {
   /**
@@ -481,7 +481,7 @@ interface UseRenderParameters<State, RenderedElementType extends Element, Enable
   /**
    * The ref to apply to the rendered element.
    */
-  ref?: React$1.Ref<RenderedElementType> | React$1.Ref<RenderedElementType>[] | undefined;
+  ref?: React.Ref<RenderedElementType> | React.Ref<RenderedElementType>[] | undefined;
   /**
    * The state of the component, passed as the second argument to the `render` callback.
    * State properties are automatically converted to data-* attributes.
@@ -510,9 +510,9 @@ interface UseRenderParameters<State, RenderedElementType extends Element, Enable
    * The default tag name to use for the rendered element when `render` is not provided.
    * @default 'div'
    */
-  defaultTagName?: keyof React$1.JSX.IntrinsicElements | undefined;
+  defaultTagName?: keyof React.JSX.IntrinsicElements | undefined;
 }
-type UseRenderReturnValue<Enabled extends boolean | undefined> = Enabled extends false ? null : React$1.ReactElement;
+type UseRenderReturnValue<Enabled extends boolean | undefined> = Enabled extends false ? null : React.ReactElement;
 interface UseRenderState {}
 /**
  * Renders a Base UI element.
@@ -523,22 +523,22 @@ declare function useRender<State extends Record<string, unknown>, RenderedElemen
 declare namespace useRender {
   type State = UseRenderState;
   type RenderProp<TState = Record<string, unknown>> = UseRenderRenderProp<TState>;
-  type ElementProps<ElementType extends React$1.ElementType> = UseRenderElementProps<ElementType>;
-  type ComponentProps<ElementType extends React$1.ElementType, TState = {}, RenderFunctionProps = HTMLProps> = UseRenderComponentProps<ElementType, TState, RenderFunctionProps>;
+  type ElementProps<ElementType extends React.ElementType> = UseRenderElementProps<ElementType>;
+  type ComponentProps<ElementType extends React.ElementType, TState = {}, RenderFunctionProps = HTMLProps> = UseRenderComponentProps<ElementType, TState, RenderFunctionProps>;
   type Parameters<TState, RenderedElementType extends Element, Enabled extends boolean | undefined> = UseRenderParameters<TState, RenderedElementType, Enabled>;
   type ReturnValue<Enabled extends boolean | undefined> = UseRenderReturnValue<Enabled>;
 }
 
 interface PageLink {
-    label: React$1.ReactNode;
+    label: React.ReactNode;
     href: string;
     /** Marks the link to the page that is open. */
     current?: boolean;
 }
 interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
     /** The `h1`. */
-    title: React$1.ReactNode;
-    description?: React$1.ReactNode;
+    title: React.ReactNode;
+    description?: React.ReactNode;
     /** The pages above this one. */
     breadcrumbs?: readonly PageLink[];
     /** Links to the views of this page, shown like tabs. */
@@ -546,24 +546,24 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
     /** Accessible name of the navigation. Default "Views". */
     navigationLabel?: string;
     /** Buttons beside the title. */
-    actions?: React$1.ReactNode;
+    actions?: React.ReactNode;
     width?: 'narrow' | 'default' | 'full';
     /** A plain click on a relative link inside. Call `event.preventDefault()` if you handle it. */
-    onNavigate?: (href: string, event: React$1.MouseEvent<HTMLElement>) => void;
+    onNavigate?: (href: string, event: React.MouseEvent<HTMLElement>) => void;
 }
 /** The frame of a screen: title, links to other pages, actions and content. */
-declare function Page({ title, description, breadcrumbs, navigation, navigationLabel, actions, width, onNavigate, onClick, className, children, render, ref, ...props }: PageProps): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
-interface PageSectionProps extends Omit<React$1.ComponentPropsWithRef<'section'>, 'title'> {
+declare function Page({ title, description, breadcrumbs, navigation, navigationLabel, actions, width, onNavigate, onClick, className, children, render, ref, ...props }: PageProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
+interface PageSectionProps extends Omit<React.ComponentPropsWithRef<'section'>, 'title'> {
     /** The `h2`, which also names the region. */
-    title: React$1.ReactNode;
-    description?: React$1.ReactNode;
+    title: React.ReactNode;
+    description?: React.ReactNode;
     /** Buttons beside the title. */
-    actions?: React$1.ReactNode;
+    actions?: React.ReactNode;
 }
 /** A titled part of a page. */
 declare function PageSection({ title, description, actions, className, children, ...props }: PageSectionProps): react_jsx_runtime.JSX.Element;
 
-interface ResourceFiltersProps<Item> extends React$1.ComponentPropsWithRef<'div'> {
+interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> {
     /** Names what is searched, such as "Plants". */
     label: string;
     /** All items, not only those that match. */
@@ -574,12 +574,12 @@ interface ResourceFiltersProps<Item> extends React$1.ComponentPropsWithRef<'div'
     /** Default true. */
     search?: boolean;
     /** Shown after the filters. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
 }
 /** Search and filters for a `ResourceView`. `ResourceList` includes them. */
 declare function ResourceFilters<Item>({ label, items, fields, view, onViewChange, search, className, children, onFocus, onBlur, ...props }: ResourceFiltersProps<Item>): react_jsx_runtime.JSX.Element;
 
-interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
+interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
     /** Accessible name of the table, such as "Plants". The search uses it too. */
     label: string;
     items: readonly Item[];
@@ -595,9 +595,9 @@ interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<R
     /** Default true. */
     search?: boolean;
     /** Shown after the filters. */
-    toolbar?: React$1.ReactNode;
+    toolbar?: React.ReactNode;
     /** Shown when there are no items at all. */
-    empty?: React$1.ReactNode;
+    empty?: React.ReactNode;
 }
 /** A table of items that can be searched, filtered and sorted. */
 declare function ResourceList<Item extends ResourceItem>({ label, items, fields, itemHref, view: controlledView, defaultView, onViewChange, manual, search, toolbar, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: ResourceListProps<Item>): react_jsx_runtime.JSX.Element;
@@ -613,25 +613,25 @@ type TimelineEntry = {
     time: Date;
 } & ({
     kind: 'comment';
-    body: React$1.ReactNode;
+    body: React.ReactNode;
     /** Buttons at the end of the header. */
-    actions?: React$1.ReactNode;
+    actions?: React.ReactNode;
     /** Draws a ring around the comment, such as one that a link points to. */
     highlighted?: boolean;
 } | {
     kind: 'event';
     /** What happened. It follows the name of the author. */
-    text: React$1.ReactNode;
+    text: React.ReactNode;
 });
-interface TimelineProps extends LoadState, React$1.ComponentPropsWithRef<'div'> {
+interface TimelineProps extends LoadState, React.ComponentPropsWithRef<'div'> {
     /** Accessible name of the list, such as "Notes". */
     label: string;
     /** Shown in this order. */
     entries: readonly TimelineEntry[];
     /** Shown when there are no entries, unless they are loading or failed. */
-    empty?: React$1.ReactNode;
+    empty?: React.ReactNode;
     /** Always shown below the entries, such as a form for a new comment. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
 }
 /** Comments and events in one list. */
 declare function Timeline({ label, entries, loading, error, onRetry, empty, tabIndex, className, children, onFocus, onBlur, ...props }: TimelineProps): react_jsx_runtime.JSX.Element;
@@ -710,18 +710,18 @@ declare const avatarVariants: (props?: ({
     tone?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     size?: "sm" | "md" | null | undefined;
 } & ClassProp) | undefined) => string;
-interface AvatarProps extends Omit<React$1.HTMLAttributes<HTMLSpanElement>, 'children'> {
+interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
     /** Accessible name, e.g. the person's display name. Also the source of default initials. */
     label: string;
     /** Up to two characters shown in place of the derived initials. */
     initials?: string;
     /** Icon shown in place of initials. */
-    icon?: React$1.ReactNode;
+    icon?: React.ReactNode;
     tone?: AvatarTone;
     size?: 'sm' | 'md';
     /** Hide the avatar from assistive technology when a visible name sits next to it. */
     decorative?: boolean;
-    ref?: React$1.Ref<HTMLSpanElement>;
+    ref?: React.Ref<HTMLSpanElement>;
 }
 /**
  * A square avatar showing initials or an icon, optionally filled with an identity tone.
@@ -729,12 +729,12 @@ interface AvatarProps extends Omit<React$1.HTMLAttributes<HTMLSpanElement>, 'chi
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
 /** A small label, such as a status or a count. Pass `render` to make it a link. */
-declare function Badge({ className, variant, render, ref, ...props }: BadgeProps): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
+declare function Badge({ className, variant, render, ref, ...props }: BadgeProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 
 interface ButtonState {
   /**
@@ -755,17 +755,17 @@ interface ButtonProps$1 extends NativeButtonProps, BaseUIComponentProps<'button'
  *
  * Documentation: [Base UI Button](https://base-ui.com/react/components/button)
  */
-declare const Button$1: React$1.ForwardRefExoticComponent<Omit<ButtonProps$1, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const Button$1: React.ForwardRefExoticComponent<Omit<ButtonProps$1, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace Button$1 {
   type State = ButtonState;
   type Props = ButtonProps$1;
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
     size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
-type ButtonProps = React$1.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
+type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
  * A button component built on Base UI's Button primitive.
  *
@@ -915,7 +915,7 @@ interface CheckboxRootProps extends NonNativeButtonProps, Omit<BaseUIComponentPr
   /**
    * A ref to access the hidden `<input>` element.
    */
-  inputRef?: React$1.Ref<HTMLInputElement> | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
   /**
    * Whether the checkbox controls a group of child checkboxes.
    *
@@ -942,7 +942,7 @@ type CheckboxRootChangeEventDetails = BaseUIChangeEventDetails<CheckboxRoot.Chan
  *
  * Documentation: [Base UI Checkbox](https://base-ui.com/react/components/checkbox)
  */
-declare const CheckboxRoot: React$1.ForwardRefExoticComponent<Omit<CheckboxRootProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const CheckboxRoot: React.ForwardRefExoticComponent<Omit<CheckboxRootProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace CheckboxRoot {
   type State = CheckboxRootState;
   type Props = CheckboxRootProps;
@@ -957,7 +957,7 @@ interface CheckboxProps extends React.ComponentPropsWithRef<typeof CheckboxRoot>
 /** A checkbox, which can also show a mixed state with `indeterminate`. */
 declare function Checkbox({ className, checked: controlledChecked, defaultChecked, indeterminate, onCheckedChange, ...props }: CheckboxProps): react_jsx_runtime.JSX.Element;
 
-interface ClampedContentProps extends React$1.HTMLAttributes<HTMLDivElement> {
+interface ClampedContentProps extends React.HTMLAttributes<HTMLDivElement> {
     /** CSS length the content is clipped to while collapsed. */
     maxHeight?: string;
     /**
@@ -968,11 +968,11 @@ interface ClampedContentProps extends React$1.HTMLAttributes<HTMLDivElement> {
     expanded?: boolean;
     defaultExpanded?: boolean;
     onExpandedChange?: (expanded: boolean) => void;
-    moreLabel?: React$1.ReactNode;
-    lessLabel?: React$1.ReactNode;
+    moreLabel?: React.ReactNode;
+    lessLabel?: React.ReactNode;
     /** CSS colour the bottom fade blends into; match the surface behind the content. */
     fadeFrom?: string;
-    ref?: React$1.Ref<HTMLDivElement>;
+    ref?: React.Ref<HTMLDivElement>;
 }
 /**
  * Clips tall content to a maximum height with a fade and a Show more / Show less toggle.
@@ -981,12 +981,12 @@ interface ClampedContentProps extends React$1.HTMLAttributes<HTMLDivElement> {
 declare function ClampedContent({ maxHeight, threshold, expanded: expandedProp, defaultExpanded, onExpandedChange, moreLabel, lessLabel, fadeFrom, className, children, ref, ...props }: ClampedContentProps): react_jsx_runtime.JSX.Element;
 
 interface UseCollapsibleRootReturnValue {
-  defaultPanelId: React$1.HTMLAttributes<Element>['id'];
+  defaultPanelId: React.HTMLAttributes<Element>['id'];
   /**
    * Whether the component should ignore user interaction.
    */
   disabled: boolean;
-  handleTrigger: (event: React$1.MouseEvent | React$1.KeyboardEvent) => void;
+  handleTrigger: (event: React.MouseEvent | React.KeyboardEvent) => void;
   /**
    * Whether the collapsible panel is mounted for transition and hidden-state
    * purposes. This can be `false` while the element remains in the DOM when
@@ -998,10 +998,10 @@ interface UseCollapsibleRootReturnValue {
    * Whether the collapsible panel is currently open.
    */
   open: boolean;
-  panelId: React$1.HTMLAttributes<Element>['id'];
+  panelId: React.HTMLAttributes<Element>['id'];
   setMounted: (nextMounted: boolean) => void;
   setOpen: (open: boolean) => void;
-  setPanelIdState: React$1.Dispatch<React$1.SetStateAction<string | null | undefined>>;
+  setPanelIdState: React.Dispatch<React.SetStateAction<string | null | undefined>>;
   state: CollapsibleRootState;
   transitionStatus: TransitionStatus;
 }
@@ -1039,7 +1039,7 @@ type CollapsibleRootChangeEventDetails = BaseUIChangeEventDetails<CollapsibleRoo
  *
  * Documentation: [Base UI Collapsible](https://base-ui.com/react/components/collapsible)
  */
-declare const CollapsibleRoot: React$1.ForwardRefExoticComponent<Omit<CollapsibleRootProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const CollapsibleRoot: React.ForwardRefExoticComponent<Omit<CollapsibleRootProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace CollapsibleRoot {
   type State = CollapsibleRootState;
   type Props = CollapsibleRootProps;
@@ -1055,7 +1055,7 @@ interface CollapsibleTriggerProps$1 extends NativeButtonProps, BaseUIComponentPr
  *
  * Documentation: [Base UI Collapsible](https://base-ui.com/react/components/collapsible)
  */
-declare const CollapsibleTrigger$1: React$1.ForwardRefExoticComponent<Omit<CollapsibleTriggerProps$1, "ref"> & React$1.RefAttributes<HTMLButtonElement>>;
+declare const CollapsibleTrigger$1: React.ForwardRefExoticComponent<Omit<CollapsibleTriggerProps$1, "ref"> & React.RefAttributes<HTMLButtonElement>>;
 declare namespace CollapsibleTrigger$1 {
   type State = CollapsibleTriggerState;
   type Props = CollapsibleTriggerProps$1;
@@ -1090,21 +1090,21 @@ interface CollapsiblePanelProps extends BaseUIComponentProps<'div', CollapsibleP
  *
  * Documentation: [Base UI Collapsible](https://base-ui.com/react/components/collapsible)
  */
-declare const CollapsiblePanel: React$1.ForwardRefExoticComponent<Omit<CollapsiblePanelProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const CollapsiblePanel: React.ForwardRefExoticComponent<Omit<CollapsiblePanelProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace CollapsiblePanel {
   type State = CollapsiblePanelState;
   type Props = CollapsiblePanelProps;
 }
 
-interface CollapsibleProps extends React$1.ComponentPropsWithRef<typeof CollapsibleRoot> {
+interface CollapsibleProps extends React.ComponentPropsWithRef<typeof CollapsibleRoot> {
 }
 /** Content that opens and closes with a button. */
 declare function Collapsible(props: CollapsibleProps): react_jsx_runtime.JSX.Element;
-interface CollapsibleTriggerProps extends React$1.ComponentPropsWithRef<typeof CollapsibleTrigger$1> {
+interface CollapsibleTriggerProps extends React.ComponentPropsWithRef<typeof CollapsibleTrigger$1> {
 }
 /** Goes in `Collapsible`: the button that opens and closes it. */
 declare function CollapsibleTrigger(props: CollapsibleTriggerProps): react_jsx_runtime.JSX.Element;
-interface CollapsibleContentProps extends React$1.ComponentPropsWithRef<typeof CollapsiblePanel> {
+interface CollapsibleContentProps extends React.ComponentPropsWithRef<typeof CollapsiblePanel> {
 }
 /** Goes in `Collapsible`: what the button opens and closes. */
 declare function CollapsibleContent({ className, ...props }: CollapsibleContentProps): react_jsx_runtime.JSX.Element;
@@ -1135,7 +1135,7 @@ type InternalAriaComboboxProps<Value, Mode extends SelectionMode, Item = Value> 
 type SelectionMode = 'single' | 'multiple' | 'none';
 type ComboboxItemValueType<ItemValue, Mode extends SelectionMode> = Mode extends 'multiple' ? ItemValue[] : ItemValue;
 interface ComboboxRootProps$1<ItemValue, Item = ItemValue> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * Identifies the field when a form is submitted.
    */
@@ -1217,7 +1217,7 @@ interface ComboboxRootProps$1<ItemValue, Item = ItemValue> {
   /**
    * The input value of the combobox. Use when controlled.
    */
-  inputValue?: React$1.ComponentProps<'input'>['value'] | undefined;
+  inputValue?: React.ComponentProps<'input'>['value'] | undefined;
   /**
    * Callback fired when the input value of the combobox changes.
    */
@@ -1227,7 +1227,7 @@ interface ComboboxRootProps$1<ItemValue, Item = ItemValue> {
    *
    * To render a controlled input, use the `inputValue` prop instead.
    */
-  defaultInputValue?: React$1.ComponentProps<'input'>['defaultValue'] | undefined;
+  defaultInputValue?: React.ComponentProps<'input'>['defaultValue'] | undefined;
   /**
    * A ref to imperative actions.
    * - `unmount`: Ends the closing phase of the combobox after an externally controlled closing animation finishes.
@@ -1235,7 +1235,7 @@ interface ComboboxRootProps$1<ItemValue, Item = ItemValue> {
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the combobox imperatively when called.
    */
-  actionsRef?: React$1.RefObject<AriaCombobox.Actions | null> | undefined;
+  actionsRef?: React.RefObject<AriaCombobox.Actions | null> | undefined;
   /**
    * Callback fired when an item is highlighted or unhighlighted.
    * Receives the highlighted item value (or `undefined` if no item is highlighted) and event details with a `reason` property describing why the highlight changed.
@@ -1250,7 +1250,7 @@ interface ComboboxRootProps$1<ItemValue, Item = ItemValue> {
   /**
    * A ref to the hidden input element.
    */
-  inputRef?: React$1.Ref<HTMLInputElement> | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
   /**
    * Whether list items are presented in a grid layout.
    * When enabled, arrow keys navigate across rows and columns inferred from DOM rows.
@@ -1385,7 +1385,7 @@ type AriaComboboxProps<Value, Mode extends SelectionMode = 'none', Item = Value>
 };
 declare function AriaCombobox<Value, Mode extends SelectionMode = 'none', Item = Value>(props: Omit<InternalAriaComboboxProps<Value, Mode, Item>, 'items'> & {
   items?: readonly any[] | ComboboxItemCollection<Item, any> | undefined;
-}): React$1.JSX.Element;
+}): React.JSX.Element;
 declare namespace AriaCombobox {
   type Props<Value, Mode extends SelectionMode = 'none', Item = Value> = AriaComboboxProps<Value, Mode, Item>;
   type State = AriaComboboxState;
@@ -1468,7 +1468,7 @@ type ComboboxRootProps<Value, Multiple extends boolean | undefined = false, Item
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the combobox imperatively when called.
    */
-  actionsRef?: React$1.RefObject<ComboboxRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<ComboboxRoot.Actions | null> | undefined;
   /**
    * Event handler called when the popup is opened or closed.
    */
@@ -1510,7 +1510,7 @@ type ComboboxRootHighlightEventDetails = AriaCombobox.HighlightEventDetails;
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare function ComboboxRoot<Value, Multiple extends boolean | undefined = false, Item = Value>(props: ComboboxRoot.Props<Value, Multiple, Item>): React$1.JSX.Element;
+declare function ComboboxRoot<Value, Multiple extends boolean | undefined = false, Item = Value>(props: ComboboxRoot.Props<Value, Multiple, Item>): React.JSX.Element;
 declare namespace ComboboxRoot {
   type Props<Value, Multiple extends boolean | undefined = false, Item = Value> = ComboboxRootProps<Value, Multiple, Item>;
   type State = ComboboxRootState;
@@ -1718,7 +1718,7 @@ interface FloatingPositioningData {
   placement: Placement;
   elements: ExtendedElements;
   refs: {
-    floating: React$1.RefObject<HTMLElement | null>;
+    floating: React.RefObject<HTMLElement | null>;
   };
 }
 /**
@@ -2005,7 +2005,7 @@ interface ComboboxInputProps$1 extends BaseUIComponentProps<'input', ComboboxInp
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxInput$1: React$1.ForwardRefExoticComponent<Omit<ComboboxInputProps$1, "ref"> & React$1.RefAttributes<HTMLInputElement>>;
+declare const ComboboxInput$1: React.ForwardRefExoticComponent<Omit<ComboboxInputProps$1, "ref"> & React.RefAttributes<HTMLInputElement>>;
 declare namespace ComboboxInput$1 {
   type State = ComboboxInputState;
   type Props = ComboboxInputProps$1;
@@ -2018,7 +2018,7 @@ interface ComboboxListState {
   empty: boolean;
 }
 interface ComboboxListProps extends Omit<BaseUIComponentProps<'div', ComboboxListState>, 'children'> {
-  children?: React$1.ReactNode | ((item: any, index: number) => React$1.ReactNode);
+  children?: React.ReactNode | ((item: any, index: number) => React.ReactNode);
 }
 /**
  * A list container for the items.
@@ -2026,7 +2026,7 @@ interface ComboboxListProps extends Omit<BaseUIComponentProps<'div', ComboboxLis
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxList$1: React$1.ForwardRefExoticComponent<Omit<ComboboxListProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxList$1: React.ForwardRefExoticComponent<Omit<ComboboxListProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxList$1 {
   type State = ComboboxListState;
   type Props = ComboboxListProps;
@@ -2074,7 +2074,7 @@ interface ComboboxPopupProps extends BaseUIComponentProps<'div', ComboboxPopupSt
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
    */
-  initialFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((openType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
+  initialFocus?: boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
   /**
    * Determines the element to focus when the popup is closed.
    *
@@ -2084,7 +2084,7 @@ interface ComboboxPopupProps extends BaseUIComponentProps<'div', ComboboxPopupSt
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
    */
-  finalFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((closeType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
+  finalFocus?: boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
 }
 /**
  * A container for the list.
@@ -2092,7 +2092,7 @@ interface ComboboxPopupProps extends BaseUIComponentProps<'div', ComboboxPopupSt
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxPopup: React$1.ForwardRefExoticComponent<Omit<ComboboxPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxPopup: React.ForwardRefExoticComponent<Omit<ComboboxPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxPopup {
   type State = ComboboxPopupState;
   type Props = ComboboxPopupProps;
@@ -2112,7 +2112,7 @@ interface ComboboxGroupProps extends BaseUIComponentProps<'div', ComboboxGroupSt
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxGroup$1: React$1.ForwardRefExoticComponent<Omit<ComboboxGroupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxGroup$1: React.ForwardRefExoticComponent<Omit<ComboboxGroupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxGroup$1 {
   type State = ComboboxGroupState;
   type Props = ComboboxGroupProps;
@@ -2126,7 +2126,7 @@ interface ComboboxGroupLabelProps extends BaseUIComponentProps<'div', ComboboxGr
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxGroupLabel: React$1.ForwardRefExoticComponent<Omit<ComboboxGroupLabelProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxGroupLabel: React.ForwardRefExoticComponent<Omit<ComboboxGroupLabelProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxGroupLabel {
   type State = ComboboxGroupLabelState;
   type Props = ComboboxGroupLabelProps;
@@ -2147,7 +2147,7 @@ interface ComboboxItemState {
   highlighted: boolean;
 }
 interface ComboboxItemProps$1 extends NonNativeButtonProps, Omit<BaseUIComponentProps<'div', ComboboxItemState>, 'id'> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * An optional click handler for the item when selected.
    * It fires when clicking the item with the pointer, as well as when pressing `Enter` with the keyboard if the item is highlighted when the `Input` or `List` element has focus.
@@ -2174,7 +2174,7 @@ interface ComboboxItemProps$1 extends NonNativeButtonProps, Omit<BaseUIComponent
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxItem$1: React$1.NamedExoticComponent<Omit<ComboboxItemProps$1, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxItem$1: React.NamedExoticComponent<Omit<ComboboxItemProps$1, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxItem$1 {
   type State = ComboboxItemState;
   type Props = ComboboxItemProps$1;
@@ -2197,7 +2197,7 @@ interface ComboboxChipProps$1 extends BaseUIComponentProps<'div', ComboboxChipSt
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxChip$1: React$1.ForwardRefExoticComponent<Omit<ComboboxChipProps$1, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxChip$1: React.ForwardRefExoticComponent<Omit<ComboboxChipProps$1, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxChip$1 {
   type State = ComboboxChipState;
   type Props = ComboboxChipProps$1;
@@ -2217,7 +2217,7 @@ interface ComboboxEmptyProps extends BaseUIComponentProps<'div', ComboboxEmptySt
  *
  * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
  */
-declare const ComboboxEmpty$1: React$1.ForwardRefExoticComponent<Omit<ComboboxEmptyProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ComboboxEmpty$1: React.ForwardRefExoticComponent<Omit<ComboboxEmptyProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ComboboxEmpty$1 {
   type State = ComboboxEmptyState;
   type Props = ComboboxEmptyProps;
@@ -2225,7 +2225,7 @@ declare namespace ComboboxEmpty$1 {
 
 type ComboboxVariant = 'default' | 'dropdown';
 type ComboboxSize = 'default' | 'xs';
-interface ComboboxProps<Value, Multiple extends boolean | undefined = false> extends React$1.ComponentPropsWithRef<typeof ComboboxRoot<Value, Multiple>> {
+interface ComboboxProps<Value, Multiple extends boolean | undefined = false> extends React.ComponentPropsWithRef<typeof ComboboxRoot<Value, Multiple>> {
     size?: ComboboxSize;
     variant?: ComboboxVariant;
 }
@@ -2235,21 +2235,21 @@ interface ComboboxProps<Value, Multiple extends boolean | undefined = false> ext
  * or a bigint, then throws: set `isItemEqualToValue` for them.
  */
 declare function Combobox<Value, Multiple extends boolean | undefined = false>({ size, variant, isItemEqualToValue, ...props }: ComboboxProps<Value, Multiple>): react_jsx_runtime.JSX.Element;
-interface ComboboxInputProps extends Omit<React$1.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children' | 'className' | 'ref'> {
+interface ComboboxInputProps extends Omit<React.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children' | 'className' | 'ref'> {
     /** Goes to the box around the input. The popup of the default variant is as wide as the box. */
     className?: string;
     /** Drawn in the box before the input: `ComboboxChips`, for example. */
-    children?: React$1.ReactNode;
+    children?: React.ReactNode;
     /** The input, or the button that opens the popup in the dropdown variant. */
-    ref?: React$1.Ref<HTMLInputElement | HTMLButtonElement>;
+    ref?: React.Ref<HTMLInputElement | HTMLButtonElement>;
 }
 /** The whole control: a box with the input and an arrow button, or a dropdown button. */
 declare function ComboboxInput({ className, children, ...props }: ComboboxInputProps): react_jsx_runtime.JSX.Element;
-interface ComboboxSearchProps extends Omit<React$1.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children'> {
+interface ComboboxSearchProps extends Omit<React.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children'> {
 }
 /** The search field at the top of the popup, for the dropdown variant. */
 declare function ComboboxSearch({ className, ...props }: ComboboxSearchProps): react_jsx_runtime.JSX.Element;
-interface ComboboxContentProps extends React$1.ComponentPropsWithRef<typeof ComboboxPopup> {
+interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof ComboboxPopup> {
     /** `false` renders the popup in place, not at the end of the body: for example, inside a dialog. */
     portal?: boolean;
 }
@@ -2260,29 +2260,29 @@ declare function ComboboxContent({ className, children, portal, ...props }: Comb
  * `items`: a `ComboboxItem`, or for grouped items a `ComboboxGroup` with an item for each of
  * `group.items`. Typing does not filter options that are plain children.
  */
-declare function ComboboxList(props: React$1.ComponentPropsWithRef<typeof ComboboxList$1>): react_jsx_runtime.JSX.Element;
+declare function ComboboxList(props: React.ComponentPropsWithRef<typeof ComboboxList$1>): react_jsx_runtime.JSX.Element;
 /**
  * Goes in `ComboboxContent`, before the list. Shows its text when nothing matches: "No results
  * found." by default.
  */
-declare function ComboboxEmpty({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxEmpty$1>): react_jsx_runtime.JSX.Element;
-interface ComboboxItemProps extends React$1.ComponentPropsWithRef<typeof ComboboxItem$1> {
+declare function ComboboxEmpty({ className, children, ...props }: React.ComponentPropsWithRef<typeof ComboboxEmpty$1>): react_jsx_runtime.JSX.Element;
+interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof ComboboxItem$1> {
 }
 /** Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. */
 declare function ComboboxItem({ className, children, ...props }: ComboboxItemProps): react_jsx_runtime.JSX.Element;
 /** Goes around options that belong together and their `ComboboxLabel`. */
-declare function ComboboxGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxGroup$1>): react_jsx_runtime.JSX.Element;
+declare function ComboboxGroup({ className, ...props }: React.ComponentPropsWithRef<typeof ComboboxGroup$1>): react_jsx_runtime.JSX.Element;
 /** The title of a `ComboboxGroup`. It fails outside one. */
-declare function ComboboxLabel({ className, ...props }: React$1.ComponentPropsWithRef<typeof ComboboxGroupLabel>): react_jsx_runtime.JSX.Element;
+declare function ComboboxLabel({ className, ...props }: React.ComponentPropsWithRef<typeof ComboboxGroupLabel>): react_jsx_runtime.JSX.Element;
 /** Goes in `ComboboxList`: a line between options or groups. */
-declare function ComboboxSeparator({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
-interface ComboboxChipsProps extends Omit<React$1.ComponentPropsWithRef<'div'>, 'children'> {
+declare function ComboboxSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+interface ComboboxChipsProps extends Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
     /** The chips, or a function that draws the chip of one selected value. */
-    children?: React$1.ReactNode | ((value: unknown, index: number) => React$1.ReactNode);
+    children?: React.ReactNode | ((value: unknown, index: number) => React.ReactNode);
 }
 /** The chosen values of a `multiple` combobox. Put it in `ComboboxInput`. */
 declare function ComboboxChips({ className, children, ...props }: ComboboxChipsProps): react_jsx_runtime.JSX.Element;
-interface ComboboxChipProps extends React$1.ComponentPropsWithRef<typeof ComboboxChip$1> {
+interface ComboboxChipProps extends React.ComponentPropsWithRef<typeof ComboboxChip$1> {
     /** Accessible name of the remove button. "Remove" and the chip's text by default. */
     removeLabel?: string;
 }
@@ -2297,7 +2297,7 @@ type CopyButtonProps = Omit<ButtonProps, 'children' | 'dangerouslySetInnerHTML' 
 /** An icon button that copies `text`, and shows for a moment if that worked. */
 declare function CopyButton({ text, copy, variant, size, ...props }: CopyButtonProps): react_jsx_runtime.JSX.Element;
 
-type CommandBlockProps = Omit<React$1.ComponentProps<'div'>, 'children' | 'dangerouslySetInnerHTML'> & {
+type CommandBlockProps = Omit<React.ComponentProps<'div'>, 'children' | 'dangerouslySetInnerHTML'> & {
     commands: string[];
     label?: string;
     /** Copies the commands instead of the browser's clipboard, as in `CopyButton`. */
@@ -2314,49 +2314,49 @@ declare const commentVariants: (props?: ({
     accent?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     highlighted?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
-interface CommentProps extends React$1.HTMLAttributes<HTMLElement> {
+interface CommentProps extends React.HTMLAttributes<HTMLElement> {
     /** Colour of the left stripe, usually the author's identity tone. */
     accent?: CommentAccent;
     /** Draw a ring around the comment, e.g. when it is the linked target. */
     highlighted?: boolean;
-    ref?: React$1.Ref<HTMLElement>;
+    ref?: React.Ref<HTMLElement>;
 }
 /** A bordered comment card with an accent stripe; compose it with the Comment* parts. */
 declare function Comment({ accent, highlighted, className, ref, ...props }: CommentProps): react_jsx_runtime.JSX.Element;
-interface CommentHeaderProps extends React$1.HTMLAttributes<HTMLDivElement> {
-    ref?: React$1.Ref<HTMLDivElement>;
+interface CommentHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
 }
 /**
  * The comment's header row. Direct `CommentAction` children stay pinned at the end while the
  * rest (author, meta, time) wraps inside its own region on narrow screens.
  */
 declare function CommentHeader({ className, ref, children, ...props }: CommentHeaderProps): react_jsx_runtime.JSX.Element;
-interface CommentAuthorProps extends Omit<React$1.HTMLAttributes<HTMLDivElement>, 'children'> {
-    avatar?: React$1.ReactNode;
-    name: React$1.ReactNode;
+interface CommentAuthorProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+    avatar?: React.ReactNode;
+    name: React.ReactNode;
     /** Secondary detail shown inline after the name, e.g. a role or handle. */
-    meta?: React$1.ReactNode;
-    ref?: React$1.Ref<HTMLDivElement>;
+    meta?: React.ReactNode;
+    ref?: React.Ref<HTMLDivElement>;
 }
 /** Goes in `CommentHeader`: who wrote the comment. */
 declare function CommentAuthor({ avatar, name, meta, className, ref, ...props }: CommentAuthorProps): react_jsx_runtime.JSX.Element;
-interface CommentMetaProps extends React$1.HTMLAttributes<HTMLSpanElement> {
-    ref?: React$1.Ref<HTMLSpanElement>;
+interface CommentMetaProps extends React.HTMLAttributes<HTMLSpanElement> {
+    ref?: React.Ref<HTMLSpanElement>;
 }
 /** Goes in `CommentHeader`, for a detail in muted text, such as the time. */
 declare function CommentMeta({ className, ref, ...props }: CommentMetaProps): react_jsx_runtime.JSX.Element;
-interface CommentActionProps extends React$1.HTMLAttributes<HTMLDivElement> {
-    ref?: React$1.Ref<HTMLDivElement>;
+interface CommentActionProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
 }
 /** Goes straight in `CommentHeader`, for buttons at its end. */
 declare function CommentAction({ className, ref, ...props }: CommentActionProps): react_jsx_runtime.JSX.Element;
-interface CommentBodyProps extends React$1.HTMLAttributes<HTMLDivElement> {
-    ref?: React$1.Ref<HTMLDivElement>;
+interface CommentBodyProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
 }
 /** Goes in `Comment`, after the header: the text. */
 declare function CommentBody({ className, ref, ...props }: CommentBodyProps): react_jsx_runtime.JSX.Element;
-interface CommentFooterProps extends React$1.HTMLAttributes<HTMLDivElement> {
-    ref?: React$1.Ref<HTMLDivElement>;
+interface CommentFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+    ref?: React.Ref<HTMLDivElement>;
 }
 /** Goes in `Comment`, after the body, for muted text. */
 declare function CommentFooter({ className, ref, ...props }: CommentFooterProps): react_jsx_runtime.JSX.Element;
@@ -2494,7 +2494,7 @@ type PopupStoreContext<ChangeEventDetails> = PopupInteractionContext & {
   /**
    * Reference to the popup element.
    */
-  readonly popupRef: React$1.RefObject<HTMLElement | null>;
+  readonly popupRef: React.RefObject<HTMLElement | null>;
   /**
    * Callback fired when the open state changes.
    */
@@ -2704,29 +2704,29 @@ type State$3<Payload> = PopupStoreState<Payload> & {
   triggerParentNodeId: string | null | undefined;
   itemProps: HTMLProps;
   closeDelay: number;
-  keyboardEventRelay: ((event: React$1.KeyboardEvent<any>) => void) | undefined;
+  keyboardEventRelay: ((event: React.KeyboardEvent<any>) => void) | undefined;
   adaptiveOrigin: AdaptiveOriginMiddleware | undefined;
 };
 type Context$3 = PopupStoreContext<MenuRoot.ChangeEventDetails> & {
-  readonly positionerRef: React$1.RefObject<HTMLElement | null>;
-  readonly popupRef: React$1.RefObject<HTMLElement | null>;
-  readonly typingRef: React$1.RefObject<boolean>;
-  readonly itemDomElements: React$1.RefObject<(HTMLElement | null)[]>;
-  readonly itemLabels: React$1.RefObject<(string | null)[]>;
+  readonly positionerRef: React.RefObject<HTMLElement | null>;
+  readonly popupRef: React.RefObject<HTMLElement | null>;
+  readonly typingRef: React.RefObject<boolean>;
+  readonly itemDomElements: React.RefObject<(HTMLElement | null)[]>;
+  readonly itemLabels: React.RefObject<(string | null)[]>;
   /** Why the next `activeIndex` write happens, consumed by `onItemHighlighted` on commit. */
   highlightReason: MenuRoot.HighlightEventReason;
   /** The event that caused the next `activeIndex` write, reported along with `highlightReason`. */
   highlightEvent: Event | undefined;
   /** The item last committed as highlighted, kept in every menu so reasons compare against it. */
   reportedItem: HTMLElement | undefined;
-  allowMouseUpTriggerRef: React$1.RefObject<boolean>;
+  allowMouseUpTriggerRef: React.RefObject<boolean>;
   /** The element that holds real focus while virtual list navigation is active. */
-  virtualFocusRef: React$1.RefObject<HTMLElement | null> | undefined;
+  virtualFocusRef: React.RefObject<HTMLElement | null> | undefined;
   /** Whether a filterable menu's trigger was last pressed by a screen reader. */
   virtualPress?: boolean | undefined;
-  readonly triggerFocusTargetRef: React$1.RefObject<HTMLElement | null>;
-  readonly beforeTriggerFocusGuardRef: React$1.RefObject<HTMLElement | null>;
-  readonly beforeContentFocusGuardRef: React$1.RefObject<HTMLElement | null>;
+  readonly triggerFocusTargetRef: React.RefObject<HTMLElement | null>;
+  readonly beforeTriggerFocusGuardRef: React.RefObject<HTMLElement | null>;
+  readonly beforeContentFocusGuardRef: React.RefObject<HTMLElement | null>;
   /**
    * The event of the menu's last open change, unlike `openEvent`, which keeps the event of a
    * click open when a hover open follows. Cleared once the menu is closed.
@@ -3304,7 +3304,7 @@ declare const selectors$3: {
   itemProps: (state: State$3<unknown>) => HTMLProps;
   closeDelay: (state: State$3<unknown>) => number;
   adaptiveOrigin: (state: State$3<unknown>) => AdaptiveOriginMiddleware | undefined;
-  keyboardEventRelay: (state: State$3<unknown>) => React$1.KeyboardEventHandler<any> | undefined;
+  keyboardEventRelay: (state: State$3<unknown>) => React.KeyboardEventHandler<any> | undefined;
 };
 type Selectors$2 = typeof selectors$3;
 /**
@@ -3356,13 +3356,13 @@ interface MenuRootContext<Payload = unknown> {
   allowEscape: boolean;
   generatedPopupId: string | undefined;
   /** Records the id the popup rendered with, when it differs from `generatedPopupId`. */
-  setRenderedPopupId: React$1.Dispatch<React$1.SetStateAction<string | undefined>>;
+  setRenderedPopupId: React.Dispatch<React.SetStateAction<string | undefined>>;
   virtualFocus: boolean;
   parentVirtualFocus: boolean;
   /** Re-emits `onItemHighlighted` after the item registry settles. */
   syncHighlightedItem: () => void;
 }
-declare const MenuRootContext: React$1.Context<MenuRootContext<unknown> | undefined>;
+declare const MenuRootContext: React.Context<MenuRootContext<unknown> | undefined>;
 
 /**
  * Store shape holding a trigger registry, required by `BasePopupHandle.open` to resolve a trigger
@@ -3484,7 +3484,7 @@ declare class MenuHandle<Payload> extends BasePopupHandle<MenuHandleStore<Payloa
 }
 
 interface MenuTriggerProps<Payload = unknown> extends NativeButtonProps, BaseUIComponentProps<'button', MenuTriggerState> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * Whether the component should ignore user interaction.
    * @default false
@@ -3536,7 +3536,7 @@ interface MenuTriggerState {
  */
 declare const MenuTrigger: MenuTrigger;
 interface MenuTrigger {
-  <Payload>(componentProps: MenuTriggerProps<Payload> & React$1.RefAttributes<HTMLElement>): React$1.JSX.Element;
+  <Payload>(componentProps: MenuTriggerProps<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element;
 }
 declare namespace MenuTrigger {
   type Props<Payload = unknown> = MenuTriggerProps<Payload>;
@@ -3547,10 +3547,10 @@ interface MenubarTriggerProps extends Pick<MenuTrigger.Props, 'render' | 'classN
   store: PopupInteractionStore;
   state: MenuTrigger.State;
   focusEnabled: boolean;
-  refs: React$1.Ref<HTMLElement>[];
+  refs: React.Ref<HTMLElement>[];
   getProps: (menubarProps: HTMLProps) => (HTMLProps | ((props: HTMLProps) => HTMLProps) | undefined)[];
 }
-declare function MenubarTrigger(props: MenubarTriggerProps): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
+declare function MenubarTrigger(props: MenubarTriggerProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 
 interface MenubarProviderValue {
   Trigger: typeof MenubarTrigger;
@@ -3567,34 +3567,34 @@ interface MenubarContext {
   hasSubmenuOpen: boolean;
   setHasSubmenuOpen: (open: boolean) => void;
   orientation: MenuRoot.Orientation;
-  allowMouseUpTriggerRef: React$1.RefObject<boolean>;
+  allowMouseUpTriggerRef: React.RefObject<boolean>;
   rootId: string | undefined;
 }
-declare const MenubarContext: React$1.Context<MenubarProviderValue | null>;
+declare const MenubarContext: React.Context<MenubarProviderValue | null>;
 
 interface ContextMenuRootContext {
   anchor: {
     getBoundingClientRect: () => DOMRect;
   };
-  setAnchor: React$1.Dispatch<React$1.SetStateAction<ContextMenuRootContext['anchor']>>;
-  backdropRef: React$1.RefObject<HTMLDivElement | null>;
-  internalBackdropRef: React$1.RefObject<HTMLDivElement | null>;
-  actionsRef: React$1.RefObject<{
+  setAnchor: React.Dispatch<React.SetStateAction<ContextMenuRootContext['anchor']>>;
+  backdropRef: React.RefObject<HTMLDivElement | null>;
+  internalBackdropRef: React.RefObject<HTMLDivElement | null>;
+  actionsRef: React.RefObject<{
     setOpen: (nextOpen: boolean, eventDetails: ContextMenuRoot.ChangeEventDetails) => void;
   } | null>;
-  positionerRef: React$1.RefObject<HTMLElement | null>;
-  allowMouseUpTriggerRef: React$1.RefObject<boolean>;
-  initialCursorPointRef: React$1.RefObject<{
+  positionerRef: React.RefObject<HTMLElement | null>;
+  allowMouseUpTriggerRef: React.RefObject<boolean>;
+  initialCursorPointRef: React.RefObject<{
     x: number;
     y: number;
   } | null>;
   rootId: string | undefined;
 }
-declare const ContextMenuRootContext: React$1.Context<ContextMenuRootContext | undefined>;
+declare const ContextMenuRootContext: React.Context<ContextMenuRootContext | undefined>;
 
 type PayloadChildRenderFunction<Payload> = (arg: {
   payload: Payload | undefined;
-}) => React$1.ReactNode;
+}) => React.ReactNode;
 
 interface MenuRootState {}
 interface MenuRootProps<Payload = unknown> {
@@ -3676,7 +3676,7 @@ interface MenuRootProps<Payload = unknown> {
    *   Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the menu imperatively when called.
    */
-  actionsRef?: React$1.RefObject<MenuRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<MenuRoot.Actions | null> | undefined;
   /**
    * ID of the trigger that the menu is associated with.
    * This is useful in conjunction with the `open` prop to create a controlled menu.
@@ -3697,7 +3697,7 @@ interface MenuRootProps<Payload = unknown> {
    * The content of the menu.
    * This can be a regular React node or a render function that receives the `payload` of the active trigger.
    */
-  children?: React$1.ReactNode | PayloadChildRenderFunction<Payload>;
+  children?: React.ReactNode | PayloadChildRenderFunction<Payload>;
 }
 interface MenuRootActions {
   unmount: () => void;
@@ -3738,7 +3738,7 @@ type MenuParent = {
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare function MenuRoot<Payload>(props: MenuRoot.Props<Payload>): React$1.JSX.Element;
+declare function MenuRoot<Payload>(props: MenuRoot.Props<Payload>): React.JSX.Element;
 declare namespace MenuRoot {
   type State = MenuRootState;
   type Props<Payload = unknown> = MenuRootProps<Payload>;
@@ -3814,7 +3814,7 @@ type MenuCheckboxItemChangeEventDetails = MenuRoot.ChangeEventDetails;
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuCheckboxItem: React$1.ForwardRefExoticComponent<Omit<MenuCheckboxItemProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const MenuCheckboxItem: React.ForwardRefExoticComponent<Omit<MenuCheckboxItemProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace MenuCheckboxItem {
   type State = MenuCheckboxItemState;
   type Props = MenuCheckboxItemProps;
@@ -3826,7 +3826,7 @@ interface MenuGroupProps extends BaseUIComponentProps<'div', MenuGroupState> {
   /**
    * The content of the component.
    */
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
 }
 interface MenuGroupState {}
 /**
@@ -3835,7 +3835,7 @@ interface MenuGroupState {}
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuGroup: React$1.ForwardRefExoticComponent<Omit<MenuGroupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const MenuGroup: React.ForwardRefExoticComponent<Omit<MenuGroupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace MenuGroup {
   type Props = MenuGroupProps;
   type State = MenuGroupState;
@@ -3883,14 +3883,14 @@ interface MenuItemProps extends NonNativeButtonProps, BaseUIComponentProps<'div'
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuItem: React$1.ForwardRefExoticComponent<Omit<MenuItemProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const MenuItem: React.ForwardRefExoticComponent<Omit<MenuItemProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace MenuItem {
   type State = MenuItemState;
   type Props = MenuItemProps;
 }
 
 interface MenuPopupProps extends BaseUIComponentProps<'div', MenuPopupState> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * @ignore
    */
@@ -3904,7 +3904,7 @@ interface MenuPopupProps extends BaseUIComponentProps<'div', MenuPopupState> {
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
    */
-  finalFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
+  finalFocus?: boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
 }
 interface MenuPopupState {
   /**
@@ -3938,7 +3938,7 @@ interface MenuPopupState {
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuPopup: React$1.ForwardRefExoticComponent<Omit<MenuPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const MenuPopup: React.ForwardRefExoticComponent<Omit<MenuPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace MenuPopup {
   type Props = MenuPopupProps;
   type State = MenuPopupState;
@@ -3948,7 +3948,7 @@ interface MenuRadioGroupProps<Value = any> extends BaseUIComponentProps<'div', M
   /**
    * The content of the component.
    */
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * The controlled value of the radio item that should be currently selected.
    *
@@ -3987,7 +3987,7 @@ type MenuRadioGroupChangeEventDetails = MenuRoot.ChangeEventDetails;
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
 declare const MenuRadioGroup: {
-  <Value = any>(props: MenuRadioGroup.Props<Value>): React$1.JSX.Element;
+  <Value = any>(props: MenuRadioGroup.Props<Value>): React.JSX.Element;
 };
 declare namespace MenuRadioGroup {
   type Props<Value = any> = MenuRadioGroupProps<Value>;
@@ -4046,7 +4046,7 @@ interface MenuRadioItemProps extends NonNativeButtonProps, BaseUIComponentProps<
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuRadioItem: React$1.ForwardRefExoticComponent<Omit<MenuRadioItemProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const MenuRadioItem: React.ForwardRefExoticComponent<Omit<MenuRadioItemProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace MenuRadioItem {
   type State = MenuRadioItemState;
   type Props = MenuRadioItemProps;
@@ -4066,7 +4066,7 @@ interface MenuSubmenuRootProps extends Omit<MenuRoot.Props, 'modal' | 'openOnHov
   /**
    * The content of the submenu.
    */
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
 }
 interface MenuSubmenuRootState {}
 type MenuSubmenuRootChangeEventReason = MenuRoot.ChangeEventReason;
@@ -4077,7 +4077,7 @@ type MenuSubmenuRootChangeEventDetails = MenuRoot.ChangeEventDetails;
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare function MenuSubmenuRoot(props: MenuSubmenuRoot.Props): React$1.JSX.Element;
+declare function MenuSubmenuRoot(props: MenuSubmenuRoot.Props): React.JSX.Element;
 declare namespace MenuSubmenuRoot {
   type Props = MenuSubmenuRootProps;
   type State = MenuSubmenuRootState;
@@ -4104,7 +4104,7 @@ interface SeparatorState {
  *
  * Documentation: [Base UI Separator](https://base-ui.com/react/components/separator)
  */
-declare const Separator$1: React$1.ForwardRefExoticComponent<Omit<SeparatorProps$1, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const Separator$1: React.ForwardRefExoticComponent<Omit<SeparatorProps$1, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace Separator$1 {
   type Props = SeparatorProps$1;
   type State = SeparatorState;
@@ -4167,7 +4167,7 @@ interface MenuSubmenuTriggerProps extends NonNativeButtonProps, BaseUIComponentP
  *
  * Documentation: [Base UI Menu](https://base-ui.com/react/components/menu)
  */
-declare const MenuSubmenuTrigger: React$1.ForwardRefExoticComponent<Omit<MenuSubmenuTriggerProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const MenuSubmenuTrigger: React.ForwardRefExoticComponent<Omit<MenuSubmenuTriggerProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace MenuSubmenuTrigger {
   type Props = MenuSubmenuTriggerProps;
   type State = MenuSubmenuTriggerState;
@@ -4186,13 +4186,13 @@ interface ContextMenuRootProps extends Omit<MenuRoot.Props, 'handle' | 'triggerI
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the menu imperatively when called.
    */
-  actionsRef?: React$1.RefObject<ContextMenuRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<ContextMenuRoot.Actions | null> | undefined;
   /**
    * @ignore
    * @deprecated This prop has no effect on Context Menu.
    */
   closeParentOnEsc?: MenuRoot.Props['closeParentOnEsc'] | undefined;
-  children?: React$1.ReactNode | undefined;
+  children?: React.ReactNode | undefined;
 }
 type ContextMenuRootActions = MenuRoot.Actions;
 type ContextMenuRootChangeEventReason = MenuRoot.ChangeEventReason;
@@ -4203,7 +4203,7 @@ type ContextMenuRootChangeEventDetails = BaseUIChangeEventDetails<ContextMenuRoo
  *
  * Documentation: [Base UI Context Menu](https://base-ui.com/react/components/context-menu)
  */
-declare function ContextMenuRoot(props: ContextMenuRoot.Props): React$1.JSX.Element;
+declare function ContextMenuRoot(props: ContextMenuRoot.Props): React.JSX.Element;
 declare namespace ContextMenuRoot {
   type State = ContextMenuRootState;
   type Props = ContextMenuRootProps;
@@ -4225,7 +4225,7 @@ interface DialogCloseState {
  *
  * Documentation: [Base UI Dialog](https://base-ui.com/react/components/dialog)
  */
-declare const DialogClose$1: React$1.ForwardRefExoticComponent<Omit<DialogCloseProps, "ref"> & React$1.RefAttributes<HTMLButtonElement>>;
+declare const DialogClose$1: React.ForwardRefExoticComponent<Omit<DialogCloseProps, "ref"> & React.RefAttributes<HTMLButtonElement>>;
 declare namespace DialogClose$1 {
   type Props = DialogCloseProps;
   type State = DialogCloseState;
@@ -4239,7 +4239,7 @@ interface DialogDescriptionState {}
  *
  * Documentation: [Base UI Dialog](https://base-ui.com/react/components/dialog)
  */
-declare const DialogDescription$1: React$1.ForwardRefExoticComponent<Omit<DialogDescriptionProps, "ref"> & React$1.RefAttributes<HTMLParagraphElement>>;
+declare const DialogDescription$1: React.ForwardRefExoticComponent<Omit<DialogDescriptionProps, "ref"> & React.RefAttributes<HTMLParagraphElement>>;
 declare namespace DialogDescription$1 {
   type Props = DialogDescriptionProps;
   type State = DialogDescriptionState;
@@ -4257,7 +4257,7 @@ interface DialogPopupProps extends BaseUIComponentProps<'div', DialogPopupState>
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.
    */
-  initialFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
+  initialFocus?: boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
   /**
    * Determines the element to focus when the dialog is closed.
    *
@@ -4267,7 +4267,7 @@ interface DialogPopupProps extends BaseUIComponentProps<'div', DialogPopupState>
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.
    */
-  finalFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
+  finalFocus?: boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
 }
 interface DialogPopupState {
   /**
@@ -4293,7 +4293,7 @@ interface DialogPopupState {
  *
  * Documentation: [Base UI Dialog](https://base-ui.com/react/components/dialog)
  */
-declare const DialogPopup: React$1.ForwardRefExoticComponent<Omit<DialogPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const DialogPopup: React.ForwardRefExoticComponent<Omit<DialogPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace DialogPopup {
   type Props = DialogPopupProps;
   type State = DialogPopupState;
@@ -4307,7 +4307,7 @@ interface DialogTitleState {}
  *
  * Documentation: [Base UI Dialog](https://base-ui.com/react/components/dialog)
  */
-declare const DialogTitle$1: React$1.ForwardRefExoticComponent<Omit<DialogTitleProps, "ref"> & React$1.RefAttributes<HTMLHeadingElement>>;
+declare const DialogTitle$1: React.ForwardRefExoticComponent<Omit<DialogTitleProps, "ref"> & React.RefAttributes<HTMLHeadingElement>>;
 declare namespace DialogTitle$1 {
   type Props = DialogTitleProps;
   type State = DialogTitleState;
@@ -4347,7 +4347,7 @@ interface DialogTriggerState {
  */
 declare const DialogTrigger$1: DialogTrigger$1;
 interface DialogTrigger$1 {
-  <Payload>(componentProps: DialogTriggerProps$1<Payload> & React$1.RefAttributes<HTMLElement>): React$1.JSX.Element;
+  <Payload>(componentProps: DialogTriggerProps$1<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element;
 }
 declare namespace DialogTrigger$1 {
   type Props<Payload = unknown> = DialogTriggerProps$1<Payload>;
@@ -4360,7 +4360,7 @@ interface FieldControlProps extends BaseUIComponentProps<'input', FieldControlSt
    * Callback fired when the `value` changes. Use when controlled.
    */
   onValueChange?: ((value: string, eventDetails: FieldControl.ChangeEventDetails) => void) | undefined;
-  defaultValue?: React$1.ComponentProps<'input'>['defaultValue'] | undefined;
+  defaultValue?: React.ComponentProps<'input'>['defaultValue'] | undefined;
 }
 type FieldControlChangeEventReason = typeof none;
 type FieldControlChangeEventDetails = BaseUIChangeEventDetails<FieldControl.ChangeEventReason>;
@@ -4374,7 +4374,7 @@ type FieldControlChangeEventDetails = BaseUIChangeEventDetails<FieldControl.Chan
  *
  * Documentation: [Base UI Field](https://base-ui.com/react/components/field)
  */
-declare const FieldControl: React$1.ForwardRefExoticComponent<Omit<FieldControlProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const FieldControl: React.ForwardRefExoticComponent<Omit<FieldControlProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace FieldControl {
   type State = FieldControlState;
   type Props = FieldControlProps;
@@ -4394,7 +4394,7 @@ interface InputProps$1 extends BaseUIComponentProps<'input', InputState> {
   /**
    * The value of the input. Use when controlled.
    */
-  value?: React$1.ComponentProps<'input'>['value'] | undefined;
+  value?: React.ComponentProps<'input'>['value'] | undefined;
 }
 interface InputState extends FieldControlState {}
 type InputChangeEventReason = FieldControl.ChangeEventReason;
@@ -4405,7 +4405,7 @@ type InputChangeEventDetails = FieldControl.ChangeEventDetails;
  *
  * Documentation: [Base UI Input](https://base-ui.com/react/components/input)
  */
-declare const Input$1: React$1.ForwardRefExoticComponent<Omit<InputProps$1, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const Input$1: React.ForwardRefExoticComponent<Omit<InputProps$1, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace Input$1 {
   type Props = InputProps$1;
   type State = InputState;
@@ -4427,9 +4427,9 @@ type State$2<Payload> = PopupStoreState<Payload> & {
   adaptiveOrigin: AdaptiveOriginMiddleware | undefined;
 };
 type Context$2 = PopupStoreContext<PopoverRoot.ChangeEventDetails> & {
-  readonly triggerFocusTargetRef: React$1.RefObject<HTMLElement | null>;
-  readonly beforeTriggerFocusGuardRef: React$1.RefObject<HTMLElement | null>;
-  readonly beforeContentFocusGuardRef: React$1.RefObject<HTMLElement | null>;
+  readonly triggerFocusTargetRef: React.RefObject<HTMLElement | null>;
+  readonly beforeTriggerFocusGuardRef: React.RefObject<HTMLElement | null>;
+  readonly beforeContentFocusGuardRef: React.RefObject<HTMLElement | null>;
   readonly stickIfOpenTimeout: Timeout;
   stickIfOpen: boolean;
 };
@@ -5085,7 +5085,7 @@ interface PopoverRootProps<Payload = unknown> {
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the popover imperatively when called.
    */
-  actionsRef?: React$1.RefObject<PopoverRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<PopoverRoot.Actions | null> | undefined;
   /**
    * Determines if the popover enters a modal state when open.
    * - `true`: user interaction is limited to the popover: document page scroll is locked, and pointer interactions on outside elements are disabled.
@@ -5123,7 +5123,7 @@ interface PopoverRootProps<Payload = unknown> {
    * The content of the popover.
    * This can be a regular React node or a render function that receives the `payload` of the active trigger.
    */
-  children?: React$1.ReactNode | PayloadChildRenderFunction<Payload>;
+  children?: React.ReactNode | PayloadChildRenderFunction<Payload>;
 }
 interface PopoverRootActions {
   unmount: () => void;
@@ -5140,7 +5140,7 @@ type PopoverRootChangeEventDetails = BaseUIChangeEventDetails<PopoverRoot.Change
  *
  * Documentation: [Base UI Popover](https://base-ui.com/react/components/popover)
  */
-declare function PopoverRoot<Payload = unknown>(props: PopoverRoot.Props<Payload>): React$1.JSX.Element;
+declare function PopoverRoot<Payload = unknown>(props: PopoverRoot.Props<Payload>): React.JSX.Element;
 declare namespace PopoverRoot {
   type State = PopoverRootState;
   type Props<Payload = unknown> = PopoverRootProps<Payload>;
@@ -5209,7 +5209,7 @@ type PopoverTriggerProps$1<Payload = unknown> = NativeButtonProps & BaseUICompon
  */
 declare const PopoverTrigger$1: PopoverTrigger$1;
 interface PopoverTrigger$1 {
-  <Payload>(componentProps: PopoverTriggerProps$1<Payload> & React$1.RefAttributes<HTMLElement>): React$1.JSX.Element;
+  <Payload>(componentProps: PopoverTriggerProps$1<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element;
 }
 declare namespace PopoverTrigger$1 {
   type State = PopoverTriggerState;
@@ -5250,7 +5250,7 @@ interface PopoverPopupProps extends BaseUIComponentProps<'div', PopoverPopupStat
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.
    */
-  initialFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((openType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
+  initialFocus?: boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
   /**
    * Determines the element to focus when the popover is closed.
    *
@@ -5260,7 +5260,7 @@ interface PopoverPopupProps extends BaseUIComponentProps<'div', PopoverPopupStat
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.
    */
-  finalFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((closeType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
+  finalFocus?: boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => void | boolean | HTMLElement | null) | undefined;
 }
 /**
  * A container for the popover contents.
@@ -5268,7 +5268,7 @@ interface PopoverPopupProps extends BaseUIComponentProps<'div', PopoverPopupStat
  *
  * Documentation: [Base UI Popover](https://base-ui.com/react/components/popover)
  */
-declare const PopoverPopup: React$1.ForwardRefExoticComponent<Omit<PopoverPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const PopoverPopup: React.ForwardRefExoticComponent<Omit<PopoverPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace PopoverPopup {
   type State = PopoverPopupState;
   type Props = PopoverPopupProps;
@@ -5282,7 +5282,7 @@ interface PopoverTitleProps extends BaseUIComponentProps<'h1' | 'h2' | 'h3' | 'h
  *
  * Documentation: [Base UI Popover](https://base-ui.com/react/components/popover)
  */
-declare const PopoverTitle$1: React$1.ForwardRefExoticComponent<Omit<PopoverTitleProps, "ref"> & React$1.RefAttributes<HTMLHeadingElement>>;
+declare const PopoverTitle$1: React.ForwardRefExoticComponent<Omit<PopoverTitleProps, "ref"> & React.RefAttributes<HTMLHeadingElement>>;
 declare namespace PopoverTitle$1 {
   type State = PopoverTitleState;
   type Props = PopoverTitleProps;
@@ -5296,7 +5296,7 @@ interface PopoverDescriptionProps extends BaseUIComponentProps<'p', PopoverDescr
  *
  * Documentation: [Base UI Popover](https://base-ui.com/react/components/popover)
  */
-declare const PopoverDescription$1: React$1.ForwardRefExoticComponent<Omit<PopoverDescriptionProps, "ref"> & React$1.RefAttributes<HTMLParagraphElement>>;
+declare const PopoverDescription$1: React.ForwardRefExoticComponent<Omit<PopoverDescriptionProps, "ref"> & React.RefAttributes<HTMLParagraphElement>>;
 declare namespace PopoverDescription$1 {
   type State = PopoverDescriptionState;
   type Props = PopoverDescriptionProps;
@@ -5313,7 +5313,7 @@ interface ProgressRootProps extends BaseUIComponentProps<'div', ProgressRootStat
   /**
    * A string value that provides a user-friendly name for `aria-valuenow`, the current value of the progress bar.
    */
-  'aria-valuetext'?: React$1.AriaAttributes['aria-valuetext'] | undefined;
+  'aria-valuetext'?: React.AriaAttributes['aria-valuetext'] | undefined;
   /**
    * Options to format the value.
    */
@@ -5349,7 +5349,7 @@ interface ProgressRootProps extends BaseUIComponentProps<'div', ProgressRootStat
  *
  * Documentation: [Base UI Progress](https://base-ui.com/react/components/progress)
  */
-declare const ProgressRoot: React$1.ForwardRefExoticComponent<Omit<ProgressRootProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const ProgressRoot: React.ForwardRefExoticComponent<Omit<ProgressRootProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace ProgressRoot {
   type State = ProgressRootState;
   type Props = ProgressRootProps;
@@ -5358,11 +5358,11 @@ declare namespace ProgressRoot {
 type SelectInputValue<Value, Multiple extends boolean | undefined> = Multiple extends true ? readonly Value[] : Value;
 type SelectOutputValue<Value, Multiple extends boolean | undefined> = Multiple extends true ? Value[] : Value;
 interface SelectRootProps<Value, Multiple extends boolean | undefined = false> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * A ref to access the hidden input element.
    */
-  inputRef?: React$1.Ref<HTMLInputElement> | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
   /**
    * Identifies the field when a form is submitted.
    */
@@ -5453,7 +5453,7 @@ interface SelectRootProps<Value, Multiple extends boolean | undefined = false> {
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the select imperatively when called.
    */
-  actionsRef?: React$1.RefObject<SelectRootActions | null> | undefined;
+  actionsRef?: React.RefObject<SelectRootActions | null> | undefined;
   /**
    * Data structure of the items rendered in the select popup.
    * When specified, `<Select.Value>` renders the label of the selected item instead of the raw value.
@@ -5468,8 +5468,8 @@ interface SelectRootProps<Value, Multiple extends boolean | undefined = false> {
    * <Select.Root items={items} />
    * ```
    */
-  items?: Record<string, React$1.ReactNode> | ReadonlyArray<{
-    label: React$1.ReactNode;
+  items?: Record<string, React.ReactNode> | ReadonlyArray<{
+    label: React.ReactNode;
     value: any;
   }> | ReadonlyArray<Group<any>> | undefined;
   /**
@@ -5527,7 +5527,7 @@ type SelectRootHighlightEventDetails = BaseUIHighlightEventDetails<SelectRootHig
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare function SelectRoot<Value, Multiple extends boolean | undefined = false>(props: SelectRoot.Props<Value, Multiple>): React$1.JSX.Element;
+declare function SelectRoot<Value, Multiple extends boolean | undefined = false>(props: SelectRoot.Props<Value, Multiple>): React.JSX.Element;
 declare namespace SelectRoot {
   type Props<Value, Multiple extends boolean | undefined = false> = SelectRootProps<Value, Multiple>;
   type State = SelectRootState;
@@ -5562,7 +5562,7 @@ interface SelectTriggerState extends FieldRootState {
   placeholder: boolean;
 }
 interface SelectTriggerProps$1 extends NativeButtonProps, BaseUIComponentProps<'button', SelectTriggerState> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * Whether the component should ignore user interaction.
    */
@@ -5574,7 +5574,7 @@ interface SelectTriggerProps$1 extends NativeButtonProps, BaseUIComponentProps<'
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectTrigger$1: React$1.ForwardRefExoticComponent<Omit<SelectTriggerProps$1, "ref"> & React$1.RefAttributes<HTMLButtonElement>>;
+declare const SelectTrigger$1: React.ForwardRefExoticComponent<Omit<SelectTriggerProps$1, "ref"> & React.RefAttributes<HTMLButtonElement>>;
 declare namespace SelectTrigger$1 {
   type State = SelectTriggerState;
   type Props = SelectTriggerProps$1;
@@ -5602,12 +5602,12 @@ interface SelectValueProps extends Omit<BaseUIComponentProps<'span', SelectValue
    * </Select.Value>
    * ```
    */
-  children?: React$1.ReactNode | ((value: any) => React$1.ReactNode);
+  children?: React.ReactNode | ((value: any) => React.ReactNode);
   /**
    * The placeholder value to display when no value is selected.
    * This is overridden by `children` if specified, or by a null item's label in `items`.
    */
-  placeholder?: React$1.ReactNode;
+  placeholder?: React.ReactNode;
 }
 /**
  * A text label of the currently selected item.
@@ -5615,14 +5615,14 @@ interface SelectValueProps extends Omit<BaseUIComponentProps<'span', SelectValue
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectValue$1: React$1.ForwardRefExoticComponent<Omit<SelectValueProps, "ref"> & React$1.RefAttributes<HTMLSpanElement>>;
+declare const SelectValue$1: React.ForwardRefExoticComponent<Omit<SelectValueProps, "ref"> & React.RefAttributes<HTMLSpanElement>>;
 declare namespace SelectValue$1 {
   type State = SelectValueState;
   type Props = SelectValueProps;
 }
 
 interface SelectPopupProps extends BaseUIComponentProps<'div', SelectPopupState> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * Determines the element to focus when the select popup is closed.
    *
@@ -5632,7 +5632,7 @@ interface SelectPopupProps extends BaseUIComponentProps<'div', SelectPopupState>
    * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
    *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
    */
-  finalFocus?: boolean | React$1.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
+  finalFocus?: boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void) | undefined;
 }
 interface SelectPopupState {
   /**
@@ -5662,7 +5662,7 @@ interface SelectPopupState {
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectPopup: React$1.ForwardRefExoticComponent<Omit<SelectPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SelectPopup: React.ForwardRefExoticComponent<Omit<SelectPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SelectPopup {
   type Props = SelectPopupProps;
   type State = SelectPopupState;
@@ -5683,7 +5683,7 @@ interface SelectItemState {
   highlighted: boolean;
 }
 interface SelectItemProps$1 extends NonNativeButtonProps, Omit<BaseUIComponentProps<'div', SelectItemState>, 'id'> {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * A unique value that identifies this select item.
    * @default null
@@ -5707,7 +5707,7 @@ interface SelectItemProps$1 extends NonNativeButtonProps, Omit<BaseUIComponentPr
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectItem$1: React$1.NamedExoticComponent<Omit<SelectItemProps$1, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const SelectItem$1: React.NamedExoticComponent<Omit<SelectItemProps$1, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace SelectItem$1 {
   type State = SelectItemState;
   type Props = SelectItemProps$1;
@@ -5727,7 +5727,7 @@ interface SelectScrollDownArrowProps extends BaseUIComponentProps<'div', SelectS
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectScrollDownArrow: React$1.ForwardRefExoticComponent<Omit<SelectScrollDownArrowProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SelectScrollDownArrow: React.ForwardRefExoticComponent<Omit<SelectScrollDownArrowProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SelectScrollDownArrow {
   type State = SelectScrollDownArrowState;
   type Props = SelectScrollDownArrowProps;
@@ -5747,7 +5747,7 @@ interface SelectScrollUpArrowProps extends BaseUIComponentProps<'div', SelectScr
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectScrollUpArrow: React$1.ForwardRefExoticComponent<Omit<SelectScrollUpArrowProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SelectScrollUpArrow: React.ForwardRefExoticComponent<Omit<SelectScrollUpArrowProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SelectScrollUpArrow {
   type State = SelectScrollUpArrowState;
   type Props = SelectScrollUpArrowProps;
@@ -5761,7 +5761,7 @@ interface SelectGroupProps extends BaseUIComponentProps<'div', SelectGroupState>
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectGroup$1: React$1.ForwardRefExoticComponent<Omit<SelectGroupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SelectGroup$1: React.ForwardRefExoticComponent<Omit<SelectGroupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SelectGroup$1 {
   type State = SelectGroupState;
   type Props = SelectGroupProps;
@@ -5775,7 +5775,7 @@ interface SelectGroupLabelProps extends BaseUIComponentProps<'div', SelectGroupL
  *
  * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
  */
-declare const SelectGroupLabel: React$1.ForwardRefExoticComponent<Omit<SelectGroupLabelProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SelectGroupLabel: React.ForwardRefExoticComponent<Omit<SelectGroupLabelProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SelectGroupLabel {
   type State = SelectGroupLabelState;
   type Props = SelectGroupLabelProps;
@@ -5958,8 +5958,8 @@ type SliderRootCommitEventDetails = BaseUIGenericEventDetails<SliderRoot.CommitE
  */
 declare const SliderRoot: {
   <Value extends number | readonly number[]>(props: SliderRoot.Props<Value> & {
-    ref?: React$1.Ref<HTMLDivElement> | undefined;
-  }): React$1.JSX.Element;
+    ref?: React.Ref<HTMLDivElement> | undefined;
+  }): React.JSX.Element;
 };
 declare namespace SliderRoot {
   type State = SliderRootState;
@@ -5981,7 +5981,7 @@ interface SliderThumbProps extends Omit<BaseUIComponentProps<'div', SliderThumbS
    * A string value forwarded to the [`aria-valuetext`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuetext) attribute of the `input`.
    * Ignored when `getAriaValueText` is provided.
    */
-  'aria-valuetext'?: React$1.AriaAttributes['aria-valuetext'] | undefined;
+  'aria-valuetext'?: React.AriaAttributes['aria-valuetext'] | undefined;
   /**
    * A function which returns a string value for the [`aria-label`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label) attribute of the `input`.
    */
@@ -6008,19 +6008,19 @@ interface SliderThumbProps extends Omit<BaseUIComponentProps<'div', SliderThumbS
   /**
    * A ref to access the nested input element.
    */
-  inputRef?: React$1.Ref<HTMLInputElement> | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
   /**
    * A blur handler forwarded to the `input`.
    */
-  onBlur?: React$1.FocusEventHandler<HTMLInputElement> | undefined;
+  onBlur?: React.FocusEventHandler<HTMLInputElement> | undefined;
   /**
    * A focus handler forwarded to the `input`.
    */
-  onFocus?: React$1.FocusEventHandler<HTMLInputElement> | undefined;
+  onFocus?: React.FocusEventHandler<HTMLInputElement> | undefined;
   /**
    * A keydown handler forwarded to the `input`.
    */
-  onKeyDown?: React$1.KeyboardEventHandler<HTMLInputElement> | undefined;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement> | undefined;
   /**
    * Optional tab index attribute forwarded to the `input`.
    */
@@ -6032,7 +6032,7 @@ interface SliderThumbProps extends Omit<BaseUIComponentProps<'div', SliderThumbS
  *
  * Documentation: [Base UI Slider](https://base-ui.com/react/components/slider)
  */
-declare const SliderThumb: React$1.ForwardRefExoticComponent<Omit<SliderThumbProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const SliderThumb: React.ForwardRefExoticComponent<Omit<SliderThumbProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace SliderThumb {
   type State = SliderThumbState;
   type Props = SliderThumbProps;
@@ -6084,7 +6084,7 @@ interface SwitchRootProps extends NonNativeButtonProps, Omit<BaseUIComponentProp
   /**
    * A ref to access the hidden `<input>` element.
    */
-  inputRef?: React$1.Ref<HTMLInputElement> | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
   /**
    * Identifies the field when a form is submitted.
    */
@@ -6127,7 +6127,7 @@ type SwitchRootChangeEventDetails = BaseUIChangeEventDetails<SwitchRoot.ChangeEv
  *
  * Documentation: [Base UI Switch](https://base-ui.com/react/components/switch)
  */
-declare const SwitchRoot: React$1.ForwardRefExoticComponent<Omit<SwitchRootProps, "ref"> & React$1.RefAttributes<HTMLElement>>;
+declare const SwitchRoot: React.ForwardRefExoticComponent<Omit<SwitchRootProps, "ref"> & React.RefAttributes<HTMLElement>>;
 declare namespace SwitchRoot {
   type State = SwitchRootState;
   type Props = SwitchRootProps;
@@ -6181,7 +6181,7 @@ type ToggleChangeEventDetails = BaseUIChangeEventDetails<Toggle$1.ChangeEventRea
  * Documentation: [Base UI Toggle](https://base-ui.com/react/components/toggle)
  */
 declare const Toggle$1: {
-  <Value extends string>(props: Toggle$1.Props<Value> & React$1.RefAttributes<HTMLButtonElement>): React$1.JSX.Element;
+  <Value extends string>(props: Toggle$1.Props<Value> & React.RefAttributes<HTMLButtonElement>): React.JSX.Element;
 };
 declare namespace Toggle$1 {
   type State = ToggleState;
@@ -6255,7 +6255,7 @@ type ToggleGroupChangeEventDetails = BaseUIChangeEventDetails<ToggleGroup$1.Chan
  * Documentation: [Base UI Toggle Group](https://base-ui.com/react/components/toggle-group)
  */
 declare const ToggleGroup$1: {
-  <Value extends string>(props: ToggleGroup$1.Props<Value> & React$1.RefAttributes<HTMLDivElement>): React$1.JSX.Element;
+  <Value extends string>(props: ToggleGroup$1.Props<Value> & React.RefAttributes<HTMLDivElement>): React.JSX.Element;
 };
 declare namespace ToggleGroup$1 {
   type State = ToggleGroupState;
@@ -6276,7 +6276,7 @@ type State$1<Payload> = PopupStoreState<Payload> & {
   adaptiveOrigin: AdaptiveOriginMiddleware | undefined;
 };
 type Context$1 = PopupStoreContext<TooltipRoot.ChangeEventDetails> & {
-  readonly popupRef: React$1.RefObject<HTMLElement | null>;
+  readonly popupRef: React.RefObject<HTMLElement | null>;
 };
 declare const selectors$1: {
   open: (state: {
@@ -6938,7 +6938,7 @@ interface TooltipRootProps<Payload = unknown> {
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the tooltip imperatively when called.
    */
-  actionsRef?: React$1.RefObject<TooltipRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<TooltipRoot.Actions | null> | undefined;
   /**
    * Whether the tooltip is disabled.
    * @default false
@@ -6954,7 +6954,7 @@ interface TooltipRootProps<Payload = unknown> {
    * The content of the tooltip.
    * This can be a regular React node or a render function that receives the `payload` of the active trigger.
    */
-  children?: React$1.ReactNode | PayloadChildRenderFunction<Payload>;
+  children?: React.ReactNode | PayloadChildRenderFunction<Payload>;
   /**
    * ID of the trigger that the tooltip is associated with.
    * This is useful in conjunction with the `open` prop to create a controlled tooltip.
@@ -6982,7 +6982,7 @@ type TooltipRootChangeEventDetails = BaseUIChangeEventDetails<TooltipRoot.Change
  *
  * Documentation: [Base UI Tooltip](https://base-ui.com/react/components/tooltip)
  */
-declare const TooltipRoot: <Payload>(props: TooltipRoot.Props<Payload>) => React$1.JSX.Element;
+declare const TooltipRoot: <Payload>(props: TooltipRoot.Props<Payload>) => React.JSX.Element;
 declare namespace TooltipRoot {
   type State = TooltipRootState;
   type Props<Payload = unknown> = TooltipRootProps<Payload>;
@@ -7037,7 +7037,7 @@ interface TooltipTriggerProps$1<Payload = unknown> extends BaseUIComponentProps<
  */
 declare const TooltipTrigger$1: TooltipTrigger$1;
 interface TooltipTrigger$1 {
-  <Payload>(componentProps: TooltipTrigger$1.Props<Payload> & React$1.RefAttributes<HTMLElement>): React$1.JSX.Element;
+  <Payload>(componentProps: TooltipTrigger$1.Props<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element;
 }
 declare namespace TooltipTrigger$1 {
   type State = TooltipTriggerState;
@@ -7073,7 +7073,7 @@ interface TooltipPopupProps extends BaseUIComponentProps<'div', TooltipPopupStat
  *
  * Documentation: [Base UI Tooltip](https://base-ui.com/react/components/tooltip)
  */
-declare const TooltipPopup: React$1.ForwardRefExoticComponent<Omit<TooltipPopupProps, "ref"> & React$1.RefAttributes<HTMLDivElement>>;
+declare const TooltipPopup: React.ForwardRefExoticComponent<Omit<TooltipPopupProps, "ref"> & React.RefAttributes<HTMLDivElement>>;
 declare namespace TooltipPopup {
   type State = TooltipPopupState;
   type Props = TooltipPopupProps;
@@ -7081,7 +7081,7 @@ declare namespace TooltipPopup {
 
 interface TooltipProviderState {}
 interface TooltipProviderProps$1 {
-  children?: React$1.ReactNode;
+  children?: React.ReactNode;
   /**
    * How long to wait before opening the tooltip on hover. Specified in milliseconds.
    */
@@ -7103,7 +7103,7 @@ interface TooltipProviderProps$1 {
  *
  * Documentation: [Base UI Tooltip](https://base-ui.com/react/components/tooltip)
  */
-declare const TooltipProvider$1: React$1.FC<TooltipProvider$1.Props>;
+declare const TooltipProvider$1: React.FC<TooltipProvider$1.Props>;
 declare namespace TooltipProvider$1 {
   type State = TooltipProviderState;
   type Props = TooltipProviderProps$1;
@@ -7122,9 +7122,9 @@ type State<Payload> = PopupStoreState<Payload> & {
   role: 'dialog' | 'alertdialog';
 };
 type Context = PopupStoreContext<DialogRoot.ChangeEventDetails> & {
-  readonly backdropRef: React$1.RefObject<HTMLDivElement | null>;
-  readonly internalBackdropRef: React$1.RefObject<HTMLDivElement | null>;
-  readonly outsidePressEnabledRef: React$1.MutableRefObject<boolean>;
+  readonly backdropRef: React.RefObject<HTMLDivElement | null>;
+  readonly internalBackdropRef: React.RefObject<HTMLDivElement | null>;
+  readonly outsidePressEnabledRef: React.MutableRefObject<boolean>;
   readonly onNestedDialogOpen?: ((dialogCount: number, drawerCount: number) => void) | undefined;
 };
 declare const selectors: {
@@ -7765,7 +7765,7 @@ interface DialogRootProps<Payload = unknown> {
    * Whether it leaves the DOM is decided by `keepMounted` on the portal.
    * - `close`: Closes the dialog imperatively when called.
    */
-  actionsRef?: React$1.RefObject<DialogRoot.Actions | null> | undefined;
+  actionsRef?: React.RefObject<DialogRoot.Actions | null> | undefined;
   /**
    * A handle to associate the dialog with a trigger.
    * If specified, allows external triggers to control the dialog's open state.
@@ -7776,7 +7776,7 @@ interface DialogRootProps<Payload = unknown> {
    * The content of the dialog.
    * This can be a regular React node or a render function that receives the `payload` of the active trigger.
    */
-  children?: React$1.ReactNode | PayloadChildRenderFunction<Payload>;
+  children?: React.ReactNode | PayloadChildRenderFunction<Payload>;
   /**
    * ID of the trigger that the dialog is associated with.
    * This is useful in conjunction with the `open` prop to create a controlled dialog.
@@ -7804,7 +7804,7 @@ type DialogRootChangeEventDetails = BaseUIChangeEventDetails<DialogRoot.ChangeEv
  *
  * Documentation: [Base UI Dialog](https://base-ui.com/react/components/dialog)
  */
-declare const DialogRoot: <Payload>(props: DialogRoot.Props<Payload>) => React$1.JSX.Element;
+declare const DialogRoot: <Payload>(props: DialogRoot.Props<Payload>) => React.JSX.Element;
 declare namespace DialogRoot {
   type State = DialogRootState;
   type Props<Payload = unknown> = DialogRootProps<Payload>;
@@ -7820,17 +7820,17 @@ declare const confirmDialogVariants: (props?: ({
  * When the content is taller than the dialog, it scrolls above the actions and takes the initial
  * focus. Set `initialFocus` to focus something else.
  */
-interface ConfirmDialogProps extends Omit<React$1.ComponentPropsWithRef<typeof DialogPopup>, 'title' | 'children'>, VariantProps<typeof confirmDialogVariants> {
+interface ConfirmDialogProps extends Omit<React.ComponentPropsWithRef<typeof DialogPopup>, 'title' | 'children'>, VariantProps<typeof confirmDialogVariants> {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    title: React$1.ReactNode;
-    description?: React$1.ReactNode;
-    children?: React$1.ReactNode;
-    confirmLabel?: React$1.ReactNode;
-    cancelLabel?: React$1.ReactNode;
+    title: React.ReactNode;
+    description?: React.ReactNode;
+    children?: React.ReactNode;
+    confirmLabel?: React.ReactNode;
+    cancelLabel?: React.ReactNode;
     onConfirm: () => void;
     pending?: boolean;
-    error?: React$1.ReactNode;
+    error?: React.ReactNode;
     variant?: 'default' | 'destructive';
     showCloseButton?: boolean;
 }
@@ -7844,13 +7844,13 @@ interface DateRangeValue {
     from: string;
     to: string;
 }
-interface DateRangeFieldsProps extends Omit<React$1.ComponentPropsWithRef<'fieldset'>, 'onChange' | 'children'> {
+interface DateRangeFieldsProps extends Omit<React.ComponentPropsWithRef<'fieldset'>, 'onChange' | 'children'> {
     value: DateRangeValue;
     onChange: (value: DateRangeValue) => void;
-    legend: React$1.ReactNode;
-    fromLabel?: React$1.ReactNode;
-    toLabel?: React$1.ReactNode;
-    error?: React$1.ReactNode;
+    legend: React.ReactNode;
+    fromLabel?: React.ReactNode;
+    toLabel?: React.ReactNode;
+    error?: React.ReactNode;
 }
 /**
  * Two date inputs in a fieldset. The dates are texts such as `2026-03-14`, or `''` for none. It
@@ -7859,72 +7859,72 @@ interface DateRangeFieldsProps extends Omit<React$1.ComponentPropsWithRef<'field
 declare function DateRangeFields({ value, onChange, legend, fromLabel, toLabel, error, className, disabled, ...props }: DateRangeFieldsProps): react_jsx_runtime.JSX.Element;
 
 /** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
-declare function Dialog(props: React$1.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
-interface DialogTriggerProps extends React$1.ComponentPropsWithRef<typeof DialogTrigger$1> {
+declare function Dialog(props: React.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
+interface DialogTriggerProps extends React.ComponentPropsWithRef<typeof DialogTrigger$1> {
 }
 /** Goes in `Dialog`: the button that opens it. */
 declare function DialogTrigger({ className, ...props }: DialogTriggerProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogContent`: a button that closes the dialog, such as "Cancel". */
-declare function DialogClose({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
+declare function DialogClose({ className, ...props }: React.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
 /**
  * When the content is taller than the dialog, the content itself takes the initial focus, so that
  * the dialog opens at its beginning. Set `initialFocus` to focus something else.
  */
-interface DialogContentProps extends React$1.ComponentPropsWithRef<typeof DialogPopup> {
+interface DialogContentProps extends React.ComponentPropsWithRef<typeof DialogPopup> {
     showCloseButton?: boolean;
 }
 /** Goes in `Dialog`: the window itself, by default with a close button in its corner. */
 declare function DialogContent({ className, children, showCloseButton, initialFocus, ...props }: DialogContentProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogContent`, around `DialogTitle` and `DialogDescription`. */
-declare function DialogHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
-interface DialogFooterProps extends React$1.HTMLAttributes<HTMLDivElement> {
+declare function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
     showCloseButton?: boolean;
 }
 /** Goes last in `DialogContent`, for the buttons. */
 declare function DialogFooter({ className, children, showCloseButton, ...props }: DialogFooterProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
-declare function DialogTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+declare function DialogTitle({ className, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogHeader`, after the title. A screen reader reads it with the title. */
-declare function DialogDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
+declare function DialogDescription({ className, ...props }: React.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
 /** A menu of actions and choices that opens from a button. */
-declare function DropdownMenu(props: React$1.ComponentPropsWithRef<typeof MenuRoot>): react_jsx_runtime.JSX.Element;
-interface DropdownMenuTriggerProps extends React$1.ComponentPropsWithRef<typeof MenuTrigger> {
+declare function DropdownMenu(props: React.ComponentPropsWithRef<typeof MenuRoot>): react_jsx_runtime.JSX.Element;
+interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof MenuTrigger> {
 }
 /** Goes in `DropdownMenu`: the button that opens it. */
 declare function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenu`: the popup with the items. */
-declare function DropdownMenuContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuContent`, around items that belong together. */
-declare function DropdownMenuGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof MenuGroup>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuGroup({ className, ...props }: React.ComponentPropsWithRef<typeof MenuGroup>): react_jsx_runtime.JSX.Element;
 /** A title above items. It is plain text, which a screen reader does not connect with them. */
-declare function DropdownMenuLabel({ className, inset, ...props }: React$1.HTMLAttributes<HTMLDivElement> & {
+declare function DropdownMenuLabel({ className, inset, ...props }: React.HTMLAttributes<HTMLDivElement> & {
     inset?: boolean;
 }): react_jsx_runtime.JSX.Element;
 declare const dropdownMenuItemVariants: (props?: ({
     variant?: "default" | "destructive" | null | undefined;
     inset?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
-interface DropdownMenuItemProps extends React$1.ComponentPropsWithRef<typeof MenuItem>, VariantProps<typeof dropdownMenuItemVariants> {
+interface DropdownMenuItemProps extends React.ComponentPropsWithRef<typeof MenuItem>, VariantProps<typeof dropdownMenuItemVariants> {
 }
 /** Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu closes after it. */
 declare function DropdownMenuItem({ className, variant, inset, ...props }: DropdownMenuItemProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuContent`: turns an option on or off. By default the menu stays open. */
-declare function DropdownMenuCheckboxItem({ className, children, checked, ...props }: React$1.ComponentPropsWithRef<typeof MenuCheckboxItem>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuCheckboxItem({ className, children, checked, ...props }: React.ComponentPropsWithRef<typeof MenuCheckboxItem>): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuContent`, around `DropdownMenuRadioItem`s, and holds the chosen `value`. */
-declare function DropdownMenuRadioGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof MenuRadioGroup>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuRadioGroup({ className, ...props }: React.ComponentPropsWithRef<typeof MenuRadioGroup>): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuRadioGroup`: one of its choices. By default the menu stays open. */
-declare function DropdownMenuRadioItem({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuRadioItem>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuRadioItem({ className, children, ...props }: React.ComponentPropsWithRef<typeof MenuRadioItem>): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuContent`: a line between items. */
-declare function DropdownMenuSeparator({ className, ...props }: React$1.ComponentPropsWithRef<typeof Separator$1>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuSeparator({ className, ...props }: React.ComponentPropsWithRef<typeof Separator$1>): react_jsx_runtime.JSX.Element;
 /** Goes last in an item, to show its keys. It does not listen for them. */
-declare function DropdownMenuShortcut({ className, ...props }: React$1.HTMLAttributes<HTMLSpanElement>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>): react_jsx_runtime.JSX.Element;
 /**
  * Goes in `DropdownMenuContent`: a submenu, around `DropdownMenuSubTrigger` and
  * `DropdownMenuSubContent`.
  */
-declare function DropdownMenuSub(props: React$1.ComponentPropsWithRef<typeof MenuSubmenuRoot>): react_jsx_runtime.JSX.Element;
-interface DropdownMenuSubTriggerProps extends React$1.ComponentPropsWithRef<typeof MenuSubmenuTrigger> {
+declare function DropdownMenuSub(props: React.ComponentPropsWithRef<typeof MenuSubmenuRoot>): react_jsx_runtime.JSX.Element;
+interface DropdownMenuSubTriggerProps extends React.ComponentPropsWithRef<typeof MenuSubmenuTrigger> {
     inset?: boolean;
 }
 /** Goes in `DropdownMenuSub`: the item that opens the submenu, with an arrow at its end. */
@@ -7933,7 +7933,7 @@ declare function DropdownMenuSubTrigger({ className, inset, children, ...props }
  * Goes in `DropdownMenuSub`: the popup of the submenu, with items like those of
  * `DropdownMenuContent`.
  */
-declare function DropdownMenuSubContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
+declare function DropdownMenuSubContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
 
 interface InputProps extends React.ComponentPropsWithRef<typeof Input$1> {
 }
@@ -7947,8 +7947,8 @@ interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
 declare function Label({ className, ref, ...props }: LabelProps): react_jsx_runtime.JSX.Element;
 
 /** A panel that opens beside its trigger, for more than a tooltip can hold. */
-declare function Popover(props: React$1.ComponentPropsWithRef<typeof PopoverRoot>): react_jsx_runtime.JSX.Element;
-interface PopoverTriggerProps extends React$1.ComponentPropsWithRef<typeof PopoverTrigger$1> {
+declare function Popover(props: React.ComponentPropsWithRef<typeof PopoverRoot>): react_jsx_runtime.JSX.Element;
+interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof PopoverTrigger$1> {
 }
 /** Goes in `Popover`: the button that opens it. */
 declare function PopoverTrigger({ className, ...props }: PopoverTriggerProps): react_jsx_runtime.JSX.Element;
@@ -7957,15 +7957,15 @@ declare function PopoverTrigger({ className, ...props }: PopoverTriggerProps): r
  * its trigger. Use one for each popover. Without it, or once it is gone, the popover is at its
  * trigger.
  */
-declare function PopoverAnchor({ className, ref, ...props }: React$1.ComponentPropsWithRef<'div'>): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
+declare function PopoverAnchor({ className, ref, ...props }: React.ComponentPropsWithRef<'div'>): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 /** Goes in `Popover`: the panel that it opens. */
-declare function PopoverContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof PopoverPopup>): react_jsx_runtime.JSX.Element;
+declare function PopoverContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof PopoverPopup>): react_jsx_runtime.JSX.Element;
 /** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
-declare function PopoverHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+declare function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 /** Goes in `PopoverHeader`, or straight in `PopoverContent`: the name of the popover. */
-declare function PopoverTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof PopoverTitle$1>): react_jsx_runtime.JSX.Element;
+declare function PopoverTitle({ className, ...props }: React.ComponentPropsWithRef<typeof PopoverTitle$1>): react_jsx_runtime.JSX.Element;
 /** Goes in `PopoverHeader`, after the title. A screen reader reads it with the title. */
-declare function PopoverDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof PopoverDescription$1>): react_jsx_runtime.JSX.Element;
+declare function PopoverDescription({ className, ...props }: React.ComponentPropsWithRef<typeof PopoverDescription$1>): react_jsx_runtime.JSX.Element;
 
 interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof ProgressRoot>, 'value'> {
     value?: number | undefined;
@@ -7976,14 +7976,14 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "base" | "sm" | null | undefined;
+    size?: "sm" | "base" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
-interface ProseProps extends React$1.HTMLAttributes<HTMLDivElement> {
+interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {
     size?: 'sm' | 'base';
     /** Keep headings at body size so rendered content never outweighs a surrounding header. */
     compactHeadings?: boolean;
-    ref?: React$1.Ref<HTMLDivElement>;
+    ref?: React.Ref<HTMLDivElement>;
 }
 /**
  * Typography wrapper for rich text (rendered Markdown, articles) in the text colour of what it is
@@ -7998,8 +7998,8 @@ declare const selectTriggerVariants: (props?: ({
  * Chooses one value from a list, or several with `multiple`. `items` can give the values labels for
  * `SelectValue` to show.
  */
-declare function Select({ ...props }: React$1.ComponentPropsWithRef<typeof SelectRoot>): react_jsx_runtime.JSX.Element;
-interface SelectTriggerProps extends React$1.ComponentPropsWithRef<typeof SelectTrigger$1>, VariantProps<typeof selectTriggerVariants> {
+declare function Select({ ...props }: React.ComponentPropsWithRef<typeof SelectRoot>): react_jsx_runtime.JSX.Element;
+interface SelectTriggerProps extends React.ComponentPropsWithRef<typeof SelectTrigger$1>, VariantProps<typeof selectTriggerVariants> {
 }
 /** Goes in `Select`, around `SelectValue`: the button that opens the list. */
 declare function SelectTrigger({ className, size, children, ...props }: SelectTriggerProps): react_jsx_runtime.JSX.Element;
@@ -8007,8 +8007,8 @@ declare function SelectTrigger({ className, size, children, ...props }: SelectTr
  * Goes in `SelectTrigger`, to show the choice. Children, or a function that takes the value,
  * replace what it shows.
  */
-declare function SelectValue({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectValue$1>): react_jsx_runtime.JSX.Element;
-interface SelectContentProps extends React$1.ComponentPropsWithRef<typeof SelectPopup> {
+declare function SelectValue({ className, ...props }: React.ComponentPropsWithRef<typeof SelectValue$1>): react_jsx_runtime.JSX.Element;
+interface SelectContentProps extends React.ComponentPropsWithRef<typeof SelectPopup> {
     /**
      * `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
      * @default 'popper'
@@ -8027,22 +8027,22 @@ interface SelectContentProps extends React$1.ComponentPropsWithRef<typeof Select
 }
 /** Goes in `Select`: the popup with the options. */
 declare function SelectContent({ className, children, position, side, align, ...props }: SelectContentProps): react_jsx_runtime.JSX.Element;
-interface SelectItemProps extends React$1.ComponentPropsWithRef<typeof SelectItem$1> {
+interface SelectItemProps extends React.ComponentPropsWithRef<typeof SelectItem$1> {
 }
 /** Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. */
 declare function SelectItem({ className, children, ...props }: SelectItemProps): react_jsx_runtime.JSX.Element;
 /** Goes in `SelectContent`, around the options that belong together and their `SelectLabel`. */
-declare function SelectGroup({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectGroup$1>): react_jsx_runtime.JSX.Element;
+declare function SelectGroup({ className, ...props }: React.ComponentPropsWithRef<typeof SelectGroup$1>): react_jsx_runtime.JSX.Element;
 /** The title of a `SelectGroup`. It fails outside one. */
-declare function SelectLabel({ className, ...props }: React$1.ComponentPropsWithRef<typeof SelectGroupLabel>): react_jsx_runtime.JSX.Element;
+declare function SelectLabel({ className, ...props }: React.ComponentPropsWithRef<typeof SelectGroupLabel>): react_jsx_runtime.JSX.Element;
 /** Goes in `SelectContent`: a line between options or groups. */
-declare function SelectSeparator({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+declare function SelectSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 /** Goes first in `SelectContent`: an arrow that scrolls a long list up while the mouse is on it. */
-declare function SelectScrollUpButton({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof SelectScrollUpArrow>): react_jsx_runtime.JSX.Element;
+declare function SelectScrollUpButton({ className, children, ...props }: React.ComponentPropsWithRef<typeof SelectScrollUpArrow>): react_jsx_runtime.JSX.Element;
 /**
  * Goes last in `SelectContent`: an arrow that scrolls a long list down while the mouse is on it.
  */
-declare function SelectScrollDownButton({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof SelectScrollDownArrow>): react_jsx_runtime.JSX.Element;
+declare function SelectScrollDownButton({ className, children, ...props }: React.ComponentPropsWithRef<typeof SelectScrollDownArrow>): react_jsx_runtime.JSX.Element;
 
 interface SeparatorProps extends React.ComponentPropsWithRef<typeof Separator$1> {
     orientation?: 'horizontal' | 'vertical';
@@ -8054,13 +8054,13 @@ declare function Separator({ className, orientation, ...props }: SeparatorProps)
  * A dialog that slides in from an edge of the screen. Give it a `SheetTitle`, which names it for a
  * screen reader.
  */
-declare function Sheet(props: React$1.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
-interface SheetTriggerProps extends React$1.ComponentPropsWithRef<typeof DialogTrigger$1> {
+declare function Sheet(props: React.ComponentPropsWithRef<typeof DialogRoot>): react_jsx_runtime.JSX.Element;
+interface SheetTriggerProps extends React.ComponentPropsWithRef<typeof DialogTrigger$1> {
 }
 /** Goes in `Sheet`: the button that opens it. */
 declare function SheetTrigger({ className, ...props }: SheetTriggerProps): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetContent`: a button that closes the sheet, such as "Done". */
-declare function SheetClose({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
+declare function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
 declare const sheetContentVariants: (props?: ({
     side?: "top" | "bottom" | "left" | "right" | null | undefined;
 } & ClassProp) | undefined) => string;
@@ -8068,7 +8068,7 @@ declare const sheetContentVariants: (props?: ({
  * When the content is taller than the sheet, the content itself takes the initial focus, so that
  * the sheet opens at its beginning. Set `initialFocus` to focus something else.
  */
-interface SheetContentProps extends React$1.ComponentPropsWithRef<typeof DialogPopup>, VariantProps<typeof sheetContentVariants> {
+interface SheetContentProps extends React.ComponentPropsWithRef<typeof DialogPopup>, VariantProps<typeof sheetContentVariants> {
     /** Removes the padding and the gap, for content that reaches the edges. */
     flush?: boolean;
     showCloseButton?: boolean;
@@ -8076,13 +8076,13 @@ interface SheetContentProps extends React$1.ComponentPropsWithRef<typeof DialogP
 /** Goes in `Sheet`: the sheet itself, by default with a close button in its corner. */
 declare function SheetContent({ side, className, children, flush, showCloseButton, initialFocus, ...props }: SheetContentProps): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetContent`, around `SheetTitle` and `SheetDescription`. */
-declare function SheetHeader({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+declare function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 /** Goes last in `SheetContent`, for the buttons. */
-declare function SheetFooter({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+declare function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
-declare function SheetTitle({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+declare function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetHeader`, after the title. A screen reader reads it with the title. */
-declare function SheetDescription({ className, ...props }: React$1.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
+declare function SheetDescription({ className, ...props }: React.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
@@ -8157,8 +8157,8 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
 /** A native `<textarea>`. In browsers with `field-sizing` it grows with its text. */
 declare function Textarea({ className, ref, ...props }: TextareaProps): react_jsx_runtime.JSX.Element;
 
-type ThreadProps = Omit<React$1.OlHTMLAttributes<HTMLOListElement>, 'aria-label'> & {
-    ref?: React$1.Ref<HTMLOListElement>;
+type ThreadProps = Omit<React.OlHTMLAttributes<HTMLOListElement>, 'aria-label'> & {
+    ref?: React.Ref<HTMLOListElement>;
 } & ({
     'aria-label': string;
     'aria-labelledby'?: string;
@@ -8168,17 +8168,17 @@ type ThreadProps = Omit<React$1.OlHTMLAttributes<HTMLOListElement>, 'aria-label'
 });
 /** An ordered list of comments. Children are `ThreadItem`s. Requires an accessible name. */
 declare function Thread({ className, ref, ...props }: ThreadProps): react_jsx_runtime.JSX.Element;
-interface ThreadItemProps extends React$1.LiHTMLAttributes<HTMLLIElement> {
-    ref?: React$1.Ref<HTMLLIElement>;
+interface ThreadItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
+    ref?: React.Ref<HTMLLIElement>;
 }
 /** Goes in `Thread`, around a `Comment`, a `ThreadExpander` or anything else in the list. */
 declare function ThreadItem({ className, ref, ...props }: ThreadItemProps): react_jsx_runtime.JSX.Element;
-interface ThreadExpanderProps extends Omit<React$1.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onClick'> {
+interface ThreadExpanderProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onClick'> {
     /** Number of hidden items. */
     count: number;
     onExpand: () => void;
-    label?: (count: number) => React$1.ReactNode;
-    ref?: React$1.Ref<HTMLButtonElement>;
+    label?: (count: number) => React.ReactNode;
+    ref?: React.Ref<HTMLButtonElement>;
 }
 /** Full-width button standing in for collapsed items; render it inside a `ThreadItem`. */
 declare function ThreadExpander({ count, onExpand, label, className, type, ref, ...props }: ThreadExpanderProps): react_jsx_runtime.JSX.Element;
@@ -8210,12 +8210,12 @@ declare function useCollapsedRange({ total, keepFirst, keepLast, minHidden, forc
 interface ToastOptions {
     /** Identifies the toast. A toast that is open under the same id is replaced in place. */
     id?: string | undefined;
-    title?: React$1.ReactNode;
-    description?: React$1.ReactNode;
+    title?: React.ReactNode;
+    description?: React.ReactNode;
     /** A button. The toast closes after the click, unless `onClick` prevents the event's default. */
     action?: {
-        label: React$1.ReactNode;
-        onClick: (event: React$1.MouseEvent<HTMLElement>) => void;
+        label: React.ReactNode;
+        onClick: (event: React.MouseEvent<HTMLElement>) => void;
     } | undefined;
     /** Milliseconds until the toast closes by itself; `0` keeps it open. Default: the `Toaster`'s. */
     timeout?: number | undefined;
@@ -8243,13 +8243,13 @@ declare const toggleVariants: (props?: ({
     variant?: "default" | "outline" | null | undefined;
     size?: "default" | "sm" | "lg" | null | undefined;
 } & ClassProp) | undefined) => string;
-interface ToggleProps extends React$1.ComponentPropsWithRef<typeof Toggle$1>, VariantProps<typeof toggleVariants> {
+interface ToggleProps extends React.ComponentPropsWithRef<typeof Toggle$1>, VariantProps<typeof toggleVariants> {
 }
 /** A button that is either pressed or not. */
 declare function Toggle({ className, variant, size, ...props }: ToggleProps): react_jsx_runtime.JSX.Element;
 
 interface ToggleGroupProps<Value extends string = string> extends ToggleGroup$1.Props<Value>, VariantProps<typeof toggleVariants> {
-    ref?: React$1.Ref<HTMLDivElement> | undefined;
+    ref?: React.Ref<HTMLDivElement> | undefined;
 }
 /**
  * Toggles that belong together. The value is always an array, also when only one can be pressed.
@@ -8265,7 +8265,7 @@ interface ToggleGroupItemProps extends Omit<ToggleProps, 'pressed' | 'defaultPre
  */
 declare function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItemProps): react_jsx_runtime.JSX.Element;
 
-interface TooltipProviderProps extends React$1.ComponentPropsWithRef<typeof TooltipProvider$1> {
+interface TooltipProviderProps extends React.ComponentPropsWithRef<typeof TooltipProvider$1> {
 }
 /**
  * Goes around several `Tooltip`s, so that right after one the next opens at once. `delay` is the
@@ -8273,7 +8273,7 @@ interface TooltipProviderProps extends React$1.ComponentPropsWithRef<typeof Tool
  * further out applies, or 0.
  */
 declare function TooltipProvider({ delay, ...props }: TooltipProviderProps): react_jsx_runtime.JSX.Element;
-interface TooltipProps extends Omit<React$1.ComponentPropsWithRef<typeof TooltipRoot>, 'delay'> {
+interface TooltipProps extends Omit<React.ComponentPropsWithRef<typeof TooltipRoot>, 'delay'> {
     /** Default: the `delay` of the `TooltipProvider`, or 0. */
     delayDuration?: number;
 }
@@ -8282,12 +8282,12 @@ interface TooltipProps extends Omit<React$1.ComponentPropsWithRef<typeof Tooltip
  * in milliseconds before the pointer opens it.
  */
 declare function Tooltip({ delayDuration, ...props }: TooltipProps): react_jsx_runtime.JSX.Element;
-interface TooltipTriggerProps extends React$1.ComponentPropsWithRef<typeof TooltipTrigger$1> {
+interface TooltipTriggerProps extends React.ComponentPropsWithRef<typeof TooltipTrigger$1> {
 }
 /** Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it. */
 declare function TooltipTrigger({ className, delay, ...props }: TooltipTriggerProps): react_jsx_runtime.JSX.Element;
 /** Goes in `Tooltip`: the hint itself, in a few words. */
-declare function TooltipContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
+declare function TooltipContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
 
 export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
 export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormErrors, FormField, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceValue, ResourceView, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineEntry, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };
