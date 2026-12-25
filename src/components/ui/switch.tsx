@@ -1,6 +1,7 @@
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { useCallback, useState } from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 
 const switchVariants = cva(
@@ -69,7 +70,7 @@ function Switch({
       {...(controlledChecked !== undefined ? { checked: controlledChecked } : {})}
       defaultChecked={defaultChecked}
       onCheckedChange={handleCheckedChange}
-      className={cn(switchVariants({ size }), className)}
+      className={mergeClassName(className, switchVariants({ size }))}
       {...props}
     >
       <BaseSwitch.Thumb data-slot="switch-thumb" className={cn(thumbVariants({ size }))} />

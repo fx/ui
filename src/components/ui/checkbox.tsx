@@ -1,7 +1,7 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check, Minus } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 
 interface CheckboxProps extends React.ComponentPropsWithRef<typeof BaseCheckbox.Root> {}
 
@@ -38,14 +38,14 @@ function Checkbox({
       defaultChecked={defaultChecked}
       indeterminate={indeterminate}
       onCheckedChange={handleCheckedChange}
-      className={cn(
+      className={mergeClassName(
+        className,
         'peer flex size-4 shrink-0 items-center justify-center border border-input transition-colors outline-none',
         'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
         'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
         'data-[checked]:bg-primary data-[checked]:border-primary data-[checked]:text-primary-foreground',
         'data-[indeterminate]:bg-primary data-[indeterminate]:border-primary data-[indeterminate]:text-primary-foreground',
         'disabled:pointer-events-none disabled:opacity-50',
-        className,
       )}
       {...props}
     >

@@ -66,11 +66,11 @@ bun run build-storybook  # Build static Storybook
 
 Every component follows the same structure (see `button.tsx` as reference):
 
-1. Import Base UI primitive (when applicable) + CVA + `cn` from `@/lib/utils`
+1. Import Base UI primitive (when applicable) + CVA + `mergeClassName` from `@/lib/class-name` for the parts of Base UI, `cn` from `@/lib/utils` for plain elements
 2. Define variants with `cva()` if the component has visual variants
 3. Define the component as a named function (not `forwardRef` — React 19 ref forwarding)
 4. Add `data-slot="component-name"` attribute on the root element
-5. Apply `cn(variants({ variant, size }), className)` for class merging
+5. Merge classes with `mergeClassName(className, variants({ variant, size }))` on a Base UI part, whose `className` can be a function of its state, and with `cn(variants({ variant, size }), className)` on a plain element. The types do not catch a function passed to `cn`, which drops it: add each new Base UI part to `class-name.test.tsx`
 6. Export component, variants, and types as named exports
 
 Every exported component and helper function has a JSDoc description for its users (the `…Variants` functions need none). Keep notes for maintainers out of these descriptions.

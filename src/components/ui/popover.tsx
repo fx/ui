@@ -1,5 +1,6 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
@@ -14,7 +15,13 @@ interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePop
 
 /** Goes in `Popover`: the button that opens it. */
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
-  return <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props} />
+  return (
+    <BasePopover.Trigger
+      data-slot="popover-trigger"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
 // PopoverAnchor (plain div - Base UI Popover does not expose an Anchor primitive)
@@ -35,11 +42,11 @@ function PopoverContent({
       <BasePopover.Positioner>
         <BasePopover.Popup
           data-slot="popover-content"
-          className={cn(
+          className={mergeClassName(
+            className,
             'z-[60] w-72 border bg-popover p-4 text-popover-foreground shadow-md outline-none transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-            className,
           )}
           {...props}
         >
@@ -71,7 +78,7 @@ function PopoverTitle({
   return (
     <BasePopover.Title
       data-slot="popover-title"
-      className={cn('text-sm font-semibold leading-none', className)}
+      className={mergeClassName(className, 'text-sm font-semibold leading-none')}
       {...props}
     />
   )
@@ -86,7 +93,7 @@ function PopoverDescription({
   return (
     <BasePopover.Description
       data-slot="popover-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={mergeClassName(className, 'text-sm text-muted-foreground')}
       {...props}
     />
   )

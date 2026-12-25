@@ -1,6 +1,7 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
@@ -18,13 +19,21 @@ interface SheetTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialo
 
 /** Goes in `Sheet`: the button that opens it. */
 function SheetTrigger({ className, ...props }: SheetTriggerProps) {
-  return <BaseDialog.Trigger data-slot="sheet-trigger" className={cn(className)} {...props} />
+  return (
+    <BaseDialog.Trigger
+      data-slot="sheet-trigger"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
 // SheetClose
 /** Goes in `SheetContent`: a button that closes the sheet, such as "Done". */
 function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof BaseDialog.Close>) {
-  return <BaseDialog.Close data-slot="sheet-close" className={cn(className)} {...props} />
+  return (
+    <BaseDialog.Close data-slot="sheet-close" className={mergeClassName(className)} {...props} />
+  )
 }
 
 const sheetContentVariants = cva(
@@ -80,11 +89,11 @@ function SheetContent({
       <BaseDialog.Popup
         data-slot="sheet-content"
         initialFocus={region.initialFocus}
-        className={cn(
+        className={mergeClassName(
+          className,
           sheetContentVariants({ side }),
           flush && 'gap-0 p-0',
           flush && side === 'bottom' && 'pb-[env(safe-area-inset-bottom)]',
-          className,
         )}
         {...props}
       >
@@ -132,11 +141,11 @@ function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof 
   return (
     <BaseDialog.Title
       data-slot="sheet-title"
-      className={cn(
+      className={mergeClassName(
+        className,
         'text-lg font-semibold text-foreground',
         // Keeps a long title clear of the close button.
         'in-[:has(>[data-slot=sheet-close])]:pr-6',
-        className,
       )}
       {...props}
     />
@@ -152,7 +161,7 @@ function SheetDescription({
   return (
     <BaseDialog.Description
       data-slot="sheet-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={mergeClassName(className, 'text-sm text-muted-foreground')}
       {...props}
     />
   )
