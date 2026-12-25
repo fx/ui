@@ -34,7 +34,17 @@ bun add @fx/ui react react-dom
 bun add --dev tailwindcss @tailwindcss/vite
 ```
 
-It needs React 19 and Tailwind CSS v4, here as the plugin for Vite.
+It needs React 19 and Tailwind CSS v4. With Vite, add its plugin beside those that you have:
+
+```ts
+// vite.config.ts
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [tailwindcss()],
+})
+```
 
 ## Setup
 
@@ -83,7 +93,7 @@ export default function App() {
 
 ### Tailwind CSS plugin
 
-If you use `@tailwindcss/vite` or `@tailwindcss/postcss` in your project, it will process the CSS automatically — no additional Tailwind configuration is needed.
+Once `@tailwindcss/vite` is in `vite.config.ts`, as shown under Installation, it processes the CSS. A build with PostCSS uses `@tailwindcss/postcss` instead. No other Tailwind configuration is needed.
 
 ### Typography (prose classes)
 
