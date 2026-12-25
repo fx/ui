@@ -189,6 +189,21 @@ describe('the parser of Markdown', () => {
     expect(looks(text)).toBe(expected)
   })
 
+  // The other parser wants the digit alone, but the specification goes by the number.
+  it.each([
+    ['01. item', 'list'],
+    ['001) item', 'list'],
+    ['00. item', undefined],
+    ['010. item', undefined],
+    ['02. item', undefined],
+    ['01.', undefined],
+  ])('lets %j after a paragraph start: %s', (line, type) => {
+    const [first, second] = blocksOf(`Intro\n${line}`)
+    expect(first).toEqual({ type: 'paragraph', lines: type ? ['Intro'] : ['Intro', line] })
+    expect(second?.type).toBe(type)
+    if (second?.type === 'list') expect(second.start).toBe(1)
+  })
+
   it('takes signs that are nested too deep as text', () => {
     let blocks = blocksOf(`${'> '.repeat(20)}a`)
     for (let depth = 0; depth < 16; depth++) {

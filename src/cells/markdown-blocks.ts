@@ -155,7 +155,7 @@ export function blocksOf(text: string): Block[] {
     const after = start + found.length
     const isEmpty = trim(line.slice(after)) === ''
     // Text such as a year at the start of a line starts no list in a paragraph.
-    if (own && (isEmpty || (digits && digits !== '1'))) return false
+    if (own && (isEmpty || (digits && Number(digits) !== 1))) return false
     const { children, quotes } = end()
     const sign = bullet ?? mark ?? ''
     const last = children.at(-1)
