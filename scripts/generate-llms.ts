@@ -103,7 +103,20 @@ export function readmeSection(readme: string, title: string): string {
 const describeTokens = (tokens: Readonly<Record<string, { description: string }>>) =>
   Object.entries(tokens).map(([name, { description }]) => `- \`--${name}\` ${description}`)
 
+/** The classes that a stylesheet defines with `@utility`, each with the first sentence of its comment. */
+export function describeUtilities(css: string): string[] {
+  return [...css.matchAll(/(?:\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?@utility\s+([^\s{]+)/g)].map(
+    ([, comment = '', name]) => {
+      const text = comment.replace(/\s+(\* )?/g, ' ').trim()
+      const [sentence] = text.match(/^.+?\.(?= |$)/) ?? []
+      if (!sentence) throw new Error(`${name} has no description. Add a comment above it.`)
+      return `- \`${name}\` ${sentence}`
+    },
+  )
+}
+
 function renderStyles(): string {
+  const ownUtilities = describeUtilities(readFileSync(join(root, 'src/styles/globals.css'), 'utf8'))
   return [
     '# Utility classes',
     '',
@@ -113,6 +126,14 @@ function renderStyles(): string {
       ({ title, patterns }) => `- ${title}: ${patterns.map((p) => `\`${p}\``).join(', ')}`,
     ),
     '',
+    ...(ownUtilities.length > 0
+      ? [
+          'The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the classes below. The stylesheet of the browser modules does not have them for certain.',
+          '',
+          ...ownUtilities,
+          '',
+        ]
+      : []),
     '# Design tokens',
     '',
     'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.',

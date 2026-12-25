@@ -1347,7 +1347,7 @@ Extends Base UI `Combobox.Chip`.
 
 Commands for a terminal, each on a line of its own after a `$`, with a button that copies all of them.
 
-Extends `<div>`, without `children`.
+Extends `<div>`, without `children`, `dangerouslySetInnerHTML`.
 
 - `commands: string[]`
 - `label?: string`
@@ -1446,7 +1446,7 @@ Base UI props: `finalFocus?: Focus`, `initialFocus?: Focus`
 
 An icon button that copies `text`, and shows for a moment if that worked.
 
-Extends `Button`, without `children`, `onClick`, `aria-label`, `render`, `nativeButton`.
+Extends `Button`, without `children`, `dangerouslySetInnerHTML`, `onClick`, `aria-label`, `render`, `nativeButton`.
 
 - `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'ghost'`
 - `size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg' = 'icon'`
@@ -2274,7 +2274,7 @@ Takes only the props below and `className`.
 
 Untrusted Markdown in `Prose`, with tables, task lists, strikethrough and bare links.
 
-Extends `Prose`.
+Extends `Prose`, without `dangerouslySetInnerHTML`.
 
 - `children: string`
 - `images?: boolean = false` Shows images. Otherwise they are links, as loading one tells its host about the reader.
@@ -2295,6 +2295,10 @@ With the npm package, Tailwind CSS makes every class that your code uses. The st
 - Colour: `text-{foreground,muted-foreground,destructive}`, `bg-{background,card,muted}`
 - Border: `border`, `border-{t,r,b,l}`, `divide-y`
 - Breakpoints: `{sm,md,lg}:{block,flex,grid,hidden,flex-row,flex-col}`, `{sm,md,lg}:grid-cols-{1,2,3,4,5,6,12}`, `{sm,md,lg}:col-span-{1,2,3,4,5,6,12,full}`
+
+The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the classes below. The stylesheet of the browser modules does not have them for certain.
+
+- `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.
 
 # Design tokens
 

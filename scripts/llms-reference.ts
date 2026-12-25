@@ -231,8 +231,7 @@ export function renderReference(
         (ts.isTypeReferenceNode(child) && child.typeName.getText() === 'Omit') ||
         (ts.isExpressionWithTypeArguments(child) && child.expression.getText() === 'Omit')
       const keys = isOmit ? (child.typeArguments?.[1]?.getText() ?? '') : ''
-      for (const [, name = ''] of keys.matchAll(/'([^']+)'/g))
-        if (!props.has(name) && name !== 'dangerouslySetInnerHTML') names.add(name)
+      for (const [, name = ''] of keys.matchAll(/'([^']+)'/g)) if (!props.has(name)) names.add(name)
       ts.forEachChild(child, visit)
     }
     visit(node)

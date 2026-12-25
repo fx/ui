@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { readmeSection } from '../generate-llms'
+import { describeUtilities, readmeSection } from '../generate-llms'
 import { renderReference } from '../llms-reference'
 
 const src = join(import.meta.dirname, '../../src')
@@ -62,6 +62,17 @@ describe('renderReference', { timeout: 60_000 }, () => {
       ].join('\n'),
     )
     expect(text).not.toContain('onClick')
+  })
+
+  it.each([
+    'title',
+    'dangerouslySetInnerHTML',
+    'aria-label',
+  ])('names the omitted prop %s', (name) => {
+    const omitted = plant.replace("'title'", `'hidden' | '${name}'`)
+    expect(render('Plant', omitted)).toContain(`without \`hidden\`, \`${name}\`, \`ref\`.`)
+    const declared = omitted.replace('  name: string', `  name: string\n  '${name}'?: string`)
+    expect(render('Plant', declared)).toContain('without `hidden`, `ref`.')
   })
 
   it('says when a component does not pass on its other props', () => {
@@ -142,6 +153,31 @@ describe('renderReference', { timeout: 60_000 }, () => {
     const undescribed = source.replace(name === 'Plant' ? '/** A plant. */' : '/** A leaf. */', '')
     expect(() => render('Plant, PlantLeaf', source)).not.toThrow()
     expect(() => render('Plant, PlantLeaf', undescribed)).toThrow(`${name} has no description`)
+  })
+})
+
+describe('describeUtilities', () => {
+  it('takes the first sentence of the comment above a class', () => {
+    const css = `
+      /* Something else. */
+      .leaf {}
+      /*
+       * Draws 1.5 leaves,
+       * in green. Uses a mask.
+       */
+      @utility bg-leaf { color: green; }
+      /* A stem. */
+      @utility stem-* {}`
+    expect(describeUtilities(css)).toEqual([
+      '- `bg-leaf` Draws 1.5 leaves, in green.',
+      '- `stem-*` A stem.',
+    ])
+  })
+
+  it('fails when a class has no comment', () => {
+    expect(() => describeUtilities('/* A leaf. */ .leaf {} @utility bg-leaf {}')).toThrow(
+      'bg-leaf has no description',
+    )
   })
 })
 

@@ -81,6 +81,15 @@ describe.each(entries)('llms.txt on $path', ({ path, file }) => {
   })
 })
 
+describe('the utility classes of llms.txt', () => {
+  it('include every one that the stylesheet defines', () => {
+    const [, ...definitions] = read('src/styles/globals.css').split('@utility ')
+    const names = definitions.map((definition) => definition.split('{')[0]?.trim())
+    const part = read('llms.txt').split('\n# Utility classes\n')[1]?.split('\n# ')[0] ?? ''
+    expect(names.filter((name) => !part.includes(`\n- \`${name}\` `))).toEqual([])
+  })
+})
+
 describe('the component table of README.md', () => {
   const table = read('README.md').match(/^\| Category \| Components \|\n([\s\S]*?)\n\n/m)?.[1] ?? ''
   const listed = table
