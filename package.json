@@ -122,6 +122,7 @@
     "jsdom": "^27",
     "lightningcss": "1.31.1",
     "lint-staged": "^16",
+    "micromark-util-types": "^2.0.2",
     "react": "^19",
     "react-dom": "^19",
     "recharts": "^3.7",

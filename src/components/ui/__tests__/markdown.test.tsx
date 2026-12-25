@@ -139,11 +139,9 @@ describe('Markdown with untrusted input', () => {
     expect(show('# root {#root}').querySelector('[id]')).toBeNull()
   })
 
-  // About the largest texts that are still parsed, except those above a limit.
+  // About the largest texts that are still parsed.
   const many = (text: string, count = 10_000) => text.repeat(count)
   it.each([
-    ['quotes above the limit', many('>')],
-    ['lists above the limit', `${many('- ')}a`],
     ['quotes', `${many('>', 55)}a`],
     ['quotes on many lines', many(`${many('> ', 49)}a\n\n`, 78)],
     ['quotes with blank lines between', many('> a\n\n', 1300)],
@@ -151,46 +149,55 @@ describe('Markdown with untrusted input', () => {
     ['lists in lists', many('- - a\n', 1300)],
     [
       'lists that get deeper',
-      Array.from({ length: 1900 }, (_, i) => `${many(' ', (i % 45) * 2)}- a`).join('\n'),
+      Array.from({ length: 1900 }, (_, i) => `${i % 45 ? many('  ', i % 45) : '\n'}- a`).join('\n'),
     ],
     [
       'text in deep lists',
-      `${Array.from({ length: 54 }, (_, i) => `${many('  ', i)}- a\n`).join('')}${many(`${many('\t', 27)}b\n`, 1500)}`,
+      `${Array.from({ length: 48 }, (_, i) => `${many('  ', i)}- a\n`).join('')}${many(`${many(`${many('\t', 24)}b\n`, 5)}\n`, 600)}`,
     ],
     ['quotes and lists', many(`${many('> - ', 24)}a\n`, 80)],
     ['lines that continue a quote', `> a\n${many('b\n', 3990)}`],
     ['lines that continue a list', `${many('- ', 5)}a\n${many('b\n', 3990)}`],
     ['underlined headings', many('a\n=\n', 1990)],
-    ['open brackets', many('[', 2000)],
-    ['closed brackets', `${many('[', 2000)}${many('a]', 2000)}`],
-    ['links in links', `${many('[', 2000)}a${many('](b)', 2000)}`],
-    ['images in images', `${many('![', 1000)}a${many('](b)', 1000)}`],
-    ['many images in images', many(`${many('![', 100)}a${many('](b)', 100)}\n\n`, 100)],
-    ['runs of stars', many(`${many('*', 200)}a${many('*', 200)}\n\n`, 25)],
-    ['runs of underscores', many(`${many('_', 200)}a${many('_', 200)}\n\n`, 25)],
-    ['strong text in strong text', `${many('**a ', 500)}${many('b** ', 500)}`],
-    ['deleted text in deleted text', `${many('~a ', 1000)}${many('b~ ', 1000)}`],
-    ['a paragraph with as many marks as allowed', `${many('*a ', 1000)}${many('b* ', 1000)}`],
-    ['HTML that does not end', many('a<?', 2000)],
-    ['code that does not end', many('`a``b', 20_000)],
-    ['growing runs of backticks', Array.from({ length: 300 }, (_, i) => many('`', i)).join(' ')],
-    [
-      'growing runs of backticks above the limit',
-      Array.from({ length: 1400 }, (_, i) => many('`', i)).join(' '),
-    ],
+    ['open brackets', many('[', 1900)],
+    ['closed brackets', `${many('[', 1900)}${many('a]', 1900)}`],
+    ['links in links', `${many('[', 1800)}a${many('](b)', 1800)}`],
+    ['images in images', `${many('![', 950)}a${many('](b)', 950)}`],
+    ['many images in images', many(`${many('![', 100)}a${many('](b)', 100)}\n\n`, 95)],
+    ['HTML that does not end', many('a<?', 1900)],
+    ['code that does not end', many('`a``b', 5900)],
+    ['growing runs of backticks', Array.from({ length: 240 }, (_, i) => many('`', i)).join(' ')],
+    ['backticks after a backslash', many('\\``a', 1900)],
     ['a fence that does not end', `\`\`\`\n${many('a\n', 3990)}`],
-    ['links that do not end', many('[a](', 2000)],
-    ['a long line', many('a', 100_000)],
-    ['a link that ends in dots above the limit', `https://a.b/${many('.', 40_000)}a`],
-    ['a link with many dots', `https://a.b/${many(`${many('.', 200)}a`, 490)}`],
-    ['a link with many entities', `https://a.b/${many(`${many('&amp;', 200)}a`, 50)}`],
+    ['links that do not end', many('[a](', 1900)],
+    ['a long line', many('a', 29_900)],
+    ['words after an open bracket', `[${many('a ', 14_900)}`],
+    ['words after the start of an image', `![${many('a ', 14_900)}`],
+    ['dashes after an open bracket', `[${many('-\t', 14_900)}`],
+    ['entities after an open bracket', `[${many('&lt;a', 5900)}`],
+    ['lines after open brackets', `${many('[^', 28)}${many(`${many('a ', 24)}\n`, 600)}`],
+    ['quotes with open brackets', many(`> [${many('a ', 7000)}\n>\n> b\n\n`, 4)],
+    ['a link with many dots', `https://a.b/${many(`${many('.', 200)}a`, 148)}`],
+    ['a link with many entities', `https://a.b/${many(`${many('&amp;', 200)}a`, 29)}`],
     ['a wide table', `${many('|a', 1000)}|\n${many('|-', 1000)}|\n${many('|\n', 3900)}`],
-    ['backslashes', many('\\', 100_000)],
-    ['entities', many('&', 100_000)],
+    ['backslashes', many('\\', 29_900)],
+    ['entities', many('&', 29_900)],
   ])('renders %s in time', { timeout: 10_000 }, (_, source) => {
     const element = show(source)
     expectHarmless(element)
     expect(element.textContent).not.toBe('')
+    expect(element.firstElementChild).not.toHaveClass('whitespace-pre-wrap')
+  })
+
+  // These are parsed, and then too deep to render.
+  it.each([
+    ['runs of stars', many(`${many('*', 200)}a${many('*', 200)}\n\n`, 24)],
+    ['runs of underscores', many(`${many('_', 200)}a${many('_', 200)}\n\n`, 24)],
+    ['strong text in strong text', `${many('**a ', 475)}${many('b** ', 475)}`],
+    ['deleted text in deleted text', `${many('~a ', 950)}${many('b~ ', 950)}`],
+    ['emphasis in emphasis', `${many('*a ', 950)}${many('b* ', 950)}`],
+  ])('gives up on %s in time', { timeout: 10_000 }, (_, source) => {
+    expect(show(source).innerHTML).toBe(`<p class="whitespace-pre-wrap">${source}</p>`)
   })
 
   it('keeps nesting that people write', () => {
@@ -212,7 +219,10 @@ describe('Markdown with untrusted input', () => {
       'lists that go on in the next line',
       Array.from({ length: 50 }, (_, i) => `${many('\t', i * 10)}${many('- ', 20)}a`).join('\n'),
     ],
-    ['characters', many('a ', 50_001)],
+    ['characters', many(`${many('a ', 5000)}\n\n`, 11)],
+    ['characters without a blank line', many('a ', 15_001)],
+    ['backticks after a backslash', many('``2) \\', 5000)],
+    ['growing runs of backticks', Array.from({ length: 1400 }, (_, i) => many('`', i)).join(' ')],
     ['lines', many('a\n', 4001)],
     ['quotes and lists', many('- - a\n', 1400)],
     ['marks without a blank line', many('*a*\n', 1001)],
@@ -237,6 +247,32 @@ describe('Markdown with untrusted input', () => {
     const html = renderToString(<Markdown>{`${many('*a ', 98)}${many('b* ', 98)}`}</Markdown>)
     expect(html.match(/<em>/g)).toHaveLength(98)
     expect(html.match(/<\/em>/g)).toHaveLength(98)
+  })
+
+  it('renders a long document of the kind that people write', () => {
+    const list = (prefix: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, i) =>
+          `${prefix} **Bed ${i}:** water [the plants](https://example.com/beds/${i}) with \`can --size ${i}\`!`,
+      ).join('\n')
+    const row = '| Fern | [Shade](https://example.com/shade) | `fern_1` | *weekly* | 12 cm |\n'
+    const section = [
+      '## Water the garden',
+      many('Most plants need water twice a week, see https://example.com/water_plan. ', 12),
+      list('-', 20),
+      `1. Start\n   - Fill the can\n     - [x] with rain\n\n   ${many('Then wait. ', 10)}\n2. Stop`,
+      `\`\`\`ts\n${many("  if (beds[i] !== '') water(beds[i], { litres: 2 * i })\n", 40)}\`\`\``,
+      `| Plant | Place | Code | Water | Height |\n| --- | --- | --- | :-: | --: |\n${many(row, 15)}`,
+      '> It works!\n>\n> > For *me* too.',
+    ].join('\n\n')
+    const source = `# Garden\n\n${many(`${section}\n\n`, 7)}${list('-', 200)}`
+    expect(source.length).toBeGreaterThan(60_000)
+    const element = show(source)
+    expect(element.querySelectorAll('h2')).toHaveLength(7)
+    expect(element.querySelectorAll('pre')).toHaveLength(7)
+    expect(element.querySelectorAll('td')).toHaveLength(7 * 15 * 5)
+    expect(element.querySelectorAll('li a')).toHaveLength(7 * 20 + 200)
   })
 
   it('renders a long text and a large table', () => {
@@ -278,6 +314,7 @@ describe('Markdown', () => {
     ['[a][B]\n\n[b]: /c "d"', '<p><a href="/c" title="d">a</a></p>'],
     ['[a][b]', '<p>[a][b]</p>'],
     ['https://example.com.', '<p><a href="https://example.com">https://example.com</a>.</p>'],
+    ['[a https://b.com', '<p>[a <a href="https://b.com">https://b.com</a></p>'],
     ['ada@example.com', '<p><a href="mailto:ada@example.com">ada@example.com</a></p>'],
     ['[a <https://b.com> c](/d)', '<p><a href="/d">a https://b.com c</a></p>'],
     ['[a <https://b.com>][d]\n\n[d]: /d', '<p><a href="/d">a https://b.com</a></p>'],

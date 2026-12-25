@@ -20,6 +20,7 @@ import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
 import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
+import type { Construct } from 'micromark-util-types'
 import * as React from 'react'
 import { Prose, type ProseProps } from './prose'
 
@@ -38,6 +39,7 @@ function Markdown({ children, images = false, ...props }: MarkdownProps) {
 const maxLength = 100_000
 const maxLines = 4000
 const maxMarks = 2000
+const maxBlock = 30_000
 const maxContainers = 55
 const maxDepth = 100
 
@@ -49,7 +51,7 @@ const longPunctuation = /(?:[!"'),.:;?\]_~*]|&[a-z]+;){201}/i
 
 /**
  * The parser's time grows with the square of the number of lines, quotes and lists, and of the
- * marks between two blank lines. Deep nesting overflows its stack. Text in a list is indented by
+ * marks and the length of a block, the text between two blank lines. Deep nesting overflows its stack. Text in a list is indented by
  * at least two columns, so the indentation shows how many lists a line can be in.
  */
 function isTooComplex(source: string): boolean {
@@ -64,8 +66,12 @@ function isTooComplex(source: string): boolean {
     if (indentation.length / 2 + markers > maxContainers || lines > maxLines) return true
   }
   const blocks = text.split(/\n[ \t]*\n/)
-  const cost = blocks.reduce((sum, block) => sum + count(block, /[!*_~[<]/g) ** 2, 0)
-  return cost > maxMarks ** 2
+  const cost = blocks.reduce(
+    (sum, block) =>
+      sum + (count(block, /[!*_~[<]|\\`/g) / maxMarks) ** 2 + (block.length / maxBlock) ** 2,
+    0,
+  )
+  return cost > 1
 }
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
@@ -74,8 +80,27 @@ const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 
 const isTooDeep = (node: Nodes, levels = maxDepth): boolean =>
   levels < 0 || ('children' in node && node.children.some((child) => isTooDeep(child, levels - 1)))
 
+/**
+ * Bare links, without the slow part: after an open bracket the extension makes none, but goes
+ * back through all the text to that bracket at every word.
+ */
+function bareLinks(): ReturnType<typeof gfmAutolinkLiteral> {
+  const skipInBrackets = (construct: Construct): Construct => ({
+    ...construct,
+    tokenize(effects, ok, nok) {
+      const isInBrackets = this._labelStarts?.some((start) => !start._balanced)
+      return isInBrackets ? nok : construct.tokenize.call(this, effects, ok, nok)
+    },
+  })
+  const text = Object.entries(gfmAutolinkLiteral().text ?? {}).map(([code, constructs]) => [
+    code,
+    [constructs ?? []].flat().map(skipInBrackets),
+  ])
+  return { text: Object.fromEntries(text) }
+}
+
 const options = {
-  extensions: [gfmTable(), gfmStrikethrough(), gfmAutolinkLiteral(), gfmTaskListItem()],
+  extensions: [gfmTable(), gfmStrikethrough(), bareLinks(), gfmTaskListItem()],
   mdastExtensions: [
     gfmTableFromMarkdown(),
     gfmStrikethroughFromMarkdown(),
