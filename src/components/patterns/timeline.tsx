@@ -39,7 +39,7 @@ type TimelineEntry = {
     }
 )
 
-interface TimelineProps extends LoadState, Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
+interface TimelineProps extends LoadState, React.ComponentPropsWithRef<'div'> {
   /** Accessible name of the list, such as "Notes". */
   label: string
   /** Shown in this order. */
