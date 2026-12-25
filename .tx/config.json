@@ -4,7 +4,8 @@
   "plugins": [
     {
       "name": "ui",
-      "description": "React components for web pages",
+      "description": "React components for web pages, and functions that draw text for plugins",
+      "entry": "src/cells/index.ts",
       "web": {
         "module": "dist-browser/core.js",
         "styles": [

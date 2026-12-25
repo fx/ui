@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +20,7 @@ const sourceManifest = readFileSync(join(root, manifestPath), 'utf8')
 /** The manifest of the temporary repositories. The real one gains a version with each release. */
 const startManifest = `${JSON.stringify({ ...JSON.parse(sourceManifest), versions: [] }, null, 2)}\n`
 const font = 'dist-browser/fonts/mono.woff2'
+const entry = 'src/cells/index.ts'
 
 // The tests run many Git commands, which take long on a busy machine.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
@@ -46,6 +55,7 @@ beforeEach(() => {
   write('.github/workflows/ci.yml', 'name: CI\n')
   write('.github/notes.txt', 'notes\n')
   write('src/core.ts', 'export {}\n')
+  write(entry, 'tx.provide({})\n')
   write(manifestPath, startManifest)
   commitSource('source')
   for (const file of builtFiles) write(file, `${file}\n`)
@@ -61,8 +71,17 @@ describe('commitBuild', () => {
   it('tags a commit with the source, the build and no workflows', () => {
     commitBuild(repo, '2.0.0-rc.1')
     expect(git('ls-tree', '-r', '--name-only', 'v2.0.0-rc.1').split('\n').sort()).toEqual(
-      ['.github/notes.txt', '.gitignore', manifestPath, 'src/core.ts', font, ...builtFiles].sort(),
+      [
+        '.github/notes.txt',
+        '.gitignore',
+        manifestPath,
+        entry,
+        'src/core.ts',
+        font,
+        ...builtFiles,
+      ].sort(),
     )
+    expect(git('show', `v2.0.0-rc.1:${entry}`)).toBe('tx.provide({})')
     expect(git('show', 'v2.0.0-rc.1:dist-browser/core.js')).toBe('dist-browser/core.js')
     expect(git('show', '--no-patch', '--format=%B', 'v2.0.0-rc.1')).toBe('build: 2.0.0-rc.1')
     expect(git('cat-file', '-t', 'v2.0.0-rc.1')).toBe('commit')
@@ -86,7 +105,7 @@ describe('commitBuild', () => {
     const before = state()
     commitBuild(repo, '2.0.0')
     expect(state()).toEqual(before)
-    expect(git('ls-tree', '--name-only', 'v2.0.0', 'src/')).toBe('src/core.ts')
+    expect(git('ls-tree', '--name-only', 'v2.0.0', 'src/')).toBe('src/cells\nsrc/core.ts')
     expect(git('show', 'v2.0.0:src/core.ts')).toBe('export {}')
   })
 
@@ -147,6 +166,28 @@ describe('commitBuild', () => {
     rmSync(join(repo, file))
     expect(() => commitBuild(repo, '2.0.0')).toThrow(`${file} is missing`)
     expect(git('tag')).toBe('')
+  })
+})
+
+describe('the entry of a plugin', () => {
+  const refuses = () => {
+    expect(() => commitBuild(repo, '2.0.0')).toThrow(`${entry} is not a file in the current commit`)
+    expect(git('tag')).toBe('')
+  }
+
+  it('must be in the current commit, not only on disk', () => {
+    git('rm', '--quiet', '--cached', entry)
+    git('commit', '--quiet', '--message', 'remove')
+    expect(existsSync(join(repo, entry))).toBe(true)
+    refuses()
+  })
+
+  it.each(['directory', 'link'])('must not be a %s', (kind) => {
+    rmSync(join(repo, entry))
+    if (kind === 'link') symlinkSync('../core.ts', join(repo, entry))
+    else write(`${entry}/index.ts`, 'tx.provide({})\n')
+    commitSource(kind)
+    refuses()
   })
 })
 
@@ -223,6 +264,12 @@ describe('the manifest on the main branch', () => {
     ])
     for (const { web } of manifest.plugins)
       for (const file of [web.module, web.types, ...web.styles]) expect(builtFiles).toContain(file)
+  })
+
+  it('has functions for plugins only in `ui`, from a file in the source', () => {
+    const entries = manifest.plugins.map((plugin: { entry?: string }) => plugin.entry)
+    expect(entries).toEqual([entry, undefined, undefined])
+    expect(existsSync(join(root, entry))).toBe(true)
   })
 
   it('supports no version of tx, because the branch has no build', () => {

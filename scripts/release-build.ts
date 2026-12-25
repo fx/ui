@@ -9,12 +9,12 @@ interface Manifest {
   version?: string
   tx: string
   versions?: { version: string; ref: string; tx: string }[]
-  plugins: object[]
+  plugins: { entry?: string }[]
 }
 
 const manifestPath = '.tx/config.json'
 
-/** The first tx that accepts a plugin with only a browser module is 3.4.0. */
+/** The first tx that accepts a plugin with only a browser module, such as `ui-charts`, is 3.4.0. */
 const supportedTx = '^3.4.0'
 
 /** What `bun run build:browser` makes, except the fonts, which the stylesheet names. */
@@ -60,6 +60,17 @@ function checkBuild(dir: string): void {
 const readManifest = (dir: string, ref: string): Manifest =>
   JSON.parse(git(dir, ['show', `${ref}:${manifestPath}`]))
 
+/** The commit takes its source from HEAD, so an entry that is not there would be missing in it. */
+function checkEntries(dir: string, { plugins }: Manifest): void {
+  for (const { entry } of plugins)
+    if (entry !== undefined)
+      assert(
+        // A directory or a symbolic link has another mode.
+        git(dir, ['ls-tree', 'HEAD', '--', entry]).startsWith('100'),
+        `${entry} is not a file in the current commit`,
+      )
+}
+
 const serialize = (manifest: Manifest) => `${JSON.stringify(manifest, null, 2)}\n`
 
 /**
@@ -96,10 +107,12 @@ function writeTree(dir: string, manifest: Manifest): string {
 export function commitBuild(dir: string, version: string): void {
   checkVersion(version)
   checkBuild(dir)
+  const source = readManifest(dir, 'HEAD')
+  checkEntries(dir, source)
   const tree = writeTree(dir, {
     version,
     tx: supportedTx,
-    plugins: readManifest(dir, 'HEAD').plugins.map((plugin) => ({
+    plugins: source.plugins.map((plugin) => ({
       ...plugin,
       provides: { version },
     })),
