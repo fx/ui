@@ -45,6 +45,10 @@ interface ConfirmDialogProps
   showCloseButton?: boolean
 }
 
+/**
+ * Asks before an action. It does not close by itself after `onConfirm`: set `open`. While
+ * `pending`, the user can neither confirm again nor close it.
+ */
 function ConfirmDialog({
   open,
   onOpenChange,

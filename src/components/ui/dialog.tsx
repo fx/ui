@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Dialog Root
+/** A window above the page. `DialogTitle` gives it its accessible name. */
 function Dialog(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="dialog" {...props} />
 }

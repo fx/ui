@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Sheet Root
+/**
+ * A dialog that slides in from an edge of the screen. `SheetTitle` gives it its accessible name.
+ */
 function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="sheet" {...props} />
 }

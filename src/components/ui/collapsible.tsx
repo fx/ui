@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 
 interface CollapsibleProps extends React.ComponentPropsWithRef<typeof BaseCollapsible.Root> {}
 
+/** Content that opens and closes with a button. */
 function Collapsible(props: CollapsibleProps) {
   return <BaseCollapsible.Root data-slot="collapsible" {...props} />
 }

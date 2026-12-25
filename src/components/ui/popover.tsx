@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
 // Popover Root
+/** A panel that opens beside its trigger, for more than a tooltip can hold. */
 function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
   return <BasePopover.Root data-slot="popover" {...props} />
 }
@@ -16,6 +17,7 @@ function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
 }
 
 // PopoverAnchor (plain div - Base UI Popover does not expose an Anchor primitive)
+/** A plain `<div>`. It does not move the popover, which stays at its trigger. */
 function PopoverAnchor({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div data-slot="popover-anchor" className={cn(className)} {...props} />
 }

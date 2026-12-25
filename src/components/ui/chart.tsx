@@ -28,6 +28,10 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ComponentProps<typeof ResponsiveContainer>['children']
 }
 
+/**
+ * Fits a Recharts chart to its width and gives the tooltip and legend their labels. Each colour in
+ * `config` becomes a CSS variable, `--color-<key>`.
+ */
 function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps) {
   const id = React.useId()
   const colorVars = Object.entries(config).reduce<Record<string, string>>((acc, [key, value]) => {
@@ -70,6 +74,7 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
 // ChartTooltip
 interface ChartTooltipProps extends TooltipProps<string | number, string> {}
 
+/** The Recharts `Tooltip`, drawn by `ChartTooltipContent` unless `content` says otherwise. */
 function ChartTooltip(props: ChartTooltipProps) {
   return <Tooltip cursor={false} content={<ChartTooltipContent />} {...props} />
 }
@@ -188,6 +193,7 @@ function ChartTooltipContent({
 // ChartLegend
 interface ChartLegendProps extends LegendProps {}
 
+/** The Recharts `Legend`, drawn by `ChartLegendContent` unless `content` says otherwise. */
 function ChartLegend(props: ChartLegendProps) {
   return <Legend content={<ChartLegendContent />} {...props} />
 }

@@ -5,6 +5,7 @@ interface SeparatorProps extends React.ComponentPropsWithRef<typeof BaseSeparato
   orientation?: 'horizontal' | 'vertical'
 }
 
+/** A thin line between things. A vertical one is as tall as its parent. */
 function Separator({ className, orientation = 'horizontal', ...props }: SeparatorProps) {
   return (
     <BaseSeparator

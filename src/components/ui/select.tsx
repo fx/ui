@@ -22,6 +22,10 @@ const selectTriggerVariants = cva(
 )
 
 // Select Root
+/**
+ * Chooses one value from a list, or several with `multiple`. `SelectValue` shows the label of the
+ * value if you give `items` to `Select`, and otherwise the value itself.
+ */
 function Select({ ...props }: React.ComponentPropsWithRef<typeof BaseSelect.Root>) {
   return <BaseSelect.Root data-slot="select" {...props} />
 }
@@ -63,14 +67,12 @@ function SelectValue({
 // SelectContent (Portal + Positioner + Popup)
 interface SelectContentProps extends React.ComponentPropsWithRef<typeof BaseSelect.Popup> {
   /**
-   * The positioning mode for the select content.
-   * - 'popper': Uses Floating UI positioning (default)
-   * - 'item-aligned': Aligns the selected item with the trigger
+   * `popper` opens the list beside the trigger, `item-aligned` with the selected item over it.
    * @default 'popper'
    */
   position?: 'item-aligned' | 'popper'
   /**
-   * Which side of the trigger to position against.
+   * The side of the trigger that the list opens on.
    * @default 'bottom'
    */
   side?: 'top' | 'bottom'

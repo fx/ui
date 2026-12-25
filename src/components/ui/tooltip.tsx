@@ -17,6 +17,10 @@ interface TooltipProps extends Omit<React.ComponentPropsWithRef<typeof BaseToolt
   delayDuration?: number
 }
 
+/**
+ * A short hint for the element that has the pointer or the focus. It opens after `delayDuration`
+ * milliseconds, whatever the `delay` of a `TooltipProvider` is.
+ */
 function Tooltip({ delayDuration = 0, ...props }: TooltipProps) {
   return (
     <TooltipDelayContext.Provider value={delayDuration}>

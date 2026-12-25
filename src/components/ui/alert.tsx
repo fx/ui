@@ -28,6 +28,10 @@ interface AlertProps
   ref?: React.Ref<HTMLDivElement>
 }
 
+/**
+ * A message in the page. An `<svg>` as its first child becomes the icon. It has the role `alert`,
+ * so a screen reader reads it out when it appears.
+ */
 function Alert({ className, variant, ref, ...props }: AlertProps) {
   return (
     <div

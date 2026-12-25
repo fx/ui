@@ -4,6 +4,10 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   ref?: React.Ref<HTMLTableElement>
 }
 
+/**
+ * A native `<table>` that scrolls sideways when it is too wide. Its props go to the `<table>`, not
+ * to the box around it.
+ */
 function Table({ className, ref, ...props }: TableProps) {
   return (
     <div data-slot="table-wrapper" className="relative w-full overflow-x-auto border">

@@ -22,6 +22,7 @@ const badgeVariants = cva(
 
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
 
+/** A small label, such as a status or a count. Pass `render` to make it a link. */
 function Badge({ className, variant, render, ref, ...props }: BadgeProps) {
   return useRender({
     defaultTagName: 'span',

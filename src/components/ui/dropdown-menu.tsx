@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
 // DropdownMenu Root
+/** A menu of actions and choices that opens from a button. */
 function DropdownMenu(props: React.ComponentPropsWithRef<typeof BaseMenu.Root>) {
   return <BaseMenu.Root data-slot="dropdown-menu" {...props} />
 }

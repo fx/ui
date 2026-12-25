@@ -136,6 +136,10 @@ function defaultIsItemEqualToValue<Value>(a: Value, b: Value): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
+/**
+ * Chooses from `items` by typing, one value or several with `multiple`. Objects are equal when
+ * their JSON is, unless `isItemEqualToValue` compares them.
+ */
 function Combobox<Value, Multiple extends boolean | undefined = false>({
   size = 'default',
   variant = 'default',
@@ -269,7 +273,7 @@ function ComboboxSearch({ className, ...props }: ComboboxSearchProps) {
 }
 
 interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Popup> {
-  /** Render within the current DOM tree, for example inside a dialog. */
+  /** `false` renders the popup in place, not at the end of the body: for example, inside a dialog. */
   portal?: boolean
 }
 
