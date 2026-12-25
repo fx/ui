@@ -24,6 +24,9 @@ describe('filter', () => {
       ['Repeat seed', 'Sweet pea seed', 'Pea seed'],
     ],
     ['wide characters', '文', ['中文', '文中']],
+    ['a sigma at the end of a word', 'Σ', ['ΟΣ', 'ΟΔΟΣ ΣΟΦΙΑΣ', 'σοφία']],
+    ['one letter that is two in upper case', 'strasse', ['Hauptstraße', 'Lange Straße', 'Straße']],
+    ['a capital letter without a pair of its own', 'ß', ['STRAẞE', 'ẞ']],
   ])('%s', (_, query, worstFirst) => {
     expect(filter({ query, items: labels(...worstFirst) })).toEqual(worstFirst.toReversed())
   })
@@ -210,6 +213,20 @@ describe('palette', () => {
     expect(show('19', 3)).toEqual(['Late     ↑', 'Pea 19'])
     expect(show('5', 2)).toEqual(['Pea 5    ↕'])
     expect(show('5', 1)).toEqual([])
+  })
+
+  it.each([
+    [undefined, 'Pea      ↓'],
+    ['rake', 'Rake     ↕'],
+    ['stale', 'Pea      ↓'],
+  ])('shows an item and no titles in one row when active is %s', (active, expected) => {
+    const grouped = [
+      { id: 'pea', label: 'Pea', group: 'Seeds' },
+      { id: 'rake', label: 'Rake' },
+      { id: 'hoe', label: 'Hoe', group: 'Tools' },
+    ]
+    const request = { items: grouped, width: 10, height: 2, ...(active && { active }) }
+    expect(draw(request).slice(1)).toEqual([expected])
   })
 
   it('makes only items clickable, and marks only the first one with the id', () => {

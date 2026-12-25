@@ -116,13 +116,16 @@ export type Cell = string | { text: string; variable?: Role }
 export interface TableRow {
   /** Your name for the row. It is not shown. */
   id: string
-  /** One for each column. Missing ones are empty, and more than there are columns are ignored. */
+  /** One for each column. Missing ones are empty. More than there are columns are not drawn. */
   cells: Cell[]
 }
 
 /** What `table` draws. All its texts together have at most 50,000 UTF-16 units. */
 export interface TableRequest {
-  /** At most 1,000, and 10,000 cells in all of the rows together. */
+  /**
+   * At most 1,000. There can be 10,000 cells: the number of rows times that of columns, and the
+   * entries of rows beyond the columns, which are checked too.
+   */
   columns: TableColumn[]
   /** At most 5,000. */
   rows: TableRow[]

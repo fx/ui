@@ -117,6 +117,13 @@ describe('the provided functions', () => {
     ['keyHints', null, 'the request must be an object'],
     ['tabs', {}, 'tabs must be a list'],
     ['tabs', { tabs: [null] }, 'tabs[0] must be an object'],
+    ['tabs', Object.assign([], { tabs }), 'the request must be an object'],
+    ['tabs', { tabs: [Object.assign([], tabs[0])] }, 'tabs[0] must be an object'],
+    [
+      'table',
+      { columns, rows: [{ id: 'a', cells: [Object.assign([], { text: '' })] }], width: 9 },
+      'rows[0].cells[0] must be an object',
+    ],
     ['tabs', { tabs: [...tabs, { id: 'b' }] }, 'tabs[1].label must be text'],
     ['tabs', { tabs: [{ id: 1, label: '' }] }, 'tabs[0].id must be text'],
     ['tabs', { tabs, active: 1 }, 'active must be text'],
@@ -290,17 +297,55 @@ describe('the provided functions', () => {
       const node = run(name, { ...request, click: '中'.repeat(length) })
       return Buffer.byteLength(JSON.stringify(node))
     }
-    expect(size(200)).toBeLessThan(900_000)
+    expect(size(200)).toBeLessThan(1_000_000)
     const message = `${name}: the result is too large, so ask for fewer rows or use shorter ids`
-    expect(() => size(300)).toThrow(new Error(message))
+    expect(() => size(340)).toThrow(new Error(message))
     expect(() => size(1_000_000)).toThrow(new Error(message))
+  })
+
+  const sizes = ['a', 'é', '中', '👍'].flatMap((character) => {
+    const label = `"${character.repeat(9)}`
+    const two = [
+      { id: 'a', label },
+      { id: 'b', label },
+    ]
+    return [
+      { character, name: 'tabs', request: { tabs: two } },
+      {
+        character,
+        name: 'keyHints',
+        request: { hints: two.map((hint) => ({ ...hint, key: 'a' })) },
+      },
+      {
+        character,
+        name: 'table',
+        request: {
+          columns: [{ title: label }],
+          rows: two.map(({ id }) => ({ id, cells: [label] })),
+          width: 30,
+        },
+      },
+      { character, name: 'palette', request: { query: '', items: two, width: 30, height: 9 } },
+    ]
+  })
+  it.each(sizes)('$name counts the bytes of a result with $character', (size) => {
+    const bytesWith = (click: string) =>
+      Buffer.byteLength(JSON.stringify(run(size.name, { ...size.request, click })))
+    /** A prefix of so many bytes. It is there twice, once for each entry. */
+    const prefixOf = (bytes: number) => {
+      const each = Buffer.byteLength(size.character)
+      return size.character.repeat(Math.floor(bytes / each)) + 'a'.repeat(bytes % each)
+    }
+    const most = Math.floor((1_000_000 - bytesWith('')) / 2)
+    expect(bytesWith(prefixOf(most))).toBeGreaterThan(999_997)
+    expect(() => bytesWith(prefixOf(most + 1))).toThrow('the result is too large')
   })
 
   it('filter refuses ids that make the result too large', () => {
     const found = (length: number) =>
       run('filter', { query: '', items: [{ id: '中'.repeat(length), label: '' }] })
-    expect(() => found(299_000)).not.toThrow()
-    expect(() => found(301_000)).toThrow('filter: the result is too large')
+    expect(() => found(333_332)).not.toThrow()
+    expect(() => found(333_333)).toThrow('filter: the result is too large')
   })
 })
 

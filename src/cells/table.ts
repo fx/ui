@@ -35,6 +35,7 @@ function layOut(columns: TableColumn[], space: number, natural: (index: number) 
   return sizes
 }
 
+/** Draws rows in columns that line up, below a head row when a column has a title. */
 export function table({
   columns,
   rows,

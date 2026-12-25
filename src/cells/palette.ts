@@ -38,6 +38,7 @@ function itemOf({ label, hint = '' }: Item, width: number): Piece[] {
   ]
 }
 
+/** Draws a query and the items that match it, below the titles of their groups. */
 export function palette({
   query,
   items,
@@ -49,12 +50,15 @@ export function palette({
   empty,
   click,
 }: PaletteRequest): Rows {
+  const space = Math.min(height, maxRows) - 1
+  /** A single row is for an item. */
+  const hasTitles = space > 1
   /** The items, with the title of their group before them, which is empty for those without one. */
   const lines: (Item | string)[] = []
   let before = ''
   for (const item of find(query, items)) {
     const group = item.group ?? ''
-    if (group !== before) lines.push(group)
+    if (hasTitles && group !== before) lines.push(group)
     before = group
     lines.push(item)
   }
@@ -62,12 +66,11 @@ export function palette({
     active === undefined
       ? -1
       : lines.findIndex((line) => typeof line === 'object' && line.id === active)
-  const space = Math.min(height, maxRows) - 1
   const part = partOf(lines.length, space, width, activeIndex)
   /** The first row keeps the title of a group that starts above it. */
   const lineAt = (index: number) => {
     const line = lines[index] ?? ''
-    const isBeforeItem = space > 1 && typeof lines[index + 1] === 'object'
+    const isBeforeItem = hasTitles && typeof lines[index + 1] === 'object'
     return index === part.from && typeof line === 'object' && line.group && isBeforeItem
       ? line.group
       : line

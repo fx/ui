@@ -61,8 +61,8 @@ const maxText = 50_000
 const maxEntries = 5_000
 const maxColumns = 1_000
 const maxCells = 10_000
-/** Below the 1 MiB of JSON that tx takes. */
-const maxResult = 900_000
+/** Below the 1,048,576 bytes of JSON that tx takes. */
+const maxResult = 1_000_000
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -75,7 +75,7 @@ function check(owner: string, value: unknown, members: Members, list = '', index
     const path = [list && `${list}[${index}]`, name].filter(Boolean).join('.')
     return new Error(`${owner}: ${path || 'the request'} must be ${words}`)
   }
-  if (typeof value !== 'object' || !value) throw refuse('', 'an object')
+  if (typeof value !== 'object' || !value || Array.isArray(value)) throw refuse('', 'an object')
   for (const name in members) {
     const kind = members[name] ?? 'text'
     const member = (value as Record<string, unknown>)[name]
@@ -92,10 +92,12 @@ function checkText(owner: string, units: number): void {
 
 const lengthOf = (text = '') => text.length
 
-/** The bytes that a value takes as JSON. */
+/** The bytes that a value takes as JSON in UTF-8. */
 function bytesOf(value: unknown): number {
   const json = JSON.stringify(value)
-  return json.length + 2 * json.replace(/[\0-\x7f]+/g, '').length
+  // A unit takes 1 byte, 2 from U+0080 on and 3 from U+0800 on, but 2 as half of a pair.
+  const wide = json.replace(/[\0-\x7f]+/g, '')
+  return json.length + wide.length + wide.replace(/[\x80-\u07ff\ud800-\udfff]+/g, '').length
 }
 
 function checkResult(owner: string, bytes: number): void {
@@ -114,13 +116,15 @@ function finish<Result extends Text | Row | Rows>(
   node: Result,
   prefix = '',
 ): Result {
-  const prefixBytes = bytesOf(prefix)
+  const prefixBytes = bytesOf(prefix) - 2 // Without its quotes
   let bytes = 0
   const add = (more: number) => {
     bytes += more
     checkResult(owner, bytes)
   }
   const lines: (Text | Row)[] = node.type === 'col' ? node.children : [node]
+  // The column around the rows, and the commas between them
+  if (node.type === 'col') add(bytesOf({ ...node, children: [] }) + Math.max(0, lines.length - 1))
   for (const line of lines) {
     add(bytesOf(line))
     for (const part of line.type === 'row' ? [line, ...line.children] : [])
