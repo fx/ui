@@ -184,7 +184,10 @@ function Board<Item extends ResourceItem>({
           role="group"
           aria-label={label}
           aria-busy={loading}
-          className="flex gap-3 overflow-x-auto"
+          // Without controls in it, not every browser lets the keyboard scroll it.
+          tabIndex={onMove || itemHref ? undefined : 0}
+          // An outline, because the lanes would cover an inset ring.
+          className="flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3"
           onDragEnd={endDrag}
         >
           {lanes.map((lane) => (

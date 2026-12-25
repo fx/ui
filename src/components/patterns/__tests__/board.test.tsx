@@ -197,6 +197,16 @@ describe('Board', () => {
 })
 
 describe('Board states', () => {
+  it('has a tab stop to scroll the lanes only without controls in them', () => {
+    const { update } = setup()
+    const lanes = screen.getByRole('group', { name: 'plants' })
+    expect(lanes).toHaveAttribute('tabindex', '0')
+    update({ onMove: vi.fn() })
+    expect(lanes).not.toHaveAttribute('tabindex')
+    update({ onMove: undefined, itemHref: ({ id }) => `/plants/${id}` })
+    expect(lanes).not.toHaveAttribute('tabindex')
+  })
+
   it('shows placeholders in its lanes until there are items', () => {
     const { update } = setup({ items: [], loading: true })
     expect(status()).toHaveTextContent('Loading')
