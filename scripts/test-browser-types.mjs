@@ -27,12 +27,12 @@ function check(source, run) {
   }
 }
 
-/** The lines of a diff that are there before it (`-`) or after it (`+`). */
-const side = (diff, sign) =>
+/** The text of a diff without the lines that it removes (`-`) or adds (`+`). */
+const without = (diff, sign) =>
   diff
-    .split('\n')
-    .filter((line) => line.startsWith(' ') || line.startsWith(sign))
-    .map((line) => `${line.slice(1)}\n`)
+    .split(/^/m)
+    .filter((line) => !line.startsWith(sign))
+    .map((line) => line.replace(/^./, ''))
     .join('')
 
 /** Does what a section of the guide says. A line with only a path in backticks names the file of the blocks after it. */
@@ -44,10 +44,10 @@ function follow(section, fixture) {
     if (name) path = join(fixture, name)
     else if (language === 'diff') {
       const text = readFileSync(path, 'utf8')
-      const parts = text.split(side(code, '-'))
+      const parts = text.split(without(code, '+'))
       if (parts.length !== 2)
         throw new Error(`The text of this edit is not in ${path} exactly once:\n${code}`)
-      writeFileSync(path, parts.join(side(code, '+')))
+      writeFileSync(path, parts.join(without(code, '-')))
     } else if (language !== 'sh' && language !== 'text') {
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, code)
@@ -60,7 +60,7 @@ check('tests/browser/face', (fixture, typecheck) => {
   const guide = readFileSync(join(root, 'docs/web-faces.md'), 'utf8')
   for (const section of guide.split(/^(?=## )/m)) {
     follow(section, fixture)
-    if (/^```tsx?$/m.test(section)) typecheck()
+    typecheck()
   }
 })
 console.log('Browser type declarations verified')

@@ -49,7 +49,7 @@ The manifest names the module of the face in `web`, and in `uses` the plugins wh
 
 A face imports the components from `tx:ui`. The page around it brings React and the stylesheet.
 
-One file holds the data: what a plant is, how the patterns show it, and where the plants are kept. To use a service instead, change `load` and `change` to call it with [`tx.fetch`](https://github.com/fx/tx/blob/main/docs/manual/plugins.md#requests-and-stored-values).
+One file holds the data: what a plant is, how the patterns show it, and where the plants are kept. A save writes the whole list, so of two saves at the same moment, for example from two tabs, one can be lost. That is fine for this example, but data that several people change belongs in a service. To use one, change `load` and `change` to call it with [`tx.fetch`](https://github.com/fx/tx/blob/main/docs/manual/plugins.md#requests-and-stored-values), and add its origin to `capabilities`, as in `"fetch": ["https://api.example.com"]`.
 
 `garden/plants.ts`:
 
@@ -180,7 +180,7 @@ export function PlantDetail({ params }: Routed) {
 }
 ```
 
-The module of the face says which screen belongs to which address. tx follows the links between them without a page load, so `Page` needs no `onNavigate`.
+The module of the face says which screen belongs to which address. tx follows the links between them, so `Page` needs no `onNavigate`. In a browser with the Navigation API, that takes no page load.
 
 `garden/face.tsx`:
 
@@ -403,7 +403,7 @@ tx marketplace approve my-garden
 
 **Copy buttons.** `CopyButton` needs no `copy` in a face, and no capability. With `copy={tx.clipboard.write}` the plugin needs the capability `clipboard`, and the button says that it copied even if the browser refused.
 
-**State and the address.** From one plant to another, only `id` changes, so React keeps the screen and all of its state, such as a half-written note. Give the part with the state a `key` from the address: `<NoteForm key={params.id} />`.
+**State and the address.** When a link leads from one plant to another without a page load, only `id` changes, so React keeps the screen and all of its state, such as a half-written note. Give the part with the state a `key` from the address: `<NoteForm key={params.id} />`.
 
 **A light face.** The page is dark, and tx sets fixed colours for its text and lines. For a light face, change `color-scheme` and those colours together, in a stylesheet of your own. `initial` brings back the colours of this library:
 
