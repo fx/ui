@@ -7,7 +7,8 @@ on:
       - '**'
       - '!docs/**'
       - '!**/*.md'
-      # Generated, so an edit to one must run the check below.
+      # Generated, or the source of a generated file, so an edit must run the check below.
+      - 'README.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'
   pull_request:
@@ -16,7 +17,8 @@ on:
       - '**'
       - '!docs/**'
       - '!**/*.md'
-      # Generated, so an edit to one must run the check below.
+      # Generated, or the source of a generated file, so an edit must run the check below.
+      - 'README.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'
 
@@ -44,7 +46,7 @@ jobs:
         run: bun run typecheck
 
       - name: Check generated files
-        run: bun run tokens:check && bun run utilities:check
+        run: bun run tokens:check && bun run utilities:check && bun run llms:check
 
       - name: Test
         run: bun run test

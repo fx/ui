@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (1518 tests across 59 suites)
+bun run test             # Run all tests (1539 tests across 61 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -31,6 +31,8 @@ bun run tokens           # Generate both tokens.css files and docs/tokens.md fro
 bun run tokens:check     # Fail if a generated file is out of date
 bun run utilities        # Generate docs/utilities.md from src/browser/utilities.ts
 bun run utilities:check  # Fail if it is out of date
+bun run llms             # Generate llms.txt from the source and README.md
+bun run llms:check       # Fail if it is out of date
 bun run build:browser    # Build browser modules and their stylesheet into dist-browser/
 bun run build:react      # Build React as browser modules into dist-react/
 bun run size             # Build browser modules and record their sizes in browser-size.json
@@ -55,6 +57,8 @@ bun run build-storybook  # Build static Storybook
 **Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board` and `FormDialog`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
 **Theming:** `src/tokens/tokens.ts` holds every design token as data. `bun run tokens` generates `src/styles/tokens.css`, `src/browser/tokens.css` and `docs/tokens.md` from it; never edit those three by hand, and commit them with the source change. `src/styles/tokens.css`, imported by `globals.css`, defines oklch CSS variables (`:root` for light, `.dark` for dark) mapped to Tailwind via `@theme inline` blocks using direct `var()` references (color-space agnostic). Neutral greyscale only — no color presets. Consumers can override `:root`/`.dark` with any color space. Text and line colours can follow a host theme through `--tx-*` variables: map a token to a role by meaning, and give the reason in the data. The page switches themes itself, with the `.dark` class on `<html>`; there is no provider. In the browser stylesheet the colours follow `color-scheme` instead of `.dark`: `src/browser/tokens.css` holds them as `light-dark()` values, and `src/browser/index.css` needs a rule for every `dark:` class a component uses.
+
+**Reference:** `llms.txt` describes every public export for a reader without the source. `bun run llms` makes it from the types and JSDoc in `src/` (`scripts/llms-reference.ts`), sections of `README.md`, the utility classes and the tokens; commit it with the change. The command fails for a component or function without the description that the component pattern below asks for. `scripts/__tests__/llms-coverage.test.ts` checks separately that the file has every export and the component table of `README.md` every component.
 
 **Path alias:** `@/` maps to `src/` (configured in both `tsconfig.json` and `vite.config.ts`).
 

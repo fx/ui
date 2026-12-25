@@ -63,6 +63,8 @@
     "tokens:check": "bun scripts/generate-tokens.ts --check",
     "utilities": "bun scripts/generate-utilities.ts",
     "utilities:check": "bun scripts/generate-utilities.ts --check",
+    "llms": "bun scripts/generate-llms.ts",
+    "llms:check": "bun scripts/generate-llms.ts --check",
     "build:browser": "bun scripts/build-browser.ts",
     "build:react": "bun scripts/build-react-modules.ts",
     "size": "bun run build:browser && node scripts/browser-size.mjs",
