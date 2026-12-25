@@ -38,6 +38,7 @@ function deferred() {
 
 const root = () => document.querySelector('[data-slot=board]') as HTMLElement
 const status = () => screen.getByRole('status')
+const lastMessage = () => status().lastElementChild
 const lane = (name: string) => screen.getByRole('list', { name })
 const card = (name: string) =>
   screen.getByText(name, { selector: '[data-slot=board-card] *' }).closest('li') as HTMLElement
@@ -339,7 +340,7 @@ describe('Board moves', () => {
     setup({ onMove, itemHref: () => '#' })
     await choose('Oak', 'Half sun')
     await waitFor(() =>
-      expect(status()).toHaveTextContent(/^Oak could not be moved\. It is in Shade lover\.$/),
+      expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\. It is in Shade lover\.$/),
     )
     expect(layout()).toEqual(start)
     expect(mover('Oak')).toHaveFocus()
@@ -356,7 +357,7 @@ describe('Board moves', () => {
     await settle(0, 'reject')
     expect(layout()['Full sun']).toEqual(['basil', 'Fern 9', 'Oak'])
     // The newer move of the card stands.
-    expect(status()).toHaveTextContent(/^Oak could not be moved\. It is in Full sun\.$/)
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\. It is in Full sun\.$/)
     await settle(2, 'resolve')
     await settle(1, 'reject')
     expect(layout()).toMatchObject({ 'Half sun': ['Fern 9'], 'Full sun': ['basil', 'Oak'] })
@@ -388,7 +389,7 @@ describe('Board moves', () => {
     await settle(0, 'resolve')
     await settle(1, 'reject')
     expect(layout()['Half sun']).toEqual(['Fern 9', 'Oak'])
-    expect(status()).toHaveTextContent(/^Oak could not be moved\. It is in Half sun\.$/)
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\. It is in Half sun\.$/)
   })
 
   it.each([
@@ -404,7 +405,7 @@ describe('Board moves', () => {
     expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
     await settle(0, how)
     expect(layout()['Full sun']).toEqual(['basil', 'Oak'])
-    expect(status()).toHaveTextContent(
+    expect(lastMessage()).toHaveTextContent(
       how === 'resolve'
         ? /^Oak moved to Full sun, 2 of 2$/
         : /^Oak could not be moved\. It is in Full sun\.$/,
@@ -451,7 +452,7 @@ describe('Board moves', () => {
       expect(layout()).toMatchObject({ 'Shade lover': ['Fern 10'], 'Full sun': ['Oak'] })
       update({ laneField: 'shelf' })
       await settle(0, 'reject')
-      expect(status()).toHaveTextContent(/^Oak could not be moved\.$/)
+      expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\.$/)
     })
 
     it.each(['resolve', 'reject'] as const)('drops them at the next move (%s)', async (how) => {
@@ -467,7 +468,7 @@ describe('Board moves', () => {
       update({ laneField: 'shelf' })
       await settle(0, how)
       expect(layout()).toEqual(shelves)
-      expect(status()).toHaveTextContent(
+      expect(lastMessage()).toHaveTextContent(
         how === 'resolve' ? /^Oak moved to High shelf, 1 of 1$/ : /^Oak could not be moved\.$/,
       )
     })
@@ -492,7 +493,7 @@ describe('Board moves', () => {
       'Shade lover': ['Fern 10', 'Oak'],
       'Half sun': ['Fern 9', 'basil'],
     })
-    expect(status()).toHaveTextContent(/^Oak could not be moved\. It is in Shade lover\.$/)
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\. It is in Shade lover\.$/)
   })
 
   it('says that a move failed when the board has become empty', async () => {
@@ -501,7 +502,9 @@ describe('Board moves', () => {
     await choose('Oak', 'Half sun')
     update({ items: [] })
     await settle(0, 'reject')
-    expect(status()).toHaveTextContent(/^Empty Oak could not be moved\.$/)
+    expect(status()).toHaveTextContent(
+      /^Empty Oak moved to Half sun, 2 of 2 Oak could not be moved\.$/,
+    )
   })
 
   it('keeps the arrangement when a move is published before a later one is saved', async () => {
@@ -586,10 +589,27 @@ describe('Board moves', () => {
       waitFor(() => expect(status()).toHaveTextContent('could not be moved') as unknown)
     await choose('Oak', 'Half sun')
     await failed()
-    const first = status().firstElementChild
+    const before = [...status().children]
     await choose('Oak', 'Half sun')
     await failed()
-    expect(status().firstElementChild).not.toBe(first)
+    expect(status().children).toHaveLength(before.length)
+    for (const message of before) expect(message).not.toBeInTheDocument()
+  })
+
+  it('announces every move that fails at the same time', async () => {
+    const { onMove, settle } = deferred()
+    const save = onMove()
+    setup({ onMove: () => save })
+    await choose('Oak', 'Half sun')
+    await choose('Fern 9', 'Full sun')
+    const [moved] = status().children
+    await settle(0, 'reject')
+    expect(status()).toHaveTextContent(
+      /^Fern 9 moved to Full sun, 2 of 2 Oak could not be moved\. It is in Shade lover\. Fern 9 could not be moved\. It is in Half sun\.$/,
+    )
+    // Only what is new is read.
+    expect(status()).toHaveAttribute('aria-atomic', 'false')
+    expect(status().firstElementChild).toBe(moved)
   })
 
   it('handles an item that goes before its move fails, and an unmount', async () => {
@@ -599,7 +619,7 @@ describe('Board moves', () => {
     await choose('basil', 'Half sun')
     update({ items: plants })
     await settle(0, 'reject')
-    expect(status()).toHaveTextContent(/^Oak could not be moved\.$/)
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved\.$/)
     unmount()
     await settle(1, 'reject')
   })

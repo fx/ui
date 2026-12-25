@@ -37,9 +37,8 @@ interface Log<Item extends ResourceItem> {
 
 interface MoveState<Item extends ResourceItem> {
   log: Log<Item>
-  message: string
-  /** Counts the messages, to announce the same one again. */
-  messageId: number
+  /** The last move, and what has failed since then. A new key announces the same text again. */
+  messages: readonly { key: number; text: string }[]
 }
 
 type MoveAction<Item extends ResourceItem> =
@@ -132,20 +131,17 @@ function useMoves<Item extends ResourceItem>(
     const known = field === laneField.id && (!failed || moves.includes(move))
     const card = known && findCard(arrange(laneField, items, log), move.item.id)
     const title = titleText(move.item)
-    let message = failed ? `${title} could not be moved.` : ''
+    let text = failed ? `${title} could not be moved.` : ''
     if (card) {
       const { label, items: cards } = card.lane
-      message = failed
-        ? `${message} It is in ${label}.`
+      text = failed
+        ? `${text} It is in ${label}.`
         : `${title} moved to ${label}, ${card.index + 1} of ${cards.length}`
     }
-    return { log, message, messageId: state.messageId + 1 }
+    const message = { key: (state.messages.at(-1)?.key ?? 0) + 1, text }
+    return { log, messages: failed ? [...state.messages, message] : [message] }
   }
-  const [{ log, message, messageId }, dispatch] = React.useReducer(reduce, {
-    log: noMoves,
-    message: '',
-    messageId: 0,
-  })
+  const [{ log, messages }, dispatch] = React.useReducer(reduce, { log: noMoves, messages: [] })
   if (settle(log) !== log) dispatch({ type: 'settle' })
   const lanes = arrange(laneField, items, log)
 
@@ -166,7 +162,7 @@ function useMoves<Item extends ResourceItem>(
     return true
   }
 
-  return { lanes, moveCard, message, messageId }
+  return { lanes, moveCard, messages }
 }
 
 export { findCard, useMoves }

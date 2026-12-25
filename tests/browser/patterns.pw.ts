@@ -320,7 +320,9 @@ test('puts a card back when saving fails', async ({ page }) => {
   await button(page, 'Move Fern').focus()
   await page.keyboard.press('Enter')
   await page.getByRole('menuitem', { name: 'Seedling' }).click()
-  await expect(count(page)).toHaveText('Fern could not be moved. It is in Growing.')
+  await expect(count(page).locator('span').last()).toHaveText(
+    'Fern could not be moved. It is in Growing.',
+  )
   await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
   await expect(cards(page, 'Seedling')).toHaveText(['Basil'])
   await expect(button(page, 'Move Fern')).toBeFocused()

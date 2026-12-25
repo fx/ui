@@ -93,7 +93,7 @@ function Board<Item extends ResourceItem>({
   const laneField = getLaneField(fields, laneFieldId)
   const titleField = getTitleField(fields)
   const titleText = (item: Item) => entriesText(titleField, fieldEntries(titleField, item))
-  const { lanes, moveCard, message, messageId } = useMoves(items, laneField, titleText, onMove)
+  const { lanes, moveCard, messages } = useMoves(items, laneField, titleText, onMove)
   const details = cardFields.flatMap(
     (id) => fields.find((field) => field.id === id && !field.hidden) ?? [],
   )
@@ -169,11 +169,13 @@ function Board<Item extends ResourceItem>({
       {...focusHandlers}
       {...props}
     >
-      {/* Always there, so that a change is announced. */}
-      <output className="sr-only">
+      {/* Always there, so that a change is announced. Not atomic, to read only what is new. */}
+      <output aria-atomic={false} className="sr-only">
         {pending && 'Loading '}
         {isEmpty && 'Empty '}
-        <span key={messageId}>{message}</span>
+        {messages.map(({ key, text }) => (
+          <span key={key}>{text} </span>
+        ))}
       </output>
       <LoadError error={error} onRetry={onRetry} />
       {isEmpty && empty}
