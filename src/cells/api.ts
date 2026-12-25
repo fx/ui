@@ -27,6 +27,8 @@ export interface Row {
   type: 'row'
   /** How a row is made up can change in any version, so do not read this. */
   children: Text[]
+  variable?: Role
+  click?: string
   gap?: number
   /** The width that you asked for. */
   width?: number
@@ -95,6 +97,51 @@ export interface KeyHintsRequest {
   click?: string
 }
 
+/** A column of a table. */
+export interface TableColumn {
+  /** The head of the column. Without any title, the table has no head row. */
+  title?: string
+  /** The side that the text is on, `start` by default. */
+  align?: 'start' | 'end'
+  /** The cells of the column, as many as its longest text by default. */
+  width?: number
+  /** Whether it takes a share of the space that is left. It has no effect with `width`. */
+  grow?: boolean
+}
+
+/** Text in a table, alone or with a role. The active row shows no roles of its cells. */
+export type Cell = string | { text: string; variable?: Role }
+
+/** A row of a table. */
+export interface TableRow {
+  /** Your name for the row. It is not shown. */
+  id: string
+  /** One for each column. Missing ones are empty, and more than there are columns are ignored. */
+  cells: Cell[]
+}
+
+/** What `table` draws. All its texts together have at most 50,000 UTF-16 units. */
+export interface TableRequest {
+  /** At most 1,000, and 10,000 cells in all of the rows together. */
+  columns: TableColumn[]
+  /** At most 5,000. */
+  rows: TableRow[]
+  /** The cells there are. Columns that are too wide lose cells, and those at the end can go. */
+  width: number
+  /** The most rows there can be, with the head. More than 1,000 are never drawn at once. */
+  height?: number
+  /** The index of the first row to show. Without it, the active row stays in view. */
+  top?: number
+  /** The `id` of the active row. Without it, or with one that no row has, no row is marked. */
+  active?: string
+  /** Whether the table has the focus, `true` by default. It only changes how the active row looks. */
+  focused?: boolean
+  /** What to show when there are no rows. */
+  empty?: string
+  /** Makes the rows clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
 /** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
@@ -103,4 +150,6 @@ export interface Cells {
   wrap(request: WrapRequest): Promise<Text>
   /** Draws keys with what they do. */
   keyHints(request: KeyHintsRequest): Promise<Rows>
+  /** Draws rows in columns that line up, and marks the active row. */
+  table(request: TableRequest): Promise<Rows>
 }

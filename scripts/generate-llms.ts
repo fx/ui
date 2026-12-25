@@ -45,7 +45,7 @@ It has these parts:
 
 - Guide: how to install, set up and use the library, with examples
 - ${entries.map(([path]) => `Exports of ${path}`).join('\n- ')}
-- ${cells}: tabs, wrapped text and key hints for a screen made of cells, without React
+- ${cells}: tabs, wrapped text, key hints and tables for a screen made of cells, without React
 - Utility classes
 - Design tokens
 

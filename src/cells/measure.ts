@@ -43,11 +43,30 @@ const linker =
   /[\u094d\u09cd\u0acd\u0b4d\u0c4d\u0d4d\u1039\u17d2\u1a60\u1b44\u1bab\u1cf5\u1cf6\ua9c0\uaaf6\u{10a3f}\u{11133}\u{113d0}\u{1193e}\u{11a3a}\u{11a47}\u{11a99}\u{11f42}]/u
 
 const isAscii = (point: string) => point >= ' ' && point <= '~'
+/** Text with one cell for each character, which most text is. */
+const isPlain = (text: string) => /^[ -~]*$/.test(text)
 const isSyllable = (point: string) => point >= '\uac00' && point <= '\ud7a3'
 /** Without a final consonant, so a vowel can follow. */
 const isOpenSyllable = (point: string) => (point.charCodeAt(0) - 0xac00) % 28 === 0
 
-function kindOf(point: string): Kind {
+/** As many as the text of a request can have, so that hostile text is not slower the second time. */
+const maxKnown = 50_000
+
+/** Keeps what was found for a character, because the patterns are slow and text repeats itself. */
+function remember<Found>(find: (point: string) => Found): (point: string) => Found {
+  const known = new Map<string, Found>()
+  return (point) => {
+    let found = known.get(point)
+    if (found === undefined) {
+      found = find(point)
+      if (known.size === maxKnown) known.clear()
+      known.set(point, found)
+    }
+    return found
+  }
+}
+
+const kindOf = remember((point): Kind => {
   if (isAscii(point)) return 'other'
   if (point === '\u200d') return 'joiner'
   if (extend.test(point)) return 'extend'
@@ -61,7 +80,7 @@ function kindOf(point: string): Kind {
   if (/\p{Regional_Indicator}/u.test(point)) return 'flag'
   if (pictograph.test(point)) return 'pictograph'
   return consonant.test(point) ? 'consonant' : 'other'
-}
+})
 
 /** Splits text into grapheme clusters: what a reader sees as one character. */
 export function* clusters(text: string): Generator<string> {
@@ -124,15 +143,15 @@ const textEmoji =
 const belowKhmer =
   /\u17d2(?:\u200d|(?=\p{Default_Ignorable_Code_Point})\p{Mark})*[\u1780-\u1782\u1784-\u1787\u1789-\u178c\u178e-\u1793\u1795-\u1798\u179b-\u179d\u17a0\u17a2\u17a7\u17ab\u17ac\u17af]/gu
 
-function cellsOfPoint(point: string): number {
+const cellsOfPoint = remember((point) => {
   if (isAscii(point) || narrow.test(point)) return 1
   if (wide.test(point) && !notWide.test(point)) return 2
   return zero.test(point) || extend.test(point) ? 0 : 1
-}
+})
 
 /** The cells of one cluster: 0, 1 or 2. */
 export function cells(cluster: string): number {
-  if (isAscii(cluster) && cluster.length === 1) return 1
+  if (cluster.length === 1) return cellsOfPoint(cluster)
   if (/^\p{Cc}/u.test(cluster)) return 0
   if (selectedWide.test(cluster)) return 2
   let sum = 0
@@ -145,6 +164,7 @@ export function cells(cluster: string): number {
 
 /** The cells that text takes in one line. */
 export function width(text: string): number {
+  if (isPlain(text)) return text.length
   let sum = 0
   for (const cluster of clusters(text)) sum += cells(cluster)
   return sum
@@ -177,6 +197,7 @@ export function cut(text: string, space: number): string {
 
 /** Text that tx accepts and draws in one line: no control characters and no half characters. */
 export function clean(text: string): string {
+  if (isPlain(text)) return text
   return text
     .replace(/\r\n|[\t\n\r]/g, ' ')
     .replace(/\p{Cc}/gu, '')

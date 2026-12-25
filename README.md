@@ -211,6 +211,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 - `tabs` draws tabs in one row and marks the active one.
 - `wrap` breaks text into lines.
 - `keyHints` draws keys with what they do.
+- `table` draws rows in columns, with a head, an active row and scrolling.
 
 [docs/cells.md](https://github.com/fx/ui/blob/main/docs/cells.md) explains how to install and call them. They are not in the npm package.
 

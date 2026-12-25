@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Rows } from '../api'
 
 type Provided = Record<string, (call: unknown, request: unknown) => unknown>
 
@@ -23,10 +24,13 @@ beforeAll(async () => {
 
 const tabs = [{ id: 'a', label: 'One' }]
 const hints = [{ key: 'Esc', label: 'close' }]
+const columns = [{ title: 'Bed' }]
+const rows = [{ id: 'a', cells: ['North'] }]
+const many = <Entry>(count: number, entry: Entry) => Array.from({ length: count }, () => entry)
 
 describe('the provided functions', () => {
   it('are those of the public types', () => {
-    expect(Object.keys(provided)).toEqual(['tabs', 'wrap', 'keyHints'])
+    expect(Object.keys(provided)).toEqual(['tabs', 'wrap', 'keyHints', 'table'])
   })
 
   it.each([
@@ -40,6 +44,23 @@ describe('the provided functions', () => {
       { hints: [{ ...hints[0], id: 'close', label: '\ud83d' }], width: 3, rows: 1, click: 'key:' },
     ],
     ['keyHints', { hints }],
+    [
+      'table',
+      {
+        columns: [
+          { align: 'end', grow: true },
+          { title: '\ud83d', width: 2 },
+        ],
+        rows: many(9, { id: 'a\nb', cells: ['\ud83d', { text: 'b\ud83d', variable: 'danger' }] }),
+        width: 5,
+        height: 4,
+        top: 0,
+        active: 'a\nb',
+        focused: false,
+        click: 'bed:',
+      },
+    ],
+    ['table', { columns: [], rows: [], width: 1, empty: '\ud83d' }],
   ])('%s returns data that tx takes', (name, request) => {
     const visit = (value: unknown): void => {
       if (typeof value === 'string') expect(value).not.toMatch(/\p{Surrogate}/u)
@@ -99,6 +120,31 @@ describe('the provided functions', () => {
       'hints[0].id must be text that is not empty',
     ],
     ['keyHints', { hints, rows: '1' }, 'rows must be a whole number above 0'],
+    ['table', { columns, rows: {}, width: 9 }, 'rows must be a list'],
+    ['table', { columns, rows }, 'width must be a whole number above 0'],
+    ['table', { columns, rows, width: 9, top: -1 }, 'top must be a whole number, 0 or more'],
+    ['table', { columns: [1], rows, width: 9 }, 'columns[0] must be an object'],
+    [
+      'table',
+      { columns: [...columns, { align: 'left' }], rows, width: 9 },
+      'columns[1].align must be start or end',
+    ],
+    ['table', { columns, rows: [{ id: 'a' }], width: 9 }, 'rows[0].cells must be a list'],
+    [
+      'table',
+      { columns, rows: [{ id: '', cells: [] }], width: 9, click: '' },
+      'rows[0].id must be text that is not empty',
+    ],
+    [
+      'table',
+      { columns, rows: [...rows, { id: 'b', cells: ['', 1] }], width: 9 },
+      'rows[1].cells[1] must be an object',
+    ],
+    [
+      'table',
+      { columns, rows: [{ id: 'a', cells: [{ text: '', variable: 'toString' }] }], width: 9 },
+      'rows[0].cells[0].variable must be a role of the theme',
+    ],
   ])('%s refuses %j', (name, request, message) => {
     expect(() => run(name, request)).toThrow(new Error(`${name}: ${message}`))
   })
@@ -107,6 +153,73 @@ describe('the provided functions', () => {
     expect(() => run('tabs', { tabs: [{ id: '', label: '' }] })).not.toThrow()
     expect(() => run('keyHints', { hints: [{ ...hints[0], id: '' }] })).not.toThrow()
     expect(() => run('wrap', { text: 'a'.repeat(50_000), width: 9 })).not.toThrow()
+    expect(() => run('table', { columns, rows: [{ id: '', cells: [] }], width: 9 })).not.toThrow()
+  })
+
+  const tooLong = 'the texts together must be at most 50,000 UTF-16 units long'
+  const long = (length: number) => 'a'.repeat(length)
+  it.each([
+    [
+      'table',
+      (more: number) => ({ columns, rows: many(5_000 + more, rows[0]), width: 9 }),
+      'rows must have at most 5,000 entries',
+    ],
+    [
+      'table',
+      (more: number) => ({ columns: many(1_000 + more, {}), rows, width: 9 }),
+      'columns must have at most 1,000 entries',
+    ],
+    [
+      'table',
+      (more: number) => ({ columns: many(100, {}), rows: many(100 + more, rows[0]), width: 9 }),
+      'there must be at most 10,000 cells',
+    ],
+    [
+      'table',
+      (more: number) => ({
+        columns,
+        rows: [{ id: 'a', cells: many(10_000 + more, '') }],
+        width: 9,
+      }),
+      'there must be at most 10,000 cells',
+    ],
+    [
+      'table',
+      (more: number) => ({
+        columns: [{ title: long(9) }],
+        rows: [{ id: 'a', cells: [long(20_000), { text: long(29_990 + more) }] }],
+        width: 9,
+        empty: 'a',
+      }),
+      tooLong,
+    ],
+  ])('%s takes a request at a limit, and refuses more: case %#', (name, request, message) => {
+    expect(() => run(name, request(0))).not.toThrow()
+    expect(() => run(name, request(1))).toThrow(new Error(`${name}: ${message}`))
+  })
+
+  it('put the prefix before every click id', () => {
+    const request = { columns, rows, width: 9, click: 'bed:', active: 'a' }
+    expect(run('table', request)).toMatchObject({ children: [{}, { click: 'bed:a' }] })
+    expect(run('tabs', { tabs, click: 'tab:' })).toMatchObject({ children: [{ click: 'tab:a' }] })
+    const named = [{ ...hints[0], id: 'a' }, ...hints]
+    const drawn = run('keyHints', { hints: named, click: 'key:' }) as Rows
+    expect(drawn.children[0]?.children.map(({ click }) => click)).toEqual(['key:a', undefined])
+  })
+
+  it.each([
+    ['tabs', { tabs: many(1_000, tabs[0]) }],
+    ['keyHints', { hints: many(1_000, { ...hints[0], id: 'a' }) }],
+    ['table', { columns, rows: many(1_000, rows[0]), width: 9 }],
+  ])('%s refuses a click that makes the result too large', (name, request) => {
+    const size = (length: number) => {
+      const node = run(name, { ...request, click: '中'.repeat(length) })
+      return Buffer.byteLength(JSON.stringify(node))
+    }
+    expect(size(200)).toBeLessThan(900_000)
+    const message = `${name}: the result is too large, so ask for fewer rows or use shorter ids`
+    expect(() => size(300)).toThrow(new Error(message))
+    expect(() => size(1_000_000)).toThrow(new Error(message))
   })
 })
 
