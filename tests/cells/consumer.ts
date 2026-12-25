@@ -1,7 +1,9 @@
 // A plugin that has only the public types of the cells and those of tx.
 import type {
   Cells,
+  Item,
   KeyHintsRequest,
+  PaletteRequest,
   Role,
   Row,
   Rows,
@@ -21,6 +23,25 @@ export const draw = async (width: number): Promise<Node> => {
   const part: Node = { ...hints, children: hints.children.slice(0, 1), height: 1 }
   const styled: Node = { ...text, variable: 'muted', bold: true }
   return { type: 'col', children: [tabs, styled, part] }
+}
+
+const items: Item[] = [
+  { id: 'peas', label: 'Peas', hint: 'March', group: 'Seeds' },
+  { id: 'rake', label: 'Rake' },
+]
+
+/** A query and the items that match it, with the first one active. */
+export const drawSearch = async (query: string, width: number): Promise<Node> => {
+  const [first]: string[] = await ui.filter({ query, items })
+  const search: Rows = await ui.palette({
+    query,
+    items,
+    ...(first !== undefined && { active: first }),
+    width,
+    height: 9,
+    click: 'item:',
+  })
+  return search
 }
 
 /** A table that scrolls by itself. */
@@ -47,6 +68,8 @@ export const toRole = (variable: ThemeVariable): Role => variable
 export const incomplete: KeyHintsRequest = { hints: [{ key: 'Esc' }] }
 // @ts-expect-error tx refuses `undefined`: leave the member out instead.
 export const undefinedWidth: KeyHintsRequest = { hints: [], width: undefined }
+// @ts-expect-error A palette needs its height, to keep the active item in view.
+export const endless: PaletteRequest = { query: '', items, width: 9 }
 export const coloured: TableRequest = {
   columns: [{}],
   // @ts-expect-error A cell names a role of the theme, never a colour.

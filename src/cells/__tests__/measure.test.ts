@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { cells, clean, clusters, cut, width } from '../measure'
+import { cells, clean, clusters, cut, cutStart, width } from '../measure'
 import widths from './widths.json'
 
 const split = (text: string) => [...clusters(text)]
@@ -152,5 +152,19 @@ describe('clean', () => {
     ['a\ud83db\udc4d👍', 'a\ufffdb\ufffd👍'],
   ])('makes %j safe', (text, expected) => {
     expect(clean(text)).toBe(expected)
+  })
+})
+
+describe('cutStart', () => {
+  it.each([
+    ['tomatoes', 8, 'tomatoes'],
+    ['tomatoes', 4, '…oes'],
+    ['tomatoes', 1, '…'],
+    ['中文字', 4, '…字'],
+    ['中文字', 3, '…字'],
+    ['ab👨‍👩‍👧', 3, '…👨‍👩‍👧'],
+    ['abe\u0301', 2, '…e\u0301'],
+  ])('shows %j in %i cells', (text, space, expected) => {
+    expect(cutStart(text, space)).toBe(expected)
   })
 })

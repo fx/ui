@@ -142,6 +142,44 @@ export interface TableRequest {
   click?: string
 }
 
+/** Something to find and choose. */
+export interface Item {
+  /** Your name for the item. It is not shown. */
+  id: string
+  /** What the query is compared with. */
+  label: string
+  /** More about the item, at the right edge. */
+  hint?: string
+  /** The title of its group. Items of a group stay together. */
+  group?: string
+}
+
+/** What `filter` looks for. */
+export interface FilterRequest {
+  /** Every word of it must be in a label. Only its first 200 UTF-16 units count. */
+  query: string
+  /** At most 5,000, and 50,000 UTF-16 units in all of their texts together. */
+  items: Item[]
+}
+
+/** What `palette` draws. */
+export interface PaletteRequest extends FilterRequest {
+  /** The `id` of the active item. With one that does not match the query, no item is marked. */
+  active?: string
+  /** Whether the palette has the focus, `true` by default. Without it, there is no caret. */
+  focused?: boolean
+  /** The cells in a row. */
+  width: number
+  /** The most rows there can be, with the query. More than 1,000 are never drawn at once. */
+  height: number
+  /** What to show while the query is empty. */
+  placeholder?: string
+  /** What to show when nothing matches. */
+  empty?: string
+  /** Makes the items clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
 /** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
@@ -152,4 +190,8 @@ export interface Cells {
   keyHints(request: KeyHintsRequest): Promise<Rows>
   /** Draws rows in columns that line up, and marks the active row. */
   table(request: TableRequest): Promise<Rows>
+  /** Finds the items that match a query, and returns the `id` of each, the best first. */
+  filter(request: FilterRequest): Promise<string[]>
+  /** Draws a query and the items that match it, in the order of `filter`. */
+  palette(request: PaletteRequest): Promise<Rows>
 }

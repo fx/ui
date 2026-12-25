@@ -2,7 +2,9 @@
 // so nothing here may import a file from outside it or a package. See docs/cells.md.
 import type {
   Cells,
+  FilterRequest,
   KeyHintsRequest,
+  PaletteRequest,
   Role,
   Row,
   Rows,
@@ -11,7 +13,9 @@ import type {
   Text,
   WrapRequest,
 } from './api.ts'
+import { filter } from './filter.ts'
 import { keyHints } from './key-hints.ts'
+import { palette } from './palette.ts'
 import { table } from './table.ts'
 import { tabs } from './tabs.ts'
 import { wrap } from './wrap.ts'
@@ -132,6 +136,16 @@ function finish<Result extends Text | Row | Rows>(
 const withoutPrefix = <Request extends { click?: string }>(request: Request): Request =>
   request.click === undefined ? request : { ...request, click: '' }
 
+function checkItems(owner: string, { items }: FilterRequest, others = 0): void {
+  assert(items.length <= maxEntries, `${owner}: items must have at most 5,000 entries`)
+  let units = others
+  for (const [index, item] of items.entries()) {
+    check(owner, item, { id: 'name', label: 'text', hint: 'text?', group: 'text?' }, 'items', index)
+    units += item.label.length + lengthOf(item.hint) + lengthOf(item.group)
+  }
+  checkText(owner, units)
+}
+
 function checkCells({ columns, rows, empty }: TableRequest, needsId: boolean): void {
   assert(rows.length <= maxEntries, 'table: rows must have at most 5,000 entries')
   assert(columns.length <= maxColumns, 'table: columns must have at most 1,000 entries')
@@ -203,5 +217,29 @@ tx.provide({
     const request = value as TableRequest
     checkCells(request, request.click !== undefined || request.active !== undefined)
     return finish('table', table(withoutPrefix(request)), request.click)
+  },
+  filter: (_call, value) => {
+    check('filter', value, { query: 'text', items: 'list' })
+    const request = value as FilterRequest
+    checkItems('filter', request)
+    const ids = filter(request)
+    checkResult('filter', bytesOf(ids))
+    return ids
+  },
+  palette: (_call, value) => {
+    check('palette', value, {
+      query: 'text',
+      items: 'list',
+      active: 'text?',
+      focused: 'flag?',
+      width: 'size',
+      height: 'size',
+      placeholder: 'text?',
+      empty: 'text?',
+      click: 'text?',
+    })
+    const request = value as PaletteRequest
+    checkItems('palette', request, lengthOf(request.placeholder) + lengthOf(request.empty))
+    return finish('palette', palette(withoutPrefix(request)), request.click)
   },
 })

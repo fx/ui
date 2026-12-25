@@ -1,4 +1,4 @@
-// What draws a list: rows of texts, and the part of a list that fits.
+// What `table` and `palette` share: rows of texts, and the part of a list that fits.
 import type { Role, Row, Text } from './api.ts'
 
 /** Text at a cell of a row. */

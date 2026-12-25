@@ -195,6 +195,19 @@ export function cut(text: string, space: number): string {
   return text
 }
 
+/** The same for the start of the text. */
+export function cutStart(text: string, space: number): string {
+  let left = width(text)
+  if (left <= space) return text
+  let position = 0
+  for (const cluster of clusters(text)) {
+    left -= cells(cluster)
+    position += cluster.length
+    if (left < space) break
+  }
+  return `…${text.slice(position)}`
+}
+
 /** Text that tx accepts and draws in one line: no control characters and no half characters. */
 export function clean(text: string): string {
   if (isPlain(text)) return text

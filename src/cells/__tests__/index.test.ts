@@ -26,11 +26,19 @@ const tabs = [{ id: 'a', label: 'One' }]
 const hints = [{ key: 'Esc', label: 'close' }]
 const columns = [{ title: 'Bed' }]
 const rows = [{ id: 'a', cells: ['North'] }]
+const items = [{ id: 'a', label: 'Peas' }]
 const many = <Entry>(count: number, entry: Entry) => Array.from({ length: count }, () => entry)
 
 describe('the provided functions', () => {
   it('are those of the public types', () => {
-    expect(Object.keys(provided)).toEqual(['tabs', 'wrap', 'keyHints', 'table'])
+    expect(Object.keys(provided)).toEqual([
+      'tabs',
+      'wrap',
+      'keyHints',
+      'table',
+      'filter',
+      'palette',
+    ])
   })
 
   it.each([
@@ -61,6 +69,30 @@ describe('the provided functions', () => {
       },
     ],
     ['table', { columns: [], rows: [], width: 1, empty: '\ud83d' }],
+    ['filter', { query: '\ud83d', items: [{ id: 'a', label: '\ud83d' }] }],
+    [
+      'palette',
+      {
+        query: `${'👍'.repeat(600)}a`,
+        items: many(9, { id: 'a', label: '\ud83d', hint: '\ud83d', group: '\ud83d' }),
+        width: 1,
+        height: 4,
+      },
+    ],
+    ['palette', { query: '👍\ud83d', items: [], width: 9, height: 2, empty: '\ud83d' }],
+    [
+      'palette',
+      {
+        query: '',
+        items: many(9, { id: 'a', label: '\ud83d', hint: '\ud83d', group: '\ud83d' }),
+        active: 'a',
+        focused: false,
+        width: 20,
+        height: 4,
+        placeholder: '\ud83d',
+        click: 'item:',
+      },
+    ],
   ])('%s returns data that tx takes', (name, request) => {
     const visit = (value: unknown): void => {
       if (typeof value === 'string') expect(value).not.toMatch(/\p{Surrogate}/u)
@@ -145,6 +177,19 @@ describe('the provided functions', () => {
       { columns, rows: [{ id: 'a', cells: [{ text: '', variable: 'toString' }] }], width: 9 },
       'rows[0].cells[0].variable must be a role of the theme',
     ],
+    ['filter', { items }, 'query must be text'],
+    ['filter', { query: '', items: [{ id: 'a' }] }, 'items[0].label must be text'],
+    [
+      'filter',
+      { query: '', items: [{ id: '', label: '' }] },
+      'items[0].id must be text that is not empty',
+    ],
+    [
+      'palette',
+      { query: '', items: [{ ...items[0], hint: 1 }], width: 9, height: 1 },
+      'items[0].hint must be text',
+    ],
+    ['palette', { query: '', items, width: 9 }, 'height must be a whole number above 0'],
   ])('%s refuses %j', (name, request, message) => {
     expect(() => run(name, request)).toThrow(new Error(`${name}: ${message}`))
   })
@@ -193,6 +238,31 @@ describe('the provided functions', () => {
       }),
       tooLong,
     ],
+    [
+      'filter',
+      (more: number) => ({ query: 'a', items: many(5_000 + more, items[0]) }),
+      'items must have at most 5,000 entries',
+    ],
+    [
+      'filter',
+      (more: number) => ({
+        query: long(60_000),
+        items: [{ id: 'a', label: long(49_990), hint: 'a', group: long(9 + more) }],
+      }),
+      tooLong,
+    ],
+    [
+      'palette',
+      (more: number) => ({
+        query: long(60_000),
+        items: [{ id: 'a', label: long(49_990) }],
+        placeholder: long(5),
+        empty: long(5 + more),
+        width: 9,
+        height: 9,
+      }),
+      tooLong,
+    ],
   ])('%s takes a request at a limit, and refuses more: case %#', (name, request, message) => {
     expect(() => run(name, request(0))).not.toThrow()
     expect(() => run(name, request(1))).toThrow(new Error(`${name}: ${message}`))
@@ -201,6 +271,9 @@ describe('the provided functions', () => {
   it('put the prefix before every click id', () => {
     const request = { columns, rows, width: 9, click: 'bed:', active: 'a' }
     expect(run('table', request)).toMatchObject({ children: [{}, { click: 'bed:a' }] })
+    expect(run('palette', { query: '', items, width: 9, height: 9, click: '' })).toMatchObject({
+      children: [{}, { click: 'a' }],
+    })
     expect(run('tabs', { tabs, click: 'tab:' })).toMatchObject({ children: [{ click: 'tab:a' }] })
     const named = [{ ...hints[0], id: 'a' }, ...hints]
     const drawn = run('keyHints', { hints: named, click: 'key:' }) as Rows
@@ -211,6 +284,7 @@ describe('the provided functions', () => {
     ['tabs', { tabs: many(1_000, tabs[0]) }],
     ['keyHints', { hints: many(1_000, { ...hints[0], id: 'a' }) }],
     ['table', { columns, rows: many(1_000, rows[0]), width: 9 }],
+    ['palette', { query: '', items: many(1_000, items[0]), width: 9, height: 1_000 }],
   ])('%s refuses a click that makes the result too large', (name, request) => {
     const size = (length: number) => {
       const node = run(name, { ...request, click: '中'.repeat(length) })
@@ -220,6 +294,13 @@ describe('the provided functions', () => {
     const message = `${name}: the result is too large, so ask for fewer rows or use shorter ids`
     expect(() => size(300)).toThrow(new Error(message))
     expect(() => size(1_000_000)).toThrow(new Error(message))
+  })
+
+  it('filter refuses ids that make the result too large', () => {
+    const found = (length: number) =>
+      run('filter', { query: '', items: [{ id: '中'.repeat(length), label: '' }] })
+    expect(() => found(299_000)).not.toThrow()
+    expect(() => found(301_000)).toThrow('filter: the result is too large')
   })
 })
 

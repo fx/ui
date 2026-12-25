@@ -8,7 +8,7 @@ It has these parts:
 - Exports of @fx/ui
 - Exports of @fx/ui/charts
 - Exports of @fx/ui/markdown
-- Functions of the tx plugin `ui`: tabs, wrapped text, key hints and tables for a screen made of cells, without React
+- Functions of the tx plugin `ui`: tabs, wrapped text, key hints, tables and searchable lists for a screen made of cells, without React
 - Utility classes
 - Design tokens
 
@@ -2286,13 +2286,13 @@ Extends `Prose`, without `dangerouslySetInnerHTML`.
 
 ## Cells for tx plugins
 
-A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` provides functions that build parts of such a screen: `tabs`, `wrap`, `keyHints` and `table`. Each takes one object of plain data and returns one tx node, which you place in your own. The colours come from the theme of tx.
+A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` provides functions that build parts of such a screen: `tabs`, `wrap`, `keyHints`, `table` and `palette`. Each takes one object of plain data and returns one tx node, which you place in your own. `filter` finds and ranks the items that a `palette` shows, and returns their ids. The colours come from the theme of tx.
 
 They are not in the npm package.
 
 ### Install
 
-Your users need this marketplace beside yours. It works with tx 3.4.0 and later 3.x, and has `tabs`, `wrap` and `keyHints` from version 2.0.0 on. `table` came later, so check that the `api.ts` of your version has it:
+Your users need this marketplace beside yours. It works with tx 3.4.0 and later 3.x, and has `tabs`, `wrap` and `keyHints` from version 2.0.0 on. The others came later, so check that the `api.ts` of your version has them:
 
 ```sh
 tx marketplace add fx/ui
@@ -2378,7 +2378,7 @@ Ask once for each change of your data or of the width, and keep the answer. Neve
 
 The functions only draw. These stay in your plugin:
 
-- **State.** Which tab or row is active, and which part of a long result you show.
+- **State.** Which tab, row or item is active, the query, and which part of a long result you show.
 - **Keys, clicks and focus.** Handle them in `key` and `event`. Give every click target a key that does the same.
 - **Timing.** An answer can arrive after a newer question. Drop it, as the example does with `asked`.
 - **Errors.** A call rejects when a request is wrong or tx cannot run `ui`. Catch it, because an uncaught rejection ends your plugin.
@@ -2461,23 +2461,64 @@ Returns a column with one child for each row, and a head row before them when a 
 - **Cells.** A cell is text, or an object with `text` and a role in `variable`. The whole active row has one look, so its cells show no roles of their own. Missing cells are empty.
 - **Limits.** 5,000 rows, 1,000 columns, 10,000 cells without the head, and 50,000 UTF-16 units in all texts together. More throws. At most 1,000 rows are drawn at once, also without `height`; the others are there when you scroll.
 
+#### filter
+
+```ts
+const items = [
+  { id: 'peas', label: 'Sow peas', hint: 'March', group: 'Seeds' },
+  { id: 'beds', label: 'Show the beds' },
+]
+const [first] = await ui.filter({ query: 'peas', items })
+```
+
+Returns the `id` of each item that matches, the best first. It is no node: use it to know which items a `palette` shows, for the arrow keys and Enter.
+
+Every word of the query must be in the `label`. Upper and lower case are the same. The start of the label is the best match, then the start of a word, then any other place, then the letters in their order with others between them. Equal items keep your order. An empty query matches everything.
+
+Items of a `group` stay together, and the group with the best match comes first. Those without a group form one too.
+
+There can be 5,000 items, with 50,000 UTF-16 units in their labels, hints and groups together. More throws. The query can have any length, but only its first 200 units count.
+
+#### palette
+
+```ts
+const node = await ui.palette({
+  query: 'peas',
+  items,
+  ...(first !== undefined && { active: first }),
+  width: 40,
+  height: 10,
+  placeholder: 'Find something to do',
+  empty: 'Nothing matches',
+  click: 'item:',
+})
+```
+
+Returns a column with one child for each row. The first has the query and a caret, and you change the query in `key`. A query that is too long shows its end. The items follow in the order of `filter`, with the `hint` at the right edge and the title of a `group` above its items.
+
+- The active item stays in view, with `↑` and `↓` as in a `table`. When it does not match, no item is marked, so make the first `id` of `filter` active after each change of the query. Leave `active` out when there is none.
+- `placeholder` shows while the query is empty, and `empty` when nothing matches. With `height: 1` there is only the query.
+- `focused: false` takes the caret away and changes how the active item looks.
+- Only items are clickable, not the titles.
+- The limits are those of `filter`, and `placeholder` and `empty` count too. At most 1,000 rows are drawn at once.
+
 ### Colours
 
 The nodes name [roles of the tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md) in `variable`, never a colour. They are the roles that the [design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md#host-theme) of the web components follow.
 
 | Role | Used for |
 | --- | --- |
-| `cursor` | The active tab or row |
-| `strong` | The active tab or row with `focused: false` |
-| `muted` | The other tabs, and empty texts |
-| `chrome` | Key hints, table heads, and the marks for more tabs or rows |
+| `cursor` | The active tab, row or item, and the caret |
+| `strong` | The active tab, row or item with `focused: false` |
+| `muted` | The other tabs, hints of items, placeholders and empty texts |
+| `chrome` | Key hints, table heads, titles of groups, the sign before a query, and the marks for more tabs or rows |
 
 ### When tx has it already
 
 Some parts need no function, because tx draws them and handles their keys:
 
 - `grid` lines up a table. Use `table` when a row is active or clickable, or when you scroll.
-- `select` and `grid-select` let the user choose from a list, with filtering and scrolling.
+- `select` and `grid-select` let the user choose from a list, with filtering and scrolling. Use `palette` when you handle the keys yourself, or want hints and groups.
 - `input` asks for a line of text.
 
 A `select`, `grid-select` or `input` node also shows its own key hints.
@@ -2629,6 +2670,44 @@ export interface TableRequest {
   click?: string
 }
 
+/** Something to find and choose. */
+export interface Item {
+  /** Your name for the item. It is not shown. */
+  id: string
+  /** What the query is compared with. */
+  label: string
+  /** More about the item, at the right edge. */
+  hint?: string
+  /** The title of its group. Items of a group stay together. */
+  group?: string
+}
+
+/** What `filter` looks for. */
+export interface FilterRequest {
+  /** Every word of it must be in a label. Only its first 200 UTF-16 units count. */
+  query: string
+  /** At most 5,000, and 50,000 UTF-16 units in all of their texts together. */
+  items: Item[]
+}
+
+/** What `palette` draws. */
+export interface PaletteRequest extends FilterRequest {
+  /** The `id` of the active item. With one that does not match the query, no item is marked. */
+  active?: string
+  /** Whether the palette has the focus, `true` by default. Without it, there is no caret. */
+  focused?: boolean
+  /** The cells in a row. */
+  width: number
+  /** The most rows there can be, with the query. More than 1,000 are never drawn at once. */
+  height: number
+  /** What to show while the query is empty. */
+  placeholder?: string
+  /** What to show when nothing matches. */
+  empty?: string
+  /** Makes the items clickable. It comes before the `id`, as in `tabs`. */
+  click?: string
+}
+
 /** The functions of the plugin, as `tx.use<Cells>('ui')` gives them. */
 export interface Cells {
   /** Draws tabs in one row, and marks the active one. */
@@ -2639,6 +2718,10 @@ export interface Cells {
   keyHints(request: KeyHintsRequest): Promise<Rows>
   /** Draws rows in columns that line up, and marks the active row. */
   table(request: TableRequest): Promise<Rows>
+  /** Finds the items that match a query, and returns the `id` of each, the best first. */
+  filter(request: FilterRequest): Promise<string[]>
+  /** Draws a query and the items that match it, in the order of `filter`. */
+  palette(request: PaletteRequest): Promise<Rows>
 }
 ```
 
