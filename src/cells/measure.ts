@@ -30,7 +30,10 @@ const trail = /[\u11a8-\u11ff\ud7cb-\ud7fb]/
 /** A consonant that a linker before it joins to the cluster, as in the Devanagari क्ष. */
 const consonant =
   /[\u0915-\u0939\u0958-\u095f\u0978-\u097f\u0995-\u09a8\u09aa-\u09b0\u09b2\u09b6-\u09b9\u09dc\u09dd\u09df\u09f0\u09f1\u0a95-\u0aa8\u0aaa-\u0ab0\u0ab2\u0ab3\u0ab5-\u0ab9\u0af9\u0b15-\u0b28\u0b2a-\u0b30\u0b32\u0b33\u0b35-\u0b39\u0b5c\u0b5d\u0b5f\u0b71\u0c15-\u0c28\u0c2a-\u0c39\u0c58-\u0c5a\u0d15-\u0d3a\u1000-\u102a\u103f\u1050-\u1055\u105a-\u105d\u1061\u1065\u1066\u106e-\u1070\u1075-\u1081\u108e\u1780-\u17b3\u1a20-\u1a54\u1b0b\u1b0c\u1b13-\u1b33\u1b45-\u1b4c\u1b83-\u1ba0\u1bae\u1baf\u1bbb-\u1bbd\ua989-\ua98b\ua98f-\ua9b2\ua9e0-\ua9e4\ua9e7-\ua9ef\ua9fa-\ua9fe\uaa60-\uaa6f\uaa71-\uaa73\uaa7a\uaa7e\uaa7f\uaae0-\uaaea\uabc0-\uabda\u{10a00}\u{10a10}-\u{10a13}\u{10a15}-\u{10a17}\u{10a19}-\u{10a35}\u{11103}-\u{11126}\u{11144}\u{11147}\u{11380}-\u{11389}\u{1138b}\u{1138e}\u{11390}-\u{113b5}\u{11900}-\u{11906}\u{11909}\u{1190c}-\u{11913}\u{11915}\u{11916}\u{11918}-\u{1192f}\u{11a00}\u{11a0b}-\u{11a32}\u{11a50}\u{11a5c}-\u{11a83}\u{11b0a}\u{11df1}\u{11f04}-\u{11f10}\u{11f12}-\u{11f33}]/u
-/** They stand between two consonants of one cluster. The engine has no property for them. */
+/**
+ * They join the next consonant to the cluster, whatever is before them: since Unicode 18 the rule
+ * GB9c asks for no consonant there, and tx follows it. The engine has no property for them.
+ */
 const linker =
   /[\u094d\u09cd\u0acd\u0b4d\u0c4d\u0d4d\u1039\u17d2\u1a60\u1b44\u1bab\u1cf5\u1cf6\ua9c0\uaaf6\u{10a3f}\u{11133}\u{113d0}\u{1193e}\u{11a3a}\u{11a47}\u{11a99}\u{11f42}]/u
 
@@ -113,7 +116,7 @@ const textEmoji =
   /(?:(?=\p{Emoji_Presentation})[\u2300-\u2bff]|[\u{1f004}\u{1f30d}-\u{1f30f}\u{1f315}\u{1f31c}\u{1f378}\u{1f393}\u{1f3a7}\u{1f3ac}-\u{1f3ae}\u{1f3c2}\u{1f3c4}\u{1f3c6}\u{1f3ca}\u{1f3e0}\u{1f3ed}\u{1f408}\u{1f415}\u{1f41f}\u{1f426}\u{1f442}\u{1f446}-\u{1f449}\u{1f44d}-\u{1f44e}\u{1f453}\u{1f46a}\u{1f47d}\u{1f4a3}\u{1f4b0}\u{1f4b3}\u{1f4bb}\u{1f4bf}\u{1f4cb}\u{1f4da}\u{1f4df}\u{1f4e4}-\u{1f4e6}\u{1f4ea}-\u{1f4ed}\u{1f4f7}\u{1f4f9}-\u{1f4fb}\u{1f508}\u{1f50d}\u{1f512}-\u{1f513}\u{1f550}-\u{1f567}\u{1f610}\u{1f687}\u{1f68d}\u{1f691}\u{1f694}\u{1f698}\u{1f6ad}\u{1f6b2}\u{1f6b9}-\u{1f6ba}\u{1f6bc}])\ufe0e/gu
 /** Khmer consonants that a sign before them puts below another one, where they take no cell. */
 const belowKhmer =
-  /\u17d2[\u1780-\u1782\u1784-\u1787\u1789-\u178c\u178e-\u1793\u1795-\u1798\u179b-\u179d\u17a0\u17a2\u17a7\u17ab\u17ac\u17af]/g
+  /\u17d2(?:\u200d|(?=\p{Default_Ignorable_Code_Point})\p{Mark})*[\u1780-\u1782\u1784-\u1787\u1789-\u178c\u178e-\u1793\u1795-\u1798\u179b-\u179d\u17a0\u17a2\u17a7\u17ab\u17ac\u17af]/gu
 
 function cellsOfPoint(point: string): number {
   if (isAscii(point) || narrow.test(point)) return 1

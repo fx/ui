@@ -49,6 +49,12 @@ describe('width', () => {
     ['\u0605‘\ufe01', 2],
     ['क्षि', 2],
     ['ក្ក', 1],
+    ['ក\u17d2\u200dក', 1],
+    ['ក\u17d2\ufe00\u200dក', 1],
+    // tx joins a consonant to any character with a linker, not only to another consonant
+    ['中\u094dक', 2],
+    ['a\u094dक', 2],
+    ['中\u094d\u200cक', 3],
     ['a\u200bb', 2],
     ['a\tb', 2],
     ['\r\n', 0],
@@ -71,6 +77,7 @@ describe('clusters', () => {
     [['ক্‍ষ', 'ক']],
     [['ស្ត្រី']],
     [['क्', '中']],
+    [['中\u094dक', '中\u0301\u094d\u200dक', 'क']],
     // Flags are pairs
     [['🇩🇪', '🇫🇷', '🇮']],
     // Emoji
