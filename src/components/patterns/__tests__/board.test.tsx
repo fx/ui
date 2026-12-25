@@ -355,10 +355,29 @@ describe('Board moves', () => {
 
     await settle(0, 'reject')
     expect(layout()['Full sun']).toEqual(['basil', 'Fern 9', 'Oak'])
-    expect(status()).toHaveTextContent(/^Oak could not be moved\. It is in Full sun\.$/)
+    // The newer move of the card stands.
+    expect(status()).toHaveTextContent(/^Oak moved to Full sun, 3 of 3$/)
     await settle(2, 'resolve')
     await settle(1, 'reject')
     expect(layout()).toMatchObject({ 'Half sun': ['Fern 9'], 'Full sun': ['basil', 'Oak'] })
+  })
+
+  it('keeps the saved moves that a pending one builds on', async () => {
+    const { onMove, settle } = deferred()
+    const low = (plant: Plant): Plant => ({ ...plant, light: 'low' })
+    const [a, b, c] = [low(fern10), low(basil), low(fern9)]
+    const { update } = setup({ onMove, items: [a, b, c] })
+    await choose('Fern 10', 'Move down')
+    await choose('basil', 'Move down')
+    const arranged = ['Fern 10', 'basil', 'Fern 9']
+    expect(layout()['Shade lover']).toEqual(arranged)
+    await settle(1, 'resolve')
+    update({ items: [a, b, c] })
+    expect(layout()['Shade lover']).toEqual(arranged)
+    // All have settled: the items of the parent count.
+    await settle(0, 'resolve')
+    update({ items: [b, a, c] })
+    expect(layout()['Shade lover']).toEqual(['basil', 'Fern 10', 'Fern 9'])
   })
 
   it('goes back to the lane of an earlier move that worked', async () => {
@@ -398,7 +417,6 @@ describe('Board moves', () => {
     })
     await choose('Fern 10', 'Half sun')
     await choose('Fern 10', 'Move up')
-    // The first moves of the card are now older than the items.
     update({ items: [fern10, basil, fern9, { ...rose, light: 'medium' }] })
     await choose('basil', 'Half sun')
     await choose('basil', 'Move up')
@@ -409,7 +427,7 @@ describe('Board moves', () => {
     expect(layout()).toMatchObject(moved)
     await settle(5, 'resolve')
     expect(layout()).toMatchObject(moved)
-    await settle(1, 'reject')
+    await settle(1, 'resolve')
     expect(layout()).toMatchObject(moved)
   })
 

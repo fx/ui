@@ -17,7 +17,7 @@ interface Lane<Item> {
   items: Item[]
 }
 
-/** A move that `items` may not have yet. */
+/** One entry in the log of moves. */
 interface Move<Item extends ResourceItem> {
   item: Item
   /** The id of the field that the lanes come from. */
@@ -91,36 +91,37 @@ function useMoves<Item extends ResourceItem>(
   titleText: (item: Item) => string,
   onMove: OnMove<Item> | undefined,
 ) {
-  // A saved move stays until the parent has new items. Then those count.
-  const isCurrent = ({ saved, base }: Move<Item>) => !saved || base === items
+  // Moves build on each other, so they go together: when all are saved and the parent has new items.
+  const dropDone = (moves: readonly Move<Item>[]) => {
+    const last = moves.at(-1)
+    return last && last.base !== items && moves.every(({ saved }) => saved) ? [] : moves
+  }
   // React calls this while it renders, so it knows the current items.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
-    if (action.type === 'prune') return { ...state, moves: state.moves.filter(isCurrent) }
+    if (action.type === 'prune') return { ...state, moves: dropDone(state.moves) }
     const { type, move } = action
-    const index = state.moves.indexOf(move)
-    // Saved already, together with a later move of the card.
-    if (type !== 'start' && index === -1) return state
-    const isSameCard = ({ item, field }: Move<Item>) =>
-      item.id === move.item.id && field === move.field
     if (type === 'save') {
-      // The older moves of the card count as saved too. They stay, as other moves may need them.
-      const moves = state.moves.map((other, at) =>
-        at <= index && isSameCard(other) ? { ...other, base: move.base, saved: true } : other,
-      )
+      const moves = state.moves.map((other) => (other === move ? { ...move, saved: true } : other))
       return { ...state, moves }
     }
     const failed = type === 'fail'
-    const moves = failed ? state.moves.filter((other) => other !== move) : [...state.moves, move]
+    const moves = failed
+      ? dropDone(state.moves.filter((other) => other !== move))
+      : [...state.moves, move]
+    const ofCard = state.moves.filter(
+      ({ item, field }) => item.id === move.item.id && field === move.field,
+    )
+    // The card was moved again since then, and that place stands.
+    if (failed && ofCard.at(-1) !== move) return { ...state, moves }
     const lanes = move.field === laneField.id ? arrange(laneField, items, moves) : []
     const card = findCard(lanes, move.item.id)
     const title = titleText(move.item)
     let message = failed ? `${title} could not be moved.` : ''
-    if (card && failed) {
-      // Not back if it was moved again since then.
-      const movedAgain = moves.slice(index).some(isSameCard)
-      message += ` It is ${movedAgain ? '' : 'back '}in ${card.lane.label}.`
-    } else if (card) {
-      message = `${title} moved to ${card.lane.label}, ${card.index + 1} of ${card.lane.items.length}`
+    if (card) {
+      const { label, items: cards } = card.lane
+      message = failed
+        ? `${message} It is back in ${label}.`
+        : `${title} moved to ${label}, ${card.index + 1} of ${cards.length}`
     }
     return { moves, message, messageId: state.messageId + 1 }
   }
@@ -129,7 +130,7 @@ function useMoves<Item extends ResourceItem>(
     message: '',
     messageId: 0,
   })
-  if (!moves.every(isCurrent)) dispatch({ type: 'prune' })
+  if (dropDone(moves) !== moves) dispatch({ type: 'prune' })
   const lanes = arrange(laneField, items, moves)
 
   /** Returns false if the card is there already. */
