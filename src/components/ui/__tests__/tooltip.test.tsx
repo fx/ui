@@ -209,6 +209,25 @@ describe('Tooltip', () => {
       expectDelay('Fern', delay)
     })
 
+    it('is that of the tooltip when the trigger has an undefined one', () => {
+      render(
+        <Tooltip delayDuration={100}>
+          <TooltipTrigger delay={undefined}>Fern</TooltipTrigger>
+          <TooltipContent>Fern tip</TooltipContent>
+        </Tooltip>,
+      )
+      expectDelay('Fern', 100)
+    })
+
+    it('is 0 when the trigger says so', () => {
+      render(
+        <TooltipProvider delay={300}>
+          {tip('Fern', { delayDuration: 100, triggerDelay: 0 })}
+        </TooltipProvider>,
+      )
+      expectDelay('Fern', 0)
+    })
+
     it('does not pass from a tooltip to one inside it', () => {
       render(
         <TooltipProvider delay={300}>

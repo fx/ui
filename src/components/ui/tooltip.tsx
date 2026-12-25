@@ -50,12 +50,13 @@ function Tooltip({ delayDuration, ...props }: TooltipProps) {
 interface TooltipTriggerProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Trigger> {}
 
 /** Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it. */
-function TooltipTrigger({ className, ...props }: TooltipTriggerProps) {
-  const delay = React.useContext(TooltipDelayContext)
+function TooltipTrigger({ className, delay, ...props }: TooltipTriggerProps) {
+  const tooltipDelay = React.useContext(TooltipDelayContext)
+  const ownDelay = delay ?? tooltipDelay
   return (
     <BaseTooltip.Trigger
       data-slot="tooltip-trigger"
-      {...(delay !== undefined ? { delay } : {})}
+      {...(ownDelay !== undefined ? { delay: ownDelay } : {})}
       className={mergeClassName(className)}
       {...props}
     />
