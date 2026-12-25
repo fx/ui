@@ -421,7 +421,7 @@ It knows CommonMark and GitHub's tables, task lists and strikethrough, and is ma
 - HTML in the text is shown as text. Markdown between the tags still works.
 - Links are written `[text](url)` or `<url>`. They go to `http`, `https`, `mailto`, `tel` and relative addresses. A link to anything else is only its text.
 - Images are links, because loading one tells its host about the reader. `images` shows those from `http`, `https` and relative addresses.
-- Text that would take the parser too long is shown as it is. The slowest texts found below these limits took less than a second in Node.js on a server; slower devices need longer:
+- Text that would take the parser too long is shown as it is. The slowest texts found below these limits took about two seconds in Node.js on a server; slower devices need longer:
   - 100,000 characters
   - 3,000 lines, where each quote or list that starts on a line counts as one more
   - 30,000 characters without a blank line between them, where each line break, tab, null character, backslash and `&` counts as ten more
