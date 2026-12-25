@@ -15,7 +15,7 @@ React component library built on Base UI primitives, Tailwind CSS v4, and neutra
 
 ## Installation
 
-The package is on [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry), which asks for a token with `read:packages` even for public packages. Put both in your `.npmrc`, with the token in an environment variable:
+The package is on [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry), which asks for a personal access token (classic) with `read:packages` even for public packages; fine-grained tokens do not work. Put the registry and the token in your `.npmrc`, with the token in an environment variable:
 
 ```ini
 @fx:registry=https://npm.pkg.github.com
@@ -86,7 +86,7 @@ export default function App() {
 
 ### Tailwind CSS plugin
 
-Once `@tailwindcss/vite` is in `vite.config.ts`, as shown under Installation, it processes the CSS. A build with PostCSS uses `@tailwindcss/postcss` instead. No other Tailwind configuration is needed.
+Once `@tailwindcss/vite` is in `vite.config.ts`, as shown under Installation, it processes the CSS. No other Tailwind configuration is needed. For a build with PostCSS, [install and register its plugin](https://tailwindcss.com/docs/installation/using-postcss) instead.
 
 ### Typography (prose classes)
 

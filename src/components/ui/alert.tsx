@@ -30,7 +30,7 @@ interface AlertProps
 
 /**
  * A message in the page. An `<svg>` as its first child becomes the icon. Its `role` is `alert` by
- * default, so a screen reader reads it out when it appears.
+ * default.
  */
 function Alert({ className, variant, ref, ...props }: AlertProps) {
   return (
