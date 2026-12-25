@@ -57,7 +57,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node scripts/build-types.mjs && mkdir -p dist/styles && cp src/styles/*.css dist/styles/",
     "test": "vitest run --exclude tests/artifact.test.tsx",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/cells && tsc -p tests/cells",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "tokens": "bun scripts/generate-tokens.ts",

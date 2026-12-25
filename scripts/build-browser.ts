@@ -104,6 +104,7 @@ async function buildStylesheet(): Promise<string[]> {
       { base: src, pattern: '**/*.stories.tsx', negated: true },
       { base: src, pattern: '**/__tests__/**', negated: true },
       { base: src, pattern: 'browser/**', negated: true },
+      { base: src, pattern: 'cells/**', negated: true },
     ],
   })
   const css = compiler.build([...components.scan(), ...utilityClasses()])

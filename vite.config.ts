@@ -20,7 +20,13 @@ export default defineConfig({
     tailwindcss(),
     dts({
       include: ['src'],
-      exclude: ['**/*.test-d.tsx', '**/*.test.ts', '**/*.test.tsx', '**/*.stories.tsx'],
+      exclude: [
+        'src/cells/**',
+        '**/*.test-d.tsx',
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.stories.tsx',
+      ],
       outDir: 'dist/types',
       rollupTypes: false,
       compilerOptions: { declarationMap: false },
