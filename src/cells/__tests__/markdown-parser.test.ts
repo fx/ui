@@ -3,26 +3,22 @@ import { describe, expect, it } from 'vitest'
 import { blocksOf } from '../markdown-blocks'
 import { inline } from '../markdown-inline'
 import { expected, found } from './commonmark'
-
-/** The same numbers in every run. */
-function randomFrom(seed: number) {
-  let state = seed
-  return (limit: number) => {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
-    return Math.floor((state / 2 ** 32) * limit)
-  }
-}
+import { randomFrom } from './lines'
 
 const marks =
   '> |>|- |* |+ |1. |2. |1) |  |   |    |\t|# |## |```|~~~|````|---|===|***|- - -|a|b|[ ] |[x] |pea| #|#'
 const blockParts = [
   ...marks.split('|'),
   ...['a | b', '| a |', '|', '--|--', '| - |', '|:-:|', ':-|-:', '\\|', '\n', '\n', '\n', '\n\n'],
+  ...['a\n    b | c\n', '\u00a0', '\u3000', '~~~ \u2028a'],
 ]
 const address = 'HTTPS://example.com/a'
 const inlineParts = [
   ...'*|*|**|_|_|__|~|~~|`|``|a|b|pea| | |[|]|](|)|![|(|<|>|&amp;|&#65;|&|!|.|"|\\'.split('|'),
   ...["'", '中', '\n', '  \n', '\\\n', `](${address})`, `](${address} "t")`, `<${address}>`],
+  ...['\u00a0', '\u2003', '\u3000', '𐄀', '文', '\\*', '&amp', '](a.md)', '](a.md "t")', '[](a)'],
+  ...[`](${address}&b\\*;)`, `](${address}\\&amp;&c)`, `](<${address}\u00a0b>)`, '](a\u00a0b)'],
+  `[a](${address})`,
 ]
 
 /** Where the other parser differs from the specification, or the cells do so on purpose. */
@@ -31,17 +27,15 @@ const isSpecial = (text: string) =>
   /(?:[-+*]|\d[.)])[ \t]*$/m.test(text) ||
   / {4}[\s\S]*2\./.test(text) ||
   // Line breaks between a box and its text.
-  /\[x\] +\\?\n/.test(text) ||
+  /\[[ x]\] +\\?\n/.test(text) ||
   // A list that starts with another number than 1 can be the first in a quote or an item.
   /(?:[-+*>]|\d[.)])[ \t]*2\./.test(text) ||
-  // The head of a table is no line of a paragraph with a deep indent there.
-  / {4}.*\n.*-/.test(text) ||
   // It takes the length of what is left of a row of marks, not that of the whole row.
   /[*_]{3}|\*.*\*\*|\*\*.*\*|_.*__|__.*_/s.test(text) ||
   // Strikethrough and emphasis that overlap.
   /~.*[*_].*~|[*_].*~.*[*_]/s.test(text) ||
-  // Links and images without a text show their address here.
-  /!\[|\[[\s\\]*\]/.test(text) ||
+  // It drops looks, line breaks and the addresses of links from the text of an image.
+  /!\[.*(?:[*_~`\n]|\[\])|!\[[^\]]*\[/s.test(text) ||
   // Tabs start some more code in it.
   /\t/.test(text)
 
@@ -104,6 +98,26 @@ describe('the parser of Markdown', () => {
     `[a *b* \`c\`](${address} 'd') ![e *f*](${address}) [![g](${address})](${address})`,
     '[a](<b c>) [a](b(c)d) [a](b (c)) [a](b\\)) [a]( b\n"c" ) [a](b c) [a](b"c") [a](<b)',
     '&amp;&lt;&#x41;&#66;&copy;&nope;&amp &#0; &#xD800; &#1114112;',
+    '[*](a&q\\*;) [b](&#38;amp; "c") [b](a&#4\\2;)',
+    `[a](${address}&q\\*;) [a](${address}&a\\&amp;)`,
+    `[<${address}>](a.md) [![a](${address})](a.md) ![[a](${address})](a.md) [<${address}>]()`,
+    `[a [b](${address}) c](${address}) [a](a.md) [b](${address})`,
+    'intro\n    a | b\n--- | ---',
+    'intro\n   a | b\n--- | ---',
+    '- intro\n      a | b\n  --- | ---',
+    '- intro\n     a | b\n  --- | ---',
+    '> intro\n>     a | b\n> --- | ---',
+    '\u00a0\u00a0a\u00a0\n\u00a0\nb\u00a0',
+    '# \u00a0a\u00a0#\n# \u00a0\n#\u00a0a\n# a \u00a0',
+    '-\u00a0a\n- \u00a0\n1. a\n2. \u00a0b',
+    '\u00a0a\u00a0|\u00a0\n-|-\n\u00a0| b\u00a0\n|\u00a0',
+    '\u00a0|\n-|',
+    '~~~ a\u2028b\nc\n~~~',
+    '`\u00a0` ` \u00a0 ` ` \u00a0a `',
+    'a\u00a0\t\nb\u00a0  \nc',
+    '[a](b\u00a0c) [a](b\u00a0"c") [a](\u00a0) <a:b\u00a0c>',
+    'A*𐄀*B A**𐄀**B 𐄀*a*𐄀 a_𐄀b_ 𐄀_a_𐄀 a~𐄀~b',
+    '*\u00a0a* *\u3000a* a*\u2003b*',
     '<b>a</b> <a href="*b*"> <a:b> <HTTPS://example.com/*a*>',
   ])('finds the same as another one in %j', (text) => {
     expect(found(blocksOf(text))).toEqual(expected(text))
@@ -145,6 +159,27 @@ describe('the parser of Markdown', () => {
     ],
     ['~~a *b*~~ *a `b`*', 'muted(a b) strong(a )muted(b)'],
     ['a\u0007&#7;b\ud83d', 'ab\ufffd'],
+    [
+      '[&#7;](https://a.com)[&#7;](https://b.com)[name](https://c.com)',
+      '<https://a.com|https://a.com/><https://b.com|https://b.com/><name|https://c.com/>',
+    ],
+    [
+      '[*&#7;*](https://a.com)[*&#7;*](https://b.com)[*&#7;*](https://b.com)[name](https://c.com)',
+      '<name|https://c.com/>',
+    ],
+    ['[&nbsp;](https://a.com)', '<\u00a0https://a.com|https://a.com/>'],
+    ['[x](https://example.com/a&q\\*;)', '<x|https://example.com/a&q*;>'],
+    ['[https://example.com](docs.md)', 'https://example.com (docs.md)'],
+    ['[https://example.com]()', 'https://example.com'],
+    ['[a https://example.com b](docs.md)', 'a https://example.com b (docs.md)'],
+    ['[<https://example.com>](docs.md)', 'https://example.com (docs.md)'],
+    ['[![a](https://example.com)](docs.md)', 'a (docs.md)'],
+    [
+      '[a [b](https://b.com) c](https://c.com)',
+      '[a <b|https://b.com/> c](<https://c.com|https://c.com/>)',
+    ],
+    // Unicode has them as no space, though JavaScript does.
+    ['*\ufeffa* *\u2028a*', 'strong(\ufeffa) strong(\u2028a)'],
   ])('reads %j', (text, expected) => {
     expect(looks(text)).toBe(expected)
   })
@@ -162,7 +197,7 @@ describe('the parser of Markdown', () => {
   it('stays fast on hostile text', () => {
     const start = performance.now()
     const parts =
-      '*|_|~|*a |**a* |a* |*_|[|![|](|[a](|[](|[a](b "|[a|]|<|<a:|>|> |- |`a`b``|&|\\|http://|http://a(|a\n|a\n\n|\t|a      '
+      '*|_|~|*a |**a* |a* |*_|[|![|](|[a](|[](|[a](b "|[a|]|<|<a:|>|> |- |`a`b``|&|\\|http://|http://a(|a\n|a\n\n|\t|a      |[&#7;](http://a)|[](http://a)|&a|&#|[a](http://a/&|[a](http://a/&a;)|𐄀*|![a](b)|![![a](b)](c)'
     for (const part of [...parts.split('|'), '|', '|a', 'a|b\n-|-\n\n', '- a\n  - b\n']) {
       const text = part.repeat(20_000 / part.length)
       for (const block of blocksOf(text)) if ('lines' in block) inline(block.lines.join('\n'))

@@ -5,7 +5,7 @@ import { markdown } from '../markdown'
 import { blocksOf } from '../markdown-blocks'
 import { clusters, width as widthOf } from '../measure'
 import { found } from './commonmark'
-import { linesOf } from './lines'
+import { linesOf, randomFrom } from './lines'
 
 const lines = (text: string, width: number) => linesOf(markdown({ text, width }))
 /** The texts with their roles, without the space. */
@@ -166,6 +166,88 @@ describe('markdown', () => {
     const known = new Set(clusters('e\u0301a 👍🏽b \u200d'))
     for (const { text } of row?.children ?? [])
       for (const cluster of clusters(text)) expect(known).toContain(cluster)
+  })
+
+  it('draws every character with the look of its source', () => {
+    const letters = ['a', '中', '文', 'e\u0301', '\u0301', '한', 'क्', 'षि']
+    const others = ['👍', '🏽', '👨‍👩‍👧', '\u200d', '👧', '🇵', '🇱', '-', '、', '𐄀']
+    const looks = [
+      { start: '', end: '' },
+      { start: '`', end: '`', variable: 'muted' },
+      { start: '[', end: '](https://a.example/)', variable: 'strong', href: 'https://a.example/' },
+      { start: '[', end: '](https://b.example/)', variable: 'strong', href: 'https://b.example/' },
+      { start: '*', end: '*', variable: 'strong' },
+    ]
+    const places = [
+      { start: '', end: '', row: 0, variable: undefined },
+      { start: '# ', end: '', row: 0, variable: 'strong' },
+      { start: '| ', end: ' |\n| - |', row: 0, variable: 'chrome' },
+      { start: '| a |\n| - |\n| ', end: ' |', row: 1, variable: undefined },
+    ]
+    const random = randomFrom(4)
+    const pick = <Item>(items: Item[]) => items[random(items.length)] as Item
+    for (let count = 0; count < 1_500; count++) {
+      let source = ''
+      let shown = ''
+      const units: string[] = []
+      const place = pick(places)
+      let before = looks[0]
+      for (let left = 1 + random(6); left > 0; left--) {
+        const look = pick(looks)
+        // Marks beside each other would be one row of them.
+        if (look === before && look.start !== '[') continue
+        const from = look.start === '*' ? letters : [...letters, ...others]
+        const text = Array.from({ length: 1 + random(3) }, () => pick(from)).join('')
+        const { start, end, href, variable = place.variable } = look
+        source += start + text + end
+        shown += text
+        for (let index = 0; index < text.length; index++) units.push(`${variable} ${href}`)
+        before = look
+      }
+      if (shown === '') continue
+      let position = 0
+      for (const cluster of clusters(shown)) {
+        units.fill(units[position] ?? '', position, position + cluster.length)
+        position += cluster.length
+      }
+      const text = place.start + source + place.end
+      for (const width of [2, 5, 90]) {
+        // The cells above it take one row.
+        const pieces = markdown({ text, width })
+          .children.slice(place.row)
+          .flatMap((row) => row.children)
+        expect(pieces.map((piece) => piece.text).join(''), text).toBe(shown)
+        const found = pieces.flatMap(({ text, variable, href }) =>
+          Array.from({ length: text.length }, () => `${variable} ${href}`),
+        )
+        expect(found, JSON.stringify(text)).toEqual(units)
+      }
+    }
+  })
+
+  it.each([
+    '中[a](https://a.com)文',
+    '# 中[a](https://a.com)文',
+    '中[a](https://a.com)文\n-',
+  ])('makes only the text of a link clickable in %j', (text) => {
+    const row = markdown({ text, width: 20 }).children[0]
+    expect(row?.children.map(({ text, href }) => [text, href])).toEqual([
+      ['中', undefined],
+      ['a', 'https://a.com/'],
+      ['文', undefined],
+    ])
+  })
+
+  it.each([
+    ['[x] \u00a0a', ['☑ \u00a0a']],
+    ['[x]\u00a0a', ['• [x]\u00a0a']],
+  ])('finds the box in %j', (item, expected) => {
+    expect(lines(`- ${item}`, 20)).toEqual(expected)
+  })
+
+  it('keeps the columns of a small table that has fewer than three cells for each', () => {
+    expect(lines('a|b\n-|-\nx|y', 4)).toEqual(['a  b', 'x  y'])
+    expect(lines('a|b\n-|-\nxx|y', 4)).toEqual(['a |', 'b', 'xx |', 'y'])
   })
 
   it('gives every line of a link its address', () => {

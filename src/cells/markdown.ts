@@ -32,7 +32,7 @@ function layOut(runs: Run[], space: number): Line[] {
     let index = 0
     let position = 0
     for (const cluster of clusters(text)) {
-      for (; (ends[index] ?? position) < position; index++) ends[index] = position
+      for (; (ends[index] ?? position + 1) <= position; index++) ends[index] = position
       position += cluster.length
     }
     for (; index < ends.length; index++) ends[index] = position
@@ -88,7 +88,7 @@ export function markdown({ text, width }: MarkdownRequest): Rows {
       const mark = start === undefined ? '•' : `${start + index}${sign}`
       if (first?.type !== 'paragraph') return mark
       const [line = '', ...others] = first.lines
-      const [found, state] = /^\[([ xX])\](?:[ \t]+(?=\S)|[ \t]*$)/.exec(line) ?? []
+      const [found, state] = /^\[([ xX])\](?:[ \t]+(?=[^ \t])|[ \t]*$)/.exec(line) ?? []
       if (!found || (found === line && others.length === 0)) return mark
       first.lines = [line.slice(found.length), ...others]
       const box = state === ' ' ? '☐' : '☑'

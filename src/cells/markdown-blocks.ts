@@ -36,27 +36,35 @@ interface Container {
 const maxDepth = 16
 
 const heading = /(#{1,6})(?=[ \t]|$)/y
-const fenceStart = /(?:(`{3,})[^`]*|(~{3,}).*)$/y
+const fenceStart = /(`{3,})[^`]*$|(~{3,})/y
 const fenceEnd = /(`{3,}|~{3,})[ \t]*$/y
 const underline = /(?:=+|-+)[ \t]*$/y
 const rule = /(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/y
 const itemStart = /(?:([-+*])|(\d{1,9})([.)]))(?=[ \t]|$)/y
 const tableLine = /^(?=.*[|:])\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$/
 
+/** The text without spaces and tabs at its ends. Markdown keeps other space, such as U+00A0. */
+export function trim(text: string): string {
+  let start = 0
+  let end = text.length
+  while (text[start] === ' ' || text[start] === '\t') start++
+  while (end > start && (text[end - 1] === ' ' || text[end - 1] === '\t')) end--
+  return text.slice(start, end)
+}
+
 /** The texts between the `|` of a line. */
 function cellsOf(line: string): string[] {
   const parts =
-    line
-      .trim()
+    trim(line)
       .replace(/^\|/, '')
       .match(/(?:\\[\\|]|[^|])+|\|/g) ?? []
   const found = ['']
   for (const part of parts)
     if (part === '|') found.push('')
     else
-      found[found.length - 1] = part
-        .replace(/\\[\\|]/g, (pair) => (pair === '\\|' ? '|' : pair))
-        .trim()
+      found[found.length - 1] = trim(
+        part.replace(/\\[\\|]/g, (pair) => (pair === '\\|' ? '|' : pair)),
+      )
   if (parts.at(-1) === '|') found.pop()
   return found
 }
@@ -68,7 +76,7 @@ function alignOf(cell: string): Table['align'][number] {
 
 /** The text of a heading without the `#` at its end. */
 function withoutEnd(text: string): string {
-  const trimmed = text.trim()
+  const trimmed = trim(text)
   let end = trimmed.length
   while (trimmed[end - 1] === '#') end--
   return end === 0 || /[ \t]/.test(trimmed.charAt(end - 1)) ? trimmed.slice(0, end) : trimmed
@@ -85,6 +93,8 @@ export function blocksOf(text: string): Block[] {
   let position = 0
   /** The block that the next line can continue. */
   let leaf: Lines | Table | undefined
+  /** Whether the last line of a paragraph has an indent that lets it start nothing. */
+  let isDeep = false
   let fence: { sign: string; indent: number } | undefined
   /** Empty lines after indented code, which belong to it when more code follows. */
   let gap: string[] = []
@@ -143,7 +153,7 @@ export function blocksOf(text: string): Block[] {
     const [found, bullet, digits, mark] = match(itemStart, start) ?? []
     if (!found) return false
     const after = start + found.length
-    const isEmpty = line.slice(after).trim() === ''
+    const isEmpty = trim(line.slice(after)) === ''
     // Text such as a year at the start of a line starts no list in a paragraph.
     if (own && (isEmpty || (digits && digits !== '1'))) return false
     const { children, quotes } = end()
@@ -184,11 +194,11 @@ export function blocksOf(text: string): Block[] {
 
   /** Makes a table of the last line of a paragraph and the line below it. */
   const startTable = (own: Lines, line: string): boolean => {
-    if (!tableLine.test(line)) return false
+    if (isDeep || !tableLine.test(line)) return false
     const align = cellsOf(line).map(alignOf)
     const above = own.lines.at(-1) ?? ''
     const head = cellsOf(above)
-    if (head.length !== align.length || above.trim() === '|') return false
+    if (head.length !== align.length || trim(above) === '|') return false
     own.lines.pop()
     if (own.lines.length === 0) end().children.pop()
     addLeaf({ type: 'table', align, rows: [head] })
@@ -226,6 +236,7 @@ export function blocksOf(text: string): Block[] {
         if (own && startTable(own, line.slice(start))) return
       }
       const rest = line.slice(start)
+      isDeep = indent > 3
       // A paragraph goes on without the signs of its containers.
       if (paragraph) paragraph.lines.push(rest)
       else if (leaf?.type === 'table' && isWhole)

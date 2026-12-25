@@ -21,6 +21,15 @@ export function linesOf({ children, width, height }: Rows): string[] {
   return children.map(lineOf)
 }
 
+/** The same numbers in every run. */
+export function randomFrom(seed: number) {
+  let state = seed
+  return (limit: number) => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
+    return Math.floor((state / 2 ** 32) * limit)
+  }
+}
+
 /** Texts for every combination of a size: ASCII, wide, emoji, joined, with marks, and none. */
 export const samples = [
   'Tomatoes and peas',

@@ -14,7 +14,8 @@ import { inline } from '../markdown-inline'
 export type Shape = (string | Shape)[]
 
 const signs = { strong: '*', muted: '~' } as Record<string, string>
-const tidy = (text: string) => text.replace(/[ \t]+/g, ' ').trim()
+/** Only these are space in Markdown. */
+const tidy = (text: string) => text.replace(/[ \t]+/g, ' ').replace(/^ | $/g, '')
 
 /** Texts and their looks. Looks without a text do not count. */
 const join = (runs: { text: string; look: string }[]) => {
@@ -24,22 +25,24 @@ const join = (runs: { text: string; look: string }[]) => {
     if (last?.look === look) last.text += text
     else if (text !== '') joined.push({ text, look })
   }
-  return tidy(joined.map(({ text, look }) => (look ? `${look}{${text.trim()}}` : text)).join(''))
+  return tidy(joined.map(({ text, look }) => (look ? `${look}{${tidy(text)}}` : text)).join(''))
 }
 
 /** Tests write `HTTPS` for an address that is no link when it is bare. */
 const isLink = (address: string) => address.startsWith('HTTPS://')
 
-const readLink = (label: ReturnType<typeof read>, url: string, look: string) => {
-  const address = isLink(url) ? url.replace('HTTPS', 'https') : ''
-  const own = look.startsWith('(') || !address ? look : `(${address})`
+type Look = { text: string; look: string }
+
+/** A link in another one has no address of its own, also when the other one is refused. */
+const readLink = (label: Look[], url: string, look: string, isInside: boolean): Look[] => {
+  const own = isLink(url) && !isInside ? `(${encodeURI(url).replace('HTTPS', 'https')})` : look
   const text = label.map((run) => run.text).join('')
-  if (text.trim() === '') return [{ text: url, look: own }]
-  if (address) return label.map((run) => ({ ...run, look: own }))
+  if (text.trim() === '') return [{ text: `${text}${url}`, look: own }]
+  if (isLink(url)) return isInside ? label : label.map((run) => ({ ...run, look: own }))
   return url === '' || url === text ? label : [...label, { text: ` (${url})`, look }]
 }
 
-const read = (nodes: PhrasingContent[], look = ''): { text: string; look: string }[] =>
+const read = (nodes: PhrasingContent[], look = '', isInside = false): Look[] =>
   nodes.flatMap((node) => {
     switch (node.type) {
       case 'text':
@@ -49,14 +52,14 @@ const read = (nodes: PhrasingContent[], look = ''): { text: string; look: string
       case 'break':
         return [{ text: '\n', look }]
       case 'image':
-        return readLink([{ text: node.alt ?? '', look }], node.url, look)
+        return readLink([{ text: node.alt ?? '', look }], node.url, look, isInside)
       case 'link':
-        return readLink(read(node.children, look), node.url, look)
+        return readLink(read(node.children, look, true), node.url, look, isInside)
       case 'delete':
-        return read(node.children, '~')
+        return read(node.children, '~', isInside)
       case 'emphasis':
       case 'strong':
-        return read(node.children, look || '*')
+        return read(node.children, look || '*', isInside)
       default:
         throw new Error(node.type)
     }
@@ -102,7 +105,8 @@ const shapeOf = (node: Nodes): Shape => {
 }
 
 export function expected(text: string): Shape {
-  const root = fromMarkdown(text, {
+  // It takes a sign of two units, such as U+10100, as letters, so it reads a short one instead.
+  const root = fromMarkdown(text.replaceAll('𐄀', '§'), {
     extensions: [
       gfmTable(),
       gfmStrikethrough(),
@@ -115,7 +119,7 @@ export function expected(text: string): Shape {
       gfmTaskListItemFromMarkdown(),
     ],
   })
-  return root.children.map(shapeOf)
+  return JSON.parse(JSON.stringify(root.children.map(shapeOf)).replaceAll('§', '𐄀'))
 }
 
 const textOf = (text: string) =>

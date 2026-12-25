@@ -2,6 +2,7 @@
 // https://spec.commonmark.org/0.31.2/#phase-2-inline-structure
 import { addressOf } from './address.ts'
 import type { Role } from './api.ts'
+import { trim } from './markdown-blocks.ts'
 import { clean } from './measure.ts'
 
 /** Text with one look. A line break has a run of its own. */
@@ -38,6 +39,8 @@ interface Bracket {
   /** Where the text of the link starts. */
   from: number
   isImage: boolean
+  /** How many parts with a text to see are before it. */
+  shown: number
 }
 
 interface Link {
@@ -52,11 +55,12 @@ const maxParentheses = 8
 const special = /[\\`*_~[\]!<&\n]|https?:\/\/(?=[\p{L}\p{N}])/gu
 const escapable = /[!-/:-@[-`{-~]/
 const entity = /&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([a-z]+));/y
+const escaped = new RegExp(`\\\\([!-/:-@[-\`{-~])|${entity.source}`, 'g')
 const autolink =
-  /<(?:([a-z][a-z\d+.-]{1,31}:[^\s<>]*)|([\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d-]+(?:\.[a-z\d-]+)*))>/iy
+  /<(?:([a-z][a-z\d+.-]{1,31}:[^ \n<>]*)|([\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d-]+(?:\.[a-z\d-]+)*))>/iy
 const space = / *\n? */y
 const bracketed = /<((?:\\.|[^\\<>\n])*)>/y
-const plain = /(?:\\[!-/:-@[-`{-~]|[^\s()])+|[()]/y
+const plain = /(?:\\[!-/:-@[-`{-~]|[^ \n()])+|[()]/y
 const title = /"(?:\\[\s\S]|[^\\"])*"|'(?:\\[\s\S]|[^\\'])*'|\((?:\\[\s\S]|[^\\()])*\)/y
 /** Quotation marks end a bare address, and so do most signs of Chinese and Japanese. */
 const bare =
@@ -87,7 +91,7 @@ function entityAt(text: string, at: number): [size: number, char: string] {
 
 /** An address without its backslashes and entities. */
 const decode = (text: string) =>
-  text.replace(/\\([!-/:-@[-`{-~])|&[^&;]{2,8};/g, (found, char) => {
+  text.replace(escaped, (found, char) => {
     const [size, known] = entityAt(found, 0)
     return char ?? (size > 1 ? known : found)
   })
@@ -168,7 +172,8 @@ function merge(parts: Part[], links: Link[]): Run[] {
     strong += part.strong
     struck += part.struck
     if (part.text === '') continue
-    if (index >= (links[next]?.end ?? Number.POSITIVE_INFINITY)) next++
+    // Links without a text to see have no part here.
+    while (index >= (links[next]?.end ?? Number.POSITIVE_INFINITY)) next++
     const link = links[next]
     const run: Run = { text: part.text }
     if (link && index >= link.from) {
@@ -184,15 +189,15 @@ function merge(parts: Part[], links: Link[]): Run[] {
   return runs
 }
 
-const isSpace = (char: string) => char === '' || /\s/.test(char)
+/** The space of Unicode, which has fewer characters than `\s`, or the start or end of the text. */
+const isSpace = (char: string) => char === '' || /[\p{Zs}\n]/u.test(char)
 const isSign = (char: string) => /[\p{P}\p{S}]/u.test(char)
 
 /** Reads the text of one block, and returns its runs without the signs around them. */
 export function inline(source: string): Run[] {
-  const text = source
-    .trim()
+  const text = trim(source)
     .split('\n')
-    .map((line) => clean(/\t *$/.test(line) ? `${line.trimEnd()} ` : line))
+    .map((line) => clean(/\t *$/.test(line) ? `${trim(line)} ` : line))
     .join('\n')
   if (!/[\\`*_~[\]!<&\n:]/.test(text)) return [{ text }]
   const parts: Part[] = []
@@ -205,13 +210,15 @@ export function inline(source: string): Run[] {
   const ticks = new Map<number, number>()
   for (const { 0: row, index } of text.matchAll(/`+/g)) ticks.set(row.length, index)
 
-  const push = (part: string, isCode = false) =>
+  let shown = 0
+  const push = (part: string, isCode = false) => {
     parts.push({ text: part, isCode, strong: 0, struck: 0 })
-  /** Makes a link of the parts from one on. It takes the place of those in it. */
+    if (/\S/.test(part)) shown++
+  }
+  /** Makes a link of the parts from one on. It takes the place of those in it, also if refused. */
   const link = (from: number, href: string | undefined) => {
-    if (href === undefined) return
     while ((links.at(-1)?.from ?? -1) >= from) links.pop()
-    links.push({ from, end: parts.length, href })
+    if (href !== undefined) links.push({ from, end: parts.length, href })
   }
 
   // Each of these handles the sign at an index, and returns where it ends.
@@ -219,8 +226,9 @@ export function inline(source: string): Run[] {
     let end = at + 1
     while (text[end] === mark) end++
     const size = end - at
-    const before = text.charAt(at - 1)
-    const after = text.charAt(end)
+    // Some signs take two units of the text.
+    const before = [...text.slice(Math.max(at - 2, 0), at)].at(-1) ?? ''
+    const [after = ''] = text.slice(end, end + 2)
     // Other marks can be beside `~`, as in `*~~a~~*b`.
     const isBeside = (char: string) => char === '~' && mark !== '~'
     const isLeft =
@@ -237,6 +245,7 @@ export function inline(source: string): Run[] {
       canClose: isFree && isRight && (mark !== '_' || !isLeft || isSign(after)),
     })
     push('')
+    shown++
     return end
   }
   const readCode = (at: number) => {
@@ -254,15 +263,16 @@ export function inline(source: string): Run[] {
       end = text.indexOf(row, end)
     }
     const code = text.slice(start, end).replaceAll('\n', ' ')
-    const isPadded = code.startsWith(' ') && code.endsWith(' ') && code.trim() !== ''
+    const isPadded = code.startsWith(' ') && code.endsWith(' ') && /[^ ]/.test(code)
     push(isPadded ? code.slice(1, -1) : code, true)
     return end + row.length
   }
   const readBracket = (at: number) => {
     const isImage = text[at] === '!'
     const from = isImage ? at + 2 : at + 1
-    brackets.push({ part: parts.length, delimiters: delimiters.length, from, isImage })
+    const part = parts.length
     push(text.slice(at, from))
+    brackets.push({ part, delimiters: delimiters.length, from, isImage, shown })
     return from
   }
   const readTarget = (at: number) => {
@@ -280,7 +290,7 @@ export function inline(source: string): Run[] {
     if (bracket) bracket.text = ''
     const label = text.slice(opener.from, at)
     const href = addressOf(address)
-    if (label.trim() === '') push(address)
+    if (shown === opener.shown) push(address)
     else if (href === undefined && address !== '' && address !== label) push(` (${address})`)
     link(opener.part, href)
     if (!opener.isImage) closed = brackets.length
