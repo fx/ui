@@ -4,6 +4,7 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
+/** Stands in for content while it loads. It has no size of its own: set one with `className`. */
 function Skeleton({ className, ref, ...props }: SkeletonProps) {
   return (
     <div

@@ -6,6 +6,7 @@ import { portalClasses } from './overlay'
 // TooltipProvider
 interface TooltipProviderProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Provider> {}
 
+/** Goes around several `Tooltip`s, so that right after one the next opens at once. */
 function TooltipProvider({ ...props }: TooltipProviderProps) {
   return <BaseTooltip.Provider data-slot="tooltip-provider" {...props} />
 }
@@ -17,6 +18,10 @@ interface TooltipProps extends Omit<React.ComponentPropsWithRef<typeof BaseToolt
   delayDuration?: number
 }
 
+/**
+ * A short hint for the element that has the pointer or the focus. `delayDuration` is the usual wait
+ * in milliseconds before the pointer opens it.
+ */
 function Tooltip({ delayDuration = 0, ...props }: TooltipProps) {
   return (
     <TooltipDelayContext.Provider value={delayDuration}>
@@ -28,6 +33,7 @@ function Tooltip({ delayDuration = 0, ...props }: TooltipProps) {
 // TooltipTrigger
 interface TooltipTriggerProps extends React.ComponentPropsWithRef<typeof BaseTooltip.Trigger> {}
 
+/** Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it. */
 function TooltipTrigger({ className, ...props }: TooltipTriggerProps) {
   const delay = React.useContext(TooltipDelayContext)
   return (
@@ -41,6 +47,7 @@ function TooltipTrigger({ className, ...props }: TooltipTriggerProps) {
 }
 
 // TooltipContent
+/** Goes in `Tooltip`: the hint itself, in a few words. */
 function TooltipContent({
   className,
   children,

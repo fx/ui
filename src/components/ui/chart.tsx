@@ -28,6 +28,10 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ComponentProps<typeof ResponsiveContainer>['children']
 }
 
+/**
+ * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
+ * `color` in it becomes a CSS variable, `--color-<key>`.
+ */
 function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps) {
   const id = React.useId()
   const colorVars = Object.entries(config).reduce<Record<string, string>>((acc, [key, value]) => {
@@ -70,6 +74,10 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
 // ChartTooltip
 interface ChartTooltipProps extends TooltipProps<string | number, string> {}
 
+/**
+ * The Recharts `Tooltip` with other defaults: `cursor` is `false`, and `content` is a
+ * `ChartTooltipContent`.
+ */
 function ChartTooltip(props: ChartTooltipProps) {
   return <Tooltip cursor={false} content={<ChartTooltipContent />} {...props} />
 }
@@ -106,6 +114,10 @@ interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> 
   indicator?: 'line' | 'dot' | 'dashed'
 }
 
+/**
+ * The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in
+ * `ChartContainer`.
+ */
 function ChartTooltipContent({
   active,
   payload,
@@ -188,6 +200,7 @@ function ChartTooltipContent({
 // ChartLegend
 interface ChartLegendProps extends LegendProps {}
 
+/** The Recharts `Legend` with another default: `content` is a `ChartLegendContent`. */
 function ChartLegend(props: ChartLegendProps) {
   return <Legend content={<ChartLegendContent />} {...props} />
 }
@@ -205,6 +218,10 @@ interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
   hideIcon?: boolean
 }
 
+/**
+ * The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in
+ * `ChartContainer`.
+ */
 function ChartLegendContent({
   className,
   payload,

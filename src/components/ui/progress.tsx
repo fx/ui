@@ -8,6 +8,7 @@ interface ProgressProps
   indicatorClassName?: string
 }
 
+/** A bar for a `value` from 0 to 100. Name it with `aria-label` or `aria-labelledby`. */
 function Progress({
   className,
   trackClassName,

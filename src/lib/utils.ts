@@ -1,10 +1,15 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
+/** Joins class names as `clsx` does. Of Tailwind classes that conflict, the last one stays. */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * The time since a timestamp in milliseconds, such as "5m ago" or "2d ago". Without a timestamp, or
+ * with 0, "Never".
+ */
 export function formatRelativeTime(timestampMs: number | null | undefined): string {
   if (!timestampMs) return 'Never'
   const seconds = Math.floor((Date.now() - timestampMs) / 1000)
@@ -18,6 +23,10 @@ export function formatRelativeTime(timestampMs: number | null | undefined): stri
   return `${days}d ago`
 }
 
+/**
+ * The date and time of a timestamp in milliseconds, in US English and the local time zone. Without
+ * a timestamp, or with 0, "Never".
+ */
 export function formatFullTime(timestampMs: number | null | undefined): string {
   if (!timestampMs) return 'Never'
   return formatFullDate(new Date(timestampMs))

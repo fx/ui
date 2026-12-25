@@ -4,6 +4,7 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   ref?: React.Ref<HTMLTextAreaElement>
 }
 
+/** A native `<textarea>`. In browsers with `field-sizing` it grows with its text. */
 function Textarea({ className, ref, ...props }: TextareaProps) {
   return (
     <textarea
