@@ -1,5 +1,6 @@
 // What `table`, `palette` and `markdown` share: rows of texts, and the part of a list that fits.
 import type { Role, Row, Text } from './api.ts'
+import { width as widthOf } from './measure.ts'
 
 /** Text at a cell of a row. */
 export interface Piece {
@@ -11,6 +12,7 @@ export interface Piece {
 
 /**
  * A row of texts, given from left to right. Each reaches up to the next one, so space needs no node.
+ * Only a link is as wide as its text, because tx opens it on a click anywhere in its node.
  * A row with a role gives it to all of its texts: on the bar of an active row, a text with a role
  * of its own can be invisible.
  */
@@ -22,7 +24,9 @@ export function rowOf(width: number, pieces: Piece[], variable?: Role, click?: s
     if (text === '') continue
     if (at > start) {
       if (children.length === 0) children.push(last)
-      last.width = at - start
+      const size = last.href === undefined ? at - start : widthOf(last.text)
+      last.width = size
+      if (size < at - start) children.push({ type: 'text', text: '', width: at - start - size })
     }
     last = { type: 'text', text }
     if (own && !variable) last.variable = own

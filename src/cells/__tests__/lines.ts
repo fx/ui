@@ -3,11 +3,13 @@ import { expect } from 'vitest'
 import type { Row, Rows } from '../api'
 import { width as widthOf } from '../measure'
 
-/** The text of a row, with its spaces. Fails when a text is wider than its place. */
+/** The text of a row, with its spaces. Fails when a text is wider, or a link narrower, than its place. */
 export function lineOf({ children, width = 0 }: Row): string {
   let line = ''
-  for (const { text, width: own = widthOf(text) } of children) {
+  for (const { text, href, width: own = widthOf(text) } of children) {
     expect(widthOf(text)).toBeLessThanOrEqual(own)
+    // A click anywhere in the place of a link opens it.
+    if (href !== undefined) expect(own, text).toBe(widthOf(text))
     line += text + ' '.repeat(own - widthOf(text))
   }
   expect(widthOf(line)).toBeLessThanOrEqual(width)

@@ -238,6 +238,49 @@ describe('markdown', () => {
     ])
   })
 
+  it('leaves the space beside a link in a table out of it', () => {
+    const text = '[a](https://a.com) | b\n-|-\nlong | c'
+    const row = markdown({ text, width: 20 }).children[0]
+    expect(row?.children).toEqual([
+      { type: 'text', text: 'a', variable: 'strong', href: 'https://a.com/', width: 1 },
+      { type: 'text', text: '', width: 5 },
+      { type: 'text', text: 'b', variable: 'chrome' },
+    ])
+  })
+
+  it('makes every link as wide as its text', () => {
+    const link = '](https://a.example/)'
+    const parts = [
+      ...[
+        `[a${link}`,
+        `[pea ${link}`,
+        `[one two three${link}`,
+        `[中文${link}`,
+        `[👍🏽 e\u0301${link}`,
+      ],
+      ...[`*[b${link}*`, `[\u200d${link}`, 'https://b.example', 'a', 'long words', '中', ' ', ' '],
+    ]
+    const random = randomFrom(5)
+    const some = () => Array.from({ length: random(5) }, () => parts[random(parts.length)]).join('')
+    const signs = [':--', ':-:', '--:']
+    let links = 0
+    for (let count = 0; count < 60; count++) {
+      const line = () => `| ${some()} | ${some()} | ${some()} |`
+      const table = [line(), `|${signs.map(() => signs[random(3)]).join('|')}|`, line(), line()]
+      const starts = ['', '# ', '- ', '12. ', '- [x] ', '> ', '> - ']
+      const blocks = starts.map((start) => `${start}${some()}\n`)
+      const quoted = table.map((row) => `> ${row}`)
+      const text = [...blocks, ...table, '', ...quoted].join('\n')
+      for (const width of [1, 2, 7, 11, 20, 60]) {
+        const node = markdown({ text, width })
+        // This compares each link with its place.
+        linesOf(node)
+        links += node.children.flatMap((row) => row.children.filter(({ href }) => href)).length
+      }
+    }
+    expect(links).toBeGreaterThan(2_000)
+  })
+
   it.each([
     ['[x] \u00a0a', ['☑ \u00a0a']],
     ['[x]\u00a0a', ['• [x]\u00a0a']],
