@@ -1,5 +1,6 @@
 import { ChartTooltipContent } from '../dist/charts.js'
 import {
+  Board,
   CollapsibleTrigger,
   DetailView,
   FormDialog,
@@ -32,6 +33,19 @@ const example = (
       <DetailView
         item={{ id: 1, name: 'Fern', bed: { name: 'North' } }}
         fields={[{ id: 'bed', label: 'Bed', value: (plant) => plant.bed.name }]}
+      />
+      <Board
+        label="plants"
+        items={[{ id: 1, name: 'Fern', status: 'growing' }]}
+        fields={[
+          { id: 'name', label: 'Name' },
+          { id: 'status', label: 'Status', options: [{ value: 'growing', label: 'Growing' }] },
+        ]}
+        laneField="status"
+        onMove={async (plant, { lane, before }) => {
+          const texts: [string, string, string | undefined] = [plant.name, lane, before?.name]
+          void texts
+        }}
       />
       <FormDialog
         title="New plant"

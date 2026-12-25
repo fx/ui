@@ -129,6 +129,24 @@ describe.each([
     expect(screen.getByRole('definition')).toHaveTextContent('Fern')
   })
 
+  it('renders a board', () => {
+    render(
+      <ui.Board
+        label="plants"
+        items={[{ id: 1, name: 'Fern', status: 'growing' }]}
+        fields={[
+          { id: 'name', label: 'Name' },
+          { id: 'status', label: 'Status', options: [{ value: 'growing', label: 'Growing' }] },
+        ]}
+        laneField="status"
+        onMove={() => {}}
+      />,
+    )
+    expect(screen.getByRole('list', { name: 'Growing' })).toContainElement(
+      screen.getByRole('button', { name: 'Move Fern' }),
+    )
+  })
+
   it('renders a form dialog', () => {
     render(
       <ui.FormDialog

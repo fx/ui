@@ -1,0 +1,109 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { type Plant, plantFields, plants } from './__tests__/story-plants'
+import { Board, type BoardProps } from './board'
+import { EmptyState } from './empty-state'
+import { Page } from './page'
+import { applyResourceView, type ResourceView } from './resource'
+import { ResourceFilters } from './resource-filters'
+
+const wait = () => new Promise((resolve) => setTimeout(resolve, 800))
+
+const meta: Meta<typeof Board<Plant>> = {
+  title: 'Patterns/Board',
+  component: Board<Plant>,
+  args: {
+    label: 'plants',
+    items: plants,
+    fields: plantFields,
+    laneField: 'status',
+    cardFields: ['bed', 'height'],
+    itemHref: ({ id }) => `#plants/${id}`,
+    onMove: async () => {
+      await wait()
+    },
+  },
+}
+
+export default meta
+type Story = StoryObj<typeof Board<Plant>>
+
+function movePlant(plants: readonly Plant[], plant: Plant, before: Plant | null): Plant[] {
+  const others = plants.filter(({ id }) => id !== plant.id)
+  const index = others.findIndex(({ id }) => id === before?.id)
+  const end = index === -1 ? others.length : index
+  return [...others.slice(0, end), plant, ...others.slice(end)]
+}
+
+function PlantBoard(args: BoardProps<Plant>) {
+  const [items, setItems] = useState(args.items)
+  const [view, setView] = useState<ResourceView>({})
+  const shown = useMemo(() => applyResourceView(items, args.fields, view), [items, args, view])
+  return (
+    <Page title="Plants" width="full">
+      <ResourceFilters
+        label="plants"
+        items={items}
+        fields={args.fields}
+        view={view}
+        onViewChange={setView}
+      />
+      <Board
+        {...args}
+        items={shown}
+        onMove={async (plant, { lane, before }) => {
+          await wait()
+          setItems((now) => movePlant(now, { ...plant, status: lane as Plant['status'] }, before))
+        }}
+      />
+    </Page>
+  )
+}
+
+/** A whole screen, with filters above. The page keeps the items and saves the moves. */
+export const InPage: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: (args) => <PlantBoard {...args} />,
+}
+
+/** Every card goes back. The page says why. */
+export const SavingFails: Story = {
+  render: (args) => {
+    const [error, setError] = useState('')
+    return (
+      <Board
+        {...args}
+        error={error}
+        onMove={async ({ name }) => {
+          setError('')
+          await wait()
+          setError(`The garden did not take ${name}.`)
+          throw new Error('Not saved')
+        }}
+      />
+    )
+  },
+}
+
+/** Without `onMove`, the cards stay where they are. */
+export const ReadOnly: Story = {
+  render: ({ onMove: _, ...args }) => <Board {...args} />,
+}
+
+export const Loading: Story = { args: { items: [], loading: true } }
+
+export const Failed: Story = {
+  args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
+}
+
+export const Empty: Story = {
+  args: {
+    items: [],
+    empty: (
+      <EmptyState title="No plants yet" description="Plants that you add show up here.">
+        <Button size="sm">New plant</Button>
+      </EmptyState>
+    ),
+  },
+}
