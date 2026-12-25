@@ -11,6 +11,8 @@ import {
   PageSection,
   ResourceFilters,
   ResourceList,
+  Textarea,
+  Timeline,
   Toggle,
   ToggleGroup,
   ToggleGroupItem,
@@ -211,6 +213,77 @@ function BoardScreen({ plants, onPlantsChange, ...props }) {
   )
 }
 
+const ada = { id: 'ada', name: 'Ada Lovelace' }
+const grace = { id: 'hopper', name: 'Grace Hopper' }
+const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000)
+
+const fernNotes = [
+  { kind: 'event', id: 1, author: ada, time: new Date(2026, 2, 14, 12), text: 'planted it' },
+  {
+    kind: 'comment',
+    id: 1,
+    author: ada,
+    time: hoursAgo(50),
+    body: 'The lower leaves turn yellow.',
+  },
+  {
+    kind: 'event',
+    id: 2,
+    author: grace,
+    time: hoursAgo(28),
+    text: `moved it next to the ${views[3].label}, away from the wind and the afternoon sun`,
+  },
+  {
+    kind: 'comment',
+    id: 2,
+    author: grace,
+    time: hoursAgo(3),
+    body: [
+      h('p', { key: 'text' }, views[3].label.repeat(3)),
+      h('pre', { key: 'log' }, `${'dry '.repeat(40)}\nwet`),
+    ],
+  },
+]
+
+function PlantNotes({ first }) {
+  const [notes, setNotes] = useState(first)
+  const remove = (note) => setNotes((all) => all.filter((other) => other !== note))
+  const add = (event) => {
+    event.preventDefault()
+    const body = new FormData(event.target).get('text')
+    event.target.reset()
+    setNotes((all) => [
+      ...all,
+      { kind: 'comment', id: Date.now(), author: ada, time: new Date(), body },
+    ])
+  }
+  return h(
+    Timeline,
+    {
+      label: 'Notes',
+      entries: notes.map((note) =>
+        note.kind === 'comment' && note.author === ada
+          ? {
+              ...note,
+              actions: h(
+                Button,
+                { variant: 'ghost', size: 'xs', onClick: () => remove(note) },
+                'Remove',
+              ),
+            }
+          : note,
+      ),
+      empty: h(EmptyState, { title: 'No notes yet' }),
+    },
+    h(
+      'form',
+      { className: 'flex flex-col items-end gap-2', onSubmit: add },
+      h(Textarea, { name: 'text', 'aria-label': 'New note', required: true }),
+      h(Button, { type: 'submit', size: 'sm' }, 'Add note'),
+    ),
+  )
+}
+
 function PlantScreen({ plants, plant, onSave, ...props }) {
   return h(
     Page,
@@ -234,7 +307,7 @@ function PlantScreen({ plants, plant, onSave, ...props }) {
         { title: 'Care' },
         h('p', { className: 'text-sm' }, `Needs ${(plant.water ?? 'little').toLowerCase()} water.`),
       ),
-      h(PageSection, { title: 'Notes' }, h(EmptyState, { title: 'No notes yet' })),
+      h(PageSection, { title: 'Notes' }, h(PlantNotes, { first: plant.id === 1 ? fernNotes : [] })),
     ),
   )
 }

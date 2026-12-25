@@ -5,19 +5,19 @@
     "brotli": 106359
   },
   "core.js": {
-    "raw": 394428,
-    "gzip": 131693,
-    "brotli": 109807
+    "raw": 395995,
+    "gzip": 132120,
+    "brotli": 110120
   },
   "index.css": {
-    "raw": 108683,
-    "gzip": 16864,
-    "brotli": 13897
+    "raw": 108671,
+    "gzip": 16856,
+    "brotli": 13849
   },
   "shared.js": {
     "raw": 27126,
     "gzip": 8653,
-    "brotli": 7592
+    "brotli": 7591
   },
   "fonts": {
     "files": 6,
