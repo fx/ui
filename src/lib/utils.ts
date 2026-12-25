@@ -20,6 +20,11 @@ export function formatRelativeTime(timestampMs: number | null | undefined): stri
 
 export function formatFullTime(timestampMs: number | null | undefined): string {
   if (!timestampMs) return 'Never'
+  return formatFullDate(new Date(timestampMs))
+}
+
+/** Like `formatFullTime`, but for a date that is always there, zero included. */
+export function formatFullDate(date: Date): string {
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -27,5 +32,5 @@ export function formatFullTime(timestampMs: number | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-  }).format(new Date(timestampMs))
+  }).format(date)
 }

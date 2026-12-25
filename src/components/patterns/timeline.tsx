@@ -11,7 +11,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Thread, ThreadItem } from '@/components/ui/thread'
 import { type IdentityTone, identityIndex } from '@/lib/identity'
-import { cn, formatFullTime, formatRelativeTime } from '@/lib/utils'
+import { cn, formatFullDate, formatRelativeTime } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
@@ -166,7 +166,7 @@ function EntryTime({ time }: { time: Date }) {
   return (
     <time
       dateTime={time.toISOString()}
-      title={formatFullTime(timestamp)}
+      title={formatFullDate(time)}
       // A server has another clock, locale and time zone.
       suppressHydrationWarning
     >
@@ -179,7 +179,9 @@ function SkeletonEntries() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-3">
       <Skeleton className="h-24" />
-      <Skeleton className="ml-3.5 h-5 w-48 max-w-full" />
+      <div className="pl-3.5">
+        <Skeleton className="h-5 w-48 max-w-full" />
+      </div>
       <Skeleton className="h-24" />
     </div>
   )

@@ -181,13 +181,14 @@ for (const width of [1280, 360])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   })
 
-test('fits placeholders of details in a very narrow space', async ({ page }) => {
+test('fits placeholders in a very narrow space', async ({ page }) => {
   await page.setViewportSize({ width: 222, height: 800 })
   await page.goto('/patterns.html?loading')
   const properties = page.locator('[data-slot=detail-view-properties]')
   await expect(properties).toBeVisible()
   expect((await properties.boundingBox())?.width).toBe(190)
   const right = (box: { x: number; width: number } | null) => box && box.x + box.width
+  await expect(page.locator('[data-slot=timeline] [data-slot=skeleton]')).toHaveCount(3)
   for (const skeleton of await page.locator('[data-slot=skeleton]').all())
     expect(right(await skeleton.boundingBox())).toBeLessThanOrEqual(206)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(222)

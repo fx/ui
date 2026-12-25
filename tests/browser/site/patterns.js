@@ -333,6 +333,7 @@ function LoadingScreen() {
     Page,
     { title: 'Fern' },
     h(DetailView, { item: null, loading: true, fields: fields.slice(1) }, 'Water it twice a week.'),
+    h(Timeline, { label: 'Notes', entries: [], loading: true }),
   )
 }
 

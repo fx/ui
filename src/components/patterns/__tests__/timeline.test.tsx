@@ -116,6 +116,14 @@ describe('Timeline', () => {
     expect(time()).toHaveAttribute('title', formatFullTime(value.getTime()))
   })
 
+  it('shows the full time of the date zero', () => {
+    const zero = new Date(0)
+    setup({ entries: [{ ...comment, time: zero }] })
+    // The next second has the same text, but for its last digit.
+    const next = formatFullTime(1000)
+    expect(time()).toHaveAttribute('title', next.replace(':01 ', ':00 '))
+  })
+
   it('hydrates when the time reads differently by then', async () => {
     const timeline = <Timeline label="Notes" entries={[{ ...comment, time: minutesAgo(0.99) }]} />
     const container = document.createElement('div')
