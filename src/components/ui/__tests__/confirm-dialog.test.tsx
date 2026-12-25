@@ -149,7 +149,18 @@ describe('ConfirmDialog', () => {
     afterEach(() => {
       vi.restoreAllMocks()
       vi.unstubAllGlobals()
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     })
+
+    // jsdom has no `scrollIntoView`.
+    function mockScrollIntoView(result?: Promise<void>) {
+      const scrollIntoView = vi.fn(() => result)
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        configurable: true,
+        value: scrollIntoView,
+      })
+      return scrollIntoView
+    }
 
     // jsdom has no layout: gives every element a height of 100px and content of `contentHeight`.
     function mockLayout(contentHeight: number) {
@@ -203,16 +214,20 @@ describe('ConfirmDialog', () => {
     })
 
     it('scrolls an error into view when it appears', () => {
-      const scrollIntoView = vi.fn()
-      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-        configurable: true,
-        value: scrollIntoView,
-      })
+      const scrollIntoView = mockScrollIntoView()
       const { rerender } = render(dialog())
       expect(scrollIntoView).not.toHaveBeenCalled()
       rerender(dialog('Failed'))
       expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('alert')])
-      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
+
+    it('removes an error where scrolling into view returns a promise', () => {
+      const scrollIntoView = mockScrollIntoView(Promise.resolve())
+      const { rerender } = render(dialog('Failed'))
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+      rerender(dialog())
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('alertdialog', { name: 'Proceed?' })).toBeInTheDocument()
     })
   })
 })
