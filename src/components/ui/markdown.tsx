@@ -35,27 +35,40 @@ function Markdown({ children, images = false, ...props }: MarkdownProps) {
   return <Prose {...props}>{content}</Prose>
 }
 
-/** Matches a quote or list that starts after 100 columns, where only deep nesting puts one. */
-const deepNesting = /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])[ \t]){100,}(?:>|(?:[-+*]|\d{1,9}[.)])[ \t])/
-
-const maxLines = 10_000
+const maxLength = 100_000
+const maxLines = 4000
 const maxMarks = 2000
+const maxDepth = 100
+
+/** The quotes and lists that start on a line. */
+const containers = /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?![^ \t])))+/
+
+/** Punctuation that the parser reads again from each character, in case a bare link ends there. */
+const longPunctuation = /(?:[!"'),.:;?\]_~*]|&[a-z]+;){201}/i
 
 /**
- * The parser's time grows with the square of the number of lines, and of the marks between two
- * blank lines. Deep nesting overflows the stack.
+ * The parser's time grows with the square of the number of lines, quotes and lists, and of the
+ * marks between two blank lines. Deep nesting on a line overflows its stack.
  */
 function isTooComplex(source: string): boolean {
-  const lines = source.split(/\r\n?|\n/)
-  let marks = 0
-  return (
-    lines.length > maxLines ||
-    lines.some((line) => {
-      marks = /^[ \t]*$/.test(line) ? 0 : marks + (line.match(/[*_~[<]/g)?.length ?? 0)
-      return marks > maxMarks || deepNesting.test(line)
-    })
-  )
+  if (source.length > maxLength || longPunctuation.test(source)) return true
+  const text = source.replace(/\r\n?/g, '\n')
+  let lines = 0
+  for (const line of text.split('\n')) {
+    const start = line.match(containers)?.[0] ?? ''
+    lines += 1 + count(start, /[>+*-]|\d+/g)
+    if (start.length > maxDepth || lines > maxLines) return true
+  }
+  const blocks = text.split(/\n[ \t]*\n/)
+  const cost = blocks.reduce((sum, block) => sum + count(block, /[!*_~[<]/g) ** 2, 0)
+  return cost > maxMarks ** 2
 }
+
+const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
+
+/** React's server renderer can leave out what is nested hundreds of levels deep. */
+const isTooDeep = (node: Nodes, levels = maxDepth): boolean =>
+  levels < 0 || ('children' in node && node.children.some((child) => isTooDeep(child, levels - 1)))
 
 const options = {
   extensions: [gfmTable(), gfmStrikethrough(), gfmAutolinkLiteral(), gfmTaskListItem()],
@@ -76,6 +89,7 @@ interface Context {
 function renderMarkdown(source: string, images: boolean): React.ReactNode {
   if (isTooComplex(source)) return plainText(source)
   const root = fromMarkdown(source, options)
+  if (isTooDeep(root)) return plainText(source)
   const definitions = new Map<string, Definition>()
   findDefinitions(root, definitions)
   return renderNode(root, { images, definitions, inLink: false })
@@ -228,11 +242,13 @@ const alignments = {
   none: undefined,
 }
 
+const linkSchemes = ['http:', 'https:', 'mailto:', 'tel:']
+
 type Target = Pick<Definition, 'url' | 'title'> | undefined
 
 function renderLink(node: Link | LinkReference, target: Target, context: Context) {
   const text = renderChildren(node, { ...context, inLink: true })
-  if (!target || !hasScheme(target.url, ['http:', 'https:', 'mailto:', 'tel:'])) return text
+  if (context.inLink || !target || !hasScheme(target.url, linkSchemes)) return text
   return (
     <a href={target.url} title={target.title ?? undefined}>
       {text}
