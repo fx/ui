@@ -380,6 +380,29 @@ describe('Board moves', () => {
     expect(status().firstElementChild).toBe(message)
   })
 
+  it('keeps a card in front of one that has left the lane since then', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({
+      onMove,
+      items: [fern10, basil, fern9, { ...rose, light: 'medium' }],
+    })
+    await choose('Fern 10', 'Half sun')
+    await choose('Fern 10', 'Move up')
+    // The first moves of the card are now older than the items.
+    update({ items: [fern10, basil, fern9, { ...rose, light: 'medium' }] })
+    await choose('basil', 'Half sun')
+    await choose('basil', 'Move up')
+    await choose('basil', 'Move up')
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'basil', 'Fern 10', 'Älpine rose'])
+    await choose('Fern 10', 'Full sun')
+    const moved = { 'Half sun': ['Fern 9', 'basil', 'Älpine rose'], 'Full sun': ['Fern 10'] }
+    expect(layout()).toMatchObject(moved)
+    await settle(5, 'resolve')
+    expect(layout()).toMatchObject(moved)
+    await settle(1, 'reject')
+    expect(layout()).toMatchObject(moved)
+  })
+
   it('repeats a move only in the lanes of its own field', async () => {
     const options = [
       { value: 'low', label: 'Low shelf' },

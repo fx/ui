@@ -97,16 +97,16 @@ function useMoves<Item extends ResourceItem>(
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
     if (action.type === 'prune') return { ...state, moves: state.moves.filter(isCurrent) }
     const { type, move } = action
-    // A later move of the card was saved before this one.
-    if (type !== 'start' && !state.moves.includes(move)) return state
-    const sameCard = state.moves.filter(
-      ({ item, field }) => item.id === move.item.id && field === move.field,
-    )
+    const index = state.moves.indexOf(move)
+    // Saved already, together with a later move of the card.
+    if (type !== 'start' && index === -1) return state
+    const isSameCard = ({ item, field }: Move<Item>) =>
+      item.id === move.item.id && field === move.field
     if (type === 'save') {
-      const older = sameCard.slice(0, sameCard.indexOf(move))
-      const moves = state.moves
-        .filter((other) => !older.includes(other))
-        .map((other) => (other === move ? { ...move, saved: true } : other))
+      // The older moves of the card count as saved too. They stay, as other moves may need them.
+      const moves = state.moves.map((other, at) =>
+        at <= index && isSameCard(other) ? { ...other, base: move.base, saved: true } : other,
+      )
       return { ...state, moves }
     }
     const failed = type === 'fail'
@@ -117,8 +117,8 @@ function useMoves<Item extends ResourceItem>(
     let message = failed ? `${title} could not be moved.` : ''
     if (card && failed) {
       // Not back if it was moved again since then.
-      const isLast = sameCard.at(-1) === move
-      message += ` It is ${isLast ? 'back ' : ''}in ${card.lane.label}.`
+      const movedAgain = moves.slice(index).some(isSameCard)
+      message += ` It is ${movedAgain ? '' : 'back '}in ${card.lane.label}.`
     } else if (card) {
       message = `${title} moved to ${card.lane.label}, ${card.index + 1} of ${card.lane.items.length}`
     }
