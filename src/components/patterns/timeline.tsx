@@ -129,7 +129,7 @@ function TimelineComment({
         </CommentMeta>
         {hasContent(actions) && <CommentAction>{actions}</CommentAction>}
       </CommentHeader>
-      <CommentBody className="overflow-x-auto wrap-anywhere">{body}</CommentBody>
+      <CommentBody className="wrap-anywhere">{body}</CommentBody>
     </Comment>
   )
 }
@@ -139,7 +139,7 @@ function TimelineEvent({ author, time, text }: EntryProps<'event'>) {
     <div
       data-slot="timeline-event"
       // The padding puts the marker below the avatars, and the text below the names.
-      className="flex gap-2 overflow-x-auto py-1 pr-3 pl-3.5 text-sm text-muted-foreground"
+      className="flex gap-2 py-1 pr-3 pl-3.5 text-sm text-muted-foreground"
     >
       <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
         <span className="size-1.5 bg-muted-foreground" />
@@ -164,7 +164,12 @@ function EntryTime({ time }: { time: Date }) {
   // The clock that set the time may be a little ahead of this one.
   const isRecent = age > -5 * minute && age < week
   return (
-    <time dateTime={time.toISOString()} title={formatFullTime(timestamp)}>
+    <time
+      dateTime={time.toISOString()}
+      title={formatFullTime(timestamp)}
+      // A server has another clock, locale and time zone.
+      suppressHydrationWarning
+    >
       {isRecent ? formatRelativeTime(timestamp) : dateFormat.format(time)}
     </time>
   )

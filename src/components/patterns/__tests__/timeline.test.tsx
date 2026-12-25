@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { identityIndex } from '@/lib/identity'
 import { formatFullTime } from '@/lib/utils'
@@ -8,6 +10,8 @@ import { Timeline, type TimelineEntry, type TimelineProps } from '../timeline'
 const now = new Date(2026, 5, 15, 12)
 const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
 const day = 24 * 60
+const dateAgo = (minutes: number) =>
+  new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(minutesAgo(minutes))
 
 const ada = { id: 'ada', name: 'Ada Lovelace' }
 const comment = {
@@ -99,17 +103,32 @@ describe('Timeline', () => {
     ['now', 0],
     ['59m ago', 59],
     ['6d ago', 7 * day - 1],
-    ['Jun 8, 2026', 7 * day],
+    [dateAgo(7 * day), 7 * day],
     // The clock of a server can be ahead.
     ['now', -4],
-    ['Jun 15, 2026', -5],
-    ['Jul 15, 2026', -30 * day],
+    [dateAgo(-5), -5],
+    [dateAgo(-30 * day), -30 * day],
   ])('shows the time as %s', (text, minutes) => {
     const value = minutesAgo(minutes)
     setup({ entries: [{ ...comment, time: value }] })
-    expect(time()).toHaveTextContent(new RegExp(`^${text}$`))
+    expect(time()?.textContent).toBe(text)
     expect(time()).toHaveAttribute('datetime', value.toISOString())
     expect(time()).toHaveAttribute('title', formatFullTime(value.getTime()))
+  })
+
+  it('hydrates when the time reads differently by then', async () => {
+    const timeline = <Timeline label="Notes" entries={[{ ...comment, time: minutesAgo(0.99) }]} />
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(timeline)
+    const rendered = container.querySelector('time')
+    expect(rendered).toHaveTextContent(/^59s ago$/)
+
+    vi.setSystemTime(now.getTime() + 1000)
+    const onRecoverableError = vi.fn()
+    const hydrated = await act(() => hydrateRoot(container, timeline, { onRecoverableError }))
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(container.querySelector('time')).toBe(rendered)
+    act(() => hydrated.unmount())
   })
 
   it('shows no time for an invalid date', () => {

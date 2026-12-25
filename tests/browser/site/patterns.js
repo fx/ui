@@ -240,7 +240,7 @@ const fernNotes = [
     time: hoursAgo(3),
     body: [
       h('p', { key: 'text' }, views[3].label.repeat(3)),
-      h('pre', { key: 'log' }, `${'dry '.repeat(40)}\nwet`),
+      h('pre', { key: 'log', className: 'whitespace-pre-wrap' }, `${'dry '.repeat(40)}\nwet`),
     ],
   },
 ]

@@ -200,7 +200,11 @@ test('shows comments and events in one list', async ({ page }) => {
   await page.goto('/patterns.html?plant=1')
   await expect(note(page)).toHaveCount(4)
   await expect(notes(page).getByRole('article')).toHaveCount(2)
-  await expect(note(page).first()).toHaveText('Ada Lovelace planted it Mar 14, 2026')
+  await expect(note(page).first()).toHaveText(/^Ada Lovelace planted it ./)
+  await expect(note(page).first().getByRole('time')).toHaveAttribute(
+    'datetime',
+    new Date(2026, 2, 14, 12).toISOString(),
+  )
   await expect(note(page).nth(2)).toHaveText(/^Grace Hopper moved it .* sun 1d ago$/)
   const comment = notes(page).getByRole('article', { name: 'Ada Lovelace' })
   await expect(comment).toContainText('The lower leaves turn yellow.')
@@ -234,17 +238,16 @@ test('adds and removes a comment with the keyboard alone', async ({ page }) => {
   await expect(page.locator('[data-slot=timeline]')).toBeFocused()
 })
 
-test('fits long words and wide content of a timeline in a width of 360', async ({ page }) => {
+test('wraps long words and lines of a timeline in a width of 360', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/patterns.html?plant=1')
   await expect(note(page)).toHaveCount(4)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   const overflow = (locator: Locator) =>
     locator.evaluate((element) => element.scrollWidth - element.clientWidth)
-  // Only the lines of the log scroll, in their comment.
-  expect(await overflow(page.locator('[data-slot=comment-body]').last())).toBeGreaterThan(100)
-  for (const event of await page.locator('[data-slot=timeline-event]').all())
-    expect(await overflow(event)).toBe(0)
+  const texts = page.locator('[data-slot=comment-body], [data-slot=timeline-event]')
+  await expect(texts).toHaveCount(4)
+  for (const text of await texts.all()) expect(await overflow(text)).toBe(0)
 })
 
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
