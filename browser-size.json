@@ -5,14 +5,14 @@
     "brotli": 106269
   },
   "core.js": {
-    "raw": 368231,
-    "gzip": 122922,
-    "brotli": 102419
+    "raw": 385756,
+    "gzip": 129301,
+    "brotli": 107121
   },
   "index.css": {
-    "raw": 107757,
-    "gzip": 16733,
-    "brotli": 13738
+    "raw": 108084,
+    "gzip": 16776,
+    "brotli": 13816
   },
   "shared.js": {
     "raw": 27126,

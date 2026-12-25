@@ -20,7 +20,7 @@ test('names the page and the table', async ({ page }) => {
   await expect(views.first()).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('main')).not.toBeFocused()
   const table = page.getByRole('table', { name: 'plants' })
-  await expect(table.getByRole('columnheader')).toHaveCount(5)
+  await expect(table.getByRole('columnheader')).toHaveCount(6)
   await expect(table.getByRole('row', { name: /Basil/ })).toContainText('May 2, 2026')
   await expect(count(page)).toHaveText('5')
 })
@@ -163,10 +163,17 @@ for (const width of [1280, 360])
       expect(content.x + content.width).toBeLessThan(properties.x)
       expect(content.width).toBeGreaterThan(properties.width * 2)
     }
-    await expect(page.getByRole('term')).toHaveText(['Status', 'Spot', 'Height (cm)', 'Planted'])
+    await expect(page.getByRole('term')).toHaveText([
+      'Status',
+      'Spot',
+      'Tags',
+      'Height (cm)',
+      'Planted',
+    ])
     await expect(page.getByRole('definition')).toHaveText([
       'Growing',
       'Spot 2',
+      'Likes shade',
       '45',
       'Mar 14, 2026',
     ])
@@ -183,6 +190,167 @@ test('fits placeholders of details in a very narrow space', async ({ page }) => 
   for (const skeleton of await page.locator('[data-slot=skeleton]').all())
     expect(right(await skeleton.boundingBox())).toBeLessThanOrEqual(206)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(222)
+})
+
+const dialog = (page: Page) => page.getByRole('dialog')
+const field = (page: Page, name: string) => dialog(page).getByRole('textbox', { name })
+
+test('adds a plant with the keyboard alone', async ({ page }) => {
+  await button(page, 'New plant').focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toHaveAccessibleName('New plant')
+  await expect(field(page, 'Name')).toBeFocused()
+
+  // Without a name, and without the choice in the control of its own.
+  await page.keyboard.press('Enter')
+  await expect(field(page, 'Name')).toBeFocused()
+  await expect(field(page, 'Name')).toHaveAccessibleDescription(/\w/)
+  await page.keyboard.type('Mint')
+  await expect(field(page, 'Name')).not.toHaveAttribute('aria-invalid')
+  await page.keyboard.press('Enter')
+  const little = dialog(page).getByRole('button', { name: 'Little' })
+  await expect(little).toBeFocused()
+  const water = dialog(page).getByRole('group', { name: 'Water' })
+  await expect(water).toHaveAttribute('aria-invalid', 'true')
+  await expect(water).toHaveAccessibleDescription(/^\S.* Required$/)
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect(water).toHaveAttribute('aria-invalid', 'false')
+  await expect(water).toHaveAccessibleDescription('Required')
+
+  await page.keyboard.press('Tab')
+  await expect(dialog(page).getByRole('checkbox', { name: 'Edible' })).toBeFocused()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Tab')
+  await expect(button(page, 'Cancel')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, 'New plant')).toBeFocused()
+  await expect(names(page)).toHaveText(['Fern', rose, 'Basil', 'Lavender', 'Moss', 'Mint'])
+  await expect(page.getByRole('row', { name: /Mint/ })).toContainText('Jun 1, 2026')
+})
+
+test('edits a plant with every kind of control', async ({ page }) => {
+  await page.goto('/patterns.html?plant=1')
+  await button(page, 'Edit').click()
+  const box = (name: string) => dialog(page).getByRole('combobox', { name })
+  await expect(field(page, 'Name')).toHaveValue('Fern')
+  await expect(box('Status')).toHaveText('Growing')
+
+  await dialog(page).locator('[data-slot=form-dialog-label]', { hasText: 'Status' }).click()
+  await expect(box('Status')).toBeFocused()
+  await box('Status').click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  // Only the list closes.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+  await box('Status').click()
+  await page.getByRole('option', { name: 'Resting' }).click()
+  await expect(box('Status')).toHaveText('Resting')
+
+  await box('Spot').click()
+  await page.getByRole('option', { name: 'None' }).click()
+
+  await box('Tags').click()
+  await page.getByRole('option', { name: 'Winter hardy' }).click()
+  await page.getByRole('option', { name: 'In a pot' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await dialog(page).getByRole('button', { name: 'Remove Likes shade' }).click()
+
+  await dialog(page).getByRole('spinbutton').fill('47.5')
+  await dialog(page).getByLabel('Planted').fill('2026-04-01')
+  await dialog(page).getByRole('button', { name: 'Much' }).click()
+  await dialog(page).getByText('Edible').click()
+  await expect(dialog(page).getByRole('checkbox')).toBeChecked()
+  await button(page, 'Save').click()
+
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, 'Edit')).toBeFocused()
+  await expect(page.getByRole('definition')).toHaveText([
+    'Resting',
+    '–None',
+    'Winter hardy, In a pot',
+    '47.5',
+    'Apr 1, 2026',
+  ])
+  await expect(page.getByRole('region', { name: 'Care' })).toContainText('Needs much water.')
+  await page.getByRole('link', { name: 'Plants' }).click()
+  await expect(page.getByRole('row', { name: /Fern/ })).toContainText('Resting')
+})
+
+test('shows what a submission returns, and takes the next one', async ({ page }) => {
+  await page.goto('/patterns.html?plant=4')
+  await button(page, 'Edit').click()
+  await dialog(page).getByRole('button', { name: 'Little' }).click()
+  await field(page, 'Name').fill('Moss')
+  await button(page, 'Save').click()
+  await expect(field(page, 'Name')).toHaveAccessibleDescription(
+    'There is already a plant called Moss',
+  )
+  await expect(field(page, 'Name')).toBeFocused()
+
+  await page.keyboard.type('Cactus')
+  await expect(field(page, 'Name')).toHaveAccessibleDescription('')
+  await button(page, 'Save').click()
+  await expect(dialog(page).getByRole('alert')).toHaveText('Too dry for the garden')
+  await expect(button(page, 'Save')).toBeFocused()
+
+  // A press outside loses nothing. Escape does.
+  await page.mouse.click(5, 5)
+  await expect(field(page, 'Name')).toHaveValue('Cactus')
+  await field(page, 'Name').fill('Sage')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sage')
+
+  await button(page, 'Edit').click()
+  await field(page, 'Name').fill('Thyme')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await button(page, 'Edit').click()
+  await expect(field(page, 'Name')).toHaveValue('Sage')
+})
+
+test('returns the focus to its button in the toolbar of a list', async ({ page }) => {
+  await page.goto('/patterns.html?toolbar')
+  const list = page.locator('[data-slot=resource-list]')
+  await list.evaluate((root) =>
+    root.addEventListener('focus', () => root.setAttribute('data-took-focus', '')),
+  )
+  for (const name of ['Mint', 'Sage']) {
+    await button(page, 'New plant').focus()
+    await page.keyboard.press('Enter')
+    await expect(field(page, 'Name')).toBeFocused()
+    await page.keyboard.type(name)
+    await page.keyboard.press('Enter')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(button(page, 'New plant')).toBeFocused()
+  }
+  await expect(names(page)).toHaveText(['Sage', 'Mint'])
+
+  await page.keyboard.press('Enter')
+  await expect(field(page, 'Name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, 'New plant')).toBeFocused()
+  await expect(list).not.toHaveAttribute('data-took-focus')
+})
+
+test('scrolls a long form inside a small viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 480 })
+  await button(page, 'New plant').click()
+  await expect(dialog(page)).toBeVisible()
+  const submit = button(page, 'Add plant')
+  await expect(submit).not.toBeInViewport()
+  await submit.click()
+  await expect(field(page, 'Name')).toBeFocused()
+  await expect(field(page, 'Name')).toBeInViewport()
+  const body = dialog(page).locator('[data-slot=dialog-body]')
+  expect(await body.evaluate((region) => region.scrollWidth - region.clientWidth)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('shows the focus on its links', async ({ page }) => {
@@ -273,4 +441,6 @@ test('works when the browser blocks storage', async ({ page }) => {
   await button(page, 'Name').click()
   await names(page).getByRole('link').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fern')
+  await button(page, 'Edit').click()
+  await expect(field(page, 'Name')).toHaveValue('Fern')
 })

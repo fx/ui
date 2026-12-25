@@ -20,9 +20,12 @@ function useFocusInside({ onFocus, onBlur }: FocusHandlers): Required<FocusHandl
       observer.current = new MutationObserver((_, self) => {
         if (target.isConnected) return
         self.disconnect()
-        const { activeElement, body } = root.ownerDocument
-        // Only a lost focus, not one that is somewhere else by now.
-        if (!activeElement || activeElement === body) root.focus({ preventScroll: true })
+        // A popup that closes returns the focus itself, right after this.
+        queueMicrotask(() => {
+          const { activeElement, body } = root.ownerDocument
+          // Only a lost focus, not one that is somewhere else by now.
+          if (!activeElement || activeElement === body) root.focus({ preventScroll: true })
+        })
       })
       // All of the document or shadow root, for the popups.
       observer.current.observe(target.getRootNode(), { childList: true, subtree: true })

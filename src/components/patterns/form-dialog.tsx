@@ -1,0 +1,296 @@
+import { Form } from '@base-ui/react/form'
+import { CircleAlert } from 'lucide-react'
+import * as React from 'react'
+import { flushSync } from 'react-dom'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  type FormDefaultValues,
+  FormDialogField,
+  type FormField,
+  type FormValues,
+  initialValue,
+  ownValue,
+  submittedValue,
+} from './form-fields'
+
+/** Messages by field name. */
+type FormErrors<Name extends string = string> = { readonly [Key in Name]?: string | undefined }
+
+// biome-ignore lint/suspicious/noConfusingVoidType: a function without a return value fits too
+type FormResult<Fields extends readonly FormField[]> = void | FormErrors<Fields[number]['name']>
+
+interface FormDialogProps<Fields extends readonly FormField[]> {
+  title: React.ReactNode
+  description?: React.ReactNode
+  fields: Fields
+  /** The values at each opening. */
+  defaultValues?: FormDefaultValues<NoInfer<Fields>>
+  /** Return messages by field name, or throw, to keep the dialog open with the error. */
+  onSubmit: (
+    values: FormValues<NoInfer<Fields>>,
+  ) => FormResult<NoInfer<Fields>> | Promise<FormResult<NoInfer<Fields>>>
+  /** Default "Save". */
+  submitLabel?: string
+  /** Default "Cancel". */
+  cancelLabel?: string
+  /** The button that opens the dialog. */
+  trigger?: React.ReactElement
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** Shown below the fields. */
+  children?: React.ReactNode
+}
+
+interface Outcome {
+  /** By field name, as returned, also for names that no field has. */
+  errors: Record<string, string>
+  /** Of what was thrown. */
+  message?: string
+}
+
+const noErrors: Outcome = { errors: {} }
+
+function readErrors(result: FormErrors | undefined): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(result ?? {}).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  )
+}
+
+/** What no field shows. The fields can change after the submission. */
+function generalMessages(fields: readonly FormField[], { errors, message }: Outcome): string[] {
+  if (message) return [message]
+  const names = new Set(fields.filter(({ disabled }) => !disabled).map(({ name }) => name))
+  return Object.entries(errors).flatMap(([name, text]) => (names.has(name) ? [] : [text]))
+}
+
+/**
+ * A form in a dialog. It closes when `onSubmit` succeeds, and stays open while that is pending. A
+ * press outside does not close it, so that no input is lost.
+ */
+function FormDialog<const Fields extends readonly FormField[]>({
+  title,
+  description,
+  fields,
+  defaultValues,
+  onSubmit,
+  submitLabel = 'Save',
+  cancelLabel = 'Cancel',
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+  children,
+}: FormDialogProps<Fields>) {
+  const [ownOpen, setOwnOpen] = React.useState(false)
+  const open = controlledOpen ?? ownOpen
+  const [pending, setPending] = React.useState(false)
+  const [outcome, setOutcome] = React.useState(noErrors)
+
+  // Every opening is a new form, also one while the last form is still fading out.
+  const [opening, setOpening] = React.useState({ open, count: 0 })
+  if (opening.open !== open) {
+    setOpening({ open, count: opening.count + Number(open) })
+    if (open) {
+      setPending(false)
+      setOutcome(noErrors)
+    }
+  }
+
+  // The submission that is under way. Closing the dialog from outside gives it up.
+  const submission = React.useRef<object>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when `open` changes
+  React.useLayoutEffect(
+    () => () => {
+      submission.current = null
+    },
+    [open],
+  )
+
+  function changeOpen(next: boolean) {
+    setOwnOpen(next)
+    onOpenChange?.(next)
+  }
+
+  async function submit(values: Record<string, unknown>) {
+    const current = {}
+    submission.current = current
+    setPending(true)
+    let next: Outcome
+    try {
+      next = { errors: readErrors((await onSubmit(values as FormValues<Fields>)) ?? undefined) }
+    } catch (error) {
+      const message = error instanceof Error && error.message
+      next = { errors: {}, message: message || 'Something went wrong' }
+    }
+    if (submission.current !== current) return
+    submission.current = null
+    setPending(false)
+    setOutcome(next)
+    if (!next.message && Object.keys(next.errors).length === 0) changeOpen(false)
+  }
+
+  function handleSubmitCapture(event: React.FormEvent) {
+    if (open && !submission.current) {
+      // A field with an error from the last try would stop this one.
+      flushSync(() => setOutcome(noErrors))
+      return
+    }
+    // While a submission is pending or the dialog fades out, the form must not even check its fields.
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  const messages = generalMessages(fields, outcome)
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!submission.current) changeOpen(next)
+      }}
+      disablePointerDismissal
+    >
+      {trigger && <DialogTrigger render={trigger} />}
+      <DialogContent
+        data-slot="form-dialog"
+        showCloseButton={!pending}
+        // The first field, also when the form is taller than the dialog.
+        initialFocus
+      >
+        <DialogHeader data-slot="form-dialog-header" className="px-6 sm:pl-0">
+          <DialogTitle data-slot="form-dialog-title" className="leading-6 wrap-anywhere">
+            {title}
+          </DialogTitle>
+          {description != null && (
+            <DialogDescription data-slot="form-dialog-description">{description}</DialogDescription>
+          )}
+        </DialogHeader>
+        <FormDialogForm
+          key={opening.count}
+          fields={fields}
+          defaultValues={defaultValues}
+          errors={outcome.errors}
+          onSubmitCapture={handleSubmitCapture}
+          onSubmit={submit}
+        >
+          {children}
+          {messages.length > 0 && <FormDialogError messages={messages} />}
+          <DialogFooter data-slot="form-dialog-footer" className="gap-2">
+            <DialogClose
+              render={<Button data-slot="form-dialog-cancel" variant="outline" />}
+              disabled={pending}
+            >
+              {cancelLabel}
+            </DialogClose>
+            <Button
+              type="submit"
+              data-slot="form-dialog-submit"
+              // Keeps the focus while it is disabled.
+              disabled={pending}
+              focusableWhenDisabled
+              aria-busy={pending}
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            >
+              {submitLabel}
+            </Button>
+          </DialogFooter>
+        </FormDialogForm>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface FormDialogFormProps {
+  fields: readonly FormField[]
+  defaultValues: Readonly<Record<string, unknown>> | undefined
+  errors: Record<string, string>
+  onSubmitCapture: (event: React.FormEvent) => void
+  onSubmit: (values: Record<string, unknown>) => void
+  children: React.ReactNode
+}
+
+function FormDialogForm({
+  fields,
+  defaultValues,
+  errors,
+  onSubmitCapture,
+  onSubmit,
+  children,
+}: FormDialogFormProps) {
+  // Later defaults must not replace what the user sees.
+  const [defaults] = React.useState(defaultValues)
+  const [customValues, setCustomValues] = React.useState<Record<string, unknown>>({})
+  const currentValue = (field: FormField) =>
+    !field.disabled && Object.hasOwn(customValues, field.name)
+      ? customValues[field.name]
+      : initialValue(field, defaults)
+
+  return (
+    // React passes the event on to a form around the dialog, which would submit that one too.
+    <div data-slot="form-dialog-form" className="min-w-0" onSubmit={(e) => e.stopPropagation()}>
+      <Form
+        className="grid grid-cols-1 gap-4"
+        errors={errors}
+        onSubmitCapture={onSubmitCapture}
+        onFormSubmit={(submitted: Record<string, unknown>) =>
+          onSubmit(
+            Object.fromEntries(
+              fields.map((field) => [
+                field.name,
+                // Base UI leaves out disabled fields.
+                field.type === 'custom' || field.disabled
+                  ? currentValue(field)
+                  : submittedValue(field, ownValue(submitted, field.name)),
+              ]),
+            ),
+          )
+        }
+      >
+        {fields.map((field) => (
+          <FormDialogField
+            // A new control when it is disabled, so that it shows the default value that it submits.
+            key={`${field.name} ${field.type !== 'custom' && Boolean(field.disabled)}`}
+            field={field}
+            value={currentValue(field)}
+            onValueChange={(value) =>
+              setCustomValues((values) => ({ ...values, [field.name]: value }))
+            }
+          />
+        ))}
+        {children}
+      </Form>
+    </div>
+  )
+}
+
+function FormDialogError({ messages }: { messages: readonly string[] }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  // The user may have submitted from a field far above.
+  // In braces, because newer browsers return a promise, which is no cleanup function.
+  React.useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
+  return (
+    <Alert ref={ref} data-slot="form-dialog-error" variant="destructive">
+      <CircleAlert aria-hidden="true" />
+      <AlertDescription className="min-w-0 wrap-anywhere">
+        {[...new Set(messages)].map((message) => (
+          <p key={message}>{message}</p>
+        ))}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+export { FormDialog }
+export type { FormDialogProps, FormErrors }

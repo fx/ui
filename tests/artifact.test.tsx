@@ -128,6 +128,20 @@ describe.each([
     expect(screen.getByRole('term')).toHaveTextContent('Name')
     expect(screen.getByRole('definition')).toHaveTextContent('Fern')
   })
+
+  it('renders a form dialog', () => {
+    render(
+      <ui.FormDialog
+        open
+        title="New plant"
+        fields={[{ name: 'name', label: 'Name' }]}
+        onSubmit={() => {}}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: 'New plant' })).toContainElement(
+      screen.getByRole('textbox', { name: 'Name' }),
+    )
+  })
 })
 
 it('leaves Recharts external in both artifacts', () => {

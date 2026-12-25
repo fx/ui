@@ -192,7 +192,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, FormDialog, EmptyState |
 
 ### Patterns
 
@@ -264,6 +264,40 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 ```
 
 `fields.slice(1)` leaves out the title, which the page shows already. The layout follows the space the view has, not the window, so it also fits in a `Sheet`.
+
+**FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
+
+```tsx
+<FormDialog
+  title="New plant"
+  trigger={<Button>New plant</Button>}
+  fields={[
+    { name: 'name', label: 'Name', required: true },
+    { name: 'height', label: 'Height (cm)', type: 'number', min: 0 },
+    { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Shade' }] },
+  ]}
+  defaultValues={{ light: 'low' }}
+  onSubmit={async ({ name, height, light }) => {
+    const taken = await addPlant(name, height, light)
+    return taken ? { name: 'There is already a plant with this name' } : undefined
+  }}
+/>
+```
+
+| `type` | Value | Also takes |
+|---|---|---|
+| `text` (default), `email`, `url`, `password` | text | `minLength`, `maxLength`, `pattern` |
+| `date` | text such as `2026-03-14` | `min`, `max` |
+| `textarea` | text | `rows`, `minLength`, `maxLength` |
+| `number` | a number, or `null` if it is empty | `min`, `max`, `step` |
+| `select` | the value of an option, or `''`, which always means no value | `options` |
+| `multiselect` | a list of option values | `options` |
+| `checkbox` | `true` or `false`; `required` means that it must be checked | |
+| `custom` | what you pass to `onValueChange` | `render` |
+
+Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
+
+The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
 
 **Loading and errors.** `ResourceList` and `DetailView` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
