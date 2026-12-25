@@ -11,6 +11,8 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  Timeline,
+  type TimelineEntry,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
 
@@ -57,6 +59,19 @@ const fields: ResourceField<Plant>[] = [
   { id: 'bed', label: 'Bed' },
 ]
 
+const notes: TimelineEntry[] = [
+  { kind: 'comment', id: 1, time: new Date(), body: 'Dry', actions: <Button>Remove</Button> },
+  {
+    kind: 'event',
+    id: 1,
+    author: { id: 'ada', name: 'Ada' },
+    time: new Date(),
+    text: 'planted it',
+  },
+  // @ts-expect-error an event has no body
+  { kind: 'event', id: 2, time: new Date(), body: 'Dry' },
+]
+
 export const screen = (
   <Page title="Plants" onNavigate={(href, event) => href && event.preventDefault()}>
     <ResourceList
@@ -81,6 +96,9 @@ export const screen = (
     />
     {/* @ts-expect-error without the field of the lanes */}
     <Board label="plants" items={plants} fields={fields} />
+    <Timeline label="Notes" entries={notes} loading empty="No notes yet">
+      Add a note
+    </Timeline>
   </Page>
 )
 

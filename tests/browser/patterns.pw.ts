@@ -181,16 +181,79 @@ for (const width of [1280, 360])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   })
 
-test('fits placeholders of details in a very narrow space', async ({ page }) => {
+test('fits placeholders in a very narrow space', async ({ page }) => {
   await page.setViewportSize({ width: 222, height: 800 })
   await page.goto('/patterns.html?loading')
   const properties = page.locator('[data-slot=detail-view-properties]')
   await expect(properties).toBeVisible()
   expect((await properties.boundingBox())?.width).toBe(190)
   const right = (box: { x: number; width: number } | null) => box && box.x + box.width
+  await expect(page.locator('[data-slot=timeline] [data-slot=skeleton]')).toHaveCount(3)
   for (const skeleton of await page.locator('[data-slot=skeleton]').all())
     expect(right(await skeleton.boundingBox())).toBeLessThanOrEqual(206)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(222)
+})
+
+const notes = (page: Page) => page.getByRole('list', { name: 'Notes' })
+const note = (page: Page) => notes(page).getByRole('listitem')
+
+test('shows comments and events in one list', async ({ page }) => {
+  await page.goto('/patterns.html?plant=1')
+  await expect(note(page)).toHaveCount(4)
+  await expect(notes(page).getByRole('article')).toHaveCount(2)
+  await expect(note(page).first()).toHaveText(/^Ada Lovelace planted it ./)
+  await expect(note(page).first().getByRole('time')).toHaveAttribute(
+    'datetime',
+    new Date(2026, 2, 14, 12).toISOString(),
+  )
+  await expect(note(page).nth(2)).toHaveText(/^Grace Hopper moved it .* sun 1d ago$/)
+  const comment = notes(page).getByRole('article', { name: 'Ada Lovelace' })
+  await expect(comment).toContainText('The lower leaves turn yellow.')
+  await expect(comment.getByRole('time')).toHaveText('2d ago')
+  await expect(comment.getByRole('button', { name: 'Remove' })).toBeVisible()
+
+  // The names of events and comments stand below each other.
+  const names = notes(page).getByText(/^(Ada Lovelace|Grace Hopper)$/)
+  const lefts = await names.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().left))
+  expect(lefts).toHaveLength(4)
+  expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(1)
+})
+
+test('adds and removes a comment with the keyboard alone', async ({ page }) => {
+  await page.goto('/patterns.html?plant=4')
+  await expect(page.getByText('No notes yet')).toBeVisible()
+  const text = page.getByRole('textbox', { name: 'New note' })
+  await text.focus()
+  await page.keyboard.type('It smells good.')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(note(page)).toHaveText([/It smells good\.$/])
+  await expect(note(page).getByRole('time')).toHaveText(/^now$|s ago$/)
+  await expect(page.getByText('No notes yet')).toHaveCount(0)
+  await expect(text).toHaveValue('')
+  await expect(button(page, 'Add note')).toBeFocused()
+
+  await button(page, 'Remove').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('No notes yet')).toBeVisible()
+  await expect(page.locator('[data-slot=timeline]')).toBeFocused()
+})
+
+test('wraps long words and lines of a timeline in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?plant=1')
+  await expect(note(page)).toHaveCount(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  const overflow = (locator: Locator) =>
+    locator.evaluate((element) => element.scrollWidth - element.clientWidth)
+  const texts = page.locator('[data-slot=comment-body], [data-slot=timeline-event]')
+  await expect(texts).toHaveCount(4)
+  for (const text of await texts.all()) expect(await overflow(text)).toBe(0)
+
+  // The date of an event wraps too.
+  const event = page.locator('[data-slot=timeline-event]').first()
+  await event.evaluate((element) => element.style.setProperty('width', '90px'))
+  expect(await overflow(event)).toBe(0)
 })
 
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })

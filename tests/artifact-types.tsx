@@ -8,6 +8,7 @@ import {
   Progress,
   ResourceList,
   SheetContent,
+  Timeline,
 } from '../dist/index.js'
 
 const example = (
@@ -47,6 +48,21 @@ const example = (
           void texts
         }}
       />
+      <Timeline
+        label="Notes"
+        entries={[
+          { kind: 'comment', id: 1, time: new Date(), body: <p>Dry</p>, highlighted: true },
+          {
+            kind: 'event',
+            id: 'a',
+            author: { id: 'ada', name: 'Ada' },
+            time: new Date(),
+            text: '',
+          },
+        ]}
+      >
+        <textarea />
+      </Timeline>
       <FormDialog
         title="New plant"
         fields={[

@@ -147,6 +147,28 @@ describe.each([
     )
   })
 
+  it('renders a timeline', () => {
+    render(
+      <ui.Timeline
+        label="Notes"
+        entries={[
+          {
+            kind: 'comment',
+            id: 1,
+            author: { id: 'ada', name: 'Ada' },
+            time: new Date(),
+            body: 'Dry',
+          },
+          { kind: 'event', id: 1, time: new Date(), text: 'It rained' },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('list', { name: 'Notes' })).toContainElement(
+      screen.getByRole('article', { name: 'Ada' }),
+    )
+    expect(screen.getByText(/It rained/)).toBeInTheDocument()
+  })
+
   it('renders a form dialog', () => {
     render(
       <ui.FormDialog

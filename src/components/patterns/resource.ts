@@ -213,6 +213,7 @@ function applyResourceView<Item>(
 
 export {
   applyResourceView,
+  dateFormat,
   entriesText,
   entryKey,
   fieldEntries,

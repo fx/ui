@@ -192,7 +192,7 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Board, FormDialog, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState |
 
 ### Patterns
 
@@ -264,6 +264,29 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 ```
 
 `fields.slice(1)` leaves out the title, which the page shows already. The layout follows the space the view has, not the window, so it also fits in a `Sheet`.
+
+**Timeline.** Comments and events in one list, in the order you give:
+
+```tsx
+<Timeline
+  label="Notes"
+  entries={[
+    { kind: 'event', id: 1, author: ada, time: plant.planted, text: 'planted it' },
+    {
+      kind: 'comment',
+      id: 1,
+      author: ada,
+      time: note.created,
+      body: note.text,
+      actions: <Button size="xs" variant="ghost" onClick={removeNote}>Remove</Button>,
+    },
+  ]}
+>
+  <NoteForm />
+</Timeline>
+```
+
+`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
 
 **Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
 
@@ -338,7 +361,7 @@ Every field can have a `description`, `required` and `disabled`, and all but `ch
 
 The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
 
-**Loading and errors.** `ResourceList`, `DetailView` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 
