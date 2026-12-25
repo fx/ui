@@ -62,9 +62,15 @@ const space = / *\n? */y
 const bracketed = /<((?:\\.|[^\\<>\n])*)>/y
 const plain = /(?:\\[!-/:-@[-`{-~]|[^ \n()])+|[()]/y
 const title = /"(?:\\[\s\S]|[^\\"])*"|'(?:\\[\s\S]|[^\\'])*'|\((?:\\[\s\S]|[^\\()])*\)/y
-/** Quotation marks end a bare address, and so do most signs of Chinese and Japanese. */
+/**
+ * Quotation marks end a bare address, but `'` and `’` can also be an apostrophe. Most signs of Chinese
+ * and Japanese end one too. The `Markdown` component has the same rules.
+ */
 const bare =
-  /[^\s<>"`\\\p{Pi}\p{Pf}‚„…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]+/uy
+  /(?:[^\s<>"'&`\\\p{Pi}\p{Pf}‚„⹂…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]+|['’](?=[\p{L}\p{N}])|&(?!(?:[lg]t|quot|nbsp);)|\\_)+/uy
+/** What ends the sentence, also in Arabic and Hindi, or is the backslash before it. */
+const sentenceEnd = /[!*,.:;?_~\\\u060c\u061b\u061f\u06d4\u0964]/
+const closers: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 
 const entities = new Map(
   'amp& lt< gt> quot" apos\' nbsp\xa0 copy© reg® trade™ hellip… ndash– mdash— middot· bull• deg° times× euro€ larr← rarr→'
@@ -308,16 +314,14 @@ export function inline(source: string): Run[] {
   }
   const readAddress = (at: number) => {
     const [found = ''] = exec(bare, text, at) ?? []
-    const open: string[] = []
+    const open: (string | undefined)[] = []
     let size = 0
     for (; size < found.length; size++) {
       const char = found.charAt(size)
-      if (char === '(' || char === '[') open.push(char)
-      else if (char === ')' && open.pop() !== '(') break
-      else if (char === ']' && open.pop() !== '[') break
+      if (/[([{]/.test(char)) open.push(closers[char])
+      else if (/[)\]}]/.test(char) && open.pop() !== char) break
     }
-    // What ends the sentence is no part of it.
-    while (/[!'*,.:;?_~]/.test(found.charAt(size - 1))) size--
+    while (sentenceEnd.test(found.charAt(size - 1))) size--
     const address = decode(found.slice(0, size))
     push(address)
     link(parts.length - 1, addressOf(address))

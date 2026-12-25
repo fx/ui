@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { Markdown } from '../../components/ui/markdown'
 import { blocksOf } from '../markdown-blocks'
 import { inline } from '../markdown-inline'
 import { expected, found } from './commonmark'
@@ -204,6 +207,60 @@ describe('the parser of Markdown', () => {
     if (second?.type === 'list') expect(second.start).toBe(1)
   })
 
+  it.each([
+    ["'https://b.com/c','https://d.com'", ['https://b.com/c', 'https://d.com']],
+    ['‘https://b.com/c’, ‘https://d.com.’', ['https://b.com/c', 'https://d.com']],
+    [
+      'Voir https://b.com/L’Équipe et https://b.com/l’été.',
+      ['https://b.com/L’Équipe', 'https://b.com/l’été'],
+    ],
+    [
+      "See https://b.com/it's/c and https://b.com/plants'.",
+      ["https://b.com/it's/c", 'https://b.com/plants'],
+    ],
+    ["https://b.com/l'𠮷 https://b.com/c'😀", ["https://b.com/l'𠮷", 'https://b.com/c']],
+    [
+      '„https://b.com/c“ «https://d.com» ⹂https://e.com⹂',
+      ['https://b.com/c', 'https://d.com', 'https://e.com'],
+    ],
+    ['请打开“https://b.com/c”查看，或https://d.com。', ['https://b.com/c', 'https://d.com']],
+    [
+      '(see https://b.com/c_(d)), [https://d.com/a[1]]',
+      ['https://b.com/c_(d)', 'https://d.com/a[1]'],
+    ],
+    ['{https://b.com/c} https://d.com/{e}/f', ['https://b.com/c', 'https://d.com/{e}/f']],
+    ['{"a":"https://b.com/c","d":"https://e.com"}', ['https://b.com/c', 'https://e.com']],
+    [
+      'Is it https://b.com/c?! No: https://d.com/?e=f&amp;g=h...',
+      ['https://b.com/c', 'https://d.com/?e=f&g=h'],
+    ],
+    [
+      'انظر https://b.com/c، ثم https://d.com؛ أو https://e.com؟',
+      ['https://b.com/c', 'https://d.com', 'https://e.com'],
+    ],
+    ['دیکھیں https://b.com/c۔', ['https://b.com/c']],
+    ['देखें https://b.com/c।', ['https://b.com/c']],
+    ['&lt;https://b.com/c&gt; &quot;https://d.com&quot;', ['https://b.com/c', 'https://d.com']],
+    ['https://b.com/c&nbsp;d', ['https://b.com/c']],
+    [
+      'https://b.com/water\\_plan and https://d.com/\\_',
+      ['https://b.com/water_plan', 'https://d.com/'],
+    ],
+    [
+      '**https://b.com/c**, *https://d.com* and ~~https://e.com~~',
+      ['https://b.com/c', 'https://d.com', 'https://e.com'],
+    ],
+    ['https://b.com/c… https://d.com—or', ['https://b.com/c', 'https://d.com']],
+  ])('ends the bare addresses in %j as the component does', (text, expected) => {
+    const entities: Record<string, string> = { amp: '&', quot: '"', '#x27': "'" }
+    const html = renderToStaticMarkup(createElement(Markdown, null, text))
+    const links = Array.from(html.matchAll(/<a [^>]*>([^<]*)</g), ([, link = '']) =>
+      link.replace(/&([^;]+);/g, (found, name) => entities[name] ?? found),
+    )
+    expect(inline(text).flatMap(({ text, href }) => (href ? [text] : []))).toEqual(links)
+    expect(links).toEqual(expected)
+  })
+
   it('takes signs that are nested too deep as text', () => {
     let blocks = blocksOf(`${'> '.repeat(20)}a`)
     for (let depth = 0; depth < 16; depth++) {
@@ -223,6 +280,19 @@ describe('the parser of Markdown', () => {
       for (const block of blocksOf(text)) if ('lines' in block) inline(block.lines.join('\n'))
       inline(text)
     }
+    for (const part of [
+      "'a",
+      '’a',
+      "'",
+      '’',
+      '&',
+      '\\_',
+      '{',
+      "http://a'",
+      "http://a'a)",
+      "http://a''",
+    ])
+      inline(`http://a${part.repeat(20_000 / part.length)}`)
     const rows = Array.from({ length: 190 }, (_, index) => '`'.repeat(index + 1)).join(' ')
     inline(rows)
     expect(performance.now() - start).toBeLessThan(20_000)
