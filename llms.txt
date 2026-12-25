@@ -2237,8 +2237,9 @@ interface ChartTooltipPayload {
 
 The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
-Takes only the props below and `className`.
+Takes only the props below.
 
+- `className?: string` Classes for the box around the content.
 - `active?: boolean`
 - `payload?: ChartTooltipPayload[]`
 - `label?: string | number`
@@ -2260,8 +2261,9 @@ Extends `Legend` of recharts, with the props of `LegendProps`.
 
 The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
-Takes only the props below and `className`.
+Takes only the props below.
 
+- `className?: string` Classes for the row of items.
 - `payload?: Array<{ value?: string; type?: string; id?: string; dataKey?: string | number; color?: string }>`
 - `nameKey?: string`
 - `hideIcon?: boolean = false`
