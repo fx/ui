@@ -1187,7 +1187,7 @@ A checkbox, which can also show a mixed state with `indeterminate`.
 
 Extends Base UI `Checkbox.Root`.
 
-Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disabled?: boolean`, `form?: string`, `indeterminate?: boolean = false`, `inputRef?: Ref<HTMLInputElement>`, `name?: string`, `nativeButton?: boolean`, `onCheckedChange?: (checked: boolean, eventDetails: EventDetails) => void`, `parent?: boolean`, `readOnly?: boolean`, `required?: boolean`, `uncheckedValue?: string`, `value?: string`
+Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disabled?: boolean`, `form?: string`, `indeterminate?: boolean = false`, `inputRef?: React.Ref<HTMLInputElement>`, `name?: string`, `nativeButton?: boolean`, `onCheckedChange?: (checked: boolean, eventDetails: EventDetails) => void`, `parent?: boolean`, `readOnly?: boolean`, `required?: boolean`, `uncheckedValue?: string`, `value?: string`
 
 ## ClampedContent
 
@@ -1939,7 +1939,7 @@ Extends Base UI `Switch.Root`.
 
 - `size?: 'default' | 'sm' = 'default'`
 
-Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disabled?: boolean`, `form?: string`, `inputRef?: Ref<HTMLInputElement>`, `name?: string`, `nativeButton?: boolean`, `onCheckedChange?: (checked: boolean, eventDetails: EventDetails) => void`, `readOnly?: boolean`, `required?: boolean`, `uncheckedValue?: string`, `value?: string`
+Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disabled?: boolean`, `form?: string`, `inputRef?: React.Ref<HTMLInputElement>`, `name?: string`, `nativeButton?: boolean`, `onCheckedChange?: (checked: boolean, eventDetails: EventDetails) => void`, `readOnly?: boolean`, `required?: boolean`, `uncheckedValue?: string`, `value?: string`
 
 ### switchVariants
 

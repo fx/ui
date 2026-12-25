@@ -1,4 +1,5 @@
 import { Progress as BaseProgress } from '@base-ui/react/progress'
+import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 

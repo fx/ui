@@ -1,4 +1,5 @@
 import { Input as BaseInput } from '@base-ui/react/input'
+import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 
 interface InputProps extends React.ComponentPropsWithRef<typeof BaseInput> {}
