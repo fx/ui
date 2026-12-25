@@ -143,45 +143,47 @@ describe('Markdown with untrusted input', () => {
   const many = (text: string, count = 10_000) => text.repeat(count)
   it.each([
     ['quotes', `${many('>', 55)}a`],
-    ['quotes on many lines', many(`${many('> ', 49)}a\n\n`, 78)],
-    ['quotes with blank lines between', many('> a\n\n', 1300)],
-    ['lists on many lines', many(`${many('- ', 49)}a\n`, 79)],
-    ['lists in lists', many('- - a\n', 1300)],
+    ['quotes on many lines', many(`${many('> ', 49)}a\n\n`, 58)],
+    ['quotes with blank lines between', many('> a\n\n', 990)],
+    ['lists on many lines', many(`${many('- ', 49)}a\n`, 59)],
+    ['lists in lists', many('- - a\n', 990)],
     [
       'lists that get deeper',
-      Array.from({ length: 1900 }, (_, i) => `${i % 45 ? many('  ', i % 45) : '\n'}- a`).join('\n'),
+      Array.from({ length: 1450 }, (_, i) => `${i % 45 ? many('  ', i % 45) : '\n'}- a`).join('\n'),
     ],
     [
       'text in deep lists',
-      `${Array.from({ length: 48 }, (_, i) => `${many('  ', i)}- a\n`).join('')}${many(`${many(`${many('\t', 24)}b\n`, 5)}\n`, 600)}`,
+      `${Array.from({ length: 48 }, (_, i) => `${many('  ', i)}- a\n`).join('')}${many(`${many(`${many('\t', 24)}b\n`, 5)}\n`, 470)}`,
     ],
-    ['quotes and lists', many(`${many('> - ', 24)}a\n`, 80)],
-    ['lines that continue a quote', `> a\n${many('b\n', 3300)}`],
-    ['lines that continue a list', `${many('- ', 5)}a\n${many('b\n', 3300)}`],
-    ['underlined headings', many('a\n=\n', 1650)],
+    ['quotes and lists', many(`${many('> - ', 24)}a\n`, 60)],
+    ['lines that continue a quote', `> a\n${many('b\n', 2400)}`],
+    ['lines that continue a list', `${many('- ', 5)}a\n${many('b\n', 2400)}`],
+    ['underlined headings', many('a\n=\n', 1200)],
     ['open brackets', many('[', 1900)],
     ['closed brackets', `${many('[', 1900)}${many('a]', 1900)}`],
     ['links in links', `${many('[', 1800)}a${many('](b)', 1800)}`],
     ['images in images', `${many('![', 950)}a${many('](b)', 950)}`],
     ['many images in images', many(`${many('![', 100)}a${many('](b)', 100)}\n\n`, 95)],
-    ['HTML that does not end', many('a<?', 13_000)],
-    ['code that does not end', many('`a``b', 7900)],
-    ['growing runs of backticks', Array.from({ length: 270 }, (_, i) => many('`', i)).join(' ')],
+    ['HTML that does not end', many('a<?', 9900)],
+    ['code that does not end', many('`a``b', 5900)],
+    ['growing runs of backticks', Array.from({ length: 240 }, (_, i) => many('`', i)).join(' ')],
     ['backticks after a backslash', many('\\``a', 630)],
-    ['a fence that does not end', `\`\`\`\n${many('a\n', 3300)}`],
+    ['a fence that does not end', `\`\`\`\n${many('a\n', 2400)}`],
     ['links that do not end', many('[a](', 1900)],
     [
       'titles that do not end before many lines',
-      `${many('[a](b (', 900)}\n${many('\t\t\t\ta\n', 1200)}`,
+      `${many('[a](b (', 900)}\n${many('\t\t\t\ta\n', 350)}`,
     ],
-    ['a long line', many('a', 39_900)],
-    ['words after an open bracket', `[${many('a ', 19_900)}`],
-    ['words after the start of an image', `![${many('a ', 19_900)}`],
-    ['lines after open brackets', `${many('[^', 28)}${many(`${many('a ', 24)}\n`, 600)}`],
+    ['a long line', many('a', 29_900)],
+    ['words after an open bracket', `[${many('a ', 14_900)}`],
+    ['words after the start of an image', `![${many('a ', 14_900)}`],
+    ['lines after open brackets', `${many('[^', 28)}${many(`${many('a ', 24)}\n`, 490)}`],
     ['quotes with open brackets', many(`> [${many('a ', 7000)}\n>\n> b\n\n`, 4)],
-    ['a wide table', `${many('|a', 1000)}|\n${many('|-', 1000)}|\n${many('|\n', 2900)}`],
-    ['backslashes', many('\\', 39_900)],
-    ['entities', many('&', 39_900)],
+    ['tabs in brackets', `${many('[', 1400)}${many('\t', 1600)}${many(']', 1400)}`],
+    ['escapes in images', `${many('![', 650)}${many('\\!', 1500)}${many('](b)', 650)}`],
+    ['a wide table', `${many('|a', 1000)}|\n${many('|-', 1000)}|\n${many('|\n', 2100)}`],
+    ['backslashes', many('\\', 2700)],
+    ['entities', many('&', 2700)],
   ])('renders %s in time', { timeout: 10_000 }, (_, source) => {
     const element = show(source)
     expectHarmless(element)
@@ -220,9 +222,12 @@ describe('Markdown with untrusted input', () => {
       Array.from({ length: 50 }, (_, i) => `${many('\t', i * 10)}${many('- ', 20)}a`).join('\n'),
     ],
     ['characters', many(`${many('a ', 5000)}\n\n`, 11)],
-    ['characters without a blank line', many('a ', 20_001)],
+    ['characters without a blank line', many('a ', 15_001)],
     ['backticks after a backslash', many('``2) \\', 5000)],
     ['growing runs of backticks', Array.from({ length: 1400 }, (_, i) => many('`', i)).join(' ')],
+    ['tabs in brackets', `${many('[', 1400)}${many('\t', 25_700)}${many(']', 1400)}`],
+    ['tabs in images', `${many('![', 650)}${many('\t', 18_648)}${many('](b)', 1843)}`],
+    ['escapes in emphasis', `${many('_a ', 950)}${many('\\!', 14_000)}${many(' b_', 950)}`],
     ['lines', many('a\n\n', 2001)],
     ['lines without a blank line', many('a\n', 3400)],
     ['quotes and lists', many('- - a\n', 1400)],
@@ -275,8 +280,8 @@ describe('Markdown with untrusted input', () => {
   })
 
   it('renders a long text and a large table', () => {
-    const element = show(`${many('*a*\n\n', 1500)}|a|b|\n|-|-|\n${many('|[a](/b)|**c**|\n', 300)}`)
-    expect(element.querySelectorAll('em')).toHaveLength(1500)
+    const element = show(`${many('*a*\n\n', 1300)}|a|b|\n|-|-|\n${many('|[a](/b)|**c**|\n', 300)}`)
+    expect(element.querySelectorAll('em')).toHaveLength(1300)
     expect(element.querySelectorAll('td > a')).toHaveLength(300)
   })
 })

@@ -34,9 +34,9 @@ function Markdown({ children, images = false, ...props }: MarkdownProps) {
 }
 
 const maxLength = 100_000
-const maxLines = 4000
+const maxLines = 3000
 const maxMarks = 2000
-const maxBlock = 40_000
+const maxBlock = 30_000
 const maxContainers = 55
 const maxDepth = 100
 
@@ -46,9 +46,9 @@ const containers = /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])(?![^ \t])))+/
 /**
  * The parser's time grows with the square of the number of lines, quotes and lists. It also grows
  * with the square of the marks and of the size of a block, which is the text between two blank
- * lines: a mark that nothing closes makes it search the rest of the block, where lines take longer
- * than characters. Deep nesting overflows its stack. Text in a list is indented by at least two
- * columns, so the indentation shows how many lists a line can be in.
+ * lines: a mark makes it search the rest of the block, or read again what is in a pair. Deep
+ * nesting overflows its stack. Text in a list is indented by at least two columns, so the
+ * indentation shows how many lists a line can be in.
  */
 function isTooComplex(source: string): boolean {
   if (source.length > maxLength) return true
@@ -62,7 +62,8 @@ function isTooComplex(source: string): boolean {
     if (indentation.length / 2 + markers > maxContainers || lines > maxLines) return true
   }
   const cost = text.split(/\n[ \t]*\n/).map((block) => {
-    const size = block.length + 10 * count(block, /\n/g)
+    // The parser keeps each of these as a piece of its own, which takes longer than a letter.
+    const size = block.length + 10 * count(block, /[\n\t\0\\&]/g)
     // Each backtick after a backslash can start another search for the end of code.
     const marks = count(block, /[*_~[]|!(?=\[)/g) + 3 * count(block, /\\`/g)
     return (marks / maxMarks) ** 2 + (size / maxBlock) ** 2
