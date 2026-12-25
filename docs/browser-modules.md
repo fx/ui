@@ -10,6 +10,8 @@
 | `shared.js` | Code that the modules share. They load it themselves |
 | `index.css`, `fonts/` | The stylesheet and the fonts it loads |
 | `core.d.ts`, `charts.d.ts`, `markdown.d.ts` | Types |
+| `llms.txt` | A reference of every export, utility class and token in plain text |
+| `LICENSE` | The licence of the library |
 | `THIRD-PARTY-LICENSES.txt` | Licences of the packages in the files above |
 
 Serve the files from one directory and keep their names. No module loads another one except `shared.js`, so a page without a chart or Markdown does not download the code for it.

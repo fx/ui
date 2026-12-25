@@ -206,6 +206,8 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 ## Components
 
+[llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens. It is also in the npm package and beside the browser modules.
+
 | Category | Components |
 |---|---|
 | **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
@@ -620,6 +622,7 @@ bun run test         # Run tests
 bun run lint         # Lint with Biome
 bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
 bun run utilities    # Regenerate the utility class reference from src/browser/utilities.ts
+bun run llms         # Regenerate llms.txt from the source and this file
 bun run storybook    # Start Storybook dev server
 ```
 

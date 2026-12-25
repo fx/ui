@@ -37,3 +37,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Add a component that shows untrusted Markdown, as a module of its own.
 - [x] Turn bare links in Markdown into links.
 - [x] Describe every component and utility function in its source, and add the licence file.
+- [x] Generate one plain-text reference of every export, `llms.txt`, and ship it and the licence with each release.
