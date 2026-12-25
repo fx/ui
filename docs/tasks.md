@@ -38,3 +38,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Turn bare links in Markdown into links.
 - [x] Describe every component and utility function in its source, and add the licence file.
 - [x] Generate one plain-text reference of every export, `llms.txt`, and ship it and the licence with each release.
+- [x] Give an effect to the delay of a tooltip provider, the popover anchor and functions as class names, and remove the props of chart content that had none.
