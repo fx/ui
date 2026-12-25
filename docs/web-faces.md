@@ -1,0 +1,438 @@
+# Write a tx web face
+
+[tx](https://github.com/fx/tx) can show a plugin as a web page, called a *face*. This guide builds one with the patterns of this library: a list, a page for each item and a form. Then it adds a board, a chart and Markdown. There is nothing to build.
+
+You need tx 3.5.0 or a later 3.x. The [plugin guide of tx](https://github.com/fx/tx/blob/main/docs/manual/plugins.md#web-faces) describes faces in full.
+
+## Install
+
+Add the marketplace of tx, whose plugin `web` serves the faces, and the one of this library:
+
+```sh
+tx marketplace add fx/tx
+tx marketplace add fx/ui
+```
+
+> **Before 2.0.0 is released,** name the version: `tx marketplace add fx/ui@2.0.0-beta.3`. Then write `^2.0.0-beta.3` for every `^2.0.0` in this guide, because `^2.0.0` does not match a pre-release.
+
+## Write the face
+
+Make a directory `my-garden` with these files:
+
+```text
+my-garden/
+  .tx/config.json
+  garden/plants.ts
+  garden/list.tsx
+  garden/detail.tsx
+  garden/face.tsx
+```
+
+The manifest names the module of the face in `web`, and in `uses` the plugins whose components it imports. The plants are kept in the browser, which needs the capability `storage`.
+
+`.tx/config.json`:
+
+```json
+{
+  "tx": "^3.5.0",
+  "plugins": [
+    {
+      "name": "garden",
+      "description": "Plants and how they grow",
+      "capabilities": { "storage": true },
+      "uses": { "ui": "^2.0.0" },
+      "web": { "module": "garden/face.tsx" }
+    }
+  ]
+}
+```
+
+A face imports the components from `tx:ui`. The page around it brings React and the stylesheet.
+
+One file holds the data: what a plant is, how the patterns show it, and where the plants are kept. A save writes the whole list, so of two saves at the same moment, for example from two tabs, one can be lost. That is fine for this example, but data that several people change belongs in a service. To use one, change `load` and `change` to call it with [`tx.fetch`](https://github.com/fx/tx/blob/main/docs/manual/plugins.md#requests-and-stored-values), and add its origin to `capabilities`, as in `"fetch": ["https://api.example.com"]`.
+
+`garden/plants.ts`:
+
+```ts
+import type { ResourceField } from 'tx:ui'
+import { useLive } from 'tx:web'
+
+export interface Plant {
+  id: string
+  name: string
+  status: 'seedling' | 'growing' | 'resting'
+  height: number | null
+  about: string
+}
+
+export const statuses = [
+  { value: 'seedling', label: 'Seedling' },
+  { value: 'growing', label: 'Growing' },
+  { value: 'resting', label: 'Resting' },
+] as const
+
+export const fields: ResourceField<Plant>[] = [
+  { id: 'name', label: 'Name' },
+  { id: 'status', label: 'Status', filter: true, options: statuses },
+  { id: 'height', label: 'Height (cm)', align: 'end', search: false },
+]
+
+const examples: Plant[] = [
+  { id: '1', name: 'Fern', status: 'growing', height: 45, about: 'Keep it **moist**.' },
+  { id: '2', name: 'Basil', status: 'seedling', height: 6, about: '' },
+]
+
+const load = async () => ((await tx.storage.read('plants')) ?? examples) as Plant[]
+
+export function usePlants() {
+  const { value, error, reload } = useLive({ load }, [])
+  return {
+    plants: value ?? [],
+    change: async (update: (plants: Plant[]) => Plant[]) => {
+      await tx.storage.write('plants', update(await load()))
+      reload()
+    },
+    /** What the patterns show while there are no plants yet. */
+    state: {
+      loading: !value && !error,
+      error: error ? String(error) : undefined,
+      onRetry: reload,
+    },
+  }
+}
+```
+
+The list has a search, a filter for the status and columns to sort by. The button opens a form.
+
+`garden/list.tsx`:
+
+```tsx
+import { Button, FormDialog, Page, ResourceList } from 'tx:ui'
+import { href } from 'tx:web'
+import { fields, type Plant, statuses, usePlants } from './plants.ts'
+
+function NewPlant({ onSave }: { onSave: (plant: Omit<Plant, 'id'>) => Promise<void> }) {
+  return (
+    <FormDialog
+      title="New plant"
+      trigger={<Button>New plant</Button>}
+      fields={[
+        { name: 'name', label: 'Name', required: true },
+        { name: 'status', label: 'Status', type: 'select', required: true, options: statuses },
+        { name: 'height', label: 'Height (cm)', type: 'number', min: 0 },
+        { name: 'about', label: 'About', type: 'textarea' },
+      ]}
+      defaultValues={{ status: 'seedling' }}
+      onSubmit={onSave}
+    />
+  )
+}
+
+export function Plants() {
+  const { plants, change, state } = usePlants()
+  return (
+    <Page
+      title="Plants"
+      actions={
+        <NewPlant
+          onSave={(plant) => change((all) => [...all, { ...plant, id: String(Date.now()) }])}
+        />
+      }
+    >
+      <ResourceList
+        label="plants"
+        items={plants}
+        fields={fields}
+        itemHref={({ id }) => href(['plants', id])}
+        {...state}
+      />
+    </Page>
+  )
+}
+```
+
+The page of a plant finds it by the `id` in the address.
+
+`garden/detail.tsx`:
+
+```tsx
+import { DetailView, EmptyState, Page, PageSection } from 'tx:ui'
+import { href, type Routed } from 'tx:web'
+import { fields, usePlants } from './plants.ts'
+
+export function PlantDetail({ params }: Routed) {
+  const { plants, state } = usePlants()
+  const plant = plants.find(({ id }) => id === params.id)
+  return (
+    <Page title={plant?.name ?? 'Plant'} breadcrumbs={[{ label: 'Plants', href: href([]) }]}>
+      <DetailView
+        item={plant}
+        fields={fields.slice(1)}
+        empty={<EmptyState title="There is no such plant" />}
+        {...state}
+      >
+        <PageSection title="About">
+          <p>{plant?.about || 'Nothing written yet.'}</p>
+        </PageSection>
+      </DetailView>
+    </Page>
+  )
+}
+```
+
+The module of the face says which screen belongs to which address. tx follows the links between them, so `Page` needs no `onNavigate`. In a browser with the Navigation API, that takes no page load.
+
+`garden/face.tsx`:
+
+```tsx
+import { pages } from 'tx:web'
+import { PlantDetail } from './detail.tsx'
+import { Plants } from './list.tsx'
+
+export default pages({
+  '': Plants,
+  'plants/:id': PlantDetail,
+})
+```
+
+## Run it
+
+In the directory that holds `my-garden`:
+
+```sh
+tx marketplace add ./my-garden
+tx web
+```
+
+tx asks you to approve what the manifest declares. Then open <http://127.0.0.1:7350/garden>. After an edit, load the page again.
+
+The next three sections build on each other. In the edits, `-` marks a line to remove and `+` one to add.
+
+## Add a board
+
+The board shows the plants in one lane for each status. A card moves by dragging or with its menu.
+
+`garden/board.tsx`:
+
+```tsx
+import { Board, Page } from 'tx:ui'
+import { href } from 'tx:web'
+import { navigation } from './navigation.ts'
+import { fields, type Plant, usePlants } from './plants.ts'
+
+export function PlantBoard() {
+  const { plants, change, state } = usePlants()
+  return (
+    <Page title="Board" navigation={navigation('Board')}>
+      <Board
+        label="plants"
+        items={plants}
+        fields={fields}
+        laneField="status"
+        cardFields={['height']}
+        itemHref={({ id }) => href(['plants', id])}
+        onMove={(plant, { lane, before }) =>
+          change((all) => {
+            const others = all.filter(({ id }) => id !== plant.id)
+            const index = before ? others.findIndex(({ id }) => id === before.id) : others.length
+            return others.toSpliced(index, 0, { ...plant, status: lane as Plant['status'] })
+          })
+        }
+        {...state}
+      />
+    </Page>
+  )
+}
+```
+
+Both screens show links to each other.
+
+`garden/navigation.ts`:
+
+```ts
+import { href } from 'tx:web'
+
+const links = [
+  { label: 'Plants', href: href([]) },
+  { label: 'Board', href: href(['board']) },
+]
+
+export const navigation = (current: string) =>
+  links.map((link) => ({ ...link, current: link.label === current }))
+```
+
+`garden/list.tsx`:
+
+```diff
+ import { href } from 'tx:web'
++import { navigation } from './navigation.ts'
+```
+
+```diff
+       title="Plants"
++      navigation={navigation('Plants')}
+```
+
+`garden/face.tsx`:
+
+```diff
+ import { pages } from 'tx:web'
++import { PlantBoard } from './board.tsx'
+```
+
+```diff
+   '': Plants,
++  board: PlantBoard,
+```
+
+## Add a chart
+
+The charts are a plugin of their own, `ui-charts`, because their code is large. Import it with `lazy`, so that only the screen with the chart loads it.
+
+`garden/growth.tsx`:
+
+```tsx
+import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip, XAxis } from 'tx:ui-charts'
+import { usePlants } from './plants.ts'
+
+const config: ChartConfig = { height: { label: 'Height (cm)', color: 'var(--chart-1)' } }
+
+export default function Growth() {
+  const { plants } = usePlants()
+  return (
+    <ChartContainer config={config}>
+      <BarChart data={plants}>
+        <XAxis dataKey="name" />
+        <ChartTooltip />
+        <Bar dataKey="height" fill="var(--color-height)" />
+      </BarChart>
+    </ChartContainer>
+  )
+}
+```
+
+`garden/chart.tsx`:
+
+```tsx
+import { Page } from 'tx:ui'
+import { lazy, Suspense } from 'react'
+import { navigation } from './navigation.ts'
+
+const Growth = lazy(() => import('./growth.tsx'))
+
+export function PlantChart() {
+  return (
+    <Page title="Growth" navigation={navigation('Growth')}>
+      <Suspense>
+        <Growth />
+      </Suspense>
+    </Page>
+  )
+}
+```
+
+`garden/navigation.ts`:
+
+```diff
+   { label: 'Board', href: href(['board']) },
++  { label: 'Growth', href: href(['growth']) },
+```
+
+`garden/face.tsx`:
+
+```diff
+ import { PlantBoard } from './board.tsx'
++import { PlantChart } from './chart.tsx'
+```
+
+```diff
+   board: PlantBoard,
++  growth: PlantChart,
+```
+
+`.tx/config.json`:
+
+```diff
+-      "uses": { "ui": "^2.0.0" },
++      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0" },
+```
+
+A manifest that asks for more needs a new approval, and until then tx does not show the face:
+
+```sh
+tx marketplace approve my-garden
+```
+
+## Add Markdown
+
+`Markdown` is in the plugin `ui-markdown`, because its parser is large too. The page of a plant loads it for the text about the plant.
+
+`garden/detail.tsx`:
+
+```diff
+ import { href, type Routed } from 'tx:web'
++import { lazy, Suspense } from 'react'
+ import { fields, usePlants } from './plants.ts'
++
++const Markdown = lazy(async () => ({ default: (await import('tx:ui-markdown')).Markdown }))
+```
+
+```diff
+-          <p>{plant?.about || 'Nothing written yet.'}</p>
++          <Suspense>
++            <Markdown>{plant?.about || 'Nothing written yet.'}</Markdown>
++          </Suspense>
+```
+
+`.tx/config.json`:
+
+```diff
+-      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0" },
++      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0", "ui-markdown": "^2.0.0" },
+```
+
+Approve the change again:
+
+```sh
+tx marketplace approve my-garden
+```
+
+## Tips
+
+**Markdown on most screens.** Then import it directly, with `import { Markdown } from 'tx:ui-markdown'`. Lazy loading only helps while some screens do without it.
+
+**Copy buttons.** `CopyButton` needs no `copy` in a face, and no capability. With `copy={tx.clipboard.write}` the plugin needs the capability `clipboard`, and the button says that it copied even if the browser refused.
+
+**State and the address.** When a link leads from one plant to another without a page load, only `id` changes, so React keeps the screen and all of its state, such as a half-written note. Give the part with the state a `key` from the address: `<NoteForm key={params.id} />`.
+
+**A light face.** The page is dark, and tx sets fixed colours for its text and lines. For a light face, change `color-scheme` and those colours together, in a stylesheet of your own. `initial` brings back the colours of this library:
+
+`garden/face.css`:
+
+```css
+:root {
+  color-scheme: light;
+  --tx-background: #fff;
+  --tx-foreground: #1a1a1a;
+  --tx-content: initial;
+  --tx-muted: initial;
+  --tx-chrome: initial;
+  --tx-cursor: initial;
+  --tx-danger: initial;
+}
+```
+
+`.tx/config.json`:
+
+```diff
+-      "web": { "module": "garden/face.tsx" }
++      "web": { "module": "garden/face.tsx", "styles": ["garden/face.css"] }
+```
+
+More about colours is under [Colour scheme](browser-modules.md#colour-scheme).
+
+**Versions.** `^2.0.0` takes any 2.x release but no pre-release. To try one, name it in the range, as in `^2.1.0-rc.1`, and install that version.
+
+**Styling.** The page has no Tailwind CSS. For your own markup, use the [utility classes](utilities.md) that the stylesheet has, or add a stylesheet as above.
+
+**Everything else.** [llms.txt](../llms.txt) describes every component. What it imports from `@fx/ui`, `@fx/ui/charts` and `@fx/ui/markdown` comes from `tx:ui`, `tx:ui-charts` and `tx:ui-markdown` in a face.

@@ -15,6 +15,7 @@ It has these parts:
 More documentation:
 
 - [Browser modules](https://github.com/fx/ui/blob/main/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
+- [Write a tx web face](https://github.com/fx/ui/blob/main/docs/web-faces.md): a page that `tx web` shows, step by step, with a list, a form, a board, a chart and Markdown
 - [Design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md): their values in both themes, and how they follow a host theme
 - [Utility classes](https://github.com/fx/ui/blob/main/docs/utilities.md): those in the browser stylesheet
 - [Base UI](https://base-ui.com/react/overview/quick-start): the primitives, with every prop explained
@@ -186,7 +187,7 @@ A theme button then calls `window.setTheme('dark')`. The [browser stylesheet](ht
 
 ## Without a bundler
 
-The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them.
+The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them, and [docs/web-faces.md](https://github.com/fx/ui/blob/main/docs/web-faces.md) how to write a web face for [tx](https://github.com/fx/tx) with them.
 
 ## Patterns
 

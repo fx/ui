@@ -40,6 +40,8 @@ This adds three plugins. Whatever serves your page finds these files in them:
 
 Load `ui-charts` and `ui-markdown` only on a page that uses them. All plugins name the same `index.css`, so link it once. Serve the modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
 
+`tx web` is such a server, and brings React and an import map: [Write a tx web face](web-faces.md) builds a page with it.
+
 The files are also in the commit behind each version tag from 2.0.0 on, in `dist-browser/`.
 
 ## React
