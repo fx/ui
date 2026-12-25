@@ -9,12 +9,12 @@ interface Manifest {
   version?: string
   tx: string
   versions?: { version: string; ref: string; tx: string }[]
-  plugins: object[]
+  plugins: { entry?: string }[]
 }
 
 const manifestPath = '.tx/config.json'
 
-/** The first tx that accepts a plugin with only a browser module is 3.4.0. */
+/** The first tx that accepts a plugin with only a browser module, such as `ui-charts`, is 3.4.0. */
 const supportedTx = '^3.4.0'
 
 /** What `bun run build:browser` makes, except the fonts, which the stylesheet names. */
@@ -60,6 +60,17 @@ function checkBuild(dir: string): void {
 const readManifest = (dir: string, ref: string): Manifest =>
   JSON.parse(git(dir, ['show', `${ref}:${manifestPath}`]))
 
+/** The tree has the source of HEAD, without workflows. A link or a directory is no entry. */
+function checkEntries(dir: string, tree: string, { plugins }: Manifest): void {
+  // Each line is `<mode> <type> <object>\t<path>`, and the mode of a file starts with 100.
+  const files = git(dir, ['ls-tree', '-r', '-z', tree])
+    .split('\0')
+    .filter((line) => line.startsWith('100'))
+    .map((line) => line.slice(line.indexOf('\t') + 1))
+  for (const { entry } of plugins)
+    if (entry !== undefined) assert(files.includes(entry), `${entry} is not a file in the commit`)
+}
+
 const serialize = (manifest: Manifest) => `${JSON.stringify(manifest, null, 2)}\n`
 
 /**
@@ -96,14 +107,16 @@ function writeTree(dir: string, manifest: Manifest): string {
 export function commitBuild(dir: string, version: string): void {
   checkVersion(version)
   checkBuild(dir)
+  const source = readManifest(dir, 'HEAD')
   const tree = writeTree(dir, {
     version,
     tx: supportedTx,
-    plugins: readManifest(dir, 'HEAD').plugins.map((plugin) => ({
+    plugins: source.plugins.map((plugin) => ({
       ...plugin,
       provides: { version },
     })),
   })
+  checkEntries(dir, tree, source)
   // `tx update` only moves to a commit that has the installed one in its history.
   const parents = [...latestBuilds(dir), git(dir, ['rev-parse', 'HEAD'])]
   const commit = git(dir, [

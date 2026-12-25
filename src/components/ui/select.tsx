@@ -3,6 +3,7 @@ import { Select as BaseSelect } from '@base-ui/react/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import type * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
@@ -40,7 +41,7 @@ function SelectTrigger({ className, size, children, ...props }: SelectTriggerPro
   return (
     <BaseSelect.Trigger
       data-slot="select-trigger"
-      className={cn(selectTriggerVariants({ size }), className)}
+      className={mergeClassName(className, selectTriggerVariants({ size }))}
       {...props}
     >
       {children}
@@ -63,7 +64,10 @@ function SelectValue({
   return (
     <BaseSelect.Value
       data-slot="select-value"
-      className={cn('text-foreground data-[placeholder]:text-muted-foreground', className)}
+      className={mergeClassName(
+        className,
+        'text-foreground data-[placeholder]:text-muted-foreground',
+      )}
       {...props}
     />
   )
@@ -108,9 +112,9 @@ function SelectContent({
         <CSPProvider disableStyleElements>
           <BaseSelect.Popup
             data-slot="select-content"
-            className={cn(
-              'relative z-[60] max-h-[min(var(--available-height),24rem)] w-[var(--anchor-width)] overflow-y-auto overflow-x-hidden border bg-popover p-1 text-popover-foreground shadow-md',
+            className={mergeClassName(
               className,
+              'relative z-[60] max-h-[min(var(--available-height),24rem)] w-[var(--anchor-width)] overflow-y-auto overflow-x-hidden border bg-popover p-1 text-popover-foreground shadow-md',
             )}
             {...props}
           >
@@ -130,9 +134,9 @@ function SelectItem({ className, children, ...props }: SelectItemProps) {
   return (
     <BaseSelect.Item
       data-slot="select-item"
-      className={cn(
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      className={mergeClassName(
         className,
+        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       )}
       {...props}
     >
@@ -150,7 +154,13 @@ function SelectGroup({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseSelect.Group>) {
-  return <BaseSelect.Group data-slot="select-group" className={cn('py-1', className)} {...props} />
+  return (
+    <BaseSelect.Group
+      data-slot="select-group"
+      className={mergeClassName(className, 'py-1')}
+      {...props}
+    />
+  )
 }
 
 // SelectLabel
@@ -162,7 +172,7 @@ function SelectLabel({
   return (
     <BaseSelect.GroupLabel
       data-slot="select-label"
-      className={cn('px-2 py-1.5 text-xs font-medium text-muted-foreground', className)}
+      className={mergeClassName(className, 'px-2 py-1.5 text-xs font-medium text-muted-foreground')}
       {...props}
     />
   )
@@ -190,7 +200,7 @@ function SelectScrollUpButton({
   return (
     <BaseSelect.ScrollUpArrow
       data-slot="select-scroll-up-button"
-      className={cn('flex items-center justify-center py-1', className)}
+      className={mergeClassName(className, 'flex items-center justify-center py-1')}
       {...props}
     >
       {children ?? <ChevronUp className="size-4" />}
@@ -210,7 +220,7 @@ function SelectScrollDownButton({
   return (
     <BaseSelect.ScrollDownArrow
       data-slot="select-scroll-down-button"
-      className={cn('flex items-center justify-center py-1', className)}
+      className={mergeClassName(className, 'flex items-center justify-center py-1')}
       {...props}
     >
       {children ?? <ChevronDown className="size-4" />}

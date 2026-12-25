@@ -43,6 +43,14 @@ export const Controlled: Story = {
   },
 }
 
+/** `className` can be a function of the state. */
+export const ClassNameByState: Story = {
+  args: {
+    children: 'Favourite',
+    className: (state) => (state.pressed ? 'font-bold underline' : 'text-muted-foreground'),
+  },
+}
+
 const variants = ['default', 'outline'] as const
 const sizes = ['default', 'sm', 'lg'] as const
 

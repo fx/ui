@@ -1,16 +1,15 @@
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
 import type { VariantProps } from 'class-variance-authority'
 import * as React from 'react'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 import { Toggle, type ToggleProps, type toggleVariants } from './toggle'
 
 const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({})
 
 // ToggleGroup
 interface ToggleGroupProps<Value extends string = string>
-  extends Omit<BaseToggleGroup.Props<Value>, 'className'>,
+  extends BaseToggleGroup.Props<Value>,
     VariantProps<typeof toggleVariants> {
-  className?: string | undefined
   ref?: React.Ref<HTMLDivElement> | undefined
 }
 
@@ -29,9 +28,9 @@ function ToggleGroup<Value extends string>({
     <ToggleGroupContext.Provider value={context}>
       <BaseToggleGroup
         data-slot="toggle-group"
-        className={cn(
-          'flex items-center gap-1 data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-start',
+        className={mergeClassName(
           className,
+          'flex items-center gap-1 data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-start',
         )}
         {...props}
       />
@@ -55,7 +54,7 @@ function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItem
       data-slot="toggle-group-item"
       variant={variant ?? group.variant}
       size={size ?? group.size}
-      className={cn('shrink-0', className)}
+      className={mergeClassName(className, 'shrink-0')}
       {...props}
     />
   )

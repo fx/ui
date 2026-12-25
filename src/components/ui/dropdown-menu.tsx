@@ -2,6 +2,7 @@ import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import type * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
@@ -16,7 +17,13 @@ interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof Ba
 
 /** Goes in `DropdownMenu`: the button that opens it. */
 function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps) {
-  return <BaseMenu.Trigger data-slot="dropdown-menu-trigger" className={cn(className)} {...props} />
+  return (
+    <BaseMenu.Trigger
+      data-slot="dropdown-menu-trigger"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
 // DropdownMenuContent (Portal + Positioner + Popup)
@@ -31,11 +38,11 @@ function DropdownMenuContent({
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-content"
-          className={cn(
+          className={mergeClassName(
+            className,
             'z-[60] min-w-[8rem] overflow-hidden border bg-popover p-1 text-popover-foreground transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-            className,
           )}
           {...props}
         >
@@ -52,7 +59,13 @@ function DropdownMenuGroup({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Group>) {
-  return <BaseMenu.Group data-slot="dropdown-menu-group" className={cn(className)} {...props} />
+  return (
+    <BaseMenu.Group
+      data-slot="dropdown-menu-group"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
 // DropdownMenuLabel
@@ -104,7 +117,7 @@ function DropdownMenuItem({ className, variant, inset, ...props }: DropdownMenuI
   return (
     <BaseMenu.Item
       data-slot="dropdown-menu-item"
-      className={cn(dropdownMenuItemVariants({ variant, inset }), className)}
+      className={mergeClassName(className, dropdownMenuItemVariants({ variant, inset }))}
       {...props}
     />
   )
@@ -121,9 +134,9 @@ function DropdownMenuCheckboxItem({
   return (
     <BaseMenu.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      className={cn(
-        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      className={mergeClassName(
         className,
+        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       )}
       {...(checked !== undefined ? { checked } : {})}
       {...props}
@@ -147,7 +160,7 @@ function DropdownMenuRadioGroup({
   return (
     <BaseMenu.RadioGroup
       data-slot="dropdown-menu-radio-group"
-      className={cn(className)}
+      className={mergeClassName(className)}
       {...props}
     />
   )
@@ -163,9 +176,9 @@ function DropdownMenuRadioItem({
   return (
     <BaseMenu.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(
-        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      className={mergeClassName(
         className,
+        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       )}
       {...props}
     >
@@ -188,7 +201,7 @@ function DropdownMenuSeparator({
   return (
     <BaseMenu.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
+      className={mergeClassName(className, '-mx-1 my-1 h-px bg-border')}
       {...props}
     />
   )
@@ -231,10 +244,10 @@ function DropdownMenuSubTrigger({
   return (
     <BaseMenu.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
-      className={cn(
+      className={mergeClassName(
+        className,
         'flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         inset && 'pl-8',
-        className,
       )}
       {...props}
     >
@@ -259,11 +272,11 @@ function DropdownMenuSubContent({
       <BaseMenu.Positioner>
         <BaseMenu.Popup
           data-slot="dropdown-menu-sub-content"
-          className={cn(
+          className={mergeClassName(
+            className,
             'z-[60] min-w-[8rem] overflow-hidden border bg-popover p-1 text-popover-foreground shadow-lg transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-            className,
           )}
           {...props}
         >

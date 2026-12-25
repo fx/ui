@@ -28,13 +28,15 @@ tx marketplace add fx/ui@2.0.0-rc.1    # One pre-release
 
 Without a version, tx takes the newest release. Until 2.0.0 is released, and for any pre-release, name the version.
 
-This adds three plugins for whatever serves your page:
+This adds three plugins. Whatever serves your page finds these files in them:
 
 | Plugin | Module | Types |
 | --- | --- | --- |
 | `ui` | `core.js` | `core.d.ts` |
 | `ui-charts` | `charts.js` | `charts.d.ts` |
 | `ui-markdown` | `markdown.js` | `markdown.d.ts` |
+
+`ui` also has [functions for other tx plugins](cells.md), which draw in cells and have nothing to do with a page.
 
 Load `ui-charts` and `ui-markdown` only on a page that uses them. All plugins name the same `index.css`, so link it once. Serve the modules from the same directory, so that they load one copy of `shared.js`. The page still provides [React](#react).
 
@@ -160,10 +162,13 @@ Without the `@supports` rule, browsers that do not know `light-dark()` would los
 
 The page background and text take `--tx-background` and `--tx-foreground` when your page sets them on the root element. Set both together with a matching `color-scheme`, because the other colours still follow that. Everything drawn with `background` takes the background too, such as dialogs, sheets, toasts and outline buttons. Without `--tx-foreground`, the text takes `--tx-content`; the other `--tx-*` variables work as described under [Host theme](tokens.md#host-theme).
 
-An element inside the page can have its own `color-scheme`, with two limits:
+A `--tx-*` variable with a fixed colour, such as `#eee`, keeps it when `color-scheme` changes; a `light-dark()` value follows the change. Where a host around the page, or the page itself, sets fixed colours, switching themes also means setting those variables again on the root element: the ones for text and lines too, not only the background.
+
+An element inside the page can have its own `color-scheme`, with three limits:
 
 - Plain text in it, labels, tables and `Prose` included, keeps the colour of the page around it, and it gets no background. Put `class="bg-background text-foreground"` on the element to give it both.
 - A popup or dialog follows the `color-scheme` of the place where it is drawn. By default that is the body, which has the root element's `color-scheme` unless it sets its own.
+- Fixed colours from `--tx-*` variables stay the same in it, while `light-dark()` values follow it. Setting those variables on the element has no effect, so replace fixed colours by setting the tokens there, such as `--foreground`, `--card-foreground` and `--border`, and `--background` if the page sets `--tx-background`.
 
 Browsers without `light-dark()` use the `dark` class instead: the dark colours apply inside any element that has it, normally the root element, and `--tx-background` and `--tx-foreground` have no effect.
 

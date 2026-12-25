@@ -1,7 +1,7 @@
 import { Toggle as BaseToggle } from '@base-ui/react/toggle'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 
 const toggleVariants = cva(
   "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors outline-none hover:bg-muted hover:text-muted-foreground focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-accent data-[pressed]:text-accent-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 cursor-pointer",
@@ -26,17 +26,15 @@ const toggleVariants = cva(
 )
 
 interface ToggleProps
-  extends Omit<React.ComponentPropsWithRef<typeof BaseToggle>, 'className'>,
-    VariantProps<typeof toggleVariants> {
-  className?: string | undefined
-}
+  extends React.ComponentPropsWithRef<typeof BaseToggle>,
+    VariantProps<typeof toggleVariants> {}
 
 /** A button that is either pressed or not. */
 function Toggle({ className, variant, size, ...props }: ToggleProps) {
   return (
     <BaseToggle
       data-slot="toggle"
-      className={cn(toggleVariants({ variant, size }), className)}
+      className={mergeClassName(className, toggleVariants({ variant, size }))}
       {...props}
     />
   )

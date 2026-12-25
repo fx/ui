@@ -22,6 +22,10 @@ function useChartConfig() {
   return config
 }
 
+// The size until the container is measured. Recharts before 3.9 warns unless one side is positive,
+// and draws only once both are, so this neither warns nor draws a chart of the wrong size.
+const UNMEASURED = { width: 1, height: -1 }
+
 // ChartContainer
 interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   config: ChartConfig
@@ -65,7 +69,7 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
         style={{ ...colorVars, ...style }}
         {...props}
       >
-        <ResponsiveContainer>{children}</ResponsiveContainer>
+        <ResponsiveContainer initialDimension={UNMEASURED}>{children}</ResponsiveContainer>
       </div>
     </ChartContext.Provider>
   )
@@ -92,7 +96,10 @@ interface ChartTooltipPayload {
   fill?: string
 }
 
-interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> {
+// Takes no other props of an element: Recharts adds its own to the content, which are not for one.
+interface ChartTooltipContentProps {
+  /** Classes for the box around the content. */
+  className?: string | undefined
   active?: boolean
   payload?: ChartTooltipPayload[]
   label?: string | number
@@ -206,7 +213,10 @@ function ChartLegend(props: ChartLegendProps) {
 }
 
 // ChartLegendContent
-interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
+// Takes no other props of an element, like the content of the tooltip.
+interface ChartLegendContentProps {
+  /** Classes for the row of items. */
+  className?: string | undefined
   payload?: Array<{
     value?: string
     type?: string

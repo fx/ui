@@ -5423,7 +5423,9 @@ interface ChartTooltipPayload {
     payload?: Record<string, unknown>;
     fill?: string;
 }
-interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> {
+interface ChartTooltipContentProps {
+    /** Classes for the box around the content. */
+    className?: string | undefined;
     active?: boolean;
     payload?: ChartTooltipPayload[];
     label?: string | number;
@@ -5444,7 +5446,9 @@ interface ChartLegendProps extends Props$h {
 }
 /** The Recharts `Legend` with another default: `content` is a `ChartLegendContent`. */
 declare function ChartLegend(props: ChartLegendProps): react_jsx_runtime.JSX.Element;
-interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
+interface ChartLegendContentProps {
+    /** Classes for the row of items. */
+    className?: string | undefined;
     payload?: Array<{
         value?: string;
         type?: string;

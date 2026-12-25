@@ -204,6 +204,20 @@ Text and line colours can come from the theme of the application around yours. T
 
 The library also builds as browser modules with one compiled stylesheet, for a plain HTML page with an import map. The page needs no bundler and no Tailwind CSS. [docs/browser-modules.md](https://github.com/fx/ui/blob/main/docs/browser-modules.md) explains how to build and use them.
 
+## Cells for tx plugins
+
+A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` of this repository has functions for that too, without React: plain data in, one tx node or a list of ids out, in the colours of the tx theme.
+
+- `tabs` draws tabs in one row and marks the active one.
+- `wrap` breaks text into lines.
+- `keyHints` draws keys with what they do.
+- `table` draws rows in columns, with a head, an active row and scrolling.
+- `filter` finds the items that match a query, the best first.
+- `palette` draws the query and those items.
+- `markdown` draws Markdown, with lists, tables and links.
+
+[docs/cells.md](https://github.com/fx/ui/blob/main/docs/cells.md) explains how to install and call them. They are not in the npm package.
+
 ## Components
 
 [llms.txt](https://github.com/fx/ui/blob/main/llms.txt) describes every export in one plain-text file: each component with its props, the types, functions, utility classes and tokens. It is also in the npm package and beside the browser modules.
@@ -622,7 +636,7 @@ bun run test         # Run tests
 bun run lint         # Lint with Biome
 bun run tokens       # Regenerate the token CSS and reference from src/tokens/tokens.ts
 bun run utilities    # Regenerate the utility class reference from src/browser/utilities.ts
-bun run llms         # Regenerate llms.txt from the source and this file
+bun run llms         # Regenerate llms.txt from the source, this file and docs/cells.md
 bun run storybook    # Start Storybook dev server
 ```
 

@@ -1,12 +1,25 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import type * as React from 'react'
+import { useRender } from '@base-ui/react/use-render'
+import * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
+
+const PopoverAnchorContext = React.createContext<{
+  anchor: HTMLElement | null
+  setAnchor: React.Dispatch<React.SetStateAction<HTMLElement | null>>
+} | null>(null)
 
 // Popover Root
 /** A panel that opens beside its trigger, for more than a tooltip can hold. */
 function Popover(props: React.ComponentPropsWithRef<typeof BasePopover.Root>) {
-  return <BasePopover.Root data-slot="popover" {...props} />
+  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null)
+  const context = React.useMemo(() => ({ anchor, setAnchor }), [anchor])
+  return (
+    <PopoverAnchorContext.Provider value={context}>
+      <BasePopover.Root data-slot="popover" {...props} />
+    </PopoverAnchorContext.Provider>
+  )
 }
 
 // PopoverTrigger
@@ -14,13 +27,36 @@ interface PopoverTriggerProps extends React.ComponentPropsWithRef<typeof BasePop
 
 /** Goes in `Popover`: the button that opens it. */
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
-  return <BasePopover.Trigger data-slot="popover-trigger" className={cn(className)} {...props} />
+  return (
+    <BasePopover.Trigger
+      data-slot="popover-trigger"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
-// PopoverAnchor (plain div - Base UI Popover does not expose an Anchor primitive)
-/** A plain `<div>`. It does not move the popover, which stays at its trigger. */
-function PopoverAnchor({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="popover-anchor" className={cn(className)} {...props} />
+// PopoverAnchor (Base UI has no such part, but its positioner takes an element)
+/**
+ * Goes in `Popover`, outside `PopoverContent`: a `<div>` at which the popover opens, instead of at
+ * its trigger. Use one for each popover. Without it, or once it is gone, the popover is at its
+ * trigger.
+ */
+function PopoverAnchor({ className, ref, ...props }: React.ComponentPropsWithRef<'div'>) {
+  const setAnchor = React.useContext(PopoverAnchorContext)?.setAnchor
+  const register = React.useCallback(
+    (element: HTMLDivElement) => {
+      setAnchor?.(element)
+      // Another anchor may have taken its place by now.
+      return () => setAnchor?.((current) => (current === element ? null : current))
+    },
+    [setAnchor],
+  )
+  return useRender({
+    defaultTagName: 'div',
+    ref: [ref ?? null, register],
+    props: { 'data-slot': 'popover-anchor', className: cn(className), ...props },
+  })
 }
 
 // PopoverContent (Portal + Positioner + Popup + Arrow)
@@ -30,16 +66,17 @@ function PopoverContent({
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BasePopover.Popup>) {
+  const anchor = React.useContext(PopoverAnchorContext)?.anchor
   return (
     <BasePopover.Portal className={portalClasses}>
-      <BasePopover.Positioner>
+      <BasePopover.Positioner anchor={anchor}>
         <BasePopover.Popup
           data-slot="popover-content"
-          className={cn(
+          className={mergeClassName(
+            className,
             'z-[60] w-72 border bg-popover p-4 text-popover-foreground shadow-md outline-none transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-            className,
           )}
           {...props}
         >
@@ -71,7 +108,7 @@ function PopoverTitle({
   return (
     <BasePopover.Title
       data-slot="popover-title"
-      className={cn('text-sm font-semibold leading-none', className)}
+      className={mergeClassName(className, 'text-sm font-semibold leading-none')}
       {...props}
     />
   )
@@ -86,7 +123,7 @@ function PopoverDescription({
   return (
     <BasePopover.Description
       data-slot="popover-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={mergeClassName(className, 'text-sm text-muted-foreground')}
       {...props}
     />
   )

@@ -1,6 +1,7 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from './button'
 import { OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
@@ -92,7 +93,7 @@ function ConfirmDialog({
           data-slot="confirm-dialog"
           aria-describedby={describedBy}
           initialFocus={region.initialFocus}
-          className={cn(confirmDialogVariants({ size }), className)}
+          className={mergeClassName(className, confirmDialogVariants({ size }))}
         >
           <ScrollRegion
             ref={region.ref}

@@ -1,5 +1,6 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import type * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
@@ -14,7 +15,13 @@ interface DialogTriggerProps extends React.ComponentPropsWithRef<typeof BaseDial
 
 /** Goes in `Dialog`: the button that opens it. */
 function DialogTrigger({ className, ...props }: DialogTriggerProps) {
-  return <BaseDialog.Trigger data-slot="dialog-trigger" className={cn(className)} {...props} />
+  return (
+    <BaseDialog.Trigger
+      data-slot="dialog-trigger"
+      className={mergeClassName(className)}
+      {...props}
+    />
+  )
 }
 
 // DialogClose
@@ -23,7 +30,9 @@ function DialogClose({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseDialog.Close>) {
-  return <BaseDialog.Close data-slot="dialog-close" className={cn(className)} {...props} />
+  return (
+    <BaseDialog.Close data-slot="dialog-close" className={mergeClassName(className)} {...props} />
+  )
 }
 
 // DialogContent (Portal + Backdrop + Popup)
@@ -54,11 +63,11 @@ function DialogContent({
       <BaseDialog.Popup
         data-slot="dialog-content"
         initialFocus={region.initialFocus}
-        className={cn(
+        className={mergeClassName(
+          className,
           'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] auto-rows-[minmax(0,1fr)]! gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
           'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-          className,
         )}
         {...props}
       >
@@ -116,7 +125,7 @@ function DialogTitle({
   return (
     <BaseDialog.Title
       data-slot="dialog-title"
-      className={cn('text-lg font-semibold leading-none tracking-tight', className)}
+      className={mergeClassName(className, 'text-lg font-semibold leading-none tracking-tight')}
       {...props}
     />
   )
@@ -131,7 +140,7 @@ function DialogDescription({
   return (
     <BaseDialog.Description
       data-slot="dialog-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={mergeClassName(className, 'text-sm text-muted-foreground')}
       {...props}
     />
   )

@@ -762,8 +762,8 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "link" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
-    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React$1.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
@@ -7952,8 +7952,12 @@ interface PopoverTriggerProps extends React$1.ComponentPropsWithRef<typeof Popov
 }
 /** Goes in `Popover`: the button that opens it. */
 declare function PopoverTrigger({ className, ...props }: PopoverTriggerProps): react_jsx_runtime.JSX.Element;
-/** A plain `<div>`. It does not move the popover, which stays at its trigger. */
-declare function PopoverAnchor({ className, ...props }: React$1.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `Popover`, outside `PopoverContent`: a `<div>` at which the popover opens, instead of at
+ * its trigger. Use one for each popover. Without it, or once it is gone, the popover is at its
+ * trigger.
+ */
+declare function PopoverAnchor({ className, ref, ...props }: React$1.ComponentPropsWithRef<'div'>): React$1.ReactElement<unknown, string | React$1.JSXElementConstructor<any>>;
 /** Goes in `Popover`: the panel that it opens. */
 declare function PopoverContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof PopoverPopup>): react_jsx_runtime.JSX.Element;
 /** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
@@ -8239,14 +8243,12 @@ declare const toggleVariants: (props?: ({
     variant?: "default" | "outline" | null | undefined;
     size?: "default" | "sm" | "lg" | null | undefined;
 } & ClassProp) | undefined) => string;
-interface ToggleProps extends Omit<React$1.ComponentPropsWithRef<typeof Toggle$1>, 'className'>, VariantProps<typeof toggleVariants> {
-    className?: string | undefined;
+interface ToggleProps extends React$1.ComponentPropsWithRef<typeof Toggle$1>, VariantProps<typeof toggleVariants> {
 }
 /** A button that is either pressed or not. */
 declare function Toggle({ className, variant, size, ...props }: ToggleProps): react_jsx_runtime.JSX.Element;
 
-interface ToggleGroupProps<Value extends string = string> extends Omit<ToggleGroup$1.Props<Value>, 'className'>, VariantProps<typeof toggleVariants> {
-    className?: string | undefined;
+interface ToggleGroupProps<Value extends string = string> extends ToggleGroup$1.Props<Value>, VariantProps<typeof toggleVariants> {
     ref?: React$1.Ref<HTMLDivElement> | undefined;
 }
 /**
@@ -8265,9 +8267,14 @@ declare function ToggleGroupItem({ className, variant, size, ...props }: ToggleG
 
 interface TooltipProviderProps extends React$1.ComponentPropsWithRef<typeof TooltipProvider$1> {
 }
-/** Goes around several `Tooltip`s, so that right after one the next opens at once. */
-declare function TooltipProvider({ ...props }: TooltipProviderProps): react_jsx_runtime.JSX.Element;
+/**
+ * Goes around several `Tooltip`s, so that right after one the next opens at once. `delay` is the
+ * usual wait in milliseconds of those that set no `delayDuration`. Without it, that of a provider
+ * further out applies, or 0.
+ */
+declare function TooltipProvider({ delay, ...props }: TooltipProviderProps): react_jsx_runtime.JSX.Element;
 interface TooltipProps extends Omit<React$1.ComponentPropsWithRef<typeof TooltipRoot>, 'delay'> {
+    /** Default: the `delay` of the `TooltipProvider`, or 0. */
     delayDuration?: number;
 }
 /**
@@ -8278,7 +8285,7 @@ declare function Tooltip({ delayDuration, ...props }: TooltipProps): react_jsx_r
 interface TooltipTriggerProps extends React$1.ComponentPropsWithRef<typeof TooltipTrigger$1> {
 }
 /** Goes in `Tooltip`: the element that the hint is about, a button unless `render` replaces it. */
-declare function TooltipTrigger({ className, ...props }: TooltipTriggerProps): react_jsx_runtime.JSX.Element;
+declare function TooltipTrigger({ className, delay, ...props }: TooltipTriggerProps): react_jsx_runtime.JSX.Element;
 /** Goes in `Tooltip`: the hint itself, in a few words. */
 declare function TooltipContent({ className, children, ...props }: React$1.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
 

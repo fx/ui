@@ -1,4 +1,5 @@
 import { Progress as BaseProgress } from '@base-ui/react/progress'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 
 interface ProgressProps
@@ -21,7 +22,7 @@ function Progress({
     <BaseProgress.Root
       data-slot="progress"
       value={clampedValue}
-      className={cn('relative w-full', className)}
+      className={mergeClassName(className, 'relative w-full')}
       {...props}
     >
       <BaseProgress.Track
