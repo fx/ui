@@ -180,6 +180,7 @@ describe('Markdown with untrusted input', () => {
     ['an address with many closing brackets', `https://a.b/${many(')', 29_900)}`],
     ['addresses in brackets', many('(https://a.b)', 2200)],
     ['addresses that end at a bracket', many('www.a](', 4200)],
+    ['an address with many single quotes', `https://a.b/${many("a'", 14_900)}`],
     ['starts of email addresses in quotes', many("'a@b.", 5900)],
     ['an email address that looks like a version', `a@${many('1.1.', 7400)}`],
     ['starts of email addresses', many('a.a@', 7400)],
@@ -392,6 +393,12 @@ describe('Markdown', () => {
     ['写信给ada@example.com吧', ['mailto:ada@example.com']],
     ['https://b.com/佐々木・ア', ['https://b.com/佐々木・ア']],
     ['https://b.com/L’Équipe', ['https://b.com/L’Équipe']],
+    ["https://b.com/it's/c", ["https://b.com/it's/c"]],
+    ["'https://b.com/c','https://d.com'", ['https://b.com/c', 'https://d.com']],
+    ['‘https://b.com/c’—‘https://d.com.’', ['https://b.com/c', 'https://d.com']],
+    ['http://[::1]:3000/c', ['http://[::1]:3000/c']],
+    ['[see http://[::1]/c]', ['http://[::1]/c']],
+    ['https://[c](/d)', ['/d']],
     ['请打开“https://b.com/c”查看', ['https://b.com/c']],
     ['见https://b.com/c……然后', ['https://b.com/c']],
     ['见https://b.com/c——然后', ['https://b.com/c']],
@@ -445,6 +452,9 @@ describe('Markdown', () => {
     'ahttps://example.com',
     'https:// www. www..',
     'http://example.com:99999999',
+    'https://[x',
+    'https://[x]/a',
+    'https://[',
   ])('links nothing in %s', (source) => {
     expect(show(source).innerHTML).toBe(`<p>${source}</p>`)
   })

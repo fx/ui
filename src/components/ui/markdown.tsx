@@ -229,15 +229,18 @@ const start = /(?<![^\s\p{Ps}\p{Pi}\p{Lo}\u3001-\u30ff\uff01-\uff65<>"',;»—]|
 const emailAddress =
   /(?<mailto>mailto:)?[\w.+-]+@(?!v?\d+\.\d+\.)[\w-]+(?:\.[\w-]+)*\.(?:[a-z]{2,}|xn--[a-z\d-]+)(?![\p{Ll}\p{Lu}\p{M}\w@-]|\.[\p{L}\w-])/u
 const www = /(?<www>www\.)(?=[\p{L}\p{N}])/u
-const http = /(?<![a-z\d])https?:\/\/(?=[\p{L}\p{N}])/u
+const http = /(?<![a-z\d])https?:\/\/(?=[\p{L}\p{N}[])/u
 const addresses = new RegExp(
   `${start.source}(?:(?<email>${emailAddress.source})|${www.source})|${http.source}`,
   'gu',
 )
 
-/** Punctuation of Chinese and Japanese ends an address too, as these put no space after one. */
+/**
+ * Punctuation of Chinese and Japanese ends an address too, as these put no space after one. A
+ * single quote can also be an apostrophe.
+ */
 const webAddressEnd =
-  /[\s<>"“”„‟«»‹›…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/
+  /^(?:[\s<>"“”„‟«»‹›…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]|['’](?![\p{L}\p{N}]))/u
 
 /** Makes links of the bare addresses. */
 function renderText(text: string, context: Context) {
@@ -249,7 +252,7 @@ function renderText(text: string, context: Context) {
     let end = groups?.email ? index + found.length : findEnd(text, index)
     addresses.lastIndex = end
     // What ends the sentence, also in Arabic and Hindi.
-    while (/[!'*,.:;?_~‘’\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
+    while (/[!*,.:;?_~‘\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
     const value = text.slice(index, end)
     const scheme = groups?.www ? 'http://' : groups?.email && !groups.mailto ? 'mailto:' : ''
     parts.push(text.slice(done, index), {
@@ -272,7 +275,7 @@ function findEnd(text: string, start: number): number {
   let end = start
   for (; end < text.length; end++) {
     const char = text.charAt(end)
-    if (webAddressEnd.test(char)) break
+    if (webAddressEnd.test(text.slice(end, end + 2))) break
     if (/[([{]/.test(char)) open.push(brackets[char])
     else if (/[)\]}]/.test(char) && open.pop() !== char) break
   }
