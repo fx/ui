@@ -592,4 +592,4 @@ bun run storybook    # Start Storybook dev server
 
 ## License
 
-MIT
+[MIT](LICENSE)
