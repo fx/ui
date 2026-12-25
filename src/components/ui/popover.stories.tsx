@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 const meta: Meta<typeof Popover> = {
@@ -38,6 +38,21 @@ export const WithTooltip: Story = {
           <TooltipContent>Once a day</TooltipContent>
         </Tooltip>
         <Button variant="outline">Feed</Button>
+      </PopoverContent>
+    </Popover>
+  ),
+}
+
+/** The popover opens at the whole row, not at the button in it. */
+export const WithAnchor: Story = {
+  render: () => (
+    <Popover>
+      <PopoverAnchor className="flex w-96 items-center justify-between border p-2 text-sm">
+        Fern
+        <PopoverTrigger render={<Button variant="outline" />}>Edit</PopoverTrigger>
+      </PopoverAnchor>
+      <PopoverContent>
+        <p className="text-sm">Below the middle of the row.</p>
       </PopoverContent>
     </Popover>
   ),

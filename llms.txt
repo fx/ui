@@ -1694,9 +1694,9 @@ Base UI props: `closeDelay?: number`, `delay?: number`, `nativeButton?: boolean`
 
 ### PopoverAnchor
 
-A plain `<div>`. It does not move the popover, which stays at its trigger.
+Goes in `Popover`, outside `PopoverContent`: a `<div>` at which the popover opens, instead of at its trigger. Use one for each popover. Without it, or once it is gone, the popover is at its trigger.
 
-Extends `<div>`, without `ref`.
+Extends `<div>`.
 
 ### PopoverContent
 

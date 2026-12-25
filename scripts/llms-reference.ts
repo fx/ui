@@ -214,8 +214,13 @@ export function renderReference(
       if (ts.isJsxSpreadAttribute(node) && node.expression.getText() === rest.getText())
         target = describeTag(node.parent.parent.tagName)
       else if (ts.isCallExpression(node) && node.expression.getText() === 'useRender') {
-        const tag = node.getText().match(/defaultTagName: '(\w+)'/)?.[1]
-        target = { text: `${code(`<${tag}>`)}, or the element in ${code('render')}` }
+        const tag = code(`<${node.getText().match(/defaultTagName: '(\w+)'/)?.[1]}>`)
+        const [options] = node.arguments
+        const takesRender =
+          options &&
+          ts.isObjectLiteralExpression(options) &&
+          options.properties.some(({ name }) => name?.getText() === 'render')
+        target = { text: takesRender ? `${tag}, or the element in ${code('render')}` : tag }
       }
       ts.forEachChild(node, visit)
     }
