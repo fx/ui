@@ -3,7 +3,7 @@ import { Markdown } from '../../markdown'
 
 const constructs = `# Fern
 
-Keep it **moist**, but *never* wet. It likes ~~sun~~ shade, see [the shade list](#shade) or <https://example.com/ferns>. Run \`garden water --plant fern\` to log it.
+Keep it **moist**, but *never* wet. It likes ~~sun~~ shade, see [the shade list](#shade) or https://example.com/ferns. Run \`garden water --plant fern\` to log it.
 
 ## Tasks
 

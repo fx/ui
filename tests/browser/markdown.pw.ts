@@ -8,7 +8,11 @@ test('runs and loads nothing from untrusted text', async ({ page }) => {
   await expect(text.getByRole('heading')).toHaveText('Not harmful & readable')
   await expect(text).toContainText('<script>window.harmed = true</script>')
   await expect(text.locator('script, iframe, img, link, b')).toHaveCount(0)
-  await expect(text.getByRole('link')).toHaveText(['picture', 'link'])
+  await expect(text.getByRole('link')).toHaveText([
+    'picture',
+    'link',
+    'https://example.com/bare_link',
+  ])
   await expect(text).toContainText('script mixed entity line data reference javascript:window')
   await text.getByRole('link', { name: 'link', exact: true }).click()
   await expect(page).toHaveURL(/\/markdown\.html#there$/)
