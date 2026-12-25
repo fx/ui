@@ -111,6 +111,10 @@ test('submits a form with a select and a checkbox', async ({ page }) => {
 })
 
 test('draws a chart with its tooltip', async ({ page }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text())
+  })
   await page.goto('/charts.html')
   const bars = page.locator('.recharts-bar-rectangle')
   await expect(bars).toHaveCount(3)
@@ -124,6 +128,7 @@ test('draws a chart with its tooltip', async ({ page }) => {
     .evaluate((bar) => getComputedStyle(bar).fill)
   const indicator = tooltip.locator('[style*="--indicator-color"]')
   await expect(indicator).toHaveCSS('background-color', colour)
+  expect(warnings).toEqual([])
 })
 
 // Proves that the other tests would notice a blocked inline style.

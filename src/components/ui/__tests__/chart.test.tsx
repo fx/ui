@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
 import { render, screen, waitFor } from '@testing-library/react'
-import { Bar, BarChart } from 'recharts'
+import { Bar, BarChart, useChartHeight, useChartWidth } from 'recharts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type ChartConfig,
@@ -216,22 +216,26 @@ describe('ChartLegendContent', () => {
 })
 
 describe('content in a chart', () => {
+  let size = { width: 500, height: 300 }
   beforeEach(() => {
+    size = { width: 500, height: 300 }
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(private callback: ResizeObserverCallback) {}
         observe(target: Element) {
-          const contentRect = { width: 500, height: 300 }
-          this.callback([{ target, contentRect } as ResizeObserverEntry], this)
+          this.callback([{ target, contentRect: size } as ResizeObserverEntry], this)
         }
         unobserve() {}
         disconnect() {}
       },
     )
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 500, 300),
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 0, size.width, size.height),
     )
+    // Newer Recharts versions read these instead
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => size.width)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => size.height)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -267,5 +271,38 @@ describe('content in a chart', () => {
     expect(legend).not.toHaveClass('gap-4')
     for (const element of [tooltip, legend])
       expect(element.getAttributeNames().sort()).toEqual(['class', 'data-slot'])
+  })
+
+  it('is first drawn at the measured size, without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const drawn: string[] = []
+    function RecordSize() {
+      drawn.push(`${useChartWidth()}x${useChartHeight()}`)
+      return null
+    }
+    const { container } = render(
+      <ChartContainer config={testConfig}>
+        <BarChart data={testData}>
+          <RecordSize />
+        </BarChart>
+      </ChartContainer>,
+    )
+    const svg = container.querySelector('svg')
+    expect(svg).toHaveAttribute('width', '500')
+    expect(svg).toHaveAttribute('height', '300')
+    expect([...new Set(drawn)]).toEqual(['500x300'])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('still warns when the measured size is zero', () => {
+    size = { width: 0, height: 0 }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { container } = render(
+      <ChartContainer config={testConfig}>
+        <BarChart data={testData} />
+      </ChartContainer>,
+    )
+    expect(container.querySelector('svg')).toBeNull()
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('width(0) and height(0)')]])
   })
 })
