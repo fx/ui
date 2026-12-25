@@ -14,6 +14,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
@@ -215,6 +216,27 @@ function PlantPopover() {
   )
 }
 
+/** A popover at the name of a plant, not at its trigger, until the name is a plain element. */
+function AnchoredPopover() {
+  const [anchored, setAnchored] = useState(true)
+  return h(
+    Popover,
+    null,
+    h(
+      'div',
+      { className: 'flex gap-2' },
+      h(anchored ? PopoverAnchor : 'div', { id: 'plant-name', style: { width: '20rem' } }, 'Fern'),
+      h(PopoverTrigger, { render: h(Button) }, 'Edit'),
+    ),
+    h(
+      PopoverContent,
+      null,
+      h(PopoverTitle, null, 'Edit the fern'),
+      h(Button, { onClick: () => setAnchored(false) }, 'Leave the name'),
+    ),
+  )
+}
+
 function showActions() {
   for (const [title, label] of [
     ['Short label', 'Undo'],
@@ -277,6 +299,7 @@ function Page() {
     ),
     h(PlantMenu),
     h(PlantPopover),
+    h(AnchoredPopover),
     location.hash === '#welcome' && h(ToastOnMount),
     h(Toaster),
   )

@@ -1,14 +1,16 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { Bar, BarChart } from 'recharts'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type ChartConfig,
   ChartContainer,
   ChartContext,
+  ChartLegend,
   ChartLegendContent,
+  ChartTooltip,
   ChartTooltipContent,
 } from '../chart'
 
@@ -210,5 +212,60 @@ describe('ChartLegendContent', () => {
       </ChartContext.Provider>,
     )
     expect(container.querySelector('[data-slot="chart-legend-content"]')).toBeTruthy()
+  })
+})
+
+describe('content in a chart', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: ResizeObserverCallback) {}
+        observe(target: Element) {
+          const contentRect = { width: 500, height: 300 }
+          this.callback([{ target, contentRect } as ResizeObserverEntry], this)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 500, 300),
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps its class name and passes on nothing else from Recharts', async () => {
+    const { container } = render(
+      <ChartContainer config={testConfig}>
+        <BarChart data={testData}>
+          <ChartTooltip
+            active
+            defaultIndex={0}
+            isAnimationActive={false}
+            content={<ChartTooltipContent className="custom-tooltip px-7" />}
+          />
+          <ChartLegend content={<ChartLegendContent className="custom-legend gap-7" />} />
+          <Bar dataKey="value" isAnimationActive={false} />
+        </BarChart>
+      </ChartContainer>,
+    )
+    const find = (slot: string) =>
+      waitFor(() => {
+        const element = container.querySelector(`[data-slot="${slot}"]`)
+        expect(element).toBeInTheDocument()
+        return element as Element
+      })
+    const tooltip = await find('chart-tooltip-content')
+    expect(tooltip).toHaveClass('custom-tooltip', 'px-7', 'grid')
+    expect(tooltip).not.toHaveClass('px-2.5')
+    const legend = await find('chart-legend-content')
+    expect(legend).toHaveClass('custom-legend', 'gap-7', 'flex')
+    expect(legend).not.toHaveClass('gap-4')
+    for (const element of [tooltip, legend])
+      expect(element.getAttributeNames().sort()).toEqual(['class', 'data-slot'])
   })
 })

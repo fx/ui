@@ -1,6 +1,6 @@
 import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible'
 import type * as React from 'react'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 
 interface CollapsibleProps extends React.ComponentPropsWithRef<typeof BaseCollapsible.Root> {}
 
@@ -22,12 +22,15 @@ interface CollapsibleContentProps
 
 /** Goes in `Collapsible`: what the button opens and closes. */
 function CollapsibleContent({ className, ...props }: CollapsibleContentProps) {
-  const mergedClassName = cn(
-    'overflow-hidden motion-safe:data-open:animate-collapsible-down motion-safe:data-closed:animate-collapsible-up',
-    className,
-  )
   return (
-    <BaseCollapsible.Panel data-slot="collapsible-content" className={mergedClassName} {...props} />
+    <BaseCollapsible.Panel
+      data-slot="collapsible-content"
+      className={mergeClassName(
+        className,
+        'overflow-hidden motion-safe:data-open:animate-collapsible-down motion-safe:data-closed:animate-collapsible-up',
+      )}
+      {...props}
+    />
   )
 }
 

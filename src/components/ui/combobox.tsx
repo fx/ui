@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { cva } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
@@ -267,7 +268,7 @@ function ComboboxSearch({ className, ...props }: ComboboxSearchProps) {
       <BaseCombobox.Input
         autoFocus
         {...props}
-        className={cn(searchInputVariants({ size }), className)}
+        className={mergeClassName(className, searchInputVariants({ size }))}
       />
     </div>
   )
@@ -290,7 +291,7 @@ function ComboboxContent({ className, children, portal = true, ...props }: Combo
     >
       <BaseCombobox.Popup
         data-slot="combobox-content"
-        className={cn(contentVariants({ variant }), className)}
+        className={mergeClassName(className, contentVariants({ variant }))}
         {...props}
       >
         {children}
@@ -328,7 +329,7 @@ function ComboboxEmpty({
   return (
     <BaseCombobox.Empty
       data-slot="combobox-empty"
-      className={cn(emptyVariants({ size: useSize() }), className)}
+      className={mergeClassName(className, emptyVariants({ size: useSize() }))}
       {...props}
     >
       {children ?? 'No results found.'}
@@ -344,7 +345,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
   return (
     <BaseCombobox.Item
       data-slot="combobox-item"
-      className={cn(itemVariants({ size }), className)}
+      className={mergeClassName(className, itemVariants({ size }))}
       {...props}
     >
       <BaseCombobox.ItemIndicator className={indicatorVariants({ size })}>
@@ -361,7 +362,11 @@ function ComboboxGroup({
   ...props
 }: React.ComponentPropsWithRef<typeof BaseCombobox.Group>) {
   return (
-    <BaseCombobox.Group data-slot="combobox-group" className={cn('py-1', className)} {...props} />
+    <BaseCombobox.Group
+      data-slot="combobox-group"
+      className={mergeClassName(className, 'py-1')}
+      {...props}
+    />
   )
 }
 
@@ -373,7 +378,7 @@ function ComboboxLabel({
   return (
     <BaseCombobox.GroupLabel
       data-slot="combobox-label"
-      className={cn(labelVariants({ size: useSize() }), className)}
+      className={mergeClassName(className, labelVariants({ size: useSize() }))}
       {...props}
     />
   )
@@ -430,7 +435,7 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
   return (
     <BaseCombobox.Chip
       data-slot="combobox-chip"
-      className={cn(chipVariants({ size }), className)}
+      className={mergeClassName(className, chipVariants({ size }))}
       {...props}
       {...(inputDisabled && { 'aria-disabled': true })}
       onKeyDown={(event) => {

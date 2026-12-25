@@ -442,6 +442,26 @@ test('opens a usable dialog from a popover', async ({ page }) => {
   await expect(popover).toBeVisible()
 })
 
+test('puts a popover at its anchor, and without one at its trigger', async ({ page }) => {
+  await page.goto('/overlays.html')
+  const trigger = button(page, 'Edit')
+  const popover = page.locator('[data-slot=popover-content]')
+  const expectAt = (element: Locator) =>
+    expect(async () => {
+      const [at, popup] = [await box(element), await box(popover)]
+      expect(Math.abs(at.x + at.width / 2 - (popup.x + popup.width / 2))).toBeLessThan(2)
+      const gap = Math.min(Math.abs(popup.y - at.bottom), Math.abs(at.y - popup.bottom))
+      expect(gap).toBeLessThan(2)
+    }).toPass({ timeout: 5000 })
+
+  await trigger.click()
+  await expect(popover).toBeVisible()
+  await settled(popover)
+  await expectAt(page.locator('#plant-name'))
+  await button(popover, 'Leave the name').click()
+  await expectAt(trigger)
+})
+
 test('copies with the function of the page, within the click', async ({ page }) => {
   await page.goto('/overlays.html')
   await page.locator('#copies').getByRole('button').click()

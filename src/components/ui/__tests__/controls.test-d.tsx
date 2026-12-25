@@ -65,14 +65,20 @@ describe('ToggleGroup values', () => {
   })
 })
 
-describe('toggle class names', () => {
-  it('accepts only strings', () => {
+describe('class names', () => {
+  it('accepts strings and functions of the state', () => {
     assertType(<Toggle className="custom" />)
-    // @ts-expect-error functions are not supported
-    assertType(<Toggle className={() => 'custom'} />)
-    // @ts-expect-error functions are not supported
-    assertType(<ToggleGroup className={() => 'custom'} />)
-    // @ts-expect-error functions are not supported
-    assertType(<ToggleGroupItem value="left" className={() => 'custom'} />)
+    assertType(<Toggle className={({ pressed }) => (pressed ? 'custom' : undefined)} />)
+    assertType(<ToggleGroup className={({ multiple }) => (multiple ? 'custom' : undefined)} />)
+    assertType(
+      <ToggleGroupItem
+        value="left"
+        className={({ pressed }) => (pressed ? 'custom' : undefined)}
+      />,
+    )
+    // @ts-expect-error a toggle has no such state
+    assertType(<Toggle className={({ checked }) => (checked ? 'custom' : undefined)} />)
+    // @ts-expect-error the function returns a class name
+    assertType(<Toggle className={({ pressed }) => pressed} />)
   })
 })

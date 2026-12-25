@@ -59,7 +59,7 @@ const renderNotes = (variantProps: Reference['variantProps']) => `# How to read 
 Import each name from the path in the title of its part. A \`##\` title is one module, and each \`###\` title below it has the names that it exports. A component stands together with the type of its props.
 
 - "Extends \`<div>\`" means that the component also takes the props of that element or component and passes them on: for an element \`className\`, \`style\`, \`ref\` and \`children\` too. A prop after "without" is not in its type.
-- Classes in \`className\` win over conflicting ones of the component. Pass it as text: Base UI's types also allow a function, but most components ignore it.
+- Classes in \`className\` win over conflicting ones of the component. A function that takes the state and returns them works where the type allows one. Give it to the component itself, not to the element in \`render\`: Base UI joins a function there as text.
 - "Base UI props" are those that the Base UI part adds. A part that draws an element also takes \`render\`, which replaces the element. Rare props are left out: see the page of the primitive at \`https://base-ui.com/react/components/\`.
 - \`nativeButton\` says whether the element in \`render\` is a \`<button>\`.
 - \`EventDetails\` is an object of Base UI about the change. It has the \`reason\` and the \`event\`. In \`onOpenChange\`, \`onValueChange\` and the like, its \`cancel()\` stops the component from changing its own state.

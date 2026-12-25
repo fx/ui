@@ -1,4 +1,4 @@
-import { ChartTooltipContent } from '../dist/charts.js'
+import { ChartLegendContent, ChartTooltipContent } from '../dist/charts.js'
 import {
   Board,
   CollapsibleTrigger,
@@ -14,12 +14,15 @@ import {
 const example = (
   <>
     <ChartTooltipContent
+      className="px-4"
       label={0}
       labelFormatter={(label, payload) => `${label}: ${payload.length}`}
       formatter={(value, name, item, index, payload) =>
         `${value} ${name} ${item.dataKey} ${index} ${payload?.value}`
       }
     />
+    {/* @ts-expect-error the content takes no other props of an element */}
+    <ChartLegendContent className="gap-2" id="legend" />
     <Progress trackClassName="h-1" indicatorClassName="bg-foreground" />
     <SheetContent side="bottom" flush showCloseButton={false} />
     <Page title="Plants">

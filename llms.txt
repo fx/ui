@@ -586,7 +586,7 @@ Clips content taller than `maxHeight` (default `20rem`) behind a fade (`fadeFrom
 Import each name from the path in the title of its part. A `##` title is one module, and each `###` title below it has the names that it exports. A component stands together with the type of its props.
 
 - "Extends `<div>`" means that the component also takes the props of that element or component and passes them on: for an element `className`, `style`, `ref` and `children` too. A prop after "without" is not in its type.
-- Classes in `className` win over conflicting ones of the component. Pass it as text: Base UI's types also allow a function, but most components ignore it.
+- Classes in `className` win over conflicting ones of the component. A function that takes the state and returns them works where the type allows one. Give it to the component itself, not to the element in `render`: Base UI joins a function there as text.
 - "Base UI props" are those that the Base UI part adds. A part that draws an element also takes `render`, which replaces the element. Rare props are left out: see the page of the primitive at `https://base-ui.com/react/components/`.
 - `nativeButton` says whether the element in `render` is a `<button>`.
 - `EventDetails` is an object of Base UI about the change. It has the `reason` and the `event`. In `onOpenChange`, `onValueChange` and the like, its `cancel()` stops the component from changing its own state.
@@ -1694,9 +1694,9 @@ Base UI props: `closeDelay?: number`, `delay?: number`, `nativeButton?: boolean`
 
 ### PopoverAnchor
 
-A plain `<div>`. It does not move the popover, which stays at its trigger.
+Goes in `Popover`, outside `PopoverContent`: a `<div>` at which the popover opens, instead of at its trigger. Use one for each popover. Without it, or once it is gone, the popover is at its trigger.
 
-Extends `<div>`, without `ref`.
+Extends `<div>`.
 
 ### PopoverContent
 
@@ -2157,13 +2157,13 @@ A short hint for the element that has the pointer or the focus. `delayDuration` 
 
 Extends Base UI `Tooltip.Root`, without `delay`.
 
-- `delayDuration?: number = 0`
+- `delayDuration?: number` Default: the `delay` of the `TooltipProvider`, or 0.
 
 Base UI props: `defaultOpen?: boolean`, `disableHoverablePopup?: boolean`, `disabled?: boolean`, `onOpenChange?: (open: boolean, eventDetails: EventDetails) => void`, `open?: boolean`, `trackCursorAxis?: 'both' | 'none' | 'x' | 'y'`
 
 ### TooltipProvider, TooltipProviderProps
 
-Goes around several `Tooltip`s, so that right after one the next opens at once.
+Goes around several `Tooltip`s, so that right after one the next opens at once. `delay` is the usual wait in milliseconds of those that set no `delayDuration`. Without it, that of a provider further out applies, or 0.
 
 Extends Base UI `Tooltip.Provider`.
 
@@ -2237,8 +2237,9 @@ interface ChartTooltipPayload {
 
 The default `content` of `ChartTooltip`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
-Takes only the props below and `className`.
+Takes only the props below.
 
+- `className?: string` Classes for the box around the content.
 - `active?: boolean`
 - `payload?: ChartTooltipPayload[]`
 - `label?: string | number`
@@ -2260,8 +2261,9 @@ Extends `Legend` of recharts, with the props of `LegendProps`.
 
 The default `content` of `ChartLegend`. Pass one yourself to set its props. It only works in `ChartContainer`.
 
-Takes only the props below and `className`.
+Takes only the props below.
 
+- `className?: string` Classes for the row of items.
 - `payload?: Array<{ value?: string; type?: string; id?: string; dataKey?: string | number; color?: string }>`
 - `nameKey?: string`
 - `hideIcon?: boolean = false`

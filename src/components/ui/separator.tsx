@@ -1,5 +1,5 @@
 import { Separator as BaseSeparator } from '@base-ui/react/separator'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 
 interface SeparatorProps extends React.ComponentPropsWithRef<typeof BaseSeparator> {
   orientation?: 'horizontal' | 'vertical'
@@ -11,10 +11,10 @@ function Separator({ className, orientation = 'horizontal', ...props }: Separato
     <BaseSeparator
       orientation={orientation}
       data-slot="separator"
-      className={cn(
+      className={mergeClassName(
+        className,
         'shrink-0 bg-border',
         orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px',
-        className,
       )}
       {...props}
     />

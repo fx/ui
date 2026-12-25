@@ -92,7 +92,10 @@ interface ChartTooltipPayload {
   fill?: string
 }
 
-interface ChartTooltipContentProps extends React.HTMLAttributes<HTMLDivElement> {
+// Takes no other props of an element: Recharts adds its own to the content, which are not for one.
+interface ChartTooltipContentProps {
+  /** Classes for the box around the content. */
+  className?: string | undefined
   active?: boolean
   payload?: ChartTooltipPayload[]
   label?: string | number
@@ -206,7 +209,10 @@ function ChartLegend(props: ChartLegendProps) {
 }
 
 // ChartLegendContent
-interface ChartLegendContentProps extends React.HTMLAttributes<HTMLDivElement> {
+// Takes no other props of an element, like the content of the tooltip.
+interface ChartLegendContentProps {
+  /** Classes for the row of items. */
+  className?: string | undefined
   payload?: Array<{
     value?: string
     type?: string

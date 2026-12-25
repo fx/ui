@@ -1,6 +1,6 @@
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { type Ref, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { mergeClassName } from '@/lib/class-name'
 
 type SliderProps<Value extends number | readonly number[] = number> = Omit<
   BaseSlider.Root.Props<Value>,
@@ -49,12 +49,10 @@ function Slider<Value extends number | readonly number[] = number>({
       onValueChange={(value, details) => onValueChange?.(normalizeValue(value), details)}
       onValueCommitted={(value, details) => onValueCommitted?.(normalizeValue(value), details)}
       data-slot="slider"
-      className={(state) =>
-        cn(
-          'relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50 data-[orientation=vertical]:h-48 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
-          typeof className === 'function' ? className(state) : className,
-        )
-      }
+      className={mergeClassName(
+        className,
+        'relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50 data-[orientation=vertical]:h-48 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
+      )}
     >
       <BaseSlider.Control
         data-slot="slider-control"
