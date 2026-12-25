@@ -214,6 +214,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 - `table` draws rows in columns, with a head, an active row and scrolling.
 - `filter` finds the items that match a query, the best first.
 - `palette` draws the query and those items.
+- `markdown` draws Markdown, with lists, tables and links.
 
 [docs/cells.md](https://github.com/fx/ui/blob/main/docs/cells.md) explains how to install and call them. They are not in the npm package.
 

@@ -1,6 +1,6 @@
 # Cells for tx plugins
 
-A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` provides functions that build parts of such a screen: `tabs`, `wrap`, `keyHints`, `table` and `palette`. Each takes one object of plain data and returns one tx node, which you place in your own. `filter` finds and ranks the items that a `palette` shows, and returns their ids. The colours come from the theme of tx.
+A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The plugin `ui` provides functions that build parts of such a screen: `tabs`, `wrap`, `keyHints`, `table`, `palette` and `markdown`. Each takes one object of plain data and returns one tx node, which you place in your own. `filter` finds and ranks the items that a `palette` shows, and returns their ids. The colours come from the theme of tx.
 
 They are not in the npm package.
 
@@ -93,7 +93,7 @@ Ask once for each change of your data or of the width, and keep the answer. Neve
 The functions only draw. These stay in your plugin:
 
 - **State.** Which tab, row or item is active, the query, and which part of a long result you show.
-- **Keys, clicks and focus.** Handle them in `key` and `event`. Give every click target a key that does the same.
+- **Keys, clicks and focus.** Handle them in `key` and `event`. Give every target with a click id a key that does the same. The links that `markdown` can open have no id: tx opens them itself, with the mouse only.
 - **Timing.** An answer can arrive after a newer question. Drop it, as the example does with `asked`.
 - **Errors.** A call rejects when a request is wrong or tx cannot run `ui`. Catch it, because an uncaught rejection ends your plugin.
 - **Placement.** Put the node where you want it, and give the functions the width that they have there.
@@ -106,8 +106,8 @@ You can rely on the `type` of a result, its `height`, the `width` that you asked
 - A member of the wrong type throws, for example `tabs: width must be a whole number above 0`. Members that a function does not know are ignored.
 - Text that is cut ends in `…`. A tab or line break in a label becomes a space, and other control characters go.
 - Widths are those of tx. Most characters take one cell, East Asian wide characters and most emoji take two, and most combining marks take none.
-- `click` is a prefix for click ids. With `click: 'tab:'`, a click on the tab `beds` reports the id `tab:beds`. Without it, nothing is clickable. An `id` that is needed must not be empty.
-- A result can have at most 1,000,000 bytes as JSON in UTF-8, because tx takes no more than 1,048,576. A larger one throws. It takes thousands of tabs or cells, or a very long `click`, to get there.
+- `click` is a prefix for click ids. With `click: 'tab:'`, a click on the tab `beds` reports the id `tab:beds`. Without it, nothing has a click id. The links that `markdown` can open need no `click`. An `id` that is needed must not be empty.
+- A result can have at most 1,000,000 bytes as JSON in UTF-8, because tx takes no more than 1,048,576. A larger one throws. It takes thousands of tabs, cells or rows, or a very long `click` or address, to get there.
 
 ### tabs
 
@@ -216,6 +216,36 @@ Returns a column with one child for each row. The first has the query and a care
 - Only items are clickable, not the titles.
 - The limits are those of `filter`, and `placeholder` and `empty` count too. At most 1,000 rows are drawn at once.
 
+### markdown
+
+```ts
+const notes = await ui.markdown({
+  text: '# Garden\n\n- [x] Sow *peas*\n- [ ] Read [the guide](https://example.com/guide)',
+  width: 40,
+})
+
+const top = 0 // The first row to show, which you change in `key`
+const children = notes.children.slice(top, top + 10)
+const node: Node = { ...notes, children, height: children.length }
+```
+
+Returns a column with one child for each row, and an empty row between two blocks. It does not scroll by itself. Keep the result, show a part of its `children` as above, and set `height` to their number.
+
+It reads Markdown as [CommonMark](https://spec.commonmark.org/0.31.2/) does, with the tables, task lists and strikethrough of GitHub. These parts are different:
+
+- **HTML** is text, and so are links and images by reference, such as `[guide][1]`, with the lines that define them.
+- **Links.** An `http`, `https` or `mailto` address becomes a link when tx surely accepts it: the host is a name in ASCII letters or an IPv4 address, there is no user name, and it has at most 2,048 characters. Any other link shows as its text with the address in parentheses, like `the shed (docs/shed.md)`. tx opens links with the mouse, and there are no keys for them.
+- **Bare addresses** that start with `http://` or `https://` are links too.
+- **Images** are links with their description as the text. Without one, they show the address.
+- **Titles** of links and the language of code are not shown.
+- **Characters by name.** Only the common ones are known, such as `&amp;` and `&nbsp;`. Those with a number all work.
+- **Depth.** Quotes and list items can be 16 levels deep. The signs of deeper ones are text. An address can have eight levels of parentheses.
+- **Tabs** in code become spaces: up to the next multiple of four at the start of a line, and one elsewhere.
+
+Lines break as in `wrap`, also in code. The cells of a table wrap too. When its columns do not fit as they are, nor with three cells for each and two between them, each row becomes text with `|` between the cells. The sign of a list or a quote goes when fewer than three cells are left beside it. A line between two blocks is at most 80 cells long.
+
+Text can have up to 20,000 UTF-16 units; longer text throws. So does a result with more than 5,000 rows, or with a long address on hundreds of rows. Then use a larger `width` or a shorter text.
+
 ## Colours
 
 The nodes name [roles of the tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md) in `variable`, never a colour. They are the roles that the [design tokens](tokens.md#host-theme) of the web components follow.
@@ -223,9 +253,10 @@ The nodes name [roles of the tx theme](https://github.com/fx/tx/blob/main/docs/s
 | Role | Used for |
 | --- | --- |
 | `cursor` | The active tab, row or item, and the caret |
-| `strong` | The active tab, row or item with `focused: false` |
-| `muted` | The other tabs, hints of items, placeholders and empty texts |
-| `chrome` | Key hints, table heads, titles of groups, the sign before a query, and the marks for more tabs or rows |
+| `strong` | The active tab, row or item with `focused: false`, and headings, emphasis and links in Markdown |
+| `muted` | The other tabs, hints of items, placeholders, empty texts, and code and strikethrough in Markdown |
+| `chrome` | Key hints, table heads, titles of groups, the sign before a query, the marks for more tabs or rows, and quote signs and lines in Markdown |
+| `marker` | Bullets, numbers and boxes of lists in Markdown |
 
 ## When tx has it already
 

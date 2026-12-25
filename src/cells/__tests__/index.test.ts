@@ -38,6 +38,7 @@ describe('the provided functions', () => {
       'table',
       'filter',
       'palette',
+      'markdown',
     ])
   })
 
@@ -80,6 +81,9 @@ describe('the provided functions', () => {
       },
     ],
     ['palette', { query: '👍\ud83d', items: [], width: 9, height: 2, empty: '\ud83d' }],
+    ['markdown', { text: '# \ud83d\n- `\ud83d`\n\na|\ud83d\n-|-\n*\udc4d*|&#xd83d;', width: 7 }],
+    ['markdown', { text: '- [\ud83d](https://example.com/\ud83d)', width: 1 }],
+    ['markdown', { text: '', width: 1 }],
     [
       'palette',
       {
@@ -197,6 +201,13 @@ describe('the provided functions', () => {
       'items[0].hint must be text',
     ],
     ['palette', { query: '', items, width: 9 }, 'height must be a whole number above 0'],
+    ['markdown', { width: 9 }, 'text must be text'],
+    ['markdown', { text: '' }, 'width must be a whole number above 0'],
+    [
+      'markdown',
+      { text: 'a'.repeat(20_001), width: 9 },
+      'text must be at most 20,000 UTF-16 units long',
+    ],
   ])('%s refuses %j', (name, request, message) => {
     expect(() => run(name, request)).toThrow(new Error(`${name}: ${message}`))
   })
@@ -206,6 +217,7 @@ describe('the provided functions', () => {
     expect(() => run('keyHints', { hints: [{ ...hints[0], id: '' }] })).not.toThrow()
     expect(() => run('wrap', { text: 'a'.repeat(50_000), width: 9 })).not.toThrow()
     expect(() => run('table', { columns, rows: [{ id: '', cells: [] }], width: 9 })).not.toThrow()
+    expect(() => run('markdown', { text: 'a'.repeat(20_000), width: 9 })).not.toThrow()
   })
 
   const tooLong = 'the texts together must be at most 50,000 UTF-16 units long'
@@ -339,6 +351,24 @@ describe('the provided functions', () => {
     const most = Math.floor((1_000_000 - bytesWith('')) / 2)
     expect(bytesWith(prefixOf(most))).toBeGreaterThan(999_997)
     expect(() => bytesWith(prefixOf(most + 1))).toThrow('the result is too large')
+  })
+
+  it('markdown refuses text that has too many rows', () => {
+    const draw = (count: number) => run('markdown', { text: 'a '.repeat(count), width: 1 })
+    expect(draw(5_000)).toMatchObject({ height: 5_000 })
+    expect(() => draw(5_001)).toThrow('markdown: the result is too large')
+  })
+
+  it('markdown refuses an address that makes the result too large', () => {
+    const address = `https://example.com/${'a'.repeat(2_000)}`
+    const draw = (width: number) =>
+      run('markdown', { text: `[${'a '.repeat(2_000)}](${address})`, width })
+    expect(() => draw(20)).not.toThrow()
+    const start = performance.now()
+    expect(() => draw(1)).toThrow(
+      new Error('markdown: the result is too large, so use a larger width or a shorter text'),
+    )
+    expect(performance.now() - start).toBeLessThan(5_000)
   })
 
   it('filter refuses ids that make the result too large', () => {

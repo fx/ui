@@ -4,6 +4,7 @@ import type {
   Cells,
   FilterRequest,
   KeyHintsRequest,
+  MarkdownRequest,
   PaletteRequest,
   Role,
   Row,
@@ -15,6 +16,7 @@ import type {
 } from './api.ts'
 import { filter } from './filter.ts'
 import { keyHints } from './key-hints.ts'
+import { markdown, tooLarge } from './markdown.ts'
 import { palette } from './palette.ts'
 import { table } from './table.ts'
 import { tabs } from './tabs.ts'
@@ -58,6 +60,7 @@ const kinds = {
 type Members = Record<string, keyof typeof kinds | `${keyof typeof kinds}?`>
 
 const maxText = 50_000
+const maxMarkdown = 20_000
 const maxEntries = 5_000
 const maxColumns = 1_000
 const maxCells = 10_000
@@ -101,10 +104,8 @@ function bytesOf(value: unknown): number {
 }
 
 function checkResult(owner: string, bytes: number): void {
-  assert(
-    bytes <= maxResult,
-    `${owner}: the result is too large, so ask for fewer rows or use shorter ids`,
-  )
+  const other = 'the result is too large, so ask for fewer rows or use shorter ids'
+  assert(bytes <= maxResult, `${owner}: ${owner === 'markdown' ? tooLarge : other}`)
 }
 
 /**
@@ -245,5 +246,12 @@ tx.provide({
     const request = value as PaletteRequest
     checkItems('palette', request, lengthOf(request.placeholder) + lengthOf(request.empty))
     return finish('palette', palette(withoutPrefix(request)), request.click)
+  },
+  markdown: (_call, value) => {
+    check('markdown', value, { text: 'text', width: 'size' })
+    const request = value as MarkdownRequest
+    const isShort = request.text.length <= maxMarkdown
+    assert(isShort, 'markdown: text must be at most 20,000 UTF-16 units long')
+    return finish('markdown', markdown(request))
   },
 })

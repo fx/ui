@@ -13,8 +13,8 @@ function canBreak(before: string, cellsBefore: number, after: string, cells: num
   return cells === 2 && isWord(before) && (isOpening(after) || !isPunctuation(after))
 }
 
-/** The lines of a text without line breaks, one at a time. */
-function* linesOf(text: string, space: number): Generator<string> {
+/** Where the lines of a text without line breaks start and end, one at a time. */
+export function* linesOf(text: string, space: number): Generator<[start: number, end: number]> {
   let start = 0
   let used = 0
   /** Where the next line can start, and the cells in this line before that. */
@@ -24,11 +24,11 @@ function* linesOf(text: string, space: number): Generator<string> {
   let before = ''
   let cellsBefore = 0
 
-  /** The text from the start of the line. One wide character can be more than fits. */
-  const line = (end: number) => {
-    const found = trimEnd(text.slice(start, end))
-    return space === 1 ? cut(found, space) : found
-  }
+  /** The line up to a place, without the spaces before it. */
+  const line = (end: number): [number, number] => [
+    start,
+    start + trimEnd(text.slice(start, end)).length,
+  ]
 
   for (const cluster of clusters(text)) {
     const size = cells(cluster)
@@ -41,7 +41,7 @@ function* linesOf(text: string, space: number): Generator<string> {
       if (used + size > space && next > start) {
         // An indent with no room for a word after it goes.
         const found = line(next)
-        if (found !== '') yield found
+        if (found[1] > start) yield found
         start = next
         used -= usedBefore
       }
@@ -62,13 +62,18 @@ function* linesOf(text: string, space: number): Generator<string> {
 export function wrap({ text, width, rows = Number.POSITIVE_INFINITY }: WrapRequest): Text {
   const kept: string[] = []
   const paragraphs = text.split(/\r\n|[\n\r]/)
-  fill: for (const paragraph of paragraphs)
-    for (const line of linesOf(clean(paragraph), width)) {
+  fill: for (const paragraph of paragraphs) {
+    const cleaned = clean(paragraph)
+    for (const [start, end] of linesOf(cleaned, width)) {
+      // One wide character can be more than fits.
+      const found = cleaned.slice(start, end)
+      const line = width === 1 ? cut(found, width) : found
       if (kept.length < rows) kept.push(line)
       else if (line !== '') {
         kept.push(cut(`${kept.pop()}…`, width))
         break fill
       }
     }
+  }
   return { type: 'text', text: kept.join('\n'), width, height: kept.length }
 }
