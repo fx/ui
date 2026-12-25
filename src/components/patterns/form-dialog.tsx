@@ -258,7 +258,8 @@ function FormDialogForm({
       >
         {fields.map((field) => (
           <FormDialogField
-            key={field.name}
+            // A new control when it is disabled, so that it shows the default value that it submits.
+            key={`${field.name} ${field.type !== 'custom' && Boolean(field.disabled)}`}
             field={field}
             value={currentValue(field)}
             onValueChange={(value) =>

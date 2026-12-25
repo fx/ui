@@ -202,6 +202,31 @@ describe('FormDialog fields that change while it is open', () => {
     error.mockRestore()
   })
 
+  it('shows and submits the defaults of fields that were edited before they were disabled', async () => {
+    const fields = (disabled: boolean): FormField[] => [
+      { name: 'name', label: 'Name', disabled },
+      { name: 'light', label: 'Light', type: 'select', options: light, disabled },
+      { name: 'edible', label: 'Edible', type: 'checkbox', disabled },
+    ]
+    const defaultValues = { name: 'Fern', light: 'low', edible: true }
+    const { onSubmit, update } = setup({ fields: fields(false), defaultValues })
+    const select = () => screen.getByRole('combobox', { name: 'Light' })
+    await open()
+    type(textbox('Name'), 'Moss')
+    fireEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(select())
+    await userEvent.click(await screen.findByRole('option', { name: 'Full sun' }))
+    expect(select()).toHaveTextContent('Full sun')
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+
+    update({ fields: fields(true) })
+    expect(textbox('Name')).toHaveValue('Fern')
+    expect(select()).toHaveTextContent('Shade lover')
+    expect(screen.getByRole('checkbox')).toBeChecked()
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(defaultValues)
+  })
+
   it('submits the default of a custom field that was edited before it was disabled', async () => {
     const shade = everyField[8]
     const { onSubmit, update } = setup({ fields: [shade], defaultValues: { shade: 3 } })
