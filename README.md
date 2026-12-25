@@ -15,8 +15,28 @@ React component library built on Base UI primitives, Tailwind CSS v4, and neutra
 
 ## Installation
 
+The package is on [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry), which asks for a token with `read:packages` even for public packages. Put both in your `.npmrc`, with the token in an environment variable:
+
+```ini
+@fx:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
 ```sh
-bun add @fx/ui
+bun add @fx/ui react react-dom
+bun add --dev tailwindcss @tailwindcss/vite
+```
+
+It needs React 19 and Tailwind CSS v4. With Vite, add its plugin beside those that you have:
+
+```ts
+// vite.config.ts
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [tailwindcss()],
+})
 ```
 
 ## Setup
@@ -66,7 +86,7 @@ export default function App() {
 
 ### Tailwind CSS plugin
 
-If you use `@tailwindcss/vite` or `@tailwindcss/postcss` in your project, it will process the CSS automatically — no additional Tailwind configuration is needed.
+Once `@tailwindcss/vite` is in `vite.config.ts`, as shown under Installation, it processes the CSS. A build with PostCSS uses `@tailwindcss/postcss` instead. No other Tailwind configuration is needed.
 
 ### Typography (prose classes)
 
@@ -188,8 +208,8 @@ The library also builds as browser modules with one compiled stylesheet, for a p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose |
-| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
+| **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
@@ -499,6 +519,19 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
   <ToggleGroupItem value="left">Left</ToggleGroupItem>
   <ToggleGroupItem value="right">Right</ToggleGroupItem>
 </ToggleGroup>
+```
+
+### Date ranges
+
+`DateRangeFields` is two native date inputs under one legend. The value is `{ from, to }`, with dates such as `2026-03-14` or `''` for none. It accepts any order, so check it yourself and pass a message as `error`.
+
+```tsx
+<DateRangeFields
+  legend="Planted"
+  value={range}
+  onChange={setRange}
+  error={range.from && range.to && range.from > range.to ? 'The end is before the start' : undefined}
+/>
 ```
 
 ### Copy buttons
