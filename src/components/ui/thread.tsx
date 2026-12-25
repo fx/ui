@@ -24,6 +24,7 @@ interface ThreadItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
   ref?: React.Ref<HTMLLIElement>
 }
 
+/** Goes in `Thread`, around a `Comment`, a `ThreadExpander` or anything else in the list. */
 function ThreadItem({ className, ref, ...props }: ThreadItemProps) {
   return <li ref={ref} data-slot="thread-item" className={cn('min-w-0', className)} {...props} />
 }

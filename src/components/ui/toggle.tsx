@@ -31,6 +31,7 @@ interface ToggleProps
   className?: string | undefined
 }
 
+/** A button that is either pressed or not. */
 function Toggle({ className, variant, size, ...props }: ToggleProps) {
   return (
     <BaseToggle

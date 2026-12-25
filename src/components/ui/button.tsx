@@ -35,12 +35,10 @@ const buttonVariants = cva(
   },
 )
 
-/**
- * Base UI types its button props as a union discriminated by `nativeButton`, so
- * this has to stay an intersection: an interface cannot extend a union, and
- * declaring it as one silently emits a `ButtonProps` with none of the union's
- * members — no `children`, no `className`, no native button attributes.
- */
+// Base UI types its button props as a union discriminated by `nativeButton`, so
+// this has to stay an intersection: an interface cannot extend a union, and
+// declaring it as one silently emits a `ButtonProps` with none of the union's
+// members — no `children`, no `className`, no native button attributes.
 type ButtonProps = React.ComponentPropsWithRef<typeof BaseButton> &
   VariantProps<typeof buttonVariants>
 

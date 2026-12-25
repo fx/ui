@@ -10,6 +10,10 @@ type SliderProps<Value extends number | readonly number[] = number> = Omit<
     ref?: Ref<HTMLDivElement>
   }
 
+/**
+ * Chooses a number, or several with an array as the value: it has a thumb for each. Without
+ * `value`, `defaultValue` decides how many there are.
+ */
 function Slider<Value extends number | readonly number[] = number>({
   className,
   getAriaLabel,

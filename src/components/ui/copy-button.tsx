@@ -67,6 +67,7 @@ async function succeeds(action: () => void | Promise<void>): Promise<boolean> {
   }
 }
 
+/** An icon button that copies `text`, and shows for a moment if that worked. */
 function CopyButton({ text, copy, variant = 'ghost', size = 'icon', ...props }: CopyButtonProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

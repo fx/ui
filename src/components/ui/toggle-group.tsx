@@ -14,6 +14,10 @@ interface ToggleGroupProps<Value extends string = string>
   ref?: React.Ref<HTMLDivElement> | undefined
 }
 
+/**
+ * Toggles that belong together. The value is always an array, also when only one can be pressed.
+ * `variant` and `size` apply to every item that does not set its own.
+ */
 function ToggleGroup<Value extends string>({
   className,
   variant,
@@ -40,6 +44,10 @@ interface ToggleGroupItemProps extends Omit<ToggleProps, 'pressed' | 'defaultPre
   value: string
 }
 
+/**
+ * Goes in `ToggleGroup`: a `Toggle` for one `value`. Without a `variant` or `size`, or with `null`,
+ * it takes that of the group.
+ */
 function ToggleGroupItem({ className, variant, size, ...props }: ToggleGroupItemProps) {
   const group = React.useContext(ToggleGroupContext)
   return (

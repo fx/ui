@@ -17,6 +17,10 @@ interface DateRangeFieldsProps
   error?: React.ReactNode
 }
 
+/**
+ * Two date inputs in a fieldset. The dates are texts such as `2026-03-14`, or `''` for none. It
+ * does not check their order; show a problem with `error`.
+ */
 function DateRangeFields({
   value,
   onChange,

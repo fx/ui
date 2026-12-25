@@ -12,6 +12,10 @@ type CommandBlockProps = Omit<
   copy?: CopyButtonProps['copy']
 }
 
+/**
+ * Commands for a terminal, each on a line of its own after a `$`, with a button that copies all of
+ * them.
+ */
 function CommandBlock({ commands, label, copy, className, ...props }: CommandBlockProps) {
   return (
     <div

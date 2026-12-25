@@ -5,6 +5,10 @@ import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Sheet Root
+/**
+ * A dialog that slides in from an edge of the screen. Give it a `SheetTitle`, which names it for a
+ * screen reader.
+ */
 function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
   return <BaseDialog.Root data-slot="sheet" {...props} />
 }
@@ -12,11 +16,13 @@ function Sheet(props: React.ComponentPropsWithRef<typeof BaseDialog.Root>) {
 // SheetTrigger
 interface SheetTriggerProps extends React.ComponentPropsWithRef<typeof BaseDialog.Trigger> {}
 
+/** Goes in `Sheet`: the button that opens it. */
 function SheetTrigger({ className, ...props }: SheetTriggerProps) {
   return <BaseDialog.Trigger data-slot="sheet-trigger" className={cn(className)} {...props} />
 }
 
 // SheetClose
+/** Goes in `SheetContent`: a button that closes the sheet, such as "Done". */
 function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof BaseDialog.Close>) {
   return <BaseDialog.Close data-slot="sheet-close" className={cn(className)} {...props} />
 }
@@ -53,6 +59,7 @@ interface SheetContentProps
   showCloseButton?: boolean
 }
 
+/** Goes in `Sheet`: the sheet itself, by default with a close button in its corner. */
 function SheetContent({
   side = 'right',
   className,
@@ -96,6 +103,7 @@ function SheetContent({
 }
 
 // SheetHeader
+/** Goes in `SheetContent`, around `SheetTitle` and `SheetDescription`. */
 function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -107,6 +115,7 @@ function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 // SheetFooter
+/** Goes last in `SheetContent`, for the buttons. */
 function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -118,6 +127,7 @@ function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 // SheetTitle
+/** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
 function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof BaseDialog.Title>) {
   return (
     <BaseDialog.Title
@@ -134,6 +144,7 @@ function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof 
 }
 
 // SheetDescription
+/** Goes in `SheetHeader`, after the title. A screen reader reads it with the title. */
 function SheetDescription({
   className,
   ...props
