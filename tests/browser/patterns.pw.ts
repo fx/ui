@@ -112,6 +112,140 @@ test('says what caused a change, with the keyboard and the mouse', async ({ page
   await expect(cause).toHaveText('{"type":"clear"}')
 })
 
+test.describe('filters of other kinds', () => {
+  const popup = (page: Page) => page.locator('[data-slot=combobox-content]')
+  const choice = (page: Page, name: string) => page.getByRole('option', { name, exact: true })
+  const radio = (page: Page, name: string) => page.getByRole('menuitemradio', { name, exact: true })
+  const highlighted = (page: Page) => page.locator('[role=option][data-highlighted]')
+
+  /** All of it, not cut off by the list that scrolls. */
+  async function expectInside(inner: Locator, outer: Locator) {
+    await expect(async () => {
+      const a = (await inner.boundingBox()) ?? expect.fail()
+      const b = (await outer.boundingBox()) ?? expect.fail()
+      expect(a.y).toBeGreaterThanOrEqual(b.y - 1)
+      expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height + 1)
+    }).toPass({ timeout: 5000 })
+  }
+
+  test.beforeEach(({ page }) => page.goto('/patterns.html?filters'))
+
+  test('allows one value, with the keyboard', async ({ page }) => {
+    await button(page, 'Filter Status').focus()
+    await page.keyboard.press('Enter')
+    await expect(radio(page, 'Any')).toBeFocused()
+    await expect(radio(page, 'Any')).toBeChecked()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(radio(page, 'Growing')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button(page, 'Filter Status: Growing')).toBeFocused()
+    await expect(names(page)).toHaveText(['Fern', 'Lavender', 'Moss'])
+
+    await page.keyboard.press('Enter')
+    await expect(radio(page, 'Growing')).toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect(button(page, 'Filter Status: Growing')).toBeFocused()
+  })
+
+  test('allows one value, with the mouse', async ({ page }) => {
+    await button(page, 'Filter Status').click()
+    await radio(page, 'Growing').click()
+    await button(page, 'Filter Status: Growing').click()
+    await radio(page, 'Seedling').click()
+    await expect(names(page)).toHaveText(['Basil'])
+    await button(page, 'Filter Status: Seedling').click()
+    await radio(page, 'Any').click()
+    await expect(button(page, 'Filter Status')).toBeFocused()
+    await expect(names(page)).toHaveCount(5)
+  })
+
+  test('searches 100 values with the keyboard in a small window', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    const field = page.getByRole('combobox', { name: 'Search Pot' })
+    await button(page, 'Filter Pot').focus()
+    await page.keyboard.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(page.getByRole('option')).toHaveCount(100)
+    const box = (await popup(page).boundingBox()) ?? expect.fail()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(360)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(500)
+
+    const list = page.getByRole('listbox', { name: 'Pot' })
+    for (let press = 0; press < 30; press++) await page.keyboard.press('ArrowDown')
+    await expect(highlighted(page)).toHaveText('Pot 30')
+    await expectInside(highlighted(page), list)
+    await expectInside(field, popup(page))
+    await expect(field).toBeInViewport({ ratio: 1 })
+
+    await page.keyboard.type('pot 5')
+    await expect(page.getByRole('option')).toHaveCount(11)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(highlighted(page)).toHaveText('Pot 50')
+    await page.keyboard.press('Enter')
+    await expect(choice(page, 'Pot 50')).toHaveAttribute('aria-selected', 'true')
+    await expect(field).toHaveValue('')
+    await page.keyboard.type('10')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(choice(page, 'Pot 10')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
+    await expect(popup(page)).toHaveCount(0)
+    await expect(button(page, 'Filter Pot (2)')).toBeFocused()
+    await expect(names(page)).toHaveText(['Fern', 'Moss'])
+  })
+
+  test('searches with the mouse for one value with a long label', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    await button(page, 'Filter Name').click()
+    await page.getByRole('combobox', { name: 'Search Name' }).fill('rose')
+    await choice(page, rose).click()
+    await expect(popup(page)).toHaveCount(0)
+    const chosen = button(page, `Filter Name: ${rose}`)
+    await expect(chosen).toBeFocused()
+    await expect(names(page)).toHaveText([rose])
+    expect((await chosen.boundingBox())?.width).toBeLessThan(260)
+
+    await chosen.click()
+    await expect(page.getByRole('option')).toHaveCount(6)
+    await page.keyboard.press('Escape')
+    // The first control is a filter with a search.
+    await button(page, 'Clear').click()
+    await expect(button(page, 'Filter Name')).toBeFocused()
+    await expect(names(page)).toHaveCount(5)
+  })
+
+  for (const field of ['Spot', 'Pot'])
+    test(`opens at the marked value on the first opening: ${field}`, async ({ page }) => {
+      await page.goto('/patterns.html?filters=chosen')
+      await page.setViewportSize({ width: 360, height: 500 })
+      await page.getByRole('button', { name: `Filter ${field}` }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('option', { selected: true })).toHaveText(`${field} 50`)
+      await expect(highlighted(page)).toHaveText(`${field} 50`)
+      await expectInside(highlighted(page), page.getByRole('listbox', { name: field }))
+      await page.keyboard.press('ArrowDown')
+      await expect(highlighted(page)).toHaveText(`${field} 51`)
+    })
+
+  test('scrolls to a value with the wheel and checks it', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    await button(page, 'Filter Pot').click()
+    await choice(page, 'Pot 20').hover()
+    await page.mouse.wheel(0, 5000)
+    await expect(choice(page, 'Pot 100')).toBeInViewport()
+    await expect(page.getByRole('combobox', { name: 'Search Pot' })).toBeInViewport({ ratio: 1 })
+    await choice(page, 'Pot 100').click()
+    await expect(choice(page, 'Pot 100')).toHaveAttribute('aria-selected', 'true')
+    await expect(button(page, 'Filter Pot (1)')).toBeVisible()
+    await expect(page.getByText('No matches')).toBeVisible()
+  })
+})
+
 test('keeps the focus on a new try until its button goes', async ({ page }) => {
   await page.goto('/patterns.html?broken')
   await button(page, 'Try again').focus()

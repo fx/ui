@@ -373,6 +373,37 @@ function CausesScreen() {
   )
 }
 
+const pots = Array.from({ length: 100 }, (_, index) => ({
+  value: `${index + 1}`,
+  label: `Pot ${index + 1}`,
+}))
+
+// The filters that are not a menu with check marks. The name of the rose is too long for a button.
+function FiltersScreen({ defaultView }) {
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: firstPlants,
+      search: false,
+      defaultView,
+      fields: [
+        { id: 'name', label: 'Name', filter: { single: true, search: true } },
+        {
+          id: 'pot',
+          label: 'Pot',
+          value: ({ id }) => id * 10,
+          options: pots,
+          filter: { search: true },
+        },
+        { id: 'status', label: 'Status', options: statuses, filter: { single: true } },
+        { ...fields[2], filter: { single: true, search: true } },
+      ],
+    }),
+  )
+}
+
 // The first new try fails too.
 function BrokenScreen() {
   const [tries, setTries] = useState(0)
@@ -744,6 +775,9 @@ function Garden() {
   }
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?causes') return h(CausesScreen)
+  if (address === '?filters') return h(FiltersScreen)
+  if (address === '?filters=chosen')
+    return h(FiltersScreen, { defaultView: { filters: { pot: ['50'], spot: ['Spot 50'] } } })
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
   if (address === '?forms') return h(FormsScreen)

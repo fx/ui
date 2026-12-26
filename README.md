@@ -286,6 +286,15 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 
 **Fields.** `id` names a property of the item. For anything else, such as a nested object, `value` returns what to show: text, a number, a boolean, a `Date` or a list of texts. `render` only changes how it looks. `options` gives the possible values labels and an order, `filter` offers a filter, and `sort`, `search` and `hidden` control the rest. `filter` and `sort` only decide which controls are there: a view can use any field. The first visible field is the title of the item, which `itemHref` makes a link, so its `render` must not return a link then.
 
+By default a filter is a menu with check marks. With `single` it allows one value and offers "Any", and with `search` it has a search in its menu, for fields with many values:
+
+```tsx
+const fields: ResourceField<Plant>[] = [
+  { id: 'status', label: 'Status', filter: { single: true } },
+  { id: 'name', label: 'Name', filter: { search: true } },
+]
+```
+
 **Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.

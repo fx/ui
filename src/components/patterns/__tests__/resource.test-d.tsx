@@ -4,6 +4,7 @@ import {
   applyResourceView,
   Page,
   type ResourceField,
+  type ResourceFilter,
   ResourceFilters,
   ResourceList,
   type ResourceView,
@@ -32,6 +33,19 @@ describe('ResourceField', () => {
     assertType<ResourceField<Plant>>({ id: 'bed', label: 'Bed' })
     // @ts-expect-error not a property
     assertType<ResourceField<Plant>>({ id: 'colour', label: 'Colour' })
+  })
+})
+
+describe('ResourceFilter', () => {
+  it('is one of the two settings of a filter, or both', () => {
+    const filter: ResourceFilter = { single: true, search: true }
+    assertType<ResourceField<Plant>[]>([
+      { id: 'name', label: 'Name', filter },
+      { id: 'height', label: 'Height', filter: { single: true } },
+      { id: 'id', label: 'Id', filter: {} },
+    ])
+    // @ts-expect-error no such setting
+    assertType<ResourceField<Plant>>({ id: 'name', label: 'Name', filter: { multiple: true } })
   })
 })
 

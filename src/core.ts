@@ -34,6 +34,7 @@ export {
   applyResourceView,
   type LoadState,
   type ResourceField,
+  type ResourceFilter,
   type ResourceItem,
   type ResourceKey,
   type ResourceOption,

@@ -18,6 +18,14 @@ type ResourceKey<Item> = {
   [Key in Extract<keyof Item, string>]: Item[Key] extends ResourceValue ? Key : never
 }[Extract<keyof Item, string>]
 
+/** The menu of a filter. By default it has a check mark for every value. */
+interface ResourceFilter {
+  /** Allows one value only. "Any" unsets it. */
+  single?: boolean
+  /** Adds a search to the menu, for fields with many values. */
+  search?: boolean
+}
+
 /** Describes one property of an item. The first visible field is the title of the item. */
 type ResourceField<Item> = {
   label: string
@@ -26,7 +34,7 @@ type ResourceField<Item> = {
   /** The possible values, in the order to sort them. Their labels are shown. */
   options?: readonly ResourceOption[]
   /** Offers a filter: the `options`, or else the values that the items have. A view can filter without it. */
-  filter?: boolean
+  filter?: boolean | ResourceFilter
   /**
    * Default true. A function compares two items in ascending order. Empty values stay last.
    * `false` only removes the sort button: a view that names the field still sorts by it.
@@ -232,6 +240,7 @@ export {
 export type {
   LoadState,
   ResourceField,
+  ResourceFilter,
   ResourceItem,
   ResourceKey,
   ResourceOption,
