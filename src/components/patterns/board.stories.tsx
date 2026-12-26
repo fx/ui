@@ -8,7 +8,7 @@ import { Page } from './page'
 import { applyResourceView, type ResourceView } from './resource'
 import { ResourceFilters } from './resource-filters'
 
-const wait = () => new Promise((resolve) => setTimeout(resolve, 800))
+const wait = (time = 800) => new Promise((resolve) => setTimeout(resolve, time))
 
 const meta: Meta<typeof Board<Plant>> = {
   title: 'Patterns/Board',
@@ -158,6 +158,35 @@ export const SavingFails: Story = {
           throw new Error('Not saved')
         }}
       />
+    )
+  },
+}
+
+/** Remove the last lane while a card moves there: the card is hidden until the save fails. */
+export const LaneGoesAway: Story = {
+  args: { items: plants.filter(({ status }) => status !== 'resting') },
+  render: (args) => {
+    const [removed, setRemoved] = useState(false)
+    const fields = args.fields.map((field) =>
+      field.id === args.laneField && field.options && removed
+        ? { ...field, options: field.options.slice(0, -1) }
+        : field,
+    )
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Button onClick={() => setRemoved(!removed)}>
+          {removed ? 'Put the last lane back' : 'Remove the last lane'}
+        </Button>
+        <Board
+          {...args}
+          className="w-full"
+          fields={fields}
+          onMove={async () => {
+            await wait(5000)
+            throw new Error('Not saved')
+          }}
+        />
+      </div>
     )
   },
 }

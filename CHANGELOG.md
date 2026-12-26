@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.3.0](https://github.com/fx/ui/compare/ui-v2.2.0...ui-v2.3.0) (2026-12-26)
+
+
+### Features
+
+* **form-dialog:** let an error action set the value of its field ([#76](https://github.com/fx/ui/issues/76)) ([641c301](https://github.com/fx/ui/commit/641c3013980bf64655a5093157e52e6da7b22d33))
+* **markdown:** tell a link pattern what stands beside its match ([#78](https://github.com/fx/ui/issues/78)) ([ffa988a](https://github.com/fx/ui/commit/ffa988afacc9088eb2c42cc7a78baca6513b5e16))
+* **resource-tree:** indent every level and dim outdated items ([#77](https://github.com/fx/ui/issues/77)) ([b3129e3](https://github.com/fx/ui/commit/b3129e3d3c196729d979e62f2d629bd73955a2dc))
+* **timeline:** link to comments and fold the middle of long lists ([#79](https://github.com/fx/ui/issues/79)) ([e6efc39](https://github.com/fx/ui/commit/e6efc390126a35ffa131a7c43224386af9fe9d07))
+
+
+### Bug Fixes
+
+* **board:** hide a moved card when its new lane goes away ([#75](https://github.com/fx/ui/issues/75)) ([95b03f0](https://github.com/fx/ui/commit/95b03f090ffc9b6677e7ce3a9b1b6394e6e917b6))
+
 ## [2.2.0](https://github.com/fx/ui/compare/ui-v2.1.0...ui-v2.2.0) (2026-12-26)
 
 

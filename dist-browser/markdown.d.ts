@@ -8,14 +8,28 @@ interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
 
+/**
+ * What stands directly beside a match: one character, `'\n'` for a line break, or an empty text
+ * where the paragraph, heading or table cell starts or ends.
+ */
+interface MarkdownLinkContext {
+    /**
+     * The character before the match. Where `match.index` is 0, it can be a mark of the Markdown
+     * source, like the `*` of emphasis, the `)` of a link or the backtick of code.
+     */
+    before: string;
+    /** The character after the match, which can be a mark too where the match ends `match.input`. */
+    after: string;
+}
 interface MarkdownLinkPattern {
     /** Finds every match, with or without the flag `g`. The flag `y` has no effect. */
     pattern: RegExp;
     /**
      * Returns the address for a match. Without one, or with one that a link in the text could not
-     * have either, the match stays text. Runs while rendering, so it must not change anything.
+     * have either, the match stays text. The context tells what stands beside the match. Runs while
+     * rendering, so it must not change anything.
      */
-    href: (match: RegExpExecArray) => string | null | undefined;
+    href: (match: RegExpExecArray, context: MarkdownLinkContext) => string | null | undefined;
 }
 interface MarkdownProps extends Omit<ProseProps, 'children' | 'dangerouslySetInnerHTML'> {
     children: string;
@@ -31,4 +45,4 @@ interface MarkdownProps extends Omit<ProseProps, 'children' | 'dangerouslySetInn
 declare function Markdown({ children, images, linkPatterns, ...props }: MarkdownProps): react_jsx_runtime.JSX.Element;
 
 export { Markdown };
-export type { MarkdownLinkPattern, MarkdownProps };
+export type { MarkdownLinkContext, MarkdownLinkPattern, MarkdownProps };

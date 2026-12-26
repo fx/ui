@@ -24,6 +24,15 @@ test('runs and loads nothing from untrusted text', async ({ page }) => {
   expect(library.sort()).toEqual(['/ui/markdown.js', '/ui/shared.js'])
 })
 
+test('links only the match that stands alone', async ({ page }) => {
+  await page.goto('/markdown.html')
+  const text = page.getByRole('contentinfo')
+  await expect(text).toHaveText('Not BED-1, aBED-2, bBED-3 or BED-4c, but BED-5.')
+  await expect(text.getByRole('link')).toHaveText(['b', 'BED-5'])
+  await text.getByRole('link', { name: 'BED-5' }).click()
+  await expect(page).toHaveURL(/#BED-5$/)
+})
+
 test('scrolls a wide table with the keyboard, and not the page', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/patterns.html?plant=1')

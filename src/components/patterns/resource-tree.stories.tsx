@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from './empty-state'
@@ -120,6 +120,54 @@ export const LoadsOnOpening: Story = {
           if (open && beds.includes(item) && !loads[item.id]) load(item.id)
         }}
       />
+    )
+  },
+}
+
+const kinds = ['Bed', 'Row', 'Plant', 'Stem', 'Branch', 'Twig', 'Shoot', 'Leaf', 'Vein', 'Drop']
+const deepGarden = kinds.reduceRight<Place[]>(
+  (places, name) => [
+    { id: name, name, status: 'Growing', height: 210, places },
+    { id: `other-${name}`, name: `Another ${name.toLowerCase()}` },
+  ],
+  [],
+)
+
+/** Ten levels. In a narrow place the steps get smaller. */
+export const Deep: Story = { args: { items: deepGarden, defaultOpen: kinds } }
+
+/** What grows, at any depth, and what it is in. */
+const onlyGrowingOf = (all: Place[]): Place[] =>
+  all.flatMap((place) => {
+    const places = onlyGrowingOf(place.places ?? [])
+    return place.status === 'Growing' || places.length > 0 ? [{ ...place, places }] : []
+  })
+const growing = onlyGrowingOf(garden)
+
+/** Change what is shown: the earlier places are dimmed until the answer arrives. */
+export const Outdated: Story = {
+  render: function Render(args) {
+    const [onlyGrowing, setOnlyGrowing] = useState(false)
+    const [answered, setAnswered] = useState(onlyGrowing)
+    useEffect(() => {
+      const timer = setTimeout(() => setAnswered(onlyGrowing), 1500)
+      return () => clearTimeout(timer)
+    }, [onlyGrowing])
+    return (
+      <div className="flex flex-col gap-3">
+        <div>
+          <Button variant="outline" size="sm" onClick={() => setOnlyGrowing(!onlyGrowing)}>
+            {onlyGrowing ? 'Show all' : 'Show only what grows'}
+          </Button>
+        </div>
+        <ResourceTree
+          {...args}
+          items={answered ? growing : garden}
+          defaultOpen={branches}
+          loading={onlyGrowing !== answered}
+          outdated={onlyGrowing !== answered}
+        />
+      </div>
     )
   },
 }
