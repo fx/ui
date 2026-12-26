@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/fx/ui/compare/ui-v2.4.1...ui-v2.4.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* keep commands clear of the copy button ([#87](https://github.com/fx/ui/issues/87)) ([f541d10](https://github.com/fx/ui/commit/f541d1074e28cf6861b0bd0aaab89bed1c947a9f))
+
 ## [2.4.1](https://github.com/fx/ui/compare/ui-v2.4.0...ui-v2.4.1) (2026-12-26)
 
 
