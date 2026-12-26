@@ -55,7 +55,7 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     rerender(draw({ ...old, items: [...plants] }))
     expectSign(true, 'Showing earlier results ')
 
-    rerender(draw({ outdated: true }))
+    rerender(draw({}))
     expectSign(false, 'Results updated ')
     pass(10_000)
     expectSign(false, 'Results updated ')
@@ -76,6 +76,34 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     rerender(draw({ error: 'The garden is closed' }))
     expectSign(false)
     expect(screen.getByRole('alert')).toBeInTheDocument()
+    rerender(draw({}))
+    expectSign(false)
+  })
+
+  it('says nothing when the items stay outdated, or turn out not to be', () => {
+    const { rerender } = render(draw(old))
+    pass(300)
+    // A cancelled request.
+    rerender(draw({ outdated: true }))
+    expectSign(false)
+
+    rerender(draw(old))
+    pass(300)
+    expectSign(true, 'Showing earlier results ')
+    // Back to the filters of the items.
+    rerender(draw({ loading: true }))
+    expectSign(false)
+    rerender(draw({}))
+    expectSign(false)
+  })
+
+  it('clears the text when a plain reload starts', () => {
+    const { rerender } = render(draw(old))
+    pass(300)
+    rerender(draw({}))
+    expectSign(false, 'Results updated ')
+    rerender(draw({ loading: true }))
+    expectSign(false)
     rerender(draw({}))
     expectSign(false)
   })

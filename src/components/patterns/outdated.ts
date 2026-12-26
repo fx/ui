@@ -13,11 +13,11 @@ function useOutdated({ items, outdated, loading, error }: OutdatedState) {
   const [sign, setSign] = React.useState<'shown' | 'ended'>()
 
   // Before anything is drawn, so that new items are never dimmed.
-  if (sign === 'ended' && active) setSign(undefined)
+  if (sign === 'ended' && loading) setSign(undefined)
   if (sign === 'shown' && !active) {
-    // The error is announced by itself, and so are placeholders.
-    const isSaid = hasContent(error) || (loading && items.length === 0)
-    setSign(isSaid ? undefined : 'ended')
+    // The error is announced by itself.
+    const isUpdated = !loading && !outdated && !hasContent(error)
+    setSign(isUpdated ? 'ended' : undefined)
   }
 
   React.useEffect(() => {
