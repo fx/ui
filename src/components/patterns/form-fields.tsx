@@ -45,6 +45,11 @@ interface FormFieldError {
   message: string
   /** The current value, in the type that the field submits. */
   value: unknown
+  /**
+   * Gives the field a new control with this value, checks it and moves the focus there. Length limits
+   * are not checked for this value, as for a default value.
+   */
+  onValueChange: (value: unknown) => void
 }
 
 interface FormFieldBase {
@@ -167,8 +172,10 @@ function isChangedField(
   if (field.disabled || !element) return false
   // An odd email address is a value, which can have been there at first.
   if (findHalfTyped(element).some((input) => input.value === '')) return true
-  // Base UI marks its own controls. That of a `custom` field only counts the changes.
-  return field.type === 'custom' ? !isSameValue(value, initial) : element.hasAttribute('data-dirty')
+  if (field.type === 'custom') return !isSameValue(value, initial)
+  // Base UI marks its own controls, but does not know what an action has set.
+  const given = element.querySelector('[data-slot=form-dialog-field-given]')
+  return given ? given.getAttribute('data-changed') === 'true' : element.hasAttribute('data-dirty')
 }
 
 /** The value of a field as Base UI checks it, which is a list of options for a `multiselect`. */
@@ -212,7 +219,7 @@ function OutsideForm({ children }: { children: React.ReactNode }) {
 
 interface FormDialogFieldProps {
   field: FormField
-  /** Of a `custom` field, the current value. */
+  /** Of a `custom` field, the current value. Any other control starts with it. */
   value: unknown
   onValueChange: (value: unknown) => void
 }
@@ -228,14 +235,48 @@ function FormDialogField({
   field,
   value,
   onValueChange,
+  onValueDrop,
   onFocusCapture,
-}: FormDialogFieldProps & { onFocusCapture: React.FocusEventHandler }) {
+}: FormDialogFieldProps & {
+  /** Takes back a value, unless there is another one by now. */
+  onValueDrop: (value: unknown) => void
+  onFocusCapture: React.FocusEventHandler
+}) {
   const { type, name, label, description, required, disabled = false, errorAction } = field
   const id = React.useId()
   const root = React.useRef<HTMLDivElement>(null)
   const [innerError, setInnerError] = React.useState('')
+  const controlRef = React.useRef<HTMLElement>(null)
+  const actionsRef = React.useRef<Field.Root.Actions>(null)
+  /** How often an action has set the value. */
+  const [given, setGiven] = React.useState(0)
+  const [drawn, setDrawn] = React.useState(0)
+  // What an action sets is only for this field, not for a later one with its name. An action can also
+  // set a value when the field is gone.
+  const live = React.useRef<{ value?: unknown }>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the field goes or is disabled
+  React.useLayoutEffect(() => {
+    if (!disabled) live.current = {}
+    return () => {
+      if (live.current && 'value' in live.current) onValueDrop(live.current.value)
+      live.current = null
+    }
+  }, [disabled])
+  // The new control has its id only in the next render.
+  React.useLayoutEffect(() => setDrawn(given), [given])
+  React.useLayoutEffect(() => {
+    if (drawn === 0) return
+    actionsRef.current?.validate()
+    // The action, which had the focus, goes away with the error.
+    controlRef.current?.focus()
+  }, [drawn])
   const control = (
     <FieldControl
+      // A new one starts with the value of an action, also when the action has changed the field in
+      // the same step, and has nothing half typed.
+      key={given}
+      controlRef={controlRef}
+      checkAtStart={given > 0}
       id={id}
       field={field}
       value={value}
@@ -299,9 +340,16 @@ function FormDialogField({
                             : checkedValue(
                                 field,
                                 // A field that is new since the submission is not checked yet. A
-                                // cleared select is `null` too, but differs from the start.
-                                checked.value ?? (dirty ? null : checked.initialValue),
+                                // cleared select is `null` too, but differs from the start or had an
+                                // action.
+                                checked.value ?? (dirty || given > 0 ? null : checked.initialValue),
                               ),
+                        onValueChange: (value) => {
+                          if (!live.current) return
+                          live.current = { value }
+                          onValueChange(value)
+                          setGiven((count) => count + 1)
+                        },
                       })}
                     </ErrorAction>
                   )}
@@ -316,6 +364,7 @@ function FormDialogField({
   return (
     <Field.Root
       ref={root}
+      actionsRef={actionsRef}
       name={name}
       disabled={disabled}
       {...(type === 'custom' && {
@@ -344,6 +393,38 @@ function FormDialogField({
           {notes}
         </>
       )}
+      {/* The action can be gone by then. */}
+      {(errorAction || given > 0) && <ReturnedErrorReset name={name} changes={given} />}
+      {given > 0 && (
+        <Field.Validity>
+          {(checked) => (
+            <span
+              hidden
+              data-slot="form-dialog-field-given"
+              data-changed={
+                !isSameValue(
+                  checkedValue(field, checked.value),
+                  // As the control has read it
+                  checkedValue(field, checked.initialValue),
+                )
+              }
+            />
+          )}
+        </Field.Validity>
+      )}
+    </Field.Root>
+  )
+}
+
+/**
+ * Clears the error of the submission at a field when `changes` changes. Base UI does this only for a
+ * control with another value, so this is one. It is disabled, which keeps it out of the form, and
+ * draws nothing.
+ */
+function ReturnedErrorReset({ name, changes }: { name: string; changes: number }) {
+  return (
+    <Field.Root name={name} disabled render={({ children }) => <>{children}</>}>
+      <Field.Control value={changes} render={() => <></>} />
     </Field.Root>
   )
 }
@@ -371,6 +452,10 @@ function ErrorAction({ children }: { children: React.ReactNode }) {
 
 interface FieldControlProps extends FormDialogFieldProps {
   id: string
+  /** Of what takes the focus. */
+  controlRef: React.RefObject<HTMLElement | null>
+  /** Whether a `custom` field checks its control at the start. */
+  checkAtStart: boolean
   /** Of a Base UI control in a `custom` field, or `''`. */
   innerError: string
   onInnerError: (message: string) => void
@@ -383,12 +468,15 @@ function FieldControl({
   onValueChange,
   innerError,
   onInnerError,
+  controlRef,
+  checkAtStart,
 }: FieldControlProps) {
   const { required = false, placeholder } = field
   switch (field.type) {
     case 'textarea':
       return (
         <Field.Control
+          ref={controlRef}
           defaultValue={value as string}
           required={required}
           placeholder={placeholder}
@@ -406,6 +494,7 @@ function FieldControl({
     case 'number':
       return (
         <Input
+          ref={controlRef}
           type="number"
           inputMode="decimal"
           defaultValue={(value as number | null) ?? ''}
@@ -422,7 +511,7 @@ function FieldControl({
       const items = required ? field.options : [empty, ...field.options]
       return (
         <Select items={items} defaultValue={(value as string) || null} required={required}>
-          <SelectTrigger>
+          <SelectTrigger ref={controlRef as React.RefObject<HTMLButtonElement | null>}>
             <SelectValue placeholder={placeholder ?? 'Select...'} />
           </SelectTrigger>
           <SelectContent>
@@ -436,9 +525,15 @@ function FieldControl({
       )
     }
     case 'multiselect':
-      return <MultiselectControl field={field} value={value as readonly string[]} />
+      return (
+        <MultiselectControl
+          field={field}
+          value={value as readonly string[]}
+          controlRef={controlRef}
+        />
+      )
     case 'checkbox':
-      return <Checkbox defaultChecked={value as boolean} required={required} />
+      return <Checkbox ref={controlRef} defaultChecked={value as boolean} required={required} />
     case 'custom':
       return (
         <CustomControl
@@ -448,11 +543,14 @@ function FieldControl({
           onValueChange={onValueChange}
           innerError={innerError}
           onInnerError={onInnerError}
+          controlRef={controlRef}
+          checkAtStart={checkAtStart}
         />
       )
     case 'datetime':
       return (
         <Input
+          ref={controlRef}
           type="datetime-local"
           defaultValue={value as string}
           required={required}
@@ -466,6 +564,7 @@ function FieldControl({
     default:
       return (
         <Input
+          ref={controlRef}
           type={field.type ?? 'text'}
           defaultValue={value as string}
           required={required}
@@ -484,9 +583,11 @@ function FieldControl({
 function MultiselectControl({
   field: { options, placeholder, required = false, disabled = false },
   value,
+  controlRef,
 }: {
   field: Extract<FormField, { type: 'multiselect' }>
   value: readonly string[]
+  controlRef: FieldControlProps['controlRef']
 }) {
   // Options can get new labels while the form is open.
   const labelOf = (chosen: string) => options.find((option) => option.value === chosen)?.label
@@ -501,7 +602,11 @@ function MultiselectControl({
       isItemEqualToValue={(a, b) => a.value === b.value}
       required={required}
     >
-      <ComboboxInput placeholder={placeholder} disabled={disabled}>
+      <ComboboxInput
+        ref={controlRef as React.RefObject<HTMLInputElement | null>}
+        placeholder={placeholder}
+        disabled={disabled}
+      >
         <ComboboxChips>
           {(option) => {
             const { value: chosen, label } = option as ResourceOption
@@ -538,14 +643,20 @@ function CustomControl({
   onValueChange,
   innerError,
   onInnerError,
+  controlRef,
+  checkAtStart,
 }: FieldControlProps & { field: Extract<FormField, { type: 'custom' }> }) {
   const { render, description, required = false, disabled = false } = field
   // Makes every change one of the hidden input too, which clears its error.
   const [changes, setChanges] = React.useState(0)
   const inner = React.useRef<Field.Root.Actions>(null)
+  React.useLayoutEffect(() => {
+    if (checkAtStart) inner.current?.validate()
+  }, [checkAtStart])
   return (
     <>
       <Field.Control
+        ref={controlRef}
         value={isMissing(value) ? '' : `value ${changes}`}
         required={required}
         onFocus={(event) => {

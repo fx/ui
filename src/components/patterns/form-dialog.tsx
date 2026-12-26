@@ -305,11 +305,10 @@ function FormDialogForm({
 }: FormDialogFormProps) {
   // Later defaults must not replace what the user sees.
   const [defaults] = React.useState(defaultValues)
-  const [customValues, setCustomValues] = React.useState<Record<string, unknown>>({})
+  /** Of the `custom` fields, and what an action has set in any field. */
+  const [values, setValues] = React.useState<Record<string, unknown>>({})
   const currentValue = (field: FormField) =>
-    !field.disabled && Object.hasOwn(customValues, field.name)
-      ? customValues[field.name]
-      : initialValue(field, defaults)
+    initialValue(field, !field.disabled && Object.hasOwn(values, field.name) ? values : defaults)
 
   const root = React.useRef<HTMLDivElement>(null)
   React.useImperativeHandle(hasChanges, () => () => {
@@ -366,8 +365,12 @@ function FormDialogForm({
             key={`${field.name} ${field.type !== 'custom' && Boolean(field.disabled)}`}
             field={field}
             value={currentValue(field)}
-            onValueChange={(value) =>
-              setCustomValues((values) => ({ ...values, [field.name]: value }))
+            onValueChange={(value) => setValues((values) => ({ ...values, [field.name]: value }))}
+            onValueDrop={(value) =>
+              setValues((values) => {
+                const { [field.name]: current, ...others } = values
+                return Object.is(current, value) ? others : values
+              })
             }
             // Also from a control that is drawn elsewhere, or that stops the event.
             onFocusCapture={(event) => {

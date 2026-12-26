@@ -153,7 +153,7 @@ export const ErrorBelowTallField: Story = {
   },
 }
 
-/** Save, and add the missing bed with the button beside the error. The next error has a link. */
+/** Save, and use what stands beside the errors: a button that adds the missing bed, and a link. */
 export const ErrorAction: Story = {
   render: function Render(args) {
     const [beds, setBeds] = useState<string[]>([])
@@ -167,7 +167,7 @@ export const ErrorAction: Story = {
             type: 'select',
             required: true,
             options: beds.map((bed) => ({ value: bed, label: bed })),
-            errorAction: () => (
+            errorAction: ({ onValueChange }) => (
               <FormDialog
                 title="New bed"
                 submitLabel="Add"
@@ -177,22 +177,30 @@ export const ErrorAction: Story = {
                   </Button>
                 }
                 fields={[{ name: 'name', label: 'Name', required: true }]}
-                onSubmit={({ name }) => setBeds([...beds, name])}
+                onSubmit={({ name }) => {
+                  setBeds([...beds, name])
+                  onValueChange(name)
+                }}
               />
             ),
           },
           {
             name: 'name',
             label: 'Name',
-            errorAction: ({ value }) => (
-              <a
-                className="text-xs underline"
-                href={`https://en.wikipedia.org/wiki/${encodeURIComponent(String(value))}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Look up {String(value)} on Wikipedia
-              </a>
+            errorAction: ({ value, onValueChange }) => (
+              <>
+                <Button variant="outline" size="xs" onClick={() => onValueChange(`${value} 2`)}>
+                  Take the next free name
+                </Button>
+                <a
+                  className="text-xs underline"
+                  href={`https://en.wikipedia.org/wiki/${encodeURIComponent(String(value))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Look up {String(value)} on Wikipedia
+                </a>
+              </>
             ),
           },
         ]}
