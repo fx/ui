@@ -26,7 +26,7 @@ export const MaximumHeight: Story = {
     docs: {
       description: {
         story:
-          'Set `maxHeight` with `style` or a class. The text scrolls, and the label and the button stay in view.',
+          'Set `maxHeight` with `style` or a class. The text scrolls. With room for the label and the button, both stay in view.',
       },
     },
   },
