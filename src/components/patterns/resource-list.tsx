@@ -91,7 +91,8 @@ function ResourceList<Item extends ResourceItem>({
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
-  const isBare = items.length === 0 && !loading && !hasContent(error)
+  const failed = items.length === 0 && !loading && hasContent(error)
+  const isBare = items.length === 0 && !loading && !failed
   const foundNone = isBare && manual && narrowed
   const isEmpty = isBare && !foundNone
 
@@ -104,7 +105,8 @@ function ResourceList<Item extends ResourceItem>({
   const showCount = items.length > 0 || foundNone
 
   let content: React.ReactNode = null
-  if (pending || shown.length > 0) {
+  // One table for all three, so that a sort button keeps the focus when loading fails.
+  if (pending || failed || shown.length > 0) {
     content = (
       <Table aria-label={label} aria-busy={loading} className={cn(dimmed)}>
         <TableHeader>
@@ -115,13 +117,17 @@ function ResourceList<Item extends ResourceItem>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {pending ? (
-            <SkeletonRows columns={columns} />
-          ) : (
-            shown.map((item) => (
-              <ItemRow key={item.id} item={item} columns={columns} href={itemHref?.(item)} />
-            ))
+          {pending && <SkeletonRows columns={columns} />}
+          {failed && (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="text-muted-foreground">
+                No items loaded
+              </TableCell>
+            </TableRow>
           )}
+          {shown.map((item) => (
+            <ItemRow key={item.id} item={item} columns={columns} href={itemHref?.(item)} />
+          ))}
         </TableBody>
       </Table>
     )

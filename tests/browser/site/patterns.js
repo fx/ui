@@ -527,6 +527,31 @@ function DwindlingScreen() {
   )
 }
 
+// A new sort drops the plants. Pressing "f" lets it fail, and "a" answers it.
+function FailingScreen() {
+  const [view, setView] = useState({})
+  const [load, setLoad] = useState({ items: firstPlants })
+  const answer = {
+    f: { items: [], error: 'The garden is closed' },
+    a: { items: applyResourceView(firstPlants, fields, view) },
+  }
+  return h(
+    Page,
+    { title: 'Plants', onKeyDown: ({ key }) => answer[key] && setLoad(answer[key]) },
+    h(ResourceList, {
+      label: 'plants',
+      fields,
+      manual: true,
+      view,
+      onViewChange: (next) => {
+        setView(next)
+        setLoad({ items: [], loading: true })
+      },
+      ...load,
+    }),
+  )
+}
+
 // A list, a board and a tree of the same plants. Pressing "a" answers what the view asks for.
 function OutdatedScreen() {
   const [view, setView] = useState({})
@@ -1038,6 +1063,7 @@ function Garden() {
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?thread') return h(ThreadScreen)
   if (address === '?outdated') return h(OutdatedScreen)
+  if (address === '?failing') return h(FailingScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   if (address === '?tree') return h(TreeScreen)
   if (address === '?tree=short') return h(TreeScreen, { short: true })
