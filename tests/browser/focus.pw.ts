@@ -12,17 +12,7 @@ interface Control {
   shows: (page: Page) => Locator
   /** The outline is inside the element, because something clips what is outside. */
   inset?: boolean
-  /** 2px, unless the control is drawn as a button. */
-  width?: string
-  /** Takes the focus or the highlight away again. */
-  leave?: (page: Page) => Promise<void>
 }
-
-const press = (key: string) => (page: Page) => page.keyboard.press(key)
-const blur = (page: Page) =>
-  page.evaluate(() => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  })
 
 /** Presses Tab until the element, or something in it, has the focus. */
 async function tabTo(page: Page, element: Locator) {
@@ -43,7 +33,7 @@ async function settled(page: Page) {
 }
 
 function tabStop(name: string, shows: Control['shows'], inset = false): Control {
-  return { name, shows, inset, reach: (page) => tabTo(page, shows(page)), leave: blur }
+  return { name, shows, inset, reach: (page) => tabTo(page, shows(page)) }
 }
 
 /** An option of a popup. It is highlighted after the key was pressed often enough. */
@@ -63,7 +53,6 @@ function option(name: string, trigger: Control['shows'], shows: Control['shows']
         await expect(shows(page)).toHaveAttribute('data-highlighted', '', { timeout: 200 })
       }).toPass()
     },
-    leave: press('ArrowUp'),
   }
 }
 
@@ -79,7 +68,6 @@ function body(name: string, dataSlot: string): Control {
       await expect(slot(page, dataSlot)).toBeFocused()
       await settled(page)
     },
-    leave: press('Tab'),
   }
 }
 
@@ -104,12 +92,9 @@ const controls: Control[] = [
   tabStop('input', (page) => page.getByRole('textbox', { name: 'Input' })),
   tabStop('textarea', (page) => page.getByRole('textbox', { name: 'Textarea' })),
   tabStop('select', select),
-  {
-    ...tabStop('select drawn as a button', (page) =>
-      page.getByRole('combobox', { name: 'Select button' }),
-    ),
-    width: '1px',
-  },
+  tabStop('select drawn as a button', (page) =>
+    page.getByRole('combobox', { name: 'Select button' }),
+  ),
   tabStop('combobox', (page) => combobox(page, 'Combobox')),
   tabStop('dropdown combobox', (page) => combobox(page, 'Dropdown')),
   {
@@ -120,7 +105,6 @@ const controls: Control[] = [
       await tabTo(page, combobox(page, 'Basket'))
       await removeApple(page).focus()
     },
-    leave: blur,
   },
   {
     name: 'toast',
@@ -134,7 +118,6 @@ const controls: Control[] = [
       await page.keyboard.press('Tab')
       await expect(slot(page, 'toast')).toBeFocused()
     },
-    leave: blur,
   },
   option('menu item', menu, (page) => page.getByRole('menuitem', { name: 'Prune' })),
   option('checkbox item', menu, (page) => page.getByRole('menuitemcheckbox')),
@@ -166,11 +149,11 @@ const outline = (element: Locator) =>
     return { style: outlineStyle, width: outlineWidth, offset: outlineOffset }
   })
 
-/** The bounds of the pixels that differ between two pictures, from the corner of the pictures. */
-async function changedBounds(page: Page, pictures: Buffer[]) {
+/** How much of each edge differs between two pictures, from 0 to 1. An edge is 3px wide. */
+async function changedEdges(page: Page, pictures: Buffer[]) {
   // A page without a content security policy, to read the pictures in.
   const reader = await page.context().newPage()
-  const bounds = await reader.evaluate(
+  const edges = await reader.evaluate(
     async (sources) => {
       const [first, second] = await Promise.all(
         sources.map(async (source) => {
@@ -186,35 +169,38 @@ async function changedBounds(page: Page, pictures: Buffer[]) {
         }),
       )
       if (!first || !second) throw new Error('No pictures')
-      const xs: number[] = []
-      const ys: number[] = []
+      const { width, height } = first
+      const [left, right] = [new Set<number>(), new Set<number>()]
+      const [top, bottom] = [new Set<number>(), new Set<number>()]
       for (let index = 0; index < first.data.length; index += 4) {
         if ([0, 1, 2].every((part) => first.data[index + part] === second.data[index + part]))
           continue
-        xs.push((index / 4) % first.width)
-        ys.push(Math.floor(index / 4 / first.width))
+        const x = (index / 4) % width
+        const y = Math.floor(index / 4 / width)
+        if (x < 3) left.add(y)
+        if (x >= width - 3) right.add(y)
+        if (y < 3) top.add(x)
+        if (y >= height - 3) bottom.add(x)
       }
-      const lowest = (all: number[]) => all.reduce((a, b) => Math.min(a, b), Infinity)
-      const highest = (all: number[]) => all.reduce((a, b) => Math.max(a, b), -Infinity)
       return {
-        left: lowest(xs),
-        top: lowest(ys),
-        right: highest(xs) + 1,
-        bottom: highest(ys) + 1,
+        left: left.size / height,
+        right: right.size / height,
+        top: top.size / width,
+        bottom: bottom.size / width,
       }
     },
     pictures.map((picture) => picture.toString('base64')),
   )
   await reader.close()
-  return bounds
+  return edges
 }
 
-/** The outline appears with the focus, whole on all four sides. */
-async function expectDrawn(page: Page, { shows, inset, width = '2px', leave }: Control) {
+/** The outline itself is visible, on all four sides. The control stays as it is without it. */
+async function expectDrawn(page: Page, { shows, inset }: Control) {
   const box = await shows(page).boundingBox()
   if (!box) throw new Error('The control is not visible')
-  // The outline is 2px away from the element, or at its edge.
-  const reach = inset ? 0 : 2 + Number.parseInt(width, 10)
+  const { offset } = await outline(shows(page))
+  const reach = inset ? 0 : 3 + Number.parseInt(offset, 10)
   const x = Math.floor(box.x - reach)
   const y = Math.floor(box.y - reach)
   const clip = {
@@ -224,15 +210,14 @@ async function expectDrawn(page: Page, { shows, inset, width = '2px', leave }: C
     height: Math.ceil(box.y + box.height + reach) - y,
   }
   const picture = () => page.screenshot({ clip, animations: 'disabled' })
-  const focused = await picture()
-  await leave?.(page)
-  await expect(shows(page)).toHaveCSS('outline-style', 'none')
-  const changed = await changedBounds(page, [focused, await picture()])
-  // Allows for edges at fractions of a pixel.
-  expect(changed.left).toBeLessThanOrEqual(1)
-  expect(changed.top).toBeLessThanOrEqual(1)
-  expect(changed.right).toBeGreaterThanOrEqual(clip.width - 1)
-  expect(changed.bottom).toBeGreaterThanOrEqual(clip.height - 1)
+  const outlined = await picture()
+  await shows(page).evaluate((element: HTMLElement) => {
+    element.style.outlineStyle = 'none'
+  })
+  const edges = await changedEdges(page, [outlined, await picture()])
+  // Not all of an edge, because of round corners and what lies on top of a popup.
+  for (const [edge, changed] of Object.entries(edges))
+    expect(changed, `${edge} edge`).toBeGreaterThan(0.5)
 }
 
 for (const control of controls) {
@@ -242,10 +227,14 @@ for (const control of controls) {
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await page.goto('/focus.html')
     await control.reach(page)
-    const offset = control.inset ? '-2px' : '2px'
     await expect
       .poll(() => outline(control.shows(page)))
-      .toEqual({ style: 'solid', width: control.width ?? '2px', offset })
+      .toMatchObject({
+        style: 'solid',
+        width: '3px',
+        // Chromium adds 1px at links.
+        offset: control.inset ? '-3px' : expect.stringMatching(/^[01]px$/),
+      })
     // Only Chromium draws with forced colours here.
     if (browserName === 'chromium') await expectDrawn(page, control)
 
@@ -256,3 +245,15 @@ for (const control of controls) {
     await expect(control.shows(page)).toHaveCSS('outline-style', 'none')
   })
 }
+
+test('leaves the outlines of a page alone', async ({ page }) => {
+  await page.goto('/focus.html')
+  const input = page.getByRole('textbox', { name: 'Own outline' })
+  await tabTo(page, input)
+  await expect(input).toHaveCSS('outline-style', 'solid')
+  const box = combobox(page, 'Own focus')
+  await expect(box).toHaveCSS('outline-style', 'none')
+  await tabTo(page, box)
+  await expect(box).toHaveCSS('outline-style', 'solid')
+  await expect(box).toHaveCSS('outline-width', '2px')
+})

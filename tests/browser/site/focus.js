@@ -67,11 +67,11 @@ const plants = {
   itemHref: ({ id }) => `?plant=${id}`,
 }
 
-function Fruit({ label, input, search, ...props }) {
+function Fruit({ label, input, search, className, ...props }) {
   return h(
     Combobox,
     { items: fruits, ...props },
-    h(ComboboxInput, { 'aria-label': label, className: 'w-64' }, input),
+    h(ComboboxInput, { 'aria-label': label, className: `w-64 ${className ?? ''}` }, input),
     h(
       ComboboxContent,
       null,
@@ -196,6 +196,8 @@ function Page() {
       defaultValue: ['Apple'],
       input: h(ComboboxChips, null, (fruit) => h(ComboboxChip, { key: fruit }, fruit)),
     }),
+    h(Input, { 'aria-label': 'Own outline', className: 'outline-solid' }),
+    h(Fruit, { label: 'Own focus', className: 'focus-within:outline-2' }),
     h(Menu),
     h(
       Dialog,

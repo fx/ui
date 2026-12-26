@@ -1,0 +1,12 @@
+/* Classes of a page that uses Tailwind CSS itself, as Tailwind writes them. */
+@layer utilities {
+  .outline-solid {
+    --tw-outline-style: solid;
+    outline-style: solid;
+  }
+
+  .focus-within\:outline-2:focus-within {
+    outline-style: var(--tw-outline-style);
+    outline-width: 2px;
+  }
+}

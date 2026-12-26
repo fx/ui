@@ -25,7 +25,7 @@ const iconVariants = cva('shrink-0', { variants: { size: { default: 'size-4', xs
 const boxVariants = cva(
   [
     'relative items-center border bg-background text-foreground transition-colors',
-    'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 focus-within:outline-hidden data-popup-open:ring-0',
+    'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 forced-colors:focus-within:outline-solid forced-colors:focus-within:outline-3 data-popup-open:ring-0',
     'has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive data-popup-open:has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive',
     // Without pointer events, a press on the box cannot open the list of a disabled input.
     'has-[[data-slot=combobox-input]:disabled]:pointer-events-none has-[[data-slot=combobox-input]:disabled]:opacity-50',
@@ -97,7 +97,7 @@ const emptyVariants = cva('empty:hidden text-center text-muted-foreground', {
 })
 
 const itemVariants = cva(
-  'relative flex w-full cursor-default items-center gap-2 rounded-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+  'relative flex w-full cursor-default items-center gap-2 rounded-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
   {
     variants: {
       size: { default: 'py-1.5 pl-2 pr-8 text-sm', xs: 'py-1 pl-1.5 pr-6 text-xs' },
@@ -452,7 +452,7 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
         disabled={inputDisabled}
         aria-label={removeLabel ?? 'Remove'}
         aria-labelledby={removeLabel === undefined ? `${removeId} ${labelId}` : undefined}
-        className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 hover:opacity-100 aria-disabled:pointer-events-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 hover:opacity-100 aria-disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
       >
         <X className={iconVariants({ size })} />
       </BaseCombobox.ChipRemove>
