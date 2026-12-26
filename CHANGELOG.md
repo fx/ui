@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.1](https://github.com/fx/ui/compare/ui-v2.4.0...ui-v2.4.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* show focus and highlighted options in forced colours ([#84](https://github.com/fx/ui/issues/84)) ([d059b66](https://github.com/fx/ui/commit/d059b66f4d244592dba62315584f18e30173b1a9))
+
+
+### Documentation
+
+* scroll to linked comments in web faces ([#86](https://github.com/fx/ui/issues/86)) ([35d6d1a](https://github.com/fx/ui/commit/35d6d1a24287cae73c9a4475da79cbcfdc9a313b))
+
 ## [2.4.0](https://github.com/fx/ui/compare/ui-v2.3.0...ui-v2.4.0) (2026-12-26)
 
 

@@ -914,7 +914,7 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
@@ -947,7 +947,7 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "link" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
     size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
@@ -8161,7 +8161,7 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "base" | "sm" | null | undefined;
+    size?: "sm" | "base" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {

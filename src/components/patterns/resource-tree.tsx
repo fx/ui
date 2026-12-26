@@ -255,7 +255,7 @@ function TreeItem<Item extends ResourceItem>({
             {itemHref ? (
               <a
                 href={itemHref(item)}
-                className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]"
+                className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
               >
                 {title}
               </a>

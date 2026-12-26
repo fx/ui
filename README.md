@@ -351,8 +351,13 @@ The time of a comment with an `href` is a link, and `elementId` is the `id` of i
 /** The `target` is the part of the address after the `#`, decoded, from your router. */
 function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
   useEffect(() => {
-    if (isLoaded) document.getElementById(target)?.scrollIntoView({ block: 'center' })
-  }, [target, isLoaded])
+    if (!isLoaded) return
+    // A router may scroll to the top after it changed the page, which can be later than this effect
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(target)?.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [plant.id, target, isLoaded])
 
   const toComment = (note: Note): TimelineComment => ({
     kind: 'comment',
