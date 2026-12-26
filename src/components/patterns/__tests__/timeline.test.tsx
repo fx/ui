@@ -539,6 +539,7 @@ describe('A link to a comment of a Timeline that is followed again', () => {
     ['an ID with other letters, encoded', { elementId: 'größe', href: '' }, '#gr%C3%B6%C3%9Fe'],
     ['an encoded character', {}, '#note%2D1'],
     ['a stray percent sign', { elementId: 'note-100%', href: '' }, '#note%2D100%'],
+    ['bytes that are no text', { elementId: 'note-\ufffd', href: '' }, '#note%2D%FF'],
     ['bytes that are no text in the href', { elementId: '', href: '#note-%FF' }, '#n%6Fte-%FF'],
     ['an encoded character in the href', { elementId: '', href: '#note%2D1' }, '#note-1'],
     ['another way to write the address', { href: '/notes/1#n' }, `${location.origin}/notes/./1#n`],
