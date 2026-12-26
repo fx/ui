@@ -5,6 +5,10 @@ import {
   Board,
   Button,
   DetailView,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   EmptyState,
   FormDialog,
   Input,
@@ -457,6 +461,120 @@ function TimesScreen() {
   )
 }
 
+// A dialog with a plain form.
+function BedDialog({ place, onAdd }) {
+  const [open, setOpen] = useState(false)
+  const title = `New bed: ${place}`
+  return h(
+    Dialog,
+    { open, onOpenChange: setOpen },
+    h(DialogTrigger, { render: h(Button, { variant: 'outline', size: 'xs' }, title) }),
+    h(
+      DialogContent,
+      null,
+      h(DialogTitle, null, title),
+      h(
+        'form',
+        {
+          onSubmit: (event) => {
+            event.preventDefault()
+            onAdd(new FormData(event.currentTarget).get('bed'))
+            setOpen(false)
+          },
+        },
+        h('input', { name: 'bed', 'aria-label': 'Name' }),
+        h(Button, { type: 'submit' }, 'Add'),
+      ),
+    ),
+  )
+}
+
+// A form dialog that opens other forms from several places.
+function FormsScreen() {
+  const [submitted, setSubmitted] = useState([])
+  const setPot = useRef()
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(
+      FormDialog,
+      {
+        title: 'New plant',
+        trigger: h(Button, null, 'New plant'),
+        fields: [
+          {
+            name: 'bed',
+            label: 'Bed',
+            required: true,
+            description: h(BedDialog, {
+              place: 'description',
+              onAdd: (bed) => setPot.current(bed),
+            }),
+          },
+          {
+            name: 'pot',
+            label: 'Pot',
+            type: 'custom',
+            render: ({ id, value, onValueChange }) => {
+              setPot.current = onValueChange
+              return h(
+                'div',
+                null,
+                h('input', { id, 'aria-label': 'Pot', readOnly: true, value: value ?? '' }),
+                h(BedDialog, { place: 'custom field', onAdd: onValueChange }),
+              )
+            },
+          },
+        ],
+        onSubmit: (values) => setSubmitted((all) => [...all, values]),
+      },
+      h(BedDialog, { place: 'children', onAdd: (bed) => setPot.current(bed) }),
+    ),
+    h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A tall field, whose bed is refused.
+function RefusedScreen() {
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields: [
+        { name: 'name', label: 'Name', required: true },
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'custom',
+          required: true,
+          render: ({ id, value, onValueChange, disabled: _, required: __, invalid, ...control }) =>
+            h(
+              'div',
+              { role: 'group', ...control, 'aria-invalid': invalid, className: 'grid gap-4' },
+              Array.from({ length: 14 }, (___, index) =>
+                h(
+                  Toggle,
+                  {
+                    key: index,
+                    ...(index === 0 && { id }),
+                    pressed: value === index + 1,
+                    onPressedChange: () => onValueChange(index + 1),
+                  },
+                  `Bed ${index + 1}`,
+                ),
+              ),
+            ),
+        },
+      ],
+      onSubmit: async () => ({
+        bed: 'The bed is full. Take another one, or move a plant to a bed with more room.',
+      }),
+    }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -481,6 +599,8 @@ function Garden() {
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
+  if (address === '?forms') return h(FormsScreen)
+  if (address === '?refused') return h(RefusedScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)

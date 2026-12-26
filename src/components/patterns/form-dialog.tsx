@@ -140,6 +140,8 @@ function FormDialog<const Fields extends readonly FormField[]>({
   }
 
   function handleSubmitCapture(event: React.FormEvent) {
+    // React also passes on the event of a form in a dialog that this one opens.
+    if (event.target !== event.currentTarget) return
     if (open && !submission.current) {
       // A field with an error from the last try would stop this one.
       flushSync(() => setOutcome(noErrors))
@@ -163,6 +165,8 @@ function FormDialog<const Fields extends readonly FormField[]>({
       {trigger && <DialogTrigger render={trigger} />}
       <DialogContent
         data-slot="form-dialog"
+        // Keeps a control that takes the focus clear of an error at the lower edge.
+        className="[&>[data-slot=dialog-body]:has([data-slot=form-dialog-field-error])]:scroll-pb-16"
         showCloseButton={!pending}
         // The first field, also when the form is taller than the dialog.
         initialFocus
@@ -210,6 +214,20 @@ function FormDialog<const Fields extends readonly FormField[]>({
   )
 }
 
+/**
+ * Shows the error of the field with the focus. The control goes last, so that it is in view in the
+ * end; the error of a tall field then stays at the lower edge.
+ */
+function revealError(focused: { field: Element; control: Element } | null) {
+  // Not one that is fading out
+  const error = focused?.field.querySelector(
+    '[data-slot=form-dialog-field-error]:not([data-ending-style])',
+  )
+  if (!error) return
+  error.scrollIntoView?.({ block: 'nearest' })
+  focused?.control.scrollIntoView?.({ block: 'nearest' })
+}
+
 interface FormDialogFormProps {
   fields: readonly FormField[]
   defaultValues: Readonly<Record<string, unknown>> | undefined
@@ -235,10 +253,31 @@ function FormDialogForm({
       ? customValues[field.name]
       : initialValue(field, defaults)
 
+  const focused = React.useRef<{ field: Element; control: Element }>(null)
+  const [submissions, setSubmissions] = React.useState(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a submission has failed
+  React.useEffect(() => {
+    // `Form` shows the errors and moves the focus in another render, right after this one. WebKit
+    // scrolls to the focus even later, from a timer.
+    queueMicrotask(() => setTimeout(() => revealError(focused.current)))
+  }, [errors, submissions])
+
   return (
-    // React passes the event on to a form around the dialog, which would submit that one too.
-    <div data-slot="form-dialog-form" className="min-w-0" onSubmit={(e) => e.stopPropagation()}>
+    <div data-slot="form-dialog-form" className="min-w-0">
       <Form
+        render={(props) => (
+          <form
+            {...props}
+            onSubmit={(event) => {
+              // React passes the event on to a form around the dialog, which would submit that one
+              // too. In the same way, that of a form in a dialog that this one opens arrives here.
+              event.stopPropagation()
+              if (event.target !== event.currentTarget) return
+              props.onSubmit?.(event)
+              setSubmissions((count) => count + 1)
+            }}
+          />
+        )}
         className="grid grid-cols-1 gap-4"
         errors={errors}
         onSubmitCapture={onSubmitCapture}
@@ -265,6 +304,10 @@ function FormDialogForm({
             onValueChange={(value) =>
               setCustomValues((values) => ({ ...values, [field.name]: value }))
             }
+            // Also from a control that is drawn elsewhere, or that stops the event.
+            onFocusCapture={(event) => {
+              focused.current = { field: event.currentTarget, control: event.target }
+            }}
           />
         ))}
         {children}

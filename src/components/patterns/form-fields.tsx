@@ -154,7 +154,12 @@ interface FormDialogFieldProps {
 }
 
 /** A field with its label, description and error. */
-function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) {
+function FormDialogField({
+  field,
+  value,
+  onValueChange,
+  onFocusCapture,
+}: FormDialogFieldProps & { onFocusCapture: React.FocusEventHandler }) {
   const { type, name, label, description, required, disabled = false } = field
   const id = React.useId()
   const root = React.useRef<HTMLDivElement>(null)
@@ -202,7 +207,9 @@ function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) 
       <Field.Error
         id={`${id}-error`}
         data-slot="form-dialog-field-error"
-        className="text-xs text-destructive wrap-anywhere"
+        // Stays at the lower edge of the dialog while the end of a tall field is below it, also over
+        // the 3px of padding there.
+        className="sticky -bottom-[3px] z-10 bg-background text-xs text-destructive wrap-anywhere"
         {...(innerError && { match: true, children: innerError })}
       />
     </>
@@ -218,6 +225,7 @@ function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) 
           return halfTyped ? messageOf(halfTyped.validationMessage) : null
         },
       })}
+      onFocusCapture={onFocusCapture}
       data-slot="form-dialog-field"
       // Holds the hidden inputs in place.
       className={cn('relative min-w-0', type === 'checkbox' ? 'flex gap-2' : 'grid gap-1.5')}
