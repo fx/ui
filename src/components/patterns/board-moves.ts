@@ -96,25 +96,36 @@ function arrange<Item extends ResourceItem>(
   log: Log<Item>,
 ): Lane<Item>[] {
   const { snapshot, moves } = log.field === field.id ? log : noMoves
-  const cards = addNew(snapshot, items)
-  const lanes = filterChoices(field, cards, ['']).map<Lane<Item>>(({ value, label }) => ({
+  const current = new Map(items.map((item) => [item.id, item]))
+  const lanes = filterChoices(field, items, ['']).map<Lane<Item>>(({ value, label }) => ({
     value,
     label,
     extra: !field.options?.some((option) => option.value === value),
     items: [],
   }))
-  const byValue = new Map(lanes.map((lane) => [lane.value, lane]))
-  for (const item of cards) byValue.get(ownLane(field, item))?.items.push(item)
+  // Cards go to options and to lanes that some item is in now. Others show only for their total.
+  const own = new Set(items.map((item) => ownLane(field, item)))
+  const byValue = new Map(
+    lanes.filter(({ value, extra }) => !extra || own.has(value)).map((lane) => [lane.value, lane]),
+  )
+  // Not shown: the cards whose lane has gone. Later moves can bring them back, or name them.
+  const gone: Lane<Item> = { value: '', label: '', extra: true, items: [] }
+  for (const item of addNew(snapshot, items)) {
+    // If the lane that it had has gone, the one that it has now.
+    const now = current.get(item.id)
+    const lane =
+      byValue.get(ownLane(field, item)) ?? (now && byValue.get(ownLane(field, now))) ?? gone
+    lane.items.push(item)
+  }
   for (const move of moves) {
-    const card = findCard(lanes, move.item.id)
-    const to = byValue.get(move.lane)
-    if (!card || !to) continue
+    const card = findCard([...lanes, gone], move.item.id)
+    if (!card) continue
+    const to = byValue.get(move.lane) ?? gone
     card.lane.items.splice(card.index, 1)
     const index = to.items.findIndex(({ id }) => id === move.before)
     to.items.splice(index === -1 ? to.items.length : index, 0, card.item)
   }
   // Only now, because a move may be in front of a card that has gone since then.
-  const current = new Map(items.map((item) => [item.id, item]))
   for (const lane of lanes)
     lane.items = lane.items.map(({ id }) => current.get(id)).filter((item) => item !== undefined)
   for (const lane of lanes) {
