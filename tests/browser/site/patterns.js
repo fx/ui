@@ -755,9 +755,10 @@ function DiscardScreen() {
 }
 
 // The shed and the compost load when they open. Pressing "l" ends the loading: the first time with
-// an error. Pressing "c" closes everything.
-function TreeScreen() {
-  const long = 'ClimbingRose'.repeat(5)
+// an error. Pressing "c" closes everything. With `short`, there is only the
+// first item, and the tree is as wide as its short titles.
+function TreeScreen({ short = false }) {
+  const long = short ? '' : 'ClimbingRose'.repeat(5)
   const level = (id) => ({
     id,
     name: `Level ${id} ${long}`,
@@ -789,13 +790,14 @@ function TreeScreen() {
       },
     },
     h(ResourceTree, {
+      ...(short && { style: { alignSelf: 'flex-start', width: 'fit-content' } }),
       label: 'Garden',
       items: [
         { id: 'north', name: 'North', light: 'Shade', places: [level(1)] },
         { id: 'shed', name: 'Shed', places: loads.shed ?? {} },
         { id: 'compost', name: 'Compost', places: loads.compost ?? {} },
         { id: 'barrel', name: 'Rain barrel', light: 'Half sun', note: 'Full' },
-      ],
+      ].slice(0, short ? 1 : 4),
       itemChildren: ({ places }) => places,
       fields: [
         { id: 'name', label: 'Name' },
@@ -854,6 +856,7 @@ function Garden() {
   if (address === '?outdated') return h(OutdatedScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   if (address === '?tree') return h(TreeScreen)
+  if (address === '?tree=short') return h(TreeScreen, { short: true })
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const frame = { ref: page, tabIndex: -1, onNavigate }

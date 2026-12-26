@@ -278,10 +278,10 @@ test('dims outdated items in place until the next ones arrive', async ({ page })
   await page.goto('/patterns.html?outdated')
   const table = page.getByRole('table')
   const lanes = page.getByRole('group', { name: 'plants' })
-  const tree = page.getByRole('list', { name: 'plants' })
+  const row = page.locator('[data-slot=resource-tree-row]').last()
   const expectSign = async (opacity: string, texts: string[]) => {
     await expect(count(page)).toHaveText([...texts, texts.at(-1) ?? ''])
-    for (const content of [table, lanes, tree]) await expect(content).toHaveCSS('opacity', opacity)
+    for (const content of [table, lanes, row]) await expect(content).toHaveCSS('opacity', opacity)
   }
   const boxes = () =>
     page
@@ -562,11 +562,11 @@ test('loads a branch of a tree when it opens', async ({ page }) => {
 })
 
 /** Opens the ten levels in the first item. Returns how far each title is to the right of its parent's. */
-async function openDeepTree(page: Page) {
-  await page.goto('/patterns.html?tree')
+async function openDeepTree(page: Page, address = '?tree') {
+  await page.goto(`/patterns.html${address}`)
   await button(page, 'North').click()
   for (const level of [1, 2, 3, 4, 5, 6, 7, 8, 9])
-    await page.getByRole('button', { name: new RegExp(`^Level ${level} `) }).click()
+    await page.getByRole('button', { name: new RegExp(`^Level ${level}\\b`) }).click()
   const titles = page.getByRole('list', { name: 'North' }).getByRole('link')
   await expect(titles).toHaveCount(10)
   const lefts = await page
@@ -593,8 +593,27 @@ test('indents every level of a deep tree by the same width where there is room',
 }) => {
   await page.setViewportSize({ width: 1000, height: 800 })
   const steps = await openDeepTree(page)
-  // The line and the space on both sides of it.
-  expect(steps.map((step) => Math.round(step))).toEqual(Array(10).fill(25))
+  expect(steps.map((step) => Math.round(step))).toEqual(Array(10).fill(24))
+})
+
+test('makes room for a deep tree that is as wide as its content', async ({ page }) => {
+  const steps = await openDeepTree(page, '?tree=short')
+  expect(Math.min(...steps)).toBeGreaterThan(8)
+  for (const row of await page.locator('[data-slot=resource-tree-row]').all())
+    expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  const deepest = page.getByRole('link', { name: 'Level 10' })
+  expect(await deepest.evaluate((element) => element.getClientRects().length)).toBe(1)
+})
+
+test('indents a tree from the right in a page that reads from right to left', async ({ page }) => {
+  await openDeepTree(page, '?tree=short')
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
+  const rights = await page
+    .getByRole('link', { name: /^(North|Level)/ })
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().right))
+  const steps = rights.slice(1).map((right, index) => (rights[index] ?? 0) - right)
+  expect(steps).toHaveLength(10)
+  expect(Math.min(...steps)).toBeGreaterThan(8)
 })
 
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
