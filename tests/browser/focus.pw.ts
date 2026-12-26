@@ -96,6 +96,7 @@ const controls: Control[] = [
   tabStop('expander of a thread', (page) => slot(page, 'thread-expander')),
   tabStop('input', (page) => page.getByRole('textbox', { name: 'Input' })),
   tabStop('textarea', (page) => page.getByRole('textbox', { name: 'Textarea' })),
+  tabStop('text block', (page) => page.getByRole('group', { name: 'Log' }), true),
   tabStop('select', select),
   tabStop('select drawn as a button', (page) =>
     page.getByRole('combobox', { name: 'Select button' }),

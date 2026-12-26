@@ -79,6 +79,7 @@ const controls = (scope: Locator) => [
   scope.locator('[data-slot=combobox-anchor]').first(),
   scope.locator('[data-slot=combobox-anchor]').last(),
   scope.locator('[data-slot=command-block]'),
+  scope.locator('[data-slot=text-block]'),
 ]
 
 /** A computed colour as `#rrggbbaa`. */

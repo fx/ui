@@ -67,3 +67,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Keep long commands clear of the copy button of a command block, at every scroll position.
 - [x] Open the replies around a linked comment when its link is followed again, and let the comment take the focus.
 - [x] Let a column of a list cut or wrap long text, and keep to its content.
+- [x] Add a block for preformatted text, such as JSON or a log, that scrolls beside its copy button.

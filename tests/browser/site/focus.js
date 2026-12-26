@@ -42,6 +42,7 @@ import {
   Slider,
   Switch,
   Textarea,
+  TextBlock,
   Thread,
   ThreadExpander,
   ThreadItem,
@@ -168,6 +169,11 @@ function Page() {
     ),
     h(Input, { 'aria-label': 'Input' }),
     h(Textarea, { 'aria-label': 'Textarea' }),
+    h(TextBlock, {
+      label: 'Log',
+      text: 'Watered\n'.repeat(20),
+      style: { height: 120, width: 256 },
+    }),
     h(
       Select,
       null,
