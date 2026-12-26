@@ -382,7 +382,7 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 }
 ```
 
-`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. `from` is the lane that the board showed the card in. Without `onMove`, the cards stay where they are. To fix single cards, let `canMove` return `false` for their items. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. Only a lane that goes away does so at once: a card that was moved to it is not shown until the save ends, and the other cards go where the new `items` have them. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. `from` is the lane that the board showed the card in. Without `onMove`, the cards stay where they are. To fix single cards, let `canMove` return `false` for their items. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
 
 Set `fixedOrder` if the lanes have an order of their own, for example because your server sorts them. Cards then move only to other lanes, by dragging and with the menu, and the whole lane is marked instead of a place in it. `before` is always `null`, and a moved card is the last one of its lane until there are new `items`.
 
@@ -486,7 +486,7 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
-An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message` and the current `value`, in the type that the field submits. It can open a dialog, such as another `FormDialog`:
+An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message`, the current `value` in the type that the field submits, and `onValueChange`, which sets another one. It can open a dialog, such as another `FormDialog`:
 
 ```tsx
 function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) {
@@ -502,12 +502,15 @@ function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) 
           type: 'select',
           required: true,
           options: beds.map((bed) => ({ value: bed, label: bed })),
-          errorAction: () => (
+          errorAction: ({ onValueChange }) => (
             <FormDialog
               title="New bed"
               trigger={<Button size="xs">New bed</Button>}
               fields={[{ name: 'name', label: 'Name', required: true }]}
-              onSubmit={({ name }) => setBeds([...beds, name])}
+              onSubmit={({ name }) => {
+                setBeds([...beds, name])
+                onValueChange(name)
+              }}
             />
           ),
         },
@@ -517,6 +520,10 @@ function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) 
   )
 }
 ```
+
+`onValueChange` works for every type of field, also for an option that the action adds in the same step, as here. The error of the submission goes away, the field is checked again, and the focus moves to the control. If the new value is wrong too, there is a new error with its action. The value is for the field as it is after the action: nothing happens if the field is removed, renamed or disabled by then, and the value has to fit a type or options that have changed. Give a value that the field can hold, not an unknown option or a text for a number. As browsers do for every value that code sets, the field does not check `minLength` and `maxLength`. A `custom` field gets the value as from its own control, so what is half typed there stays.
+
+The action goes away with its error, so at the first key typed. Put a button that should always be in reach into the `description` of the field. If it also has to set the value, use a `custom` field, whose `render` gets `onValueChange`.
 
 Put inputs into a dialog that the action opens, not beside the error, where they would belong to the form of the field. A dialog that the action has opened stays open when the component around it renders again. It goes away together with the action when the field has no error any more, and the next error can start with a new action. So keep state that has to last, such as the beds here, in the component around the form dialog. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. A screen reader reads only the message as the description of the control, so give the action a text that is clear without it.
 
@@ -534,7 +541,7 @@ With `confirmDiscard`, Escape, Cancel and the close button in the corner open a 
 />
 ```
 
-A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
+A half-typed date or number counts as a change, and going back to the first value does not. A value that an `errorAction` sets counts like one that the user enters. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline`, `Board` and `ResourceTree` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
 
@@ -670,9 +677,23 @@ const linkPatterns: MarkdownLinkPattern[] = [
 
 - Nothing changes in code, links, bare addresses and the texts of images, or in text shown as it is because of the limits above. Where two matches overlap, the one of the earlier pattern counts.
 - If `href` returns nothing, an empty text or an address that a link may not go to, the match stays text. So do empty matches, those of only spaces, and all further ones once the addresses for a text have more than 100,000 characters together.
-- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece.
+- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece, and the second argument of `href` tells what is beyond them.
 - `href` runs while rendering, so it must not change anything. Encode what you put into an address with `encodeURIComponent`, as others wrote it.
 - The limits above do not cover your patterns: an expression that is slow on some texts blocks the page.
+
+The second argument of `href` has the one character directly `before` and `after` the match. It is `'\n'` for a line break, and `''` where the paragraph, heading or table cell starts or ends. This links `BED-12` only where it stands alone, and not in `*BED-12*` or `[north](/north)BED-12`:
+
+```tsx
+const linkPatterns: MarkdownLinkPattern[] = [
+  {
+    pattern: /\bBED-(\d+)\b/,
+    href: ([, number], { before, after }) =>
+      /^\s?$/.test(before) && /^[\s.,]?$/.test(after) ? `/beds/${number}` : null,
+  },
+]
+```
+
+Beside emphasis, code, a link or an image, the character is the mark in the Markdown source: the `*` of `*BED-12*`, the `)` of the link, or a backtick. The same character can also be a part of the text, as in `\*BED-12`. It is a mark only at the end of a piece: `before` where `match.index` is 0, and `after` where `match.index + match[0].length` is `match.input.length`.
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 

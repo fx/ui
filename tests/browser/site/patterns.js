@@ -559,6 +559,39 @@ function TimesScreen() {
   )
 }
 
+// Fields that can be half typed, with actions that set no value or a real one.
+function HalvesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const half = (name, label, type, next) => ({
+    name,
+    label,
+    type,
+    errorAction: ({ onValueChange }) =>
+      [null, next].map((choice) =>
+        h(
+          Button,
+          { key: choice, variant: 'outline', size: 'xs', onClick: () => onValueChange(choice) },
+          `${label}: ${choice ?? 'none'}`,
+        ),
+      ),
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      fields: [
+        half('height', 'Height', 'number', 200),
+        half('planted', 'Planted', 'date', '2026-03-14'),
+        half('watered', 'Watered', 'datetime', '2026-03-14T09:30'),
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
 // A dialog with a plain form.
 function BedDialog({ place, onAdd }) {
   const [open, setOpen] = useState(false)
@@ -634,8 +667,8 @@ function FormsScreen() {
   )
 }
 
-// A select without options. The action beside its error adds one.
-function MissingScreen() {
+// A select without options. The action beside its error adds one, and can also choose it.
+function MissingScreen({ choose = false }) {
   const [submitted, setSubmitted] = useState()
   const [beds, setBeds] = useState([])
   const [watered, setWatered] = useState(1)
@@ -657,19 +690,110 @@ function MissingScreen() {
           type: 'select',
           required: true,
           options: beds.map((bed) => ({ value: bed, label: bed })),
-          errorAction: () =>
+          errorAction: ({ onValueChange }) =>
             h(FormDialog, {
               title: 'New bed',
               submitLabel: 'Add',
               trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New bed'),
               fields: [{ name: 'bed', label: 'Name', required: true }],
-              onSubmit: ({ bed }) => setBeds([...beds, bed]),
+              onSubmit: ({ bed }) => {
+                setBeds([...beds, bed])
+                if (choose) onValueChange(bed)
+              },
             }),
         },
       ],
       onSubmit: setSubmitted,
     }),
     h('output', null, submitted ? JSON.stringify(submitted) : watered),
+  )
+}
+
+// A long form whose first submission is refused at every field. Each error has an action.
+function FixesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const refused = useRef(false)
+  const fix = (label, next) => ({
+    errorAction: ({ onValueChange }) =>
+      h(Button, { variant: 'outline', size: 'xs', onClick: () => onValueChange(next) }, label),
+  })
+  const fields = [
+    { name: 'name', label: 'Name', required: true, ...fix('Call it Fern', 'Fern') },
+    {
+      name: 'bed',
+      label: 'Bed',
+      type: 'custom',
+      required: true,
+      ...fix('Take bed 3', 3),
+      render: ({ id, value, onValueChange, 'aria-describedby': describedBy }) =>
+        h(
+          Toggle,
+          {
+            id,
+            'aria-describedby': describedBy,
+            pressed: value === 3,
+            onPressedChange: () => onValueChange(1),
+          },
+          'Bed 3',
+        ),
+    },
+    { name: 'height', label: 'Height', type: 'number', ...fix('Leave out the height', null) },
+    { name: 'planted', label: 'Planted', type: 'date', ...fix('Planted in March', '2026-03-14') },
+    {
+      name: 'watered',
+      label: 'Watered',
+      type: 'datetime',
+      ...fix('Watered in March', '2026-03-14T09:30'),
+    },
+    { name: 'notes', label: 'Notes', type: 'textarea', ...fix('Say it is new', 'New') },
+    {
+      name: 'status',
+      label: 'Status',
+      type: 'select',
+      options: statuses,
+      ...fix('Growing now', 'growing'),
+    },
+    {
+      name: 'tags',
+      label: 'Tags',
+      type: 'multiselect',
+      options: tags,
+      ...fix('Put it in a pot', ['pot']),
+    },
+    { name: 'edible', label: 'Edible', type: 'checkbox', ...fix('It is edible', true) },
+    {
+      name: 'gardener',
+      label: 'Gardener',
+      errorAction: ({ onValueChange }) =>
+        h(FormDialog, {
+          title: 'New gardener',
+          submitLabel: 'Add',
+          trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New gardener'),
+          fields: [{ name: 'first', label: 'First name', required: true }],
+          onSubmit: ({ first }) => onValueChange(first),
+        }),
+    },
+  ]
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields,
+      defaultValues: { height: 300 },
+      onSubmit: async (values) => {
+        if (!refused.current) {
+          refused.current = true
+          return Object.fromEntries(
+            fields.map(({ name }) => [name, `The garden cannot take this ${name} at the moment`]),
+          )
+        }
+        setSubmitted(values)
+        return undefined
+      },
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
   )
 }
 
@@ -842,8 +966,11 @@ function Garden() {
     return h(FiltersScreen, { defaultView: { filters: { pot: ['50'], spot: ['Spot 50'] } } })
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
+  if (address === '?halves') return h(HalvesScreen)
+  if (address === '?fixes') return h(FixesScreen)
   if (address === '?forms') return h(FormsScreen)
   if (address === '?missing') return h(MissingScreen)
+  if (address === '?missing=chosen') return h(MissingScreen, { choose: true })
   if (address === '?refused') return h(RefusedScreen)
   if (address === '?discard') return h(DiscardScreen)
   if (address === '?refused=actions')

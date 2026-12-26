@@ -1,1 +1,6 @@
-export { Markdown, type MarkdownLinkPattern, type MarkdownProps } from './components/ui/markdown'
+export {
+  Markdown,
+  type MarkdownLinkContext,
+  type MarkdownLinkPattern,
+  type MarkdownProps,
+} from './components/ui/markdown'
