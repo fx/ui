@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { LoadError } from './load-error'
 import { PageSection } from './page'
@@ -20,6 +21,7 @@ export const WithRetry: Story = {
 
 function WeatherSection() {
   const [failed, setFailed] = useState(true)
+  const weather = useRef<HTMLParagraphElement>(null)
   return (
     <PageSection
       title="Weather"
@@ -31,9 +33,17 @@ function WeatherSection() {
     >
       <LoadError
         error={failed && 'The weather could not be loaded.'}
-        onRetry={() => setFailed(false)}
+        onRetry={() => {
+          flushSync(() => setFailed(false))
+          // The button that had the focus is gone.
+          weather.current?.focus()
+        }}
       />
-      {!failed && <p className="text-sm">Light rain until noon</p>}
+      {!failed && (
+        <p ref={weather} tabIndex={-1} className="text-sm">
+          Light rain until noon
+        </p>
+      )}
     </PageSection>
   )
 }

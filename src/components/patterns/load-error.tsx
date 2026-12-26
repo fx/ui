@@ -14,6 +14,7 @@ interface LoadErrorProps
 
 /** Whether React draws anything for it. */
 function hasContent(node: React.ReactNode): boolean {
+  if (Array.isArray(node)) return node.some(hasContent)
   return node !== null && node !== undefined && node !== '' && typeof node !== 'boolean'
 }
 

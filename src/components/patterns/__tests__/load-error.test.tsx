@@ -13,7 +13,15 @@ describe('LoadError', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it.each([undefined, null, '', false, true])('draws nothing for the error %s', (error) => {
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['an empty text', ''],
+    ['false', false],
+    ['true', true],
+    ['an empty list', []],
+    ['a list without content', [null, '']],
+  ])('draws nothing for %s', (_, error) => {
     const { container } = render(<LoadError error={error} onRetry={() => {}} />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -23,6 +31,11 @@ describe('LoadError', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('0')
     rerender(<LoadError error={<b>No connection</b>} />)
     expect(screen.getByText('No connection').tagName).toBe('B')
+  })
+
+  it('shows a list that has some content', () => {
+    render(<LoadError error={[null, 'No connection']} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^No connection$/)
   })
 
   it('calls onRetry without the event, and submits no form', () => {
