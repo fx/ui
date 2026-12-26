@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.2.0](https://github.com/fx/ui/compare/ui-v2.1.0...ui-v2.2.0) (2026-12-26)
+
+
+### Features
+
+* add a tree of items that fold ([#74](https://github.com/fx/ui/issues/74)) ([dfeb438](https://github.com/fx/ui/commit/dfeb4381092dbd0641d789f7c653823f7bb28091))
+* **board:** add totals, lane footers and lanes without cards ([#68](https://github.com/fx/ui/issues/68)) ([6c8e214](https://github.com/fx/ui/commit/6c8e214f1f1db5a1d1f4339c83f969e93ea255d3))
+* offer filters for one value and filters with a search ([#73](https://github.com/fx/ui/issues/73)) ([79b7f0e](https://github.com/fx/ui/commit/79b7f0e7c03d7a5380593e3a9a81bda8d796243d))
+* say what caused a change of a resource view ([#69](https://github.com/fx/ui/issues/69)) ([47726fc](https://github.com/fx/ui/commit/47726fce05090e51cba5922d0d74e3c69c9393cc))
+* show and announce outdated items while others load ([#70](https://github.com/fx/ui/issues/70)) ([bbd8f3a](https://github.com/fx/ui/commit/bbd8f3aa5a7aaa946aa937f74fcd50591c1a2380))
+
+
+### Tests
+
+* match the default theme that tx publishes now ([#71](https://github.com/fx/ui/issues/71)) ([7ee171b](https://github.com/fx/ui/commit/7ee171b6fbab691e062f411adf1ab29ff4e0bb26))
+
 ## [2.1.0](https://github.com/fx/ui/compare/ui-v2.0.0...ui-v2.1.0) (2026-12-26)
 
 
