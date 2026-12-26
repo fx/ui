@@ -661,6 +661,98 @@ test('shows why a control in a custom field stops the submission', async ({ page
   await expect(page.locator('output')).toContainText('"cut":"2026-05-02T10:00"')
 })
 
+test('keeps the error of a tall field and the control with the focus in view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 480 })
+  await page.goto('/patterns.html?refused')
+  await button(page, 'New plant').click()
+  await expect(field(page, 'Name')).toBeFocused()
+  const body = dialog(page).locator('[data-slot=dialog-body]')
+  const bed = (number: number) => button(page, `Bed ${number}`)
+  const expectInView = async (control: Locator, ratio = 1) => {
+    const error = control
+      .locator('xpath=ancestor::*[@data-slot="form-dialog-field"]')
+      .locator(fieldError(page))
+    await expect(control).toBeFocused()
+    await expect(control).toBeInViewport({ ratio })
+    await expect(error).toBeInViewport({ ratio: 1 })
+    // Neither is behind something else.
+    for (const element of [control, error])
+      expect(
+        await element.evaluate(
+          (node, parts) => {
+            const { left, top, width, height } = node.getBoundingClientRect()
+            return parts.every((part) =>
+              node.contains(document.elementFromPoint(left + width / 2, top + height * part)),
+            )
+          },
+          ratio === 1 ? [0.1, 0.5, 0.9] : [0.9],
+        ),
+      ).toBe(true)
+  }
+  // The browser's own check
+  await page.keyboard.press('Enter')
+  await expectInView(field(page, 'Name'))
+  await page.keyboard.type('Fern')
+  await page.keyboard.press('Enter')
+  await expectInView(bed(1))
+  await page.keyboard.press('Space')
+  await expect(bed(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(bed(1)).toBeInViewport({ ratio: 1 })
+  await expect(fieldError(page)).toHaveCount(0)
+
+  // What the submission returns, in two lines
+  await bed(14).click()
+  await button(page, 'Save').click()
+  await expect(fieldError(page)).toHaveText(/^The bed is full/)
+  expect((await fieldError(page).boundingBox())?.height).toBeGreaterThan(30)
+  await expectInView(bed(1))
+  for (let number = 2; number <= 14; number++) {
+    await page.keyboard.press('Tab')
+    await expectInView(bed(number))
+  }
+  for (let number = 13; number >= 1; number--) {
+    await page.keyboard.press('Shift+Tab')
+    // Firefox leaves a control where it is that the upper edge only cuts off.
+    await expectInView(bed(number), 0.5)
+  }
+  await page.keyboard.press('Space')
+  await expect(bed(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(bed(1)).toBeInViewport({ ratio: 1 })
+  await expect(fieldError(page)).toHaveCount(0)
+  expect(await body.evaluate((region) => region.scrollWidth - region.clientWidth)).toBe(0)
+})
+
+for (const place of ['custom field', 'description', 'children'])
+  for (const way of ['Enter', 'a click'])
+    test(`stays open when a form in a dialog is submitted: ${place}, ${way}`, async ({ page }) => {
+      await page.goto('/patterns.html?forms')
+      await button(page, 'New plant').click()
+      const outer = page.getByRole('dialog', { name: 'New plant' })
+      const inner = page.getByRole('dialog', { name: `New bed: ${place}` })
+      await button(page, 'Save').click()
+      await expect(fieldError(page)).toHaveCount(1)
+      // Nothing but the forms themselves may keep the dialog open.
+      await outer.getByRole('textbox', { name: 'Bed' }).fill('North')
+      await button(page, `New bed: ${place}`).click()
+      await expect(inner.getByRole('textbox')).toBeFocused()
+      await page.keyboard.type('South')
+      if (way === 'Enter') await page.keyboard.press('Enter')
+      else await button(page, 'Add').click()
+      await expect(inner).toHaveCount(0)
+      const pot = outer.getByRole('textbox', { name: 'Pot' })
+      await expect(pot).toHaveValue('South')
+      // Long enough for the dialog to close, if it did.
+      await page.waitForTimeout(300)
+      await expect(outer).toBeVisible()
+      await expect(page.locator('output')).toHaveText('[]')
+
+      await button(page, 'Save').click()
+      await expect(outer).toHaveCount(0)
+      await expect(page.locator('output')).toHaveText(
+        JSON.stringify([{ bed: 'North', pot: 'South' }]),
+      )
+    })
+
 test('shows what a submission returns, and takes the next one', async ({ page }) => {
   await page.goto('/patterns.html?plant=4')
   await button(page, 'Edit').click()

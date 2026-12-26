@@ -117,6 +117,41 @@ export const FieldErrors: Story = {
   },
 }
 
+/** Pick a bed and save: the error stays at the lower edge while you go through the beds. */
+export const ErrorBelowTallField: Story = {
+  args: {
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      {
+        name: 'bed',
+        label: 'Bed',
+        type: 'custom',
+        required: true,
+        render: ({ id, value, onValueChange, disabled, invalid, ...control }) => (
+          <ToggleGroup
+            variant="outline"
+            orientation="vertical"
+            disabled={disabled}
+            value={typeof value === 'string' ? [value] : []}
+            onValueChange={([next]) => onValueChange(next)}
+            aria-labelledby={control['aria-labelledby']}
+            aria-describedby={control['aria-describedby']}
+            aria-invalid={invalid}
+          >
+            {Array.from({ length: 24 }, (_, index) => `Bed ${index + 1}`).map((bed, index) => (
+              <ToggleGroupItem key={bed} value={bed} {...(index === 0 && { id })}>
+                {bed}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        ),
+      },
+    ],
+    defaultValues: { name: 'Fern' },
+    onSubmit: ({ bed }) => ({ bed: `${bed} is full` }),
+  },
+}
+
 /** Type only the day of a date and save: the message of the browser appears at the field. */
 export const HalfTypedDates: Story = {
   args: {
