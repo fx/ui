@@ -306,7 +306,7 @@ The `details` of an event stand below its text. The `replies` of a comment are c
 The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, and scroll to it in an effect that runs again once the entries are loaded. Here the `id` of a note is unique among all notes of the page, replies included:
 
 ```tsx
-/** The `target` is the part of the address after the `#`, from your router. */
+/** The `target` is the part of the address after the `#`, decoded, from your router. */
 function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
   useEffect(() => {
     if (isLoaded) document.getElementById(target)?.scrollIntoView({ block: 'center' })
