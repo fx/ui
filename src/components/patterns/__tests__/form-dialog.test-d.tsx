@@ -14,6 +14,7 @@ describe('FormDialog', () => {
         fields={[
           { name: 'name', label: 'Name' },
           { name: 'planted', label: 'Planted', type: 'date' },
+          { name: 'watered', label: 'Watered', type: 'datetime', step: 1 },
           { name: 'notes', label: 'Notes', type: 'textarea' },
           { name: 'height', label: 'Height', type: 'number' },
           { name: 'depth', label: 'Depth', type: 'number', required: true },
@@ -28,11 +29,18 @@ describe('FormDialog', () => {
           { name: 'edible', label: 'Edible', type: 'checkbox' },
           { name: 'spot', label: 'Spot', type: 'custom', render: ({ id }) => id },
         ]}
-        defaultValues={{ name: 'Fern', light: 'low', tags: ['pot'], height: null }}
+        defaultValues={{
+          name: 'Fern',
+          watered: '2026-03-14T09:30',
+          light: 'low',
+          tags: ['pot'],
+          height: null,
+        }}
         onSubmit={(values) => {
           expectTypeOf(values).toEqualTypeOf<{
             name: string
             planted: string
+            watered: string
             notes: string
             height: number | null
             depth: number
@@ -99,6 +107,16 @@ describe('FormDialog', () => {
     assertType(<FormDialog {...props} defaultValues={{ light: 'moon' }} />)
     // @ts-expect-error not a field
     assertType(<FormDialog {...props} defaultValues={{ bed: 'low' }} />)
+  })
+
+  it('takes only the limits of a date and time', () => {
+    assertType<FormField>({ name: 'a', label: 'A', type: 'datetime', min: '2020-01-01T00:00' })
+    // @ts-expect-error not a limit of this control
+    assertType<FormField>({ name: 'a', label: 'A', type: 'datetime', maxLength: 5 })
+    const fields = [{ name: 'watered', label: 'Watered', type: 'datetime' }] as const
+    const props = { title: 'Plant', fields, onSubmit: () => {} }
+    // @ts-expect-error a text, as for a date
+    assertType(<FormDialog {...props} defaultValues={{ watered: new Date() }} />)
   })
 
   it('takes errors for its own fields, sync or async', () => {

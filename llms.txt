@@ -356,6 +356,7 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 |---|---|---|
 | `text` (default), `email`, `url`, `password` | text | `minLength`, `maxLength`, `pattern` |
 | `date` | text such as `2026-03-14` | `min`, `max` |
+| `datetime` | text such as `2026-03-14T09:30`, a local time without a zone | `min`, `max`, `step` in seconds |
 | `textarea` | text | `rows`, `minLength`, `maxLength` |
 | `number` | a number, or `null` if it is empty | `min`, `max`, `step` |
 | `select` | the value of an option, or `''`, which always means no value | `options` |
@@ -365,7 +366,9 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 
 Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
 
-The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
+The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. With several inputs, such as the two ends of a range, give each of them the `aria-describedby`, and the value of `invalid` as `aria-invalid`, because the half-typed one gets the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`. A native input in there with a half-typed value, such as a date without its year, stops the submission: the message of the browser appears at the field, `invalid` is `true` and the input gets the focus. This covers the inputs inside the element of the field, not those in a popup elsewhere in the page. An `Input` or another control of this library does the same for all of its limits, but only one such control in each `custom` field. The form does not check the other limits of a native input.
+
+For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
@@ -780,6 +783,7 @@ interface FormControl {
   required: boolean
   invalid: boolean
   'aria-labelledby': string
+  /** Names the description and the error. With several inputs, give it to each of them. */
   'aria-describedby': string | undefined
 }
 ```
@@ -798,6 +802,18 @@ type FormField = FormFieldBase &
         pattern?: string
         min?: string
         max?: string
+      }
+    | {
+        /**
+         * The value is a local time without a zone, such as `2026-03-14T09:30`. A text with a zone,
+         * as from `toISOString()`, is not a value here: the control stays empty.
+         */
+        type: 'datetime'
+        /** Such as `2026-01-01T00:00`. */
+        min?: string
+        max?: string
+        /** In seconds, default 60. Less than that shows the seconds. */
+        step?: number | 'any'
       }
     | { type: 'textarea'; rows?: number; minLength?: number; maxLength?: number }
     | { type: 'number'; min?: number; max?: number; step?: number | 'any' }

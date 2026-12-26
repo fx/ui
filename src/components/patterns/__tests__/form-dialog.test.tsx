@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { StrictMode, useState } from 'react'
+import { type ChangeEvent, type ReactNode, StrictMode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,6 +78,7 @@ const everyField = [
       </button>
     ),
   },
+  { name: 'watered', label: 'Watered', type: 'datetime', min: '2020-01-01T00:00', step: 1 },
 ] as const satisfies readonly FormField[]
 
 describe('FormDialog values', () => {
@@ -87,6 +88,10 @@ describe('FormDialog values', () => {
     expect(textbox('Name')).toHaveAccessibleDescription('As on its sign')
     expect(textbox('Mail')).toHaveAttribute('type', 'email')
     expect(screen.getByLabelText('Planted')).toHaveAttribute('min', '2020-01-01')
+    const watered = screen.getByLabelText('Watered')
+    expect(watered).toHaveAttribute('type', 'datetime-local')
+    expect(watered).toHaveAttribute('min', '2020-01-01T00:00')
+    expect(watered).toHaveAttribute('step', '1')
     expect(textbox('Notes')).toHaveAttribute('rows', '4')
     expect(screen.getByRole('spinbutton', { name: 'Height' })).toHaveAttribute('step', 'any')
     expect(screen.getByRole('combobox', { name: 'Light' })).toHaveTextContent('None')
@@ -104,6 +109,7 @@ describe('FormDialog values', () => {
       tags: [],
       edible: false,
       shade: undefined,
+      watered: '',
     })
     expect(dialog()).not.toBeInTheDocument()
   })
@@ -119,6 +125,7 @@ describe('FormDialog values', () => {
       tags: ['new', 'gone'],
       edible: true,
       shade: 3,
+      watered: '2026-03-14T09:30',
     }
     const { onSubmit } = setup({ fields: everyField, defaultValues })
     await open()
@@ -136,6 +143,7 @@ describe('FormDialog values', () => {
     type(textbox('Notes'), 'Soft')
     type(screen.getByRole('spinbutton'), '2.5')
     type(screen.getByLabelText('Planted'), '2026-05-02')
+    type(screen.getByLabelText('Watered'), '2026-05-03T18:05')
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(button('Shade'))
     fireEvent.click(button('Shade'))
@@ -145,6 +153,7 @@ describe('FormDialog values', () => {
       notes: 'Soft',
       height: 2.5,
       planted: '2026-05-02',
+      watered: '2026-05-03T18:05',
       edible: true,
       shade: 2,
     })
@@ -261,6 +270,7 @@ describe('FormDialog errors', () => {
   it.each<[FormField, () => HTMLElement]>([
     [{ name: 'a', label: 'A' }, () => textbox('A')],
     [{ name: 'a', label: 'A', type: 'date' }, () => screen.getByLabelText(/^A/)],
+    [{ name: 'a', label: 'A', type: 'datetime' }, () => screen.getByLabelText(/^A/)],
     [{ name: 'a', label: 'A', type: 'textarea' }, () => textbox('A')],
     [{ name: 'a', label: 'A', type: 'number' }, () => screen.getByRole('spinbutton')],
     [{ name: 'a', label: 'A', type: 'select', options: light }, () => screen.getByRole('combobox')],
@@ -365,6 +375,252 @@ describe('FormDialog errors', () => {
     await open()
     await save()
     expect(dialog()).not.toBeInTheDocument()
+  })
+})
+
+describe('FormDialog controls that stop the submission in a custom field', () => {
+  const fieldErrors = () => document.querySelectorAll('[data-slot=form-dialog-field-error]')
+  const spot = (Control: 'input' | typeof Input, more: Partial<FormField> = {}) =>
+    ({
+      name: 'spot',
+      label: 'Spot',
+      type: 'custom',
+      description: 'Row and place',
+      render: ({ id, value, onValueChange, disabled, invalid, ...control }) => (
+        <div>
+          <button type="button" id={id}>
+            Pick
+          </button>
+          <Control
+            aria-label="Spot"
+            type="url"
+            value={String(value ?? '')}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => onValueChange(event.target.value)}
+            disabled={disabled}
+            aria-invalid={invalid}
+            aria-describedby={control['aria-describedby']}
+          />
+        </div>
+      ),
+      ...more,
+    }) as FormField
+  /** jsdom has no half-typed values. */
+  const stubBadInput = (message: string, name = 'Spot') => {
+    let badInput = true
+    const own = (key: string, get: () => unknown) =>
+      Object.defineProperty(textbox(name), key, { configurable: true, get })
+    own('validity', () => ({ badInput, valid: !badInput }))
+    own('validationMessage', () => (badInput ? message : ''))
+    return () => {
+      badInput = false
+    }
+  }
+
+  it.each([
+    ['a plain', 'input' as const, 'Not complete', 'Not complete'],
+    ['a plain, without a text,', 'input' as const, '', 'Enter a valid value'],
+    ['a Base UI', Input, 'Not complete', 'Not complete'],
+  ])('shows the message of %s control with a half-typed value', async (_, Control, text, shown) => {
+    const { onSubmit } = setup({ fields: [spot(Control)] })
+    await open()
+    const complete = stubBadInput(text)
+    await save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(textbox('Spot')).toHaveFocus()
+    expect(textbox('Spot')).toBeInvalid()
+    expect(textbox('Spot')).toHaveAccessibleDescription(`Row and place ${shown}`)
+    expect(fieldErrors()).toHaveLength(1)
+    complete()
+    type(textbox('Spot'), 'a:7')
+    expect(textbox('Spot')).toBeValid()
+    expect(textbox('Spot')).toHaveAccessibleDescription('Row and place')
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
+  })
+
+  it('marks and describes the half-typed one of two inputs', async () => {
+    const field: FormField = {
+      name: 'bed',
+      label: 'Bed',
+      type: 'custom',
+      description: 'From row to row',
+      render: ({ id, invalid, 'aria-describedby': describedBy }) => (
+        <div>
+          <input id={id} aria-label="From" aria-invalid={invalid} aria-describedby={describedBy} />
+          <input aria-label="To" aria-invalid={invalid} aria-describedby={describedBy} />
+        </div>
+      ),
+    }
+    const { onSubmit } = setup({ fields: [field] })
+    await open()
+    stubBadInput('Not complete', 'To')
+    await save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(textbox('To')).toHaveFocus()
+    expect(textbox('To')).toHaveAttribute('aria-invalid', 'true')
+    expect(textbox('To')).toHaveAccessibleDescription('From row to row Not complete')
+  })
+
+  it('takes the next submission when nothing is left of a half-typed value', async () => {
+    const { onSubmit } = setup({ fields: [spot('input')] })
+    await open()
+    const clear = stubBadInput('Not complete')
+    await save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    clear()
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  it('leaves out a disabled field', async () => {
+    const { onSubmit } = setup({ fields: [spot('input', { disabled: true })] })
+    await open()
+    stubBadInput('Not complete')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  it('shows any other message of a Base UI control too', async () => {
+    const { onSubmit } = setup({ fields: [spot(Input)] })
+    await open()
+    type(textbox('Spot'), 'seven')
+    await save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(textbox('Spot')).toHaveFocus()
+    expect(textbox('Spot')).toBeInvalid()
+    expect(textbox('Spot')).toHaveAccessibleDescription(/^Row and place \w/)
+    expect(fieldErrors()).toHaveLength(1)
+    type(textbox('Spot'), 'a:7')
+    expect(textbox('Spot')).toBeValid()
+    expect(textbox('Spot')).toHaveAccessibleDescription('Row and place')
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
+  })
+
+  it('leaves out an input that belongs to another form', async () => {
+    const field: FormField = {
+      name: 'spot',
+      label: 'Spot',
+      type: 'custom',
+      render: ({ id }) => <input id={id} aria-label="Spot" form="search" />,
+    }
+    render(<form id="search" />)
+    const { onSubmit } = setup({ fields: [field] })
+    await open()
+    expect(textbox('Spot')).toHaveProperty('form.id', 'search')
+    stubBadInput('Not complete')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  describe('takes back the message of a Base UI control', () => {
+    const next: Record<string, ReactNode> = {
+      'a plain input': <input aria-label="Spot" type="url" defaultValue="seven" />,
+      'a valid one': <Input key="next" aria-label="Spot" />,
+      'the same one with other limits': <Input aria-label="Spot" type="text" />,
+      nothing: null,
+    }
+    /** The control changes with the fields, or on its own. */
+    function Swap({ own, to }: { own: boolean; to: ReactNode }) {
+      const [swapped, setSwapped] = useState(false)
+      const url = <Input aria-label="Spot" type="url" defaultValue="seven" />
+      const spotField = (render: () => ReactNode): FormField => ({
+        name: 'spot',
+        label: 'Spot',
+        type: 'custom',
+        render: ({ invalid }) => (
+          <div data-testid="spot" data-refused={invalid}>
+            {render()}
+          </div>
+        ),
+      })
+      return (
+        <FormDialog
+          title="New plant"
+          trigger={<Button>New</Button>}
+          fields={[
+            spotField(() => (own ? <OwnSwap from={url} to={to} /> : swapped ? to : url)),
+            {
+              name: 'swap',
+              label: 'Swap',
+              type: 'custom',
+              render: () => (
+                <button type="button" onClick={() => setSwapped(true)}>
+                  Other control
+                </button>
+              ),
+            },
+            { name: 'name', label: 'Name', required: true },
+          ]}
+          onSubmit={() => {}}
+        />
+      )
+    }
+    function OwnSwap({ from, to }: { from: ReactNode; to: ReactNode }) {
+      const [swapped, setSwapped] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setSwapped(true)}>
+            Own control
+          </button>
+          {swapped ? to : from}
+        </>
+      )
+    }
+    const errorOfSpot = () =>
+      screen
+        .getByTestId('spot')
+        .closest('[data-slot=form-dialog-field]')
+        ?.querySelector('[data-slot=form-dialog-field-error]')
+    const refused = () => screen.getByTestId('spot').getAttribute('data-refused')
+
+    it.each(Object.keys(next))('replaced by %s', async (name) => {
+      render(<Swap own={false} to={next[name]} />)
+      await open()
+      await save()
+      expect(errorOfSpot()).toHaveTextContent(/\w/)
+      expect(refused()).toBe('true')
+      fireEvent.click(button('Other control'))
+      expect(errorOfSpot()).toBeNull()
+      expect(refused()).toBe('false')
+      if (name !== 'nothing') expect(textbox('Spot')).not.toHaveAttribute('aria-invalid')
+      await save()
+      expect(dialog()).toBeInTheDocument()
+      expect(errorOfSpot()).toBeNull()
+      expect(refused()).toBe('false')
+    })
+
+    it('that goes away without a change of the fields, with the next submission', async () => {
+      render(<Swap own to={null} />)
+      await open()
+      await save()
+      expect(errorOfSpot()).toHaveTextContent(/\w/)
+      fireEvent.click(button('Own control'))
+      await save()
+      expect(dialog()).toBeInTheDocument()
+      expect(errorOfSpot()).toBeNull()
+      expect(refused()).toBe('false')
+    })
+  })
+
+  it('keeps the message while the control is still invalid', async () => {
+    const { onSubmit } = setup({ fields: [spot(Input), { name: 'name', label: 'Name' }] })
+    await open()
+    type(textbox('Spot'), 'seven')
+    await save()
+    type(textbox('Spot'), 'eight')
+    await save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(textbox('Spot')).toBeInvalid()
+    expect(fieldErrors()).toHaveLength(1)
+  })
+
+  it('does not check the other limits of a plain control', async () => {
+    const { onSubmit } = setup({ fields: [spot('input')] })
+    await open()
+    type(textbox('Spot'), 'seven')
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'seven' })
   })
 })
 
