@@ -947,7 +947,7 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "link" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
     size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
@@ -8161,7 +8161,7 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "sm" | "base" | null | undefined;
+    size?: "base" | "sm" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {

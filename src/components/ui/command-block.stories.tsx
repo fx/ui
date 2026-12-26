@@ -18,3 +18,25 @@ export const CustomCopy: Story = {
   },
   args: { copy: (text) => window.alert(text) },
 }
+
+export const LongCommands: Story = {
+  parameters: {
+    docs: {
+      description: { story: 'Long commands scroll. The button stays clear of what scrolls.' },
+    },
+  },
+  args: {
+    commands: [
+      'npm install --save-dev typescript vite vitest @types/node @types/react @types/react-dom',
+      'npm test',
+    ],
+    label: '',
+  },
+  decorators: [
+    (Story) => (
+      <div className="max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+}
