@@ -3,6 +3,7 @@ import { cva } from 'class-variance-authority'
 import { ChevronRight } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { followedLink } from './followed-link'
 
 interface PageLink {
   label: React.ReactNode
@@ -47,19 +48,12 @@ const linkFocus =
 
 /** The target of a click that would open a relative link in this window, else undefined. */
 function clickedHref(event: React.MouseEvent<HTMLElement>): string | undefined {
-  if (event.defaultPrevented || event.button !== 0) return
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (event.defaultPrevented) return
   // The path also has what is inside an open shadow root. A popup is outside the page.
   const path = event.nativeEvent.composedPath()
   const end = path.indexOf(event.currentTarget)
-  const link = (end < 0 ? path : path.slice(0, end)).find(
-    (target): target is Element => target instanceof Element && target.matches('a[href]'),
-  )
-  if (!link || link.hasAttribute('download')) return
-  const targeted = link.matches('[target]')
-    ? link
-    : link.ownerDocument.querySelector('base[target]')
-  if (!/^(_self)?$/i.test(targeted?.getAttribute('target') ?? '')) return
+  const link = followedLink(event, end < 0 ? path : path.slice(0, end))
+  if (!link) return
   const href = link.getAttribute('href') ?? ''
   // With a scheme or a host. Browsers drop tabs and line breaks, and control characters and spaces
   // (all below `!`) at the start. They read a backslash as a slash.

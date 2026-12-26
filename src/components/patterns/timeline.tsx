@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +17,7 @@ import { type IdentityTone, identityIndex } from '@/lib/identity'
 import { cn, formatFullDate, formatRelativeTime } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { useFocusInside } from './focus'
+import { comparableAddress, followedLink } from './followed-link'
 import { hasContent, LoadError } from './load-error'
 import { dateFormat, type LoadState } from './resource'
 
@@ -26,14 +28,20 @@ type TimelineComment = {
   /** The `id` gives the author a colour. */
   author?: { id: string; name: string }
   time: Date
-  /** The `id` of the element of the comment, for links to it. Unique in the whole page. */
+  /**
+   * The `id` of the element of the comment, for links to it. Unique in the whole page. The element
+   * can then take the focus from a link or a script, but not with Tab.
+   */
   elementId?: string
   /** Makes the time a link, usually to the comment itself, such as `#note-1`. */
   href?: string
   body: React.ReactNode
   /** Buttons at the end of the header. */
   actions?: React.ReactNode
-  /** Draws a ring around the comment, such as one that a link points to. */
+  /**
+   * Draws a ring around the comment, such as one that a link points to. The replies it is in open
+   * when it becomes highlighted, and on each click on a link to its `href` or `elementId`.
+   */
   highlighted?: boolean
   /** Shown below the comment, with a button that folds them. They can have replies too. */
   replies?: readonly TimelineComment[]
@@ -255,7 +263,18 @@ function CommentCard({
 }: TimelineComment) {
   const tone = author ? (identityIndex(author.id) as IdentityTone) : 'neutral'
   return (
-    <Comment id={elementId} accent={tone} highlighted={highlighted} aria-label={author?.name}>
+    <Comment
+      id={elementId}
+      accent={tone}
+      highlighted={highlighted}
+      aria-label={author?.name ?? (elementId ? 'Comment' : undefined)}
+      {...(elementId && {
+        tabIndex: -1,
+        // Outside the ring of a highlighted comment.
+        className:
+          'outline-ring outline-offset-4 focus-visible:outline-2 forced-colors:focus-visible:outline-3',
+      })}
+    >
       <CommentHeader>
         {author && (
           <CommentAuthor
@@ -291,11 +310,35 @@ function Replies({ author, replies, defaultFolded, level, foldReplies }: Replies
     setSeen(highlighted)
     if (highlighted.some((path) => !seen.includes(path))) setOpen(true)
   }
+  const toggle = React.useRef<HTMLButtonElement>(null)
+  // As text, so that the effect runs only for other links.
+  const targets = JSON.stringify(open ? [] : highlightedTargets(replies))
+  React.useEffect(() => {
+    const page = toggle.current?.ownerDocument
+    const comments: LinkTarget[] = JSON.parse(targets)
+    if (!page || comments.length === 0) return
+    const openForLink = (event: MouseEvent) => {
+      const href = followedLink(event, event.composedPath())?.getAttribute('href')
+      const address = href != null && comparableAddress(href, page.baseURI)
+      if (!address) return
+      const isHere = comments.some(
+        ({ href, elementId }) =>
+          (href && comparableAddress(href, page.baseURI) === address) ||
+          (elementId &&
+            comparableAddress(`#${elementId.replaceAll('%', '%25')}`, page.URL) === address),
+      )
+      // Before the browser looks for the comment to scroll to, and before a router acts.
+      if (isHere) flushSync(() => setOpen(true))
+    }
+    page.addEventListener('click', openForLink, { capture: true })
+    return () => page.removeEventListener('click', openForLink, { capture: true })
+  }, [targets])
   const count = countReplies(replies)
 
   return (
     <>
       <Button
+        ref={toggle}
         type="button"
         variant="ghost"
         size="xs"
@@ -342,6 +385,16 @@ function highlightedPaths(
     const nested = highlightedPaths(reply.replies ?? [], path)
     return reply.highlighted ? [JSON.stringify(path), ...nested] : nested
   })
+}
+
+type LinkTarget = Pick<TimelineComment, 'href' | 'elementId'>
+
+/** Where links to the highlighted comments lead. */
+function highlightedTargets(replies: readonly TimelineComment[]): LinkTarget[] {
+  return replies.flatMap(({ highlighted, href, elementId, replies: nested = [] }) => [
+    ...(highlighted && (href || elementId) ? [{ href, elementId } as LinkTarget] : []),
+    ...highlightedTargets(nested),
+  ])
 }
 
 function TimelineEvent({ author, time, text, details }: Extract<TimelineEntry, { kind: 'event' }>) {

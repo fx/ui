@@ -842,14 +842,20 @@ type TimelineComment = {
         name: string;
     };
     time: Date;
-    /** The `id` of the element of the comment, for links to it. Unique in the whole page. */
+    /**
+     * The `id` of the element of the comment, for links to it. Unique in the whole page. The element
+     * can then take the focus from a link or a script, but not with Tab.
+     */
     elementId?: string;
     /** Makes the time a link, usually to the comment itself, such as `#note-1`. */
     href?: string;
     body: React.ReactNode;
     /** Buttons at the end of the header. */
     actions?: React.ReactNode;
-    /** Draws a ring around the comment, such as one that a link points to. */
+    /**
+     * Draws a ring around the comment, such as one that a link points to. The replies it is in open
+     * when it becomes highlighted, and on each click on a link to its `href` or `elementId`.
+     */
     highlighted?: boolean;
     /** Shown below the comment, with a button that folds them. They can have replies too. */
     replies?: readonly TimelineComment[];
@@ -914,7 +920,7 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
@@ -947,8 +953,8 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "link" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
-    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null | undefined;
+    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
@@ -8161,7 +8167,7 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "base" | "sm" | null | undefined;
+    size?: "sm" | "base" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {
