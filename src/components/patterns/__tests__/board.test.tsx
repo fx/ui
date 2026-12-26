@@ -1115,6 +1115,24 @@ describe('Board with a part of the items', () => {
     expect(counts()).toMatchObject(saved)
   })
 
+  it('keeps what others move waiting during a save, with counts that fit the cards', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, laneTotal: totals({ low: 134, medium: 20, high: 10 }) })
+    await choose('Oak', 'Half sun')
+    const items = [fern10, { ...basil, light: 'low' as const }, fern9, oak]
+    update({ items, laneTotal: totals({ low: 135, medium: 20, high: 9 }) })
+    expect(layout()).toMatchObject({ 'Shade lover': ['Fern 10'], 'Full sun': ['basil'] })
+    // The cards that it shows, and the 132, 19 and 9 that are not loaded.
+    expect(counts()).toEqual({
+      'Shade lover': '1 of 133',
+      'Half sun': '2 of 21',
+      'Full sun': '1 of 10',
+    })
+    await settle(0, 'resolve')
+    expect(layout()['Shade lover']).toEqual(['Fern 10', 'basil', 'Oak'])
+    expect(Object.values(counts())).toEqual(['3 of 135', '1 of 20', '0 of 9'])
+  })
+
   it.each([
     ['more', false, '2+', /^Oak moved to Half sun, 2 of more than 2$/],
     ['more', true, '2+', /^Oak moved to Half sun$/],
@@ -1202,6 +1220,7 @@ describe('Board without items', () => {
     [{ error }, [], {}],
     [{ error, keepLanes: true }, ['', '', ''], {}],
     [{ error, laneTotal: five }, ['0 of 5', '', ''], {}],
+    [{ error, laneTotal: totals({ low: 0, medium: 5 }), keepLanes: true }, ['0', '0 of 5', ''], {}],
     [{ error, laneTotal: five, keepLanes: true }, ['0 of 5', '', ''], {}],
     [{ loading: true }, loading, { status: 'Loading' }],
     [{ loading: true, keepLanes: true }, loading, { status: 'Loading' }],

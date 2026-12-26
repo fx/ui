@@ -242,8 +242,12 @@ function Board<Item extends ResourceItem>({
             <BoardLane
               key={lane.value}
               label={lane.label}
-              // After a failure, 0 could be false.
-              count={pending || (failed && !lane.total) ? undefined : countText(lane)}
+              // After a failure, 0 could be false, unless the page gives a total.
+              count={
+                pending || (failed && laneTotal?.(lane.value) === undefined)
+                  ? undefined
+                  : countText(lane)
+              }
               pending={pending}
               footer={laneFooter?.(lane.value)}
               landsLast={!fixedOrder && sign?.lane === lane.value && !sign.before}
