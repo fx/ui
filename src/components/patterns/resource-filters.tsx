@@ -1,6 +1,7 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { ChevronDown } from 'lucide-react'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import {
   Combobox,
@@ -165,16 +166,17 @@ function FieldFilter<Item>({ field, items, values, onValuesChange }: FieldFilter
   const [first, setFirst] = React.useState<{ items: readonly Item[]; values: readonly string[] }>()
   const menu = {
     onOpenChange: (open: boolean) => {
-      if (open) setFirst({ items, values })
+      // Before it opens: a menu with a search looks for the chosen value while it is closed.
+      if (open) flushSync(() => setFirst({ items, values }))
     },
     onOpenChangeComplete: (open: boolean) => {
       if (!open) setFirst(undefined)
     },
   }
 
-  // A closed menu with check marks does not need them.
+  // While closed, only the button needs them, to name the one value.
   const offered =
-    first || single || search
+    first || (single && values.length === 1)
       ? filterChoices(
           field,
           [...(first?.items ?? []), ...items],

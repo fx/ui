@@ -219,6 +219,19 @@ test.describe('filters of other kinds', () => {
     await expect(names(page)).toHaveCount(5)
   })
 
+  for (const field of ['Spot', 'Pot'])
+    test(`opens at the marked value on the first opening: ${field}`, async ({ page }) => {
+      await page.goto('/patterns.html?filters=chosen')
+      await page.setViewportSize({ width: 360, height: 500 })
+      await page.getByRole('button', { name: `Filter ${field}` }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('option', { selected: true })).toHaveText(`${field} 50`)
+      await expect(highlighted(page)).toHaveText(`${field} 50`)
+      await expectInside(highlighted(page), page.getByRole('listbox', { name: field }))
+      await page.keyboard.press('ArrowDown')
+      await expect(highlighted(page)).toHaveText(`${field} 51`)
+    })
+
   test('scrolls to a value with the wheel and checks it', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 500 })
     await button(page, 'Filter Pot').click()

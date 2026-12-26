@@ -143,8 +143,8 @@ describe.each([
   })
 
   it('stays as it is while it has the focus and the user types', async () => {
-    const { user, onViewChange } = setup(filter)
-    button('Filter Bed').focus()
+    const { user, onViewChange } = setup(filter, ['South'])
+    button('Filter Bed: South').focus()
     await user.keyboard('north')
     expect(onViewChange).not.toHaveBeenCalled()
   })
@@ -213,6 +213,43 @@ describe.each([
     await open(user, 'Filter Bed')
     expect(labels(role)).toEqual([...any, 'South'])
   })
+})
+
+it.each([
+  { single: true },
+  { search: true },
+  { single: true, search: true },
+])('reads the items for %o only while it is open', async (filter) => {
+  const user = userEvent.setup()
+  const value = vi.fn((plant: Plant) => plant.bed)
+  function Garden() {
+    const [view, setView] = useState<ResourceView>({})
+    const fields = [{ id: 'bed', label: 'Bed', filter, value }]
+    return (
+      <ResourceFilters
+        label="plants"
+        items={plants}
+        fields={fields}
+        view={view}
+        onViewChange={setView}
+      />
+    )
+  }
+  render(<Garden />)
+  await user.type(screen.getByRole('searchbox'), 'fern')
+  expect(value).not.toHaveBeenCalled()
+  await open(user, 'Filter Bed')
+  expect(value).toHaveBeenCalled()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(button('Filter Bed')).toHaveFocus())
+  value.mockClear()
+  await user.type(screen.getByRole('searchbox'), 's')
+  expect(value).not.toHaveBeenCalled()
+})
+
+it('names a boolean as the menu does', () => {
+  setup({ single: true }, ['true'], { value: (plant: Plant) => plant.edible })
+  expect(button('Filter Bed: Yes')).toBeInTheDocument()
 })
 
 it('moves the focus from "Clear" to a filter with a search', async () => {
