@@ -96,6 +96,9 @@ export const screen = (
     />
     <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
       <Markdown size="sm">Water it *twice* a week.</Markdown>
+      <Markdown linkPatterns={[{ pattern: /BED-(\d+)/, href: ([, bed]) => bed && `/beds/${bed}` }]}>
+        Move it to BED-7.
+      </Markdown>
       {/* @ts-expect-error only text */}
       <Markdown>{1}</Markdown>
     </DetailView>
