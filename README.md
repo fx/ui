@@ -400,7 +400,7 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
-`LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing without an `error`:
+`LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing if `error` is `undefined`, `null`, a boolean or an empty text; an empty list still draws the alert:
 
 ```tsx
 <PageSection title="Weather">

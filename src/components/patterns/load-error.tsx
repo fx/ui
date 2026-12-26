@@ -6,7 +6,7 @@ import type { LoadState } from './resource'
 
 interface LoadErrorProps
   extends Omit<AlertProps, 'children' | 'variant' | 'dangerouslySetInnerHTML'> {
-  /** The message. Without one, nothing is drawn. */
+  /** The message. Nothing is drawn for `undefined`, `null`, a boolean or an empty text. */
   error: React.ReactNode
   /** Adds a "Try again" button. */
   onRetry?: LoadState['onRetry'] | undefined
@@ -14,7 +14,6 @@ interface LoadErrorProps
 
 /** Whether React draws anything for it. */
 function hasContent(node: React.ReactNode): boolean {
-  if (Array.isArray(node)) return node.some(hasContent)
   return node !== null && node !== undefined && node !== '' && typeof node !== 'boolean'
 }
 
