@@ -52,3 +52,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Offer a button or a link beside the error of a form field.
 - [x] Say what caused a change of the view of a list or its filters.
 - [x] Dim the items of an earlier view in a list and a board while the next ones load, and announce it.
+- [x] Let a board show a part of the cards of a lane with the real total, content below the cards, and its lanes without any card.

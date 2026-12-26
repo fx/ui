@@ -53,6 +53,9 @@ const example = (
         }}
         canMove={({ status }) => status === 'growing'}
         fixedOrder
+        laneTotal={(lane) => (lane === 'growing' ? 134 : 'more')}
+        laneFooter={(lane) => <button type="button">{`More ${lane}`}</button>}
+        keepLanes
       />
       <Timeline
         label="Notes"

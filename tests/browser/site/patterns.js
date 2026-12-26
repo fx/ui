@@ -185,13 +185,22 @@ function ListScreen({ plants, onSave, ...props }) {
   )
 }
 
-function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
+function BoardScreen({ plants, onPlantsChange, sorted, partial, ...props }) {
   const [view, setView] = useState({})
   const [fails, setFails] = useState(false)
+  const [sizes, setSizes] = useState({ seedling: 1, growing: 1, resting: 1 })
   const shown = useMemo(() => {
     const sort = sorted ? { field: 'name', direction: 'asc' } : undefined
     return applyResourceView(plants, fields, { ...view, sort })
   }, [plants, view, sorted])
+  const inLane = (lane) => shown.filter(({ status }) => status === lane)
+  const loaded = useMemo(
+    () =>
+      Object.entries(sizes).flatMap(([lane, size]) =>
+        shown.filter(({ status }) => status === lane).slice(0, size),
+      ),
+    [shown, sizes],
+  )
   return h(
     Page,
     {
@@ -214,13 +223,28 @@ function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
     }),
     h(Board, {
       label: 'plants',
-      items: shown,
+      items: partial ? loaded : shown,
       fields,
       laneField: 'status',
       cardFields: ['spot', 'height'],
       itemHref: ({ id }) => `?plant=${id}`,
       // Sorted by name, and moss stays where it is.
       ...(sorted && { fixedOrder: true, canMove: ({ name }) => name !== 'Moss' }),
+      // The first plant of each lane, and one more with each press.
+      ...(partial && {
+        laneTotal: (lane) => inLane(lane).length,
+        laneFooter: (lane) =>
+          inLane(lane).length > sizes[lane] &&
+          h(
+            Button,
+            {
+              variant: 'ghost',
+              size: 'sm',
+              onClick: () => setSizes({ ...sizes, [lane]: sizes[lane] + 1 }),
+            },
+            `Show more ${lane}`,
+          ),
+      }),
       onMove: async (plant, { lane, before }) => {
         await new Promise((resolve) => setTimeout(resolve, 200))
         if (fails) throw new Error('The garden is locked')
@@ -738,9 +762,10 @@ function Garden() {
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const frame = { ref: page, tabIndex: -1, onNavigate }
-  if (address === '?board' || address === '?board=sorted') {
-    const sorted = address === '?board=sorted'
-    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, ...frame })
+  if (['?board', '?board=sorted', '?board=partial'].includes(address)) {
+    const partial = address === '?board=partial'
+    const sorted = partial || address === '?board=sorted'
+    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, partial, ...frame })
   }
   const shared = { plants, onSave, ...frame }
   return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)
