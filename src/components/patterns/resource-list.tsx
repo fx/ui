@@ -15,6 +15,7 @@ import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   applyResourceView,
   isNarrowed,
@@ -32,6 +33,11 @@ interface ResourceListProps<Item extends ResourceItem>
   /** Accessible name of the table, such as "Plants". The search uses it too. */
   label: string
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The columns. The first visible one is the title of the item. */
   fields: readonly ResourceField<Item>[]
   /** Makes the title a link. */
@@ -53,6 +59,7 @@ interface ResourceListProps<Item extends ResourceItem>
 function ResourceList<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   fields,
   itemHref,
   view: controlledView,
@@ -72,6 +79,7 @@ function ResourceList<Item extends ResourceItem>({
   ...props
 }: ResourceListProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const [ownView, setOwnView] = React.useState(defaultView)
   const view = controlledView ?? ownView
   const changeView = (next: ResourceView, change: ResourceViewChange) => {
@@ -98,7 +106,7 @@ function ResourceList<Item extends ResourceItem>({
   let content: React.ReactNode = null
   if (pending || shown.length > 0) {
     content = (
-      <Table aria-label={label} aria-busy={loading}>
+      <Table aria-label={label} aria-busy={loading} className={cn(dimmed)}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {columns.map((field) => (
@@ -119,7 +127,7 @@ function ResourceList<Item extends ResourceItem>({
     )
   } else if (items.length > 0 || foundNone) {
     content = (
-      <EmptyState title="No matches">
+      <EmptyState title="No matches" className={cn(dimmed)}>
         <Button
           type="button"
           variant="outline"
@@ -172,6 +180,7 @@ function ResourceList<Item extends ResourceItem>({
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
           {isEmpty && <span className="sr-only">Empty</span>}
+          {message && <span className="sr-only">{message} </span>}
           {showCount && (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>
       </div>

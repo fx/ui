@@ -121,6 +121,9 @@ export const ReadOnly: Story = {
 
 export const Loading: Story = { args: { items: [], loading: true } }
 
+/** The cards of an earlier view, while the next ones load. */
+export const Outdated: Story = { args: { loading: true, outdated: true } }
+
 export const Failed: Story = {
   args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
 }

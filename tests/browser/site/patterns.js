@@ -415,6 +415,26 @@ function DwindlingScreen() {
   )
 }
 
+// A list and a board of the same plants. Pressing "a" answers what the view asks for.
+function OutdatedScreen() {
+  const [view, setView] = useState({})
+  const [answered, setAnswered] = useState(view)
+  const shared = {
+    label: 'plants',
+    items: applyResourceView(firstPlants, fields, answered),
+    fields,
+    itemHref: ({ id }) => `?plant=${id}`,
+    loading: view !== answered,
+    outdated: view !== answered,
+  }
+  return h(
+    Page,
+    { title: 'Plants', onKeyDown: ({ key }) => key === 'a' && setAnswered(view) },
+    h(ResourceList, { ...shared, manual: true, view, onViewChange: setView }),
+    h(Board, { ...shared, laneField: 'status' }),
+  )
+}
+
 // The form is part of the list, which starts empty.
 function ToolbarScreen() {
   const [items, setItems] = useState([])
@@ -713,6 +733,7 @@ function Garden() {
     })
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
+  if (address === '?outdated') return h(OutdatedScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
