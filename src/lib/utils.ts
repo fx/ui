@@ -6,13 +6,19 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+const minute = 60_000
+const hour = 60 * minute
+const day = 24 * hour
+
 /**
- * The time since a timestamp in milliseconds, such as "5m ago" or "2d ago". Without a timestamp, or
- * with 0, "Never".
+ * How far a timestamp in milliseconds is from now, such as "5m ago", "2d ago" or "in 3d". Less than
+ * a minute ahead is "now", as clocks differ a little. Without a timestamp, or with 0, "Never".
  */
 export function formatRelativeTime(timestampMs: number | null | undefined): string {
   if (!timestampMs) return 'Never'
-  const seconds = Math.floor((Date.now() - timestampMs) / 1000)
+  const age = Date.now() - timestampMs
+  if (age <= -minute) return formatTimeAhead(-age)
+  const seconds = Math.floor(age / 1000)
   if (seconds < 5) return 'now'
   if (seconds < 60) return `${seconds}s ago`
   const minutes = Math.floor(seconds / 60)
@@ -21,6 +27,15 @@ export function formatRelativeTime(timestampMs: number | null | undefined): stri
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   return `${days}d ago`
+}
+
+/** Rounded, so that a time three days ahead is not "in 2d" a moment later. */
+function formatTimeAhead(ahead: number): string {
+  const minutes = Math.round(ahead / minute)
+  if (minutes < 60) return `in ${minutes}m`
+  const hours = Math.round(ahead / hour)
+  if (hours < 24) return `in ${hours}h`
+  return `in ${Math.round(ahead / day)}d`
 }
 
 /**

@@ -20,6 +20,7 @@ export type {
   FormValue,
   FormValues,
 } from './components/patterns/form-fields'
+export { LoadError, type LoadErrorProps } from './components/patterns/load-error'
 export {
   Page,
   type PageLink,
@@ -234,6 +235,7 @@ export {
   TableRow,
   type TableRowProps,
 } from './components/ui/table'
+export { TextLink, type TextLinkProps } from './components/ui/text-link'
 export { Textarea, type TextareaProps } from './components/ui/textarea'
 export {
   type CollapsedRange,

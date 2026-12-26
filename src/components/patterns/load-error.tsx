@@ -1,12 +1,15 @@
 import { CircleAlert } from 'lucide-react'
 import type * as React from 'react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, type AlertProps } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import type { LoadState } from './resource'
 
-interface LoadErrorProps {
-  error: LoadState['error']
-  onRetry: LoadState['onRetry'] | undefined
+interface LoadErrorProps
+  extends Omit<AlertProps, 'children' | 'variant' | 'dangerouslySetInnerHTML'> {
+  /** The message. Nothing is drawn for `undefined`, `null`, a boolean or an empty text. */
+  error: React.ReactNode
+  /** Adds a "Try again" button. */
+  onRetry?: LoadState['onRetry'] | undefined
 }
 
 /** Whether React draws anything for it. */
@@ -14,11 +17,14 @@ function hasContent(node: React.ReactNode): boolean {
   return node !== null && node !== undefined && node !== '' && typeof node !== 'boolean'
 }
 
-/** The error of a `LoadState`, if there is one. Internal: the patterns share it. */
-function LoadError({ error, onRetry }: LoadErrorProps) {
+/**
+ * The error of a part of the page that loads by itself, with a button to try again. The patterns
+ * that take `error` and `onRetry` show it themselves. Other props go to the `Alert`.
+ */
+function LoadError({ error, onRetry, ...props }: LoadErrorProps) {
   if (!hasContent(error)) return null
   return (
-    <Alert variant="destructive">
+    <Alert {...props} variant="destructive">
       <CircleAlert aria-hidden="true" />
       <AlertDescription className="min-w-0 wrap-anywhere">{error}</AlertDescription>
       {onRetry && (
@@ -37,3 +43,4 @@ function LoadError({ error, onRetry }: LoadErrorProps) {
 }
 
 export { hasContent, LoadError }
+export type { LoadErrorProps }

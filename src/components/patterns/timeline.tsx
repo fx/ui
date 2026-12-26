@@ -170,7 +170,7 @@ function EntryTime({ time }: { time: Date }) {
       // A server has another clock, locale and time zone.
       suppressHydrationWarning
     >
-      {isRecent ? formatRelativeTime(timestamp) : dateFormat.format(time)}
+      {isRecent ? formatRelativeTime(Math.min(timestamp, Date.now())) : dateFormat.format(time)}
     </time>
   )
 }

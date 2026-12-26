@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 36 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 37 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (2210 tests across 76 suites)
+bun run test             # Run all tests (2242 tests across 79 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -54,7 +54,7 @@ bun run build-storybook  # Build static Storybook
 
 **Barrel export:** `src/core.ts` exports everything except the charts and `Markdown`. `src/charts.ts` exports the charts together with the Recharts parts to use inside them, and `src/markdown.ts` exports `Markdown`, whose parser is large. The npm package and the browser build share the lists. `recharts` is an optional peer dependency, so only the chart module may import it, and only `markdown.tsx` may import the parser. Every public component, type, and variant function must be exported from one of the three lists.
 
-**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board` and `FormDialog`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `load-error.tsx` and `focus.ts` are internal parts that patterns share, not exported. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
+**Patterns:** `src/components/patterns/` holds larger blocks that compose the components of `src/components/ui/`: `Page`, `PageSection`, `EmptyState`, `ResourceList`, `ResourceFilters`, `DetailView`, `Timeline`, `Board`, `FormDialog` and `LoadError`. They take data and report events, without fetching, routing or browser storage. `resource.ts` is the shared model: a `ResourceField` array describes an item once for every pattern, and a `ResourceView` is the search, filters and sort order as plain JSON. `field-value.tsx`, `focus.ts` and `hasContent` in `load-error.tsx` are internal parts that patterns share, not exported. `LoadError` keeps `data-slot="alert"`, which pages may style. `board-moves.ts` holds the moves of a `Board` that are not saved yet. `form-fields.tsx` draws the fields of a `FormDialog` on Base UI's `Form` and `Field`, and holds their types. Patterns draw plain links; `Page` reports the clicks on them through `onNavigate`.
 
 **Cells:** `src/cells/` is the entry of the tx plugin `ui`: functions that take plain data and return tx nodes, or ids in the case of `filter`, for plugins that draw cells. It is in no package and no build. tx fetches only this directory, removes the types and runs the files, so they import each other with `./` and `.ts`, use only syntax that disappears with the types, and have no packages, DOM or `Intl`. It has its own `tsconfig.json`. `api.ts` holds the public types, which plugins copy, so it imports nothing. `index.ts` checks the requests, adds the prefix to click ids and limits the size of results. `list.ts` holds what `table`, `palette` and `markdown` share. `markdown.ts` draws what `markdown-blocks.ts` and `markdown-inline.ts` find. That parser is separate from the one of the `Markdown` component, which is a package, and its tests compare the two. `address.ts` lets only addresses through that tx surely accepts, as tx refuses a whole screen for one that it does not. `measure.ts` measures text exactly as tx does. A result may not have `undefined`, `-0` or half a surrogate pair, and names theme roles, never colours. `tests/cells/` type-checks a plugin against the types of tx; `docs/cells.md` shows its `example.ts`.
 
@@ -77,7 +77,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 
 Every exported component and helper function has a JSDoc description for its users (the `…Variants` functions need none). Keep notes for maintainers out of these descriptions.
 
-**19 components use Base UI primitives**, 17 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+**19 components use Base UI primitives**, 18 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
 
 **`Markdown`** renders the parser's syntax tree to React elements. It finds bare links itself, in the texts of the tree, because the parser's extension for them is slow on hostile text. It never makes HTML, and it checks every address against a list of allowed schemes. Its root is a `Prose` and keeps `data-slot="prose"`, which the styles need.
 

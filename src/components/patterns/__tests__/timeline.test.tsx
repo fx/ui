@@ -105,7 +105,8 @@ describe('Timeline', () => {
     ['6d ago', 7 * day - 1],
     [dateAgo(7 * day), 7 * day],
     // The clock of a server can be ahead.
-    ['now', -4],
+    ['now', -1],
+    ['now', -4.99],
     [dateAgo(-5), -5],
     [dateAgo(-30 * day), -30 * day],
   ])('shows the time as %s', (text, minutes) => {
