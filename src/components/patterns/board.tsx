@@ -42,8 +42,17 @@ interface BoardProps<Item extends ResourceItem>
   /**
    * Makes the cards movable. The card moves at once, and goes back if the promise rejects.
    * `before` is the card that it now stands in front of, or `null` at the end of the lane.
+   * `from` is the value of the lane that the board showed it in, or `''` for the lane of the items
+   * without a value. It is the same as `lane` for a move within a lane.
    */
   onMove?: OnMove<Item>
+  /** Which cards the user can move: all of them, if left out. The others have no menu, and cannot be dragged. */
+  canMove?: (item: Item) => boolean
+  /**
+   * For lanes with an order of their own: cards move only to other lanes, and `before` is always
+   * `null`. A moved card is the last one of its lane until there are new `items`.
+   */
+  fixedOrder?: boolean
   /** Shown when there are no items at all. */
   empty?: React.ReactNode
 }
@@ -79,6 +88,8 @@ function Board<Item extends ResourceItem>({
   cardFields = [],
   itemHref,
   onMove,
+  canMove,
+  fixedOrder = false,
   loading = false,
   error,
   onRetry,
@@ -93,7 +104,8 @@ function Board<Item extends ResourceItem>({
   const laneField = getLaneField(fields, laneFieldId)
   const titleField = getTitleField(fields)
   const titleText = (item: Item) => entriesText(titleField, fieldEntries(titleField, item))
-  const { lanes, moveCard, messages } = useMoves(items, laneField, titleText, onMove)
+  const rules = { onMove, canMove, fixedOrder }
+  const { lanes, findTargets, moveCard, messages } = useMoves(items, laneField, titleText, rules)
   const details = cardFields.flatMap(
     (id) => fields.find((field) => field.id === id && !field.hidden) ?? [],
   )
@@ -107,7 +119,8 @@ function Board<Item extends ResourceItem>({
   const findLanding = (event: React.DragEvent, lane: Lane<Item>): Landing<Item> | null => {
     const card = findCard(lanes, dragged.current)
     if (!event.dataTransfer.types.includes(dragType) || !card) return null
-    if (lane.extra && card.lane !== lane) return null
+    if (!findTargets(card.item, card.lane).includes(lane)) return null
+    if (fixedOrder) return { item: card.item, lane: lane.value, before: null }
     const elements = event.currentTarget.querySelectorAll('[data-slot=board-card]')
     const before = lane.items.find((item, index) => {
       const box = elements[index]?.getBoundingClientRect()
@@ -157,8 +170,18 @@ function Board<Item extends ResourceItem>({
     }
   }
 
+  // What to draw of the landing: the card or the rules may have changed since the last drag event.
+  const landingCard = landing && findCard(lanes, landing.item.id)
+  const canLand =
+    landingCard &&
+    findTargets(landingCard.item, landingCard.lane).some(({ value }) => value === landing.lane)
+  const sign = canLand ? { ...landing, before: fixedOrder ? null : landing.before } : null
+
   const pending = loading && items.length === 0
   const isEmpty = items.length === 0 && !loading && !hasContent(error)
+  const hasMenus = pending
+    ? onMove
+    : lanes.some((lane) => lane.items.some((item) => findTargets(item, lane).length > 0))
 
   return (
     <div
@@ -187,7 +210,7 @@ function Board<Item extends ResourceItem>({
           aria-label={label}
           aria-busy={loading}
           // Without controls in it, not every browser lets the keyboard scroll it.
-          tabIndex={onMove || itemHref ? undefined : 0}
+          tabIndex={hasMenus || itemHref ? undefined : 0}
           // An outline, because the lanes would cover an inset ring.
           className="flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3"
           onDragEnd={endDrag}
@@ -197,7 +220,8 @@ function Board<Item extends ResourceItem>({
               key={lane.value}
               label={lane.label}
               count={pending ? undefined : lane.items.length}
-              landsLast={landing?.lane === lane.value && !landing.before}
+              landsLast={!fixedOrder && sign?.lane === lane.value && !sign.before}
+              landsAnywhere={fixedOrder && sign?.lane === lane.value}
               // Both: a browser takes a drop only if the last one of them agreed.
               onDragEnter={(event) => dragOver(event, lane)}
               onDragOver={(event) => dragOver(event, lane)}
@@ -208,40 +232,45 @@ function Board<Item extends ResourceItem>({
               }}
               onDrop={(event) => drop(event, lane)}
             >
-              {lane.items.map((item, index) => (
-                <BoardCard
-                  key={item.id}
-                  id={item.id}
-                  focused={focused}
-                  title={<FieldValue field={titleField} item={item} />}
-                  href={itemHref?.(item)}
-                  isDragged={landing?.item.id === item.id}
-                  landsBefore={landing?.lane === lane.value && landing.before?.id === item.id}
-                  onDragStart={onMove && ((event) => startDrag(event, item))}
-                  menu={
-                    onMove && (
-                      <MoveMenu
-                        title={titleText(item)}
-                        isFirst={index === 0}
-                        isLast={index === lane.items.length - 1}
-                        lanes={lanes.filter((other) => !other.extra && other !== lane)}
-                        onUp={() => moveCard(item, lane.value, lane.items[index - 1] ?? null)}
-                        onDown={() => moveCard(item, lane.value, lane.items[index + 2] ?? null)}
-                        onLane={(value) => moveCard(item, value, null)}
-                      />
-                    )
-                  }
-                >
-                  {details.map((field) => (
-                    <div key={field.id} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2">
-                      <dt className="text-muted-foreground wrap-anywhere">{field.label}</dt>
-                      <dd className="min-w-0 wrap-anywhere">
-                        <FieldValue field={field} item={item} />
-                      </dd>
-                    </div>
-                  ))}
-                </BoardCard>
-              ))}
+              {lane.items.map((item, index) => {
+                const targets = findTargets(item, lane)
+                const isMovable = targets.length > 0
+                return (
+                  <BoardCard
+                    key={item.id}
+                    id={item.id}
+                    focused={focused}
+                    title={<FieldValue field={titleField} item={item} />}
+                    href={itemHref?.(item)}
+                    isDragged={sign?.item.id === item.id}
+                    landsBefore={sign?.lane === lane.value && sign.before?.id === item.id}
+                    onDragStart={isMovable ? (event) => startDrag(event, item) : undefined}
+                    menu={
+                      isMovable && (
+                        <MoveMenu
+                          title={titleText(item)}
+                          fixedOrder={fixedOrder}
+                          isFirst={index === 0}
+                          isLast={index === lane.items.length - 1}
+                          lanes={targets.filter((other) => other !== lane)}
+                          onUp={() => moveCard(item, lane.value, lane.items[index - 1] ?? null)}
+                          onDown={() => moveCard(item, lane.value, lane.items[index + 2] ?? null)}
+                          onLane={(value) => moveCard(item, value, null)}
+                        />
+                      )
+                    }
+                  >
+                    {details.map((field) => (
+                      <div key={field.id} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2">
+                        <dt className="text-muted-foreground wrap-anywhere">{field.label}</dt>
+                        <dd className="min-w-0 wrap-anywhere">
+                          <FieldValue field={field} item={item} />
+                        </dd>
+                      </div>
+                    ))}
+                  </BoardCard>
+                )
+              })}
             </BoardLane>
           ))}
         </div>
@@ -256,15 +285,17 @@ interface BoardLaneProps extends React.ComponentPropsWithRef<'div'> {
   count: number | undefined
   /** Whether the dragged card would land at the end. */
   landsLast: boolean
+  /** Whether it would land in the lane, at no place in particular. */
+  landsAnywhere: boolean
 }
 
-function BoardLane({ label, count, landsLast, children, ...props }: BoardLaneProps) {
+function BoardLane({ label, count, landsLast, landsAnywhere, children, ...props }: BoardLaneProps) {
   const labelId = React.useId()
   return (
     <div
       data-slot="board-lane"
       // Its padding leaves room for the focus rings, which the scrolling would clip.
-      className="flex min-w-64 flex-1 flex-col gap-2 border bg-muted/50 p-2 text-foreground"
+      className="relative flex min-w-64 flex-1 flex-col gap-2 border bg-muted/50 p-2 text-foreground"
       {...props}
     >
       <div className="flex items-baseline justify-between gap-2 px-1 text-sm">
@@ -285,6 +316,12 @@ function BoardLane({ label, count, landsLast, children, ...props }: BoardLanePro
           </ul>
           {landsLast && <LandingLine className="-bottom-[5px]" />}
         </div>
+      )}
+      {landsAnywhere && (
+        <div
+          data-slot="board-landing"
+          className="pointer-events-none absolute -inset-px border-2 border-primary"
+        />
       )}
     </div>
   )
@@ -335,8 +372,11 @@ function BoardCard({
     // Only a lost focus, not one that is somewhere else by now.
     if (activeElement && activeElement !== body) return
     const button = card.current.querySelector<HTMLElement>('[data-slot=board-card-move]')
-    const target = focused.current.part === 'title' ? link.current : button
-    ;(target ?? button ?? link.current)?.focus()
+    const target = (focused.current.part === 'title' && link.current) || button || link.current
+    if (target) return target.focus()
+    // Fixed now, and not to take the focus later, when it has a menu again.
+    focused.current = null
+    card.current.closest<HTMLElement>('[data-slot=board]')?.focus({ preventScroll: true })
   })
 
   return (
@@ -384,6 +424,8 @@ function BoardCard({
 
 interface MoveMenuProps {
   title: string
+  /** Leaves out the places in the lane. */
+  fixedOrder: boolean
   isFirst: boolean
   isLast: boolean
   /** The other lanes that take the card. */
@@ -393,7 +435,16 @@ interface MoveMenuProps {
   onLane: (value: string) => void
 }
 
-function MoveMenu({ title, isFirst, isLast, lanes, onUp, onDown, onLane }: MoveMenuProps) {
+function MoveMenu({
+  title,
+  fixedOrder,
+  isFirst,
+  isLast,
+  lanes,
+  onUp,
+  onDown,
+  onLane,
+}: MoveMenuProps) {
   const labelId = React.useId()
   return (
     <DropdownMenu>
@@ -405,12 +456,16 @@ function MoveMenu({ title, isFirst, isLast, lanes, onUp, onDown, onLane }: MoveM
         <MoveIcon aria-hidden="true" className="text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-(--available-height) max-w-xs overflow-y-auto">
-        <DropdownMenuItem disabled={isFirst} onClick={onUp}>
-          Move up
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={isLast} onClick={onDown}>
-          Move down
-        </DropdownMenuItem>
+        {!fixedOrder && (
+          <>
+            <DropdownMenuItem disabled={isFirst} onClick={onUp}>
+              Move up
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={isLast} onClick={onDown}>
+              Move down
+            </DropdownMenuItem>
+          </>
+        )}
         {lanes.length > 0 && (
           <DropdownMenuGroup aria-labelledby={labelId}>
             <DropdownMenuLabel id={labelId}>Move to</DropdownMenuLabel>

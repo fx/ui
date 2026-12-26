@@ -7,7 +7,17 @@ import {
   type ResourceItem,
 } from './resource'
 
-type OnMove<Item> = (item: Item, to: { lane: string; before: Item | null }) => void | Promise<void>
+type OnMove<Item> = (
+  item: Item,
+  move: { lane: string; before: Item | null; from: string },
+) => void | Promise<void>
+
+/** What the user can move, and where to. */
+interface MoveRules<Item> {
+  onMove: OnMove<Item> | undefined
+  canMove: ((item: Item) => boolean) | undefined
+  fixedOrder: boolean
+}
 
 interface Lane<Item> {
   value: string
@@ -110,7 +120,7 @@ function useMoves<Item extends ResourceItem>(
   items: readonly Item[],
   laneField: ResourceField<Item>,
   titleText: (item: Item) => string,
-  onMove: OnMove<Item> | undefined,
+  { onMove, canMove, fixedOrder }: MoveRules<Item>,
 ) {
   // React calls this while it renders, so it knows the current items.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
@@ -125,7 +135,8 @@ function useMoves<Item extends ResourceItem>(
       const log = { field, snapshot: addNew(snapshot, move.base), moves: [...moves, move] }
       const card = field === laneField.id && findCard(arrange(laneField, items, log), move.item.id)
       if (!card) return { ...state, log }
-      const place = `${card.lane.label}, ${card.index + 1} of ${card.lane.items.length}`
+      const { label, items: others } = card.lane
+      const place = fixedOrder ? label : `${label}, ${card.index + 1} of ${others.length}`
       return { log, messages: announce(`${titleText(move.item)} moved to ${place}`) }
     }
     const { log } = state
@@ -142,18 +153,25 @@ function useMoves<Item extends ResourceItem>(
   if (settled && log !== noMoves) dispatch({ type: 'settle' })
   const lanes = arrange(laneField, items, log)
 
-  /** Returns false if the card is there already. */
+  /** The lanes that take a card, with its own if it can move in there. None if it is fixed. */
+  const findTargets = (item: Item, own: Lane<Item>) => {
+    if (!onMove || !(canMove?.(item) ?? true)) return []
+    return lanes.filter((lane) => (lane === own ? !fixedOrder : !lane.extra))
+  }
+
+  /** Returns false if the card is there already, or cannot go there. */
   const moveCard = (item: Item, lane: string, before: Item | null) => {
     const card = findCard(lanes, item.id)
     const to = lanes.find(({ value }) => value === lane)
-    if (!onMove || !card || !to) return false
+    if (!onMove || !card || !to || !findTargets(card.item, card.lane).includes(to)) return false
+    const from = card.lane.value
     const next = card.lane.items[card.index + 1] ?? null
-    if (card.lane.value === lane && next === before) return false
+    if (from === lane && next === before) return false
     const failure = `${titleText(item)} could not be moved to ${to.label}.`
     const move = { item, lane, before: before?.id ?? null, base: items, failure, saved: false }
     dispatch({ type: 'start', move, field: laneField.id })
     // Async, to catch what `onMove` throws too.
-    const save = async () => onMove(item, { lane, before })
+    const save = async () => onMove(item, { lane, before, from })
     save().then(
       () => dispatch({ type: 'save', move }),
       () => dispatch({ type: 'fail', move }),
@@ -161,7 +179,7 @@ function useMoves<Item extends ResourceItem>(
     return true
   }
 
-  return { lanes, moveCard, messages }
+  return { lanes, findTargets, moveCard, messages }
 }
 
 export { findCard, useMoves }
