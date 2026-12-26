@@ -229,7 +229,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState, LoadError |
 
 ### Patterns
 
@@ -399,6 +399,17 @@ Every field can have a `description`, `required` and `disabled`, and all but `ch
 The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+
+`LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing without an `error`:
+
+```tsx
+<PageSection title="Weather">
+  <LoadError error={error?.message} onRetry={reload} />
+  {weather && <WeatherChart data={weather} />}
+</PageSection>
+```
+
+The patterns take the focus when their "Try again" button goes away while it has it. With a `LoadError` of your own, move the focus yourself, for example to the content that has loaded.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 
