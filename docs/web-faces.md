@@ -482,7 +482,7 @@ The notes are in the same `Suspense` as the text above them. So they appear toge
 
 The time of a note is a link to the note itself. To link to one from another page, add the fragment to what `href` returns, which takes none itself: `` <a href={`${href(['plants', '1'])}#note-507`}>Moved</a> ``.
 
-`hashchange` reports links within the page. When a link leads to another page of the face, tx renders the screen again, and it reads the new address. The `id` of a note is unique among the notes of all plants. `location.hash` is percent-encoded, so use only letters, digits and hyphens in the `id` of an element, or decode it.
+`hashchange` reports links within the page. When a link leads to another page of the face, tx renders the screen again, and it reads the new address. The `id` of a note is unique among the notes of all plants. `location.hash` is percent-encoded, so use only the letters a to z, digits and hyphens in the `id` of an element, or decode it.
 
 ## Check the types
 

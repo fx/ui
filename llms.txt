@@ -315,7 +315,7 @@ function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
       document.getElementById(target)?.scrollIntoView({ block: 'center' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [target, isLoaded])
+  }, [plant.id, target, isLoaded])
 
   const toComment = (note: Note): TimelineComment => ({
     kind: 'comment',
