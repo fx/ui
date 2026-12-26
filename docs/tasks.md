@@ -62,3 +62,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Link to single comments of a timeline, and fold the middle of its long lists.
 - [x] Keep the column headers of a list, and the focus in them, when loading fails without items.
 - [x] Link the areas of an app above the breadcrumbs of a page.
+- [x] Scroll to a linked comment after the router did, and show how in the guide for web faces.
