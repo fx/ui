@@ -136,10 +136,13 @@ const deepGarden = kinds.reduceRight<Place[]>(
 /** Ten levels. In a narrow place the steps get smaller. */
 export const Deep: Story = { args: { items: deepGarden, defaultOpen: kinds } }
 
-const isGrowing = ({ status }: Place) => status === 'Growing'
-const growing = garden.flatMap(({ places = [], ...bed }) =>
-  places.some(isGrowing) ? [{ ...bed, places: places.filter(isGrowing) }] : [],
-)
+/** What grows, at any depth, and what it is in. */
+const onlyGrowingOf = (all: Place[]): Place[] =>
+  all.flatMap((place) => {
+    const places = onlyGrowingOf(place.places ?? [])
+    return place.status === 'Growing' || places.length > 0 ? [{ ...place, places }] : []
+  })
+const growing = onlyGrowingOf(garden)
 
 /** Change what is shown: the earlier places are dimmed until the answer arrives. */
 export const Outdated: Story = {
