@@ -1,6 +1,6 @@
 # Write a tx web face
 
-[tx](https://github.com/fx/tx) can show a plugin as a web page, called a *face*. This guide builds one with the patterns of this library: a list, a page for each item and a form. Then it adds a board, a chart and Markdown. There is nothing to build.
+[tx](https://github.com/fx/tx) can show a plugin as a web page, called a *face*. This guide builds one with the patterns of this library: a list, a page for each item and a form. Then it adds a board, a chart, Markdown and links to single notes. There is nothing to build.
 
 You need tx 3.5.0 or a later 3.x. The [plugin guide of tx](https://github.com/fx/tx/blob/main/docs/manual/plugins.md#web-faces) describes faces in full.
 
@@ -38,7 +38,7 @@ The manifest names the module of the face in `web`, and in `uses` the plugins wh
       "name": "garden",
       "description": "Plants and how they grow",
       "capabilities": { "storage": true },
-      "uses": { "ui": "^2.0.0" },
+      "uses": { "ui": "^2.3.0" },
       "web": { "module": "garden/face.tsx" }
     }
   ]
@@ -204,7 +204,7 @@ tx web
 
 tx asks you to approve what the manifest declares. Then open <http://127.0.0.1:7350/garden>. The address <http://127.0.0.1:7350/> opens the launcher of tx, which lists the faces. After an edit, load the page again.
 
-The next three sections build on each other. In the edits, `-` marks a line to remove and `+` one to add.
+The next four sections build on each other. In the edits, `-` marks a line to remove and `+` one to add.
 
 ## Add a board
 
@@ -351,8 +351,8 @@ export function PlantChart() {
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.0.0" },
-+      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0" },
+-      "uses": { "ui": "^2.3.0" },
++      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0" },
 ```
 
 A manifest that asks for more needs a new approval, and until then tx does not show the face:
@@ -385,8 +385,8 @@ tx marketplace approve my-garden
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0" },
-+      "uses": { "ui": "^2.0.0", "ui-charts": "^2.0.0", "ui-markdown": "^2.0.0" },
+-      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0" },
++      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0", "ui-markdown": "^2.3.0" },
 ```
 
 Approve the change again:
@@ -394,6 +394,95 @@ Approve the change again:
 ```sh
 tx marketplace approve my-garden
 ```
+
+## Link to a part of a page
+
+The part of an address after the `#` names an element of the page by its `id`. The page of a plant gets notes, and an address such as `/garden/plants/1#note-507` leads to one of them. The browser cannot scroll to a note that is not loaded yet, so an effect does it.
+
+`garden/notes.tsx`:
+
+```tsx
+import { PageSection, Timeline } from 'tx:ui'
+import { useLive } from 'tx:web'
+import { useEffect, useSyncExternalStore } from 'react'
+
+const examples = [
+  { id: 507, plant: '1', time: '2026-04-02T09:00:00Z', text: 'Moved it out of the sun.' },
+  { id: 512, plant: '1', time: '2026-05-10T09:00:00Z', text: 'Three new fronds.' },
+]
+
+/** Stands for a request to a service. */
+const load = async () => examples
+
+const subscribe = (changed: () => void) => {
+  addEventListener('hashchange', changed)
+  return () => removeEventListener('hashchange', changed)
+}
+
+export function Notes({ plant }: { plant: string }) {
+  const { value, error, reload } = useLive({ load }, [])
+  const isLoaded = value !== undefined
+  const target = useSyncExternalStore(subscribe, () => location.hash.slice(1))
+
+  useEffect(() => {
+    if (!isLoaded) return
+    // After a change of page, tx scrolls to the top, which can be later than this effect
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(target)?.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target, isLoaded])
+
+  return (
+    <PageSection title="Notes">
+      <Timeline
+        label="Notes"
+        entries={(value ?? [])
+          .filter((note) => note.plant === plant)
+          .map(({ id, time, text }) => ({
+            kind: 'comment',
+            id,
+            time: new Date(time),
+            body: text,
+            elementId: `note-${id}`,
+            href: `#note-${id}`,
+            highlighted: target === `note-${id}`,
+          }))}
+        loading={!isLoaded && !error}
+        error={error ? String(error) : undefined}
+        onRetry={reload}
+      />
+    </PageSection>
+  )
+}
+```
+
+`garden/detail.tsx`:
+
+```diff
+ import { href, type Routed } from 'tx:web'
+ import { lazy, Suspense } from 'react'
++import { Notes } from './notes.tsx'
+```
+
+```diff
+-        <PageSection title="About">
+-          <Suspense>
++        <Suspense>
++          <PageSection title="About">
+             <Markdown>{plant?.about || 'Nothing written yet.'}</Markdown>
+-          </Suspense>
+-        </PageSection>
++          </PageSection>
++          {plant && <Notes plant={plant.id} />}
++        </Suspense>
+```
+
+The notes are in the same `Suspense` as the text above them. So they appear together with it, and a long text that arrives later cannot push them away after the scroll.
+
+The time of a note is a link to the note itself. To link to one from another page, add the fragment to what `href` returns, which takes none itself: `` <a href={`${href(['plants', '1'])}#note-507`}>Moved</a> ``.
+
+`hashchange` reports links within the page. When a link leads to another page of the face, tx renders the screen again, and it reads the new address. The `id` of a note is unique among the notes of all plants. `location.hash` is percent-encoded, so use only the letters a to z, digits and hyphens in the `id` of an element, or decode it.
 
 ## Check the types
 
@@ -478,7 +567,7 @@ The declarations are those of the installed versions. Print them again after an 
 
 More about colours is under [Colour scheme](browser-modules.md#colour-scheme).
 
-**Versions.** `^2.0.0` takes any 2.x release but no pre-release. To try one, name it in the range, as in `^2.1.0-rc.1`, and install that version.
+**Versions.** `^2.3.0` takes 2.3.0 and any later 2.x release, but no pre-release. To try one, name it in the range, as in `^2.4.0-rc.1`, and install that version.
 
 **Styling.** The page has no Tailwind CSS. For your own markup, use the [utility classes](utilities.md) that the stylesheet has, or add a stylesheet as above.
 
