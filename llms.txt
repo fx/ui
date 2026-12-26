@@ -643,7 +643,7 @@ Joins class names as `clsx` does. Of Tailwind classes that conflict, the last on
 formatRelativeTime(timestampMs: number | null | undefined): string
 ```
 
-The time since a timestamp in milliseconds, such as "5m ago" or "2d ago". Without a timestamp, or with 0, "Never".
+How far a timestamp in milliseconds is from now, such as "5m ago", "2d ago" or "in 3d". Less than a minute ahead is "now", as clocks differ a little. Without a timestamp, or with 0, "Never".
 
 ### formatFullTime
 
