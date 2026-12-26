@@ -488,15 +488,17 @@ An item matches any of the values of a filter, and every filter. `''` stands for
 The second argument of `onViewChange`, a `ResourceViewChange`, says what the user did: its `type` is `search`, `filter`, `sort` or `clear`. A page can wait while the user types, and load at once after a click:
 
 ```tsx
-import { ResourceList, type ResourceView } from '@fx/ui'
+import { type ResourceField, ResourceList, type ResourceView } from '@fx/ui'
 import { useRef } from 'react'
 
 interface PlantListProps {
   plants: Plant[]
+  /** With `options` for every filter: the list sees only the plants that the server sent. */
+  fields: ResourceField<Plant>[]
   load: (view: ResourceView) => void
 }
 
-function PlantList({ plants, load }: PlantListProps) {
+function PlantList({ plants, fields, load }: PlantListProps) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   return (
     <ResourceList
