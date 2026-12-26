@@ -62,6 +62,7 @@ createRoot(document.getElementById('root')).render(
     long,
     list('ids', { name: texts.spaces }, ids, link),
     list('loading', {}, ids, { items: [], loading: true }),
+    list('failed', {}, ids, { items: [], error: 'The server does not answer.' }),
     list(
       'end',
       { name: 'Oak', bed: 'A', height: texts.word },

@@ -90,6 +90,7 @@ function ResourceList<Item extends ResourceItem>({
   const columns = fields.filter(({ hidden }) => !hidden)
   // The column that takes the width that the others leave.
   const spare = columns.find(({ width }) => width !== 'content')
+  const spareHead = columns.some(({ width }) => width) ? spare : undefined
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
@@ -114,7 +115,14 @@ function ResourceList<Item extends ResourceItem>({
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {columns.map((field) => (
-              <ColumnHead key={field.id} field={field} view={view} onViewChange={changeView} />
+              <ColumnHead
+                key={field.id}
+                field={field}
+                // For when loading failed: then no row below has a cell for each column.
+                isSpare={field === spareHead}
+                view={view}
+                onViewChange={changeView}
+              />
             ))}
           </TableRow>
         </TableHeader>
@@ -211,11 +219,12 @@ function ResourceList<Item extends ResourceItem>({
 
 interface ColumnHeadProps<Item> {
   field: ResourceField<Item>
+  isSpare: boolean
   view: ResourceView
   onViewChange: (view: ResourceView, change: ResourceViewChange) => void
 }
 
-function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) {
+function ColumnHead<Item>({ field, isSpare, view, onViewChange }: ColumnHeadProps<Item>) {
   const direction = view.sort?.field === field.id ? view.sort.direction : undefined
   const alignEnd = field.align === 'end'
   const Icon = { asc: ArrowUp, desc: ArrowDown, none: ChevronsUpDown }[direction ?? 'none']
@@ -234,7 +243,7 @@ function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) 
     <TableHead
       scope="col"
       aria-sort={direction && (direction === 'asc' ? 'ascending' : 'descending')}
-      className={cn(alignEnd && 'text-right', field.sort !== false && 'p-0')}
+      className={cn(isSpare && 'w-full', alignEnd && 'text-right', field.sort !== false && 'p-0')}
     >
       {field.sort === false ? (
         field.label
@@ -271,7 +280,7 @@ interface ItemRowProps<Item> {
 function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) {
   if (longText === 'wrap')
     return cn(
-      isSpare ? 'min-w-48' : 'w-max max-w-48 sm:max-w-80',
+      isSpare ? 'min-w-48' : 'w-max max-w-[clamp(12rem,22vw,20rem)]',
       'wrap-anywhere',
       !isSpare && alignEnd && 'ml-auto',
     )
@@ -279,7 +288,7 @@ function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) 
     // The padding has room for the focus ring of a link, which would be clipped too.
     '-mx-1 overflow-x-clip px-1 text-ellipsis whitespace-nowrap',
     // Contained, the text does not count for the width of the table.
-    isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-50 sm:max-w-82',
+    isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-[clamp(12.5rem,22vw+0.5rem,20.5rem)]',
     !isSpare && alignEnd && 'ml-auto',
   )
 }

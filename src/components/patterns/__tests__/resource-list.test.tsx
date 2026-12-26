@@ -90,7 +90,7 @@ describe('ResourceList', () => {
     const wide = () => cells().map((cell) => cell.classList.contains('w-full'))
     const list = (
       settings: Pick<ResourceField<Plant>, 'longText' | 'width' | 'hidden'>[],
-      props: { items: typeof items; loading?: boolean } = { items },
+      props: { items: typeof items; loading?: boolean; error?: string } = { items },
     ) =>
       render(
         <ResourceList
@@ -126,6 +126,21 @@ describe('ResourceList', () => {
       unmount()
       list(settings, { items: [], loading: true })
       expect(wide()).toEqual(expected)
+    })
+
+    it.each([
+      ['the column that takes the spare width', [content], [false, true, false]],
+      ['no head without the setting', [{ longText: 'cut' }], [false, false, false]],
+      ['no head for a hidden column', [{ ...content, hidden: true }], [false, false]],
+      [
+        'no head when all keep to their content',
+        [content, content, content],
+        [false, false, false],
+      ],
+    ] as const)('when loading failed, widens %s', (_, settings, expected) => {
+      list([...settings], { items: [], error: 'No answer' })
+      const heads = screen.getAllByRole('columnheader')
+      expect(heads.map((head) => head.classList.contains('w-full'))).toEqual(expected)
     })
 
     it('keeps all of a text that it cuts or wraps', () => {

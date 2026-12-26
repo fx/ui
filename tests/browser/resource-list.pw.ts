@@ -35,6 +35,13 @@ test('keeps five columns in view beside long texts', async ({ page }) => {
     expect.soft(await overflow(page, id), id).toBe(0)
 })
 
+for (const width of [850, 1024, 1280])
+  test(`keeps five columns in view beside two long texts at ${width}px`, async ({ page }) => {
+    await open(page, width)
+    for (const id of [...lists('cut'), ...lists('wrap')].filter((id) => id.startsWith('two')))
+      expect.soft(await overflow(page, id), id).toBe(0)
+  })
+
 for (const width of [320, 1280])
   test(`cuts to one line, or wraps, at ${width}px`, async ({ page }) => {
     await open(page, width)
@@ -65,6 +72,15 @@ for (const width of [375, 1280])
       expect.soft(second, id).toBeGreaterThan(Math.max(first, ...others))
     }
   })
+
+test('keeps ids to their content when loading failed', async ({ page }) => {
+  await open(page, 1280)
+  const [first = 0, second, ...others] = await page
+    .locator('#failed thead th')
+    .evaluateAll((all) => all.map((head) => head.getBoundingClientRect().width))
+  expect(first).toBeLessThan(100)
+  expect(second).toBeGreaterThan(Math.max(first, ...others))
+})
 
 test('fills the head of every column with its sort button', async ({ page }) => {
   await open(page, 1280)
