@@ -22,6 +22,7 @@ import {
   type ResourceField,
   type ResourceItem,
   type ResourceView,
+  type ResourceViewChange,
 } from './resource'
 import { clearedView, focusFilters, ResourceFilters } from './resource-filters'
 
@@ -37,7 +38,7 @@ interface ResourceListProps<Item extends ResourceItem>
   itemHref?: (item: Item) => string
   view?: ResourceView
   defaultView?: ResourceView
-  onViewChange?: (view: ResourceView) => void
+  onViewChange?: (view: ResourceView, change: ResourceViewChange) => void
   /** The items are already searched, filtered and sorted, such as by a server. */
   manual?: boolean
   /** Default true. */
@@ -73,9 +74,9 @@ function ResourceList<Item extends ResourceItem>({
   const focusHandlers = useFocusInside({ onFocus, onBlur })
   const [ownView, setOwnView] = React.useState(defaultView)
   const view = controlledView ?? ownView
-  const changeView = (next: ResourceView) => {
+  const changeView = (next: ResourceView, change: ResourceViewChange) => {
     setOwnView(next)
-    onViewChange?.(next)
+    onViewChange?.(next, change)
   }
 
   const columns = fields.filter(({ hidden }) => !hidden)
@@ -125,7 +126,7 @@ function ResourceList<Item extends ResourceItem>({
           size="sm"
           onClick={(event) => {
             focusFilters(event.currentTarget)
-            changeView(clearedView(view))
+            changeView(clearedView(view), { type: 'clear' })
           }}
         >
           Clear search and filters
@@ -183,7 +184,7 @@ function ResourceList<Item extends ResourceItem>({
 interface ColumnHeadProps<Item> {
   field: ResourceField<Item>
   view: ResourceView
-  onViewChange: (view: ResourceView) => void
+  onViewChange: (view: ResourceView, change: ResourceViewChange) => void
 }
 
 function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) {
@@ -194,12 +195,11 @@ function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) 
   // Ascending, then descending, then the given order again.
   const changeSort = () => {
     const { sort: _, ...rest } = view
-    if (direction === 'desc') onViewChange(rest)
-    else
-      onViewChange({
-        ...rest,
-        sort: { field: field.id, direction: direction === 'asc' ? 'desc' : 'asc' },
-      })
+    const next = { field: field.id, direction: direction === 'asc' ? 'desc' : 'asc' } as const
+    onViewChange(direction === 'desc' ? rest : { ...rest, sort: next }, {
+      type: 'sort',
+      field: field.id,
+    })
   }
 
   return (

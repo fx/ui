@@ -50,3 +50,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Offer a form dialog that asks before it drops changed values.
 - [x] Let a board move cards between lanes only, fix single cards, and name the lane that a card came from.
 - [x] Offer a button or a link beside the error of a form field.
+- [x] Say what caused a change of the view of a list or its filters.

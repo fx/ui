@@ -485,6 +485,23 @@ The patterns take the focus when their "Try again" button goes away while it has
 
 An item matches any of the values of a filter, and every filter. `''` stands for no value, and dates are ISO strings, as from `toISOString()`. The list keeps the view itself, from `defaultView` on, or you control it with `view` and `onViewChange`. With `manual`, the list shows the items as they are, because your server has already applied the view; give the fields with a filter `options` then, as the list does not know the other values. To use the same view on content of your own, combine `ResourceFilters`, the toolbar alone, with `applyResourceView(items, fields, view)`.
 
+The second argument of `onViewChange`, a `ResourceViewChange`, says what the user did: its `type` is `search`, `filter`, `sort` or `clear`. A page can wait while the user types, and load at once after a click:
+
+```tsx
+const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+<ResourceList
+  manual
+  onViewChange={(view, change) => {
+    // Every change has the whole view, so the last one replaces a search that still waits.
+    clearTimeout(timer.current)
+    if (change.type === 'search') timer.current = setTimeout(() => load(view), 300)
+    else load(view)
+  }}
+  // …
+/>
+```
+
 ### Charts
 
 The chart components have their own entry point and need [Recharts](https://recharts.github.io), an optional peer dependency. The main entry point never loads it.

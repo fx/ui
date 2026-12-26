@@ -39,6 +39,7 @@ export {
   type ResourceOption,
   type ResourceValue,
   type ResourceView,
+  type ResourceViewChange,
 } from './components/patterns/resource'
 export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
 export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
