@@ -1163,6 +1163,117 @@ describe('Board with a part of the items', () => {
   })
 })
 
+/** The fields when some lanes are no longer offered. */
+const without = (...gone: string[]) =>
+  fields.map(({ options, ...field }) =>
+    options ? { ...field, options: options.filter(({ value }) => !gone.includes(value)) } : field,
+  )
+
+describe('Board whose lanes go away during a save', () => {
+  const others = [fern10, basil, rose]
+  const hidden = { 'Shade lover': ['Fern 10'], 'Full sun': ['basil'], moon: ['Älpine rose'] }
+  const back = { ...hidden, 'Shade lover': ['Fern 10', 'Oak'] }
+
+  it.each([
+    ['a card', garden],
+    ['no card', [...others, oak]],
+  ])('hides a card that was moved to a lane with %s', async (_, items) => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, items })
+    await choose('Oak', 'Half sun')
+    update({ items: [...others, oak], fields: without('medium') })
+    expect(layout()).toEqual(hidden)
+    await waitFor(() => expect(root()).toHaveFocus())
+    await settle(0, 'resolve')
+    expect(layout()).toEqual(back)
+    update({ items: [...others, { ...oak, light: 'high' }], fields: without('medium') })
+    expect(layout()).toEqual({ ...hidden, 'Full sun': ['basil', 'Oak'] })
+  })
+
+  it.each([
+    false,
+    true,
+  ])('shows the card again when the save fails (fixedOrder: %s)', async (fixedOrder) => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, fixedOrder })
+    await choose('Oak', 'Half sun')
+    update({ items: [...others, oak], fields: without('medium') })
+    expect(layout()).toEqual(hidden)
+    await settle(0, 'reject')
+    expect(layout()).toEqual(back)
+    expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Half sun\.$/)
+  })
+
+  it('puts the card in the lane of its item when the save fails and its old lane has gone', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    const items = [basil, rose, { ...oak, light: 'high' as const }]
+    update({ items, fields: without('low', 'medium') })
+    expect(layout()).toEqual({ 'Full sun': ['basil'], moon: ['Älpine rose'] })
+    await settle(0, 'reject')
+    expect(layout()).toEqual({ 'Full sun': ['basil', 'Oak'], moon: ['Älpine rose'] })
+  })
+
+  it('counts a hidden card in no lane', async () => {
+    const { onMove, settle } = deferred()
+    const laneTotal = totals({ low: 134, medium: 20 })
+    const { update } = setup({ onMove, laneTotal })
+    await choose('Oak', 'Half sun')
+    update({ items: [...others, oak], fields: without('medium') })
+    expect(counts()).toEqual({ 'Shade lover': '1 of 133', 'Full sun': '1', moon: '1' })
+    await settle(0, 'reject')
+    expect(counts()).toEqual({ 'Shade lover': '2 of 134', 'Full sun': '1', moon: '1' })
+  })
+
+  it('shows the card where a later move puts it', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await choose('Oak', 'Move up')
+    update({ items: [...others, oak], fields: without('medium') })
+    const moved = { ...hidden, 'Full sun': ['Oak', 'basil'] }
+    expect(layout()).toEqual(moved)
+    await settle(0, 'reject')
+    expect(layout()).toEqual(moved)
+    for (const index of [1, 2]) await settle(index, 'reject')
+    expect(layout()).toEqual(back)
+  })
+
+  it('goes back to an earlier move when the one to the lane that has gone fails', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Full sun')
+    await choose('Oak', 'Half sun')
+    update({ items: [...others, oak], fields: without('medium') })
+    expect(layout()).toEqual(hidden)
+    await settle(1, 'reject')
+    expect(layout()).toEqual({ ...hidden, 'Full sun': ['basil', 'Oak'] })
+  })
+
+  it('shows a card that nobody moved in the lane of its item', async () => {
+    const { onMove } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Full sun')
+    const fern = { ...fern9, light: 'low' as const }
+    update({ items: [...others, fern, oak], fields: without('medium') })
+    expect(layout()).toEqual({
+      'Shade lover': ['Fern 10', 'Fern 9'],
+      'Full sun': ['basil', 'Oak'],
+      moon: ['Älpine rose'],
+    })
+  })
+
+  it('keeps a lane that is no longer offered while items have it', async () => {
+    const { onMove } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    update({ items: garden, fields: without('medium') })
+    expect(layout()).toEqual({ ...hidden, medium: ['Fern 9', 'Oak'] })
+  })
+})
+
 describe('Board with something below its lanes', () => {
   const footers = () => [...document.querySelectorAll<HTMLElement>('[data-slot=board-lane-footer]')]
   const more = (value: string) => value !== 'high' && <button type="button">More {value}</button>
