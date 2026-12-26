@@ -13,8 +13,6 @@ tx marketplace add fx/tx
 tx marketplace add fx/ui
 ```
 
-> **Before 2.0.0 is released,** name the version: `tx marketplace add fx/ui@2.0.0-beta.3`. Then write `^2.0.0-beta.3` for every `^2.0.0` in this guide, because `^2.0.0` does not match a pre-release.
-
 ## Write the face
 
 Make a directory `my-garden` with these files:
@@ -204,7 +202,7 @@ tx marketplace add ./my-garden
 tx web
 ```
 
-tx asks you to approve what the manifest declares. Then open <http://127.0.0.1:7350/garden>. After an edit, load the page again.
+tx asks you to approve what the manifest declares. Then open <http://127.0.0.1:7350/garden>. The address <http://127.0.0.1:7350/> opens the launcher of tx, which lists the faces. After an edit, load the page again.
 
 The next three sections build on each other. In the edits, `-` marks a line to remove and `+` one to add.
 
@@ -396,6 +394,55 @@ Approve the change again:
 ```sh
 tx marketplace approve my-garden
 ```
+
+## Check the types
+
+tx removes the types from a face without checking them. To check them, use the TypeScript compiler. `tx web types` prints the declarations of a face: those of `tx`, `tx:web` and React. With the name of a plugin, it prints the declarations of that plugin.
+
+Save them in `my-garden`. In the directory that holds it:
+
+```sh
+mkdir -p my-garden/types
+tx web types > my-garden/types/face.d.ts
+tx web types ui > my-garden/types/ui.d.ts
+tx web types ui-charts > my-garden/types/ui-charts.d.ts
+tx web types ui-markdown > my-garden/types/ui-markdown.d.ts
+```
+
+Leave out the plugins that your manifest does not use, here and in `paths`, which says where the declarations of each plugin are.
+
+`tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": [],
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "paths": {
+      "tx:ui": ["./types/ui.d.ts"],
+      "tx:ui-charts": ["./types/ui-charts.d.ts"],
+      "tx:ui-markdown": ["./types/ui-markdown.d.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}
+```
+
+Then run the compiler, for example with `npx` from Node.js. It writes no files, and prints nothing if it finds no error:
+
+```sh
+npx --package typescript tsc -p my-garden
+```
+
+The declarations are those of the installed versions. Print them again after an update of tx or of a plugin.
 
 ## Tips
 

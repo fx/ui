@@ -33,7 +33,11 @@ function removeGlobalReact(directory) {
   if (!found) throw new Error('@types/react has no line "export as namespace React;" to remove')
 }
 
-function check(source, run) {
+/**
+ * Runs `run` in a copy of the directory `source`. `declarations` says where the copy has each file of
+ * the browser build.
+ */
+function check(source, declarations, run) {
   const fixture = mkdtempSync(join(tmpdir(), 'fx-ui-browser-types-'))
   const copy = (from, to) =>
     cpSync(join(root, from), join(fixture, to), { recursive: true, dereference: true })
@@ -43,8 +47,7 @@ function check(source, run) {
     })
   try {
     copy(source, '.')
-    for (const name of ['core', 'charts', 'markdown'])
-      copy(`dist-browser/${name}.d.ts`, `ui/${name}.d.ts`)
+    for (const [name, to] of Object.entries(declarations)) copy(`dist-browser/${name}`, to)
     for (const name of ['@types/react', 'csstype'])
       copy(`node_modules/${name}`, `node_modules/${name}`)
     removeGlobalReact(join(fixture, 'node_modules/@types/react'))
@@ -85,9 +88,22 @@ function follow(section, fixture) {
   }
 }
 
-check('tests/browser/types', (_fixture, typecheck) => typecheck())
-check('tests/browser/face', (fixture, typecheck) => {
+const consumer = {
+  'core.d.ts': 'ui/core.d.ts',
+  'charts.d.ts': 'ui/charts.d.ts',
+  'markdown.d.ts': 'ui/markdown.d.ts',
+}
+check('tests/browser/types', consumer, (_fixture, typecheck) => typecheck())
+
+// The paths where the guide saves what `tx web types` prints
+const face = {
+  'core.d.ts': 'types/ui.d.ts',
+  'charts.d.ts': 'types/ui-charts.d.ts',
+  'markdown.d.ts': 'types/ui-markdown.d.ts',
+}
+check('tests/browser/face', face, (fixture, typecheck) => {
   const guide = readFileSync(join(root, 'docs/web-faces.md'), 'utf8')
+  // The tsconfig.json of the fixture is stricter than the one that the guide writes near its end
   for (const section of guide.split(/^(?=## )/m)) {
     follow(section, fixture)
     typecheck()
