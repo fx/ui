@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
+import { fromMarkdown } from 'mdast-util-from-markdown'
 import { createRef } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
-import { Markdown, type MarkdownProps } from '../markdown'
+import { describe, expect, it, vi } from 'vitest'
+import { Markdown, type MarkdownLinkPattern, type MarkdownProps } from '../markdown'
+
+vi.mock('mdast-util-from-markdown', { spy: true })
 
 const show = (source: string, props?: Partial<MarkdownProps>) =>
   render(<Markdown {...props}>{source}</Markdown>).container.firstElementChild as HTMLElement
@@ -542,5 +545,172 @@ describe('Markdown', () => {
     rerender(<Markdown>**b**</Markdown>)
     expect(container.querySelector('em')).toBeNull()
     expect(container.querySelector('strong')).toHaveTextContent('b')
+  })
+})
+
+describe('Markdown with link patterns', () => {
+  const beds: MarkdownLinkPattern = {
+    pattern: /\bBED-(\d+)/,
+    href: ([, number]) => `/beds/${number}`,
+  }
+  const bed = (number: number) => `<a href="/beds/${number}">BED-${number}</a>`
+  const html = (source: string, ...linkPatterns: MarkdownLinkPattern[]) =>
+    show(source, { linkPatterns }).innerHTML
+
+  it.each([
+    ['BED-1', `<p>${bed(1)}</p>`],
+    ['a BED-1, BED-2BED-3.', `<p>a ${bed(1)}, ${bed(2)}BED-3.</p>`],
+    [
+      'BED-1\nBED-2  \nBED-3',
+      `<p>${bed(1)}
+${bed(2)}<br>${bed(3)}</p>`,
+    ],
+    ['# a BED-1', `<h1>a ${bed(1)}</h1>`],
+    ['- BED-1\n- a\n  - BED-2', `<ul><li>${bed(1)}</li><li>a<ul><li>${bed(2)}</li></ul></li></ul>`],
+    ['> BED-1', `<blockquote><p>${bed(1)}</p></blockquote>`],
+    [
+      '*BED-1* **a BED-2** ~~BED-3~~',
+      `<p><em>${bed(1)}</em> <strong>a ${bed(2)}</strong> <del>${bed(3)}</del></p>`,
+    ],
+    ['BED\\-1 &#66;ED-2', `<p>${bed(1)} ${bed(2)}</p>`],
+    ['[BED-1]', `<p>[${bed(1)}]</p>`],
+    ['<b>BED-1</b>', `<p>&lt;b&gt;${bed(1)}&lt;/b&gt;</p>`],
+    ['BED-*1*', '<p>BED-<em>1</em></p>'],
+  ])('links the matches in %j', (source, expected) => {
+    expect(html(source, beds)).toBe(expected)
+  })
+
+  it('links the matches in a table', () => {
+    show('| BED-1 |\n| --- |\n| BED-2 |', { linkPatterns: [beds] })
+    expect(screen.getByRole('columnheader').innerHTML).toBe(bed(1))
+    expect(screen.getByRole('cell').innerHTML).toBe(bed(2))
+  })
+
+  it.each([
+    '`BED-1`',
+    '```\nBED-1\n```',
+    '    BED-1',
+    '[BED-1](/a)',
+    '[a *BED-1*][b]\n\n[b]: /a',
+    '[BED-1](javascript:f)',
+    '<https://example.com/BED-1>',
+    'https://example.com/BED-1',
+    'www.example.com/BED-1',
+    'BED-1@example.com',
+    '![BED-1](/a.png)',
+    '![BED-1](javascript:f)',
+  ])('changes nothing in %j', (source) => {
+    expect(html(source, beds)).toBe(show(source).innerHTML)
+  })
+
+  it('links matches around bare addresses', () => {
+    expect(html('BED-1 https://a.b/BED-2 BED-3 c@d.de BED-4', beds)).toBe(
+      `<p>${bed(1)} <a href="https://a.b/BED-2">https://a.b/BED-2</a> ${bed(3)} <a href="mailto:c@d.de">c@d.de</a> ${bed(4)}</p>`,
+    )
+  })
+
+  it('leaves a match that overlaps a part of a bare address', () => {
+    const href = vi.fn(() => '/a')
+    const source = 'see https://b.com now'
+    for (const pattern of [/see https/, /com now/, /see.*now/, /b\.com/])
+      expect(html(source, { pattern, href })).toBe(show(source).innerHTML)
+    expect(href).not.toHaveBeenCalled()
+  })
+
+  it('leaves a match that overlaps one of an earlier pattern', () => {
+    const words = { pattern: /[\w-]+/, href: ([word]: RegExpExecArray) => `/words/${word}` }
+    expect(html('a BED-1 b', beds, words)).toBe(
+      `<p><a href="/words/a">a</a> ${bed(1)} <a href="/words/b">b</a></p>`,
+    )
+    expect(html('BED-1', words, beds)).toBe('<p><a href="/words/BED-1">BED-1</a></p>')
+    expect(html('BED-1', { ...beds, href: () => null }, words)).toBe('<p>BED-1</p>')
+  })
+
+  it.each([
+    undefined,
+    null,
+    '',
+    'javascript:alert(1)',
+    'java\nscript:alert(1)',
+    ' JAVASCRIPT:alert(1)',
+    'data:text/html,a',
+    'unknown:a',
+    'http://[',
+  ])('leaves the text for the address %j', (url) => {
+    const element = show('a BED-1 b', { linkPatterns: [{ ...beds, href: () => url }] })
+    expect(element.innerHTML).toBe('<p>a BED-1 b</p>')
+  })
+
+  it.each(['', 'g', 'y', 'gy'])('finds every match with the flags "%s"', (flags) => {
+    const pattern = new RegExp(beds.pattern, flags)
+    pattern.lastIndex = 4
+    const expected = `<p>a ${bed(1)} ${bed(2)}</p><p>${bed(3)}</p>`
+    for (let i = 0; i < 2; i++)
+      expect(html('a BED-1 BED-2\n\nBED-3', { ...beds, pattern })).toBe(expected)
+    expect(pattern.lastIndex).toBe(4)
+  })
+
+  it('keeps the other flags of a pattern', () => {
+    expect(html('bed-1', { ...beds, pattern: /BED-(\d)/i })).toBe(
+      '<p><a href="/beds/1">bed-1</a></p>',
+    )
+  })
+
+  it('gives the match with its groups and its place', () => {
+    const href = vi.fn((match: RegExpExecArray) => `/${match.groups?.kind}/${match.index}`)
+    expect(html('a fern', { pattern: /(?<kind>fern|rose)/, href })).toBe(
+      '<p>a <a href="/fern/2">fern</a></p>',
+    )
+  })
+
+  it('skips empty matches', () => {
+    const href = vi.fn(() => '/a')
+    expect(html('a b', { pattern: /x*|$/, href })).toBe('<p>a b</p>')
+    expect(html('axb', { pattern: /x*/, href })).toBe('<p>a<a href="/a">x</a>b</p>')
+    expect(href).toHaveBeenCalledOnce()
+  })
+
+  it('skips matches of only whitespace', () => {
+    const href = vi.fn(() => '/a')
+    expect(html('a b\nc', { pattern: /\s+/, href })).toBe('<p>a b\nc</p>')
+    expect(href).not.toHaveBeenCalled()
+  })
+
+  it('stops when the addresses add too much to the text', () => {
+    const href = vi.fn(() => `/${'a'.repeat(29_999)}`)
+    const texts = (patterns: MarkdownLinkPattern[]) => (
+      <Markdown linkPatterns={patterns}>{'BED-1 BED-2\n\n*BED-3* BED-4 BED-5'}</Markdown>
+    )
+    const { container, rerender } = render(texts([{ ...beds, href }]))
+    const first = container.innerHTML
+    const links = Array.from(container.querySelectorAll('a'), ({ textContent }) => textContent)
+    expect(links).toEqual(['BED-1', 'BED-2', 'BED-3'])
+    expect(container).toHaveTextContent('BED-1 BED-2BED-3 BED-4 BED-5')
+    // The fourth address is too much, so nothing asks for the fifth.
+    expect(href).toHaveBeenCalledTimes(4)
+    rerender(texts([{ ...beds, href }]))
+    expect(container.innerHTML).toBe(first)
+    expect(href).toHaveBeenCalledTimes(8)
+  })
+
+  it('links nothing in a text that is too complex', () => {
+    expect(show('BED-1 '.repeat(20_000), { linkPatterns: [beds] }).querySelector('a')).toBeNull()
+  })
+
+  it('merges many matches and addresses in time', () => {
+    const source = 'BED-1 a@b.de '.repeat(2000)
+    expect(show(source, { linkPatterns: [beds, beds] }).querySelectorAll('a')).toHaveLength(4000)
+  })
+
+  it('follows new patterns without parsing the text again', () => {
+    const { container, rerender } = render(<Markdown linkPatterns={[beds]}>BED-1</Markdown>)
+    vi.mocked(fromMarkdown).mockClear()
+    rerender(<Markdown linkPatterns={[{ ...beds, href: () => '/a' }]}>BED-1</Markdown>)
+    expect(container.querySelector('a')).toHaveAttribute('href', '/a')
+    rerender(<Markdown>BED-1</Markdown>)
+    expect(container.querySelector('a')).toBeNull()
+    expect(fromMarkdown).not.toHaveBeenCalled()
+    rerender(<Markdown>BED-2</Markdown>)
+    expect(fromMarkdown).toHaveBeenCalledOnce()
   })
 })

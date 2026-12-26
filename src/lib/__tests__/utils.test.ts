@@ -69,6 +69,32 @@ describe('formatRelativeTime', () => {
   it('returns "Never" for 0', () => {
     expect(formatRelativeTime(0)).toBe('Never')
   })
+
+  const second = 1000
+  const minute = 60 * second
+  const hour = 60 * minute
+  const day = 24 * hour
+
+  it.each([
+    ['now', 0],
+    ['now', 59 * second],
+    ['now', minute - 1],
+    ['in 1m', minute],
+    ['in 5m', 5 * minute],
+    ['in 5m', 5 * minute - second],
+    ['in 59m', 59 * minute + 29 * second],
+    ['in 1h', 59 * minute + 40 * second],
+    // Not first rounded to 90 minutes.
+    ['in 1h', hour + 29 * minute + 40 * second],
+    ['in 2h', hour + 30 * minute],
+    ['in 23h', 23 * hour + 20 * minute],
+    ['in 1d', 23 * hour + 40 * minute],
+    ['in 3d', 3 * day],
+    ['in 3d', 3 * day - second],
+    ['in 400d', 400 * day],
+  ])('returns "%s" for a time %d ms ahead', (text, ahead) => {
+    expect(formatRelativeTime(Date.now() + ahead)).toBe(text)
+  })
 })
 
 describe('formatFullTime', () => {

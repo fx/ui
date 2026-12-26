@@ -208,6 +208,19 @@ describe('Board states', () => {
     expect(lanes).not.toHaveAttribute('tabindex')
   })
 
+  it('has that tab stop too when no card can be moved', () => {
+    const { update } = setup({ onMove: vi.fn(), canMove: () => false })
+    const lanes = screen.getByRole('group', { name: 'plants' })
+    expect(lanes).toHaveAttribute('tabindex', '0')
+    update({ canMove: ({ id }) => id === oak.id })
+    expect(lanes).not.toHaveAttribute('tabindex')
+    update({ itemHref: () => '#' })
+    expect(lanes).not.toHaveAttribute('tabindex')
+    // Not yet known
+    update({ items: [], loading: true })
+    expect(lanes).not.toHaveAttribute('tabindex')
+  })
+
   it('shows placeholders in its lanes until there are items', () => {
     const { update } = setup({ items: [], loading: true })
     expect(status()).toHaveTextContent('Loading')
@@ -270,7 +283,11 @@ describe('Board moves', () => {
     const { onMove, settle } = deferred()
     const { update } = setup({ onMove })
     await choose('Fern 10', 'Full sun')
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(fern10, { lane: 'high', before: null })
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(fern10, {
+      lane: 'high',
+      before: null,
+      from: 'low',
+    })
     const moved = { ...start, 'Shade lover': ['Oak'], 'Full sun': ['basil', 'Fern 10'] }
     expect(layout()).toEqual(moved)
     expect(status()).toHaveTextContent(/^Fern 10 moved to Full sun, 2 of 2$/)
@@ -294,15 +311,17 @@ describe('Board moves', () => {
     expect(onMove).toHaveBeenLastCalledWith(fern10, {
       lane: 'low',
       before: expect.objectContaining({ name: 'basil' }),
+      from: 'low',
     })
     expect(layout()['Shade lover']).toEqual(['Oak', 'Fern 10', 'basil'])
     await choose('Fern 10', 'Move down')
-    expect(onMove).toHaveBeenLastCalledWith(fern10, { lane: 'low', before: null })
+    expect(onMove).toHaveBeenLastCalledWith(fern10, { lane: 'low', before: null, from: 'low' })
     expect(layout()['Shade lover']).toEqual(['Oak', 'basil', 'Fern 10'])
     await choose('basil', 'Move up')
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'basil' }), {
       lane: 'low',
       before: oak,
+      from: 'low',
     })
     expect(layout()['Shade lover']).toEqual(['basil', 'Oak', 'Fern 10'])
     await waitFor(() => expect(mover('basil')).toHaveFocus())
@@ -312,10 +331,26 @@ describe('Board moves', () => {
     const { onMove, settle } = deferred()
     setup({ onMove })
     await choose('Älpine rose', 'Half sun')
-    expect(onMove).toHaveBeenCalledWith(rose, { lane: 'medium', before: null })
+    expect(onMove).toHaveBeenCalledWith(rose, { lane: 'medium', before: null, from: 'moon' })
     expect(Object.keys(layout())).toEqual(['Shade lover', 'Half sun', 'Full sun'])
     await settle(0, 'reject')
     expect(layout()).toEqual(start)
+  })
+
+  it('names the lane that the board showed the card in', async () => {
+    const { onMove, settle } = deferred()
+    const homeless = { ...basil, light: '' as 'low' }
+    const { update } = setup({ onMove, items: [homeless, oak] })
+    await choose('basil', 'Half sun')
+    expect(onMove).toHaveBeenLastCalledWith(homeless, { lane: 'medium', before: null, from: '' })
+    await choose('Oak', 'Half sun')
+    // The items have another lane by now, which the board does not show yet.
+    const items = [homeless, { ...oak, light: 'high' as const }]
+    update({ items })
+    await choose('Oak', 'Shade lover')
+    const move = { lane: 'low', before: null, from: 'medium' }
+    expect(onMove).toHaveBeenLastCalledWith(items[1], move)
+    for (const index of [0, 1, 2]) await settle(index, 'resolve')
   })
 
   it('waits for the save when new items arrive before it', async () => {
@@ -569,9 +604,10 @@ describe('Board moves', () => {
     const others = { 'Shade lover': ['Fern 11'], 'Full sun': ['basil'] }
     expect(layout()).toEqual({ ...others, 'Half sun': ['Oak', 'Moss'] })
     await choose('Fern 11', 'Half sun')
-    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: null })
+    // Not the lane that it has in the items by now.
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: null, from: 'low' })
     await choose('Fern 11', 'Move up')
-    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: moss })
+    expect(onMove).toHaveBeenLastCalledWith(fern, { lane: 'medium', before: moss, from: 'medium' })
     // The new one has gone again.
     update({ items: [oak, fern, basil] })
     expect(layout()['Half sun']).toEqual(['Oak', 'Fern 11'])
@@ -660,6 +696,27 @@ describe('Board focus', () => {
     expect(document.body).toHaveFocus()
   })
 
+  it('goes to the board when its card becomes fixed, and stays there', async () => {
+    const { update } = setup({ onMove: () => {} })
+    mover('Oak').focus()
+    fireEvent.click(mover('Oak'))
+    await waitFor(() => expect(screen.getByRole('menu')).toContainElement(focusedElement()))
+    update({ canMove: () => false })
+    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => expect(root()).toHaveFocus())
+    root().blur()
+    update({ canMove: () => true })
+    expect(mover('Oak')).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('goes to the link of a card that becomes fixed', () => {
+    const { update } = setup({ onMove: () => {}, itemHref: () => '#' })
+    mover('Oak').focus()
+    update({ canMove: () => false })
+    expect(within(card('Oak')).getByRole('link')).toHaveFocus()
+  })
+
   it('goes to the board when the card is gone', async () => {
     const { update } = setup({ onMove: () => {} })
     mover('Oak').focus()
@@ -687,7 +744,11 @@ describe('Board drag and drop', () => {
     drag('dragOver', target, transfer, 120)
     expect(landing()?.closest('li')).toBe(card('Oak'))
     expect(drag('drop', target, transfer, 120)).toBe(false)
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(basil, { lane: 'low', before: oak })
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(basil, {
+      lane: 'low',
+      before: oak,
+      from: 'high',
+    })
     expect(layout()['Shade lover']).toEqual(['Fern 10', 'basil', 'Oak'])
     expect(landing()).toBeNull()
     expect(mover('basil')).toHaveFocus()
@@ -781,6 +842,193 @@ describe('Board drag and drop', () => {
     drag('dragOver', lane('Half sun'), transfer)
     expect(landing()).toBeNull()
     drag('drop', lane('Half sun'), transfer)
+    expect(onMove).not.toHaveBeenCalled()
+  })
+})
+
+describe('Board with a fixed order', () => {
+  const shade: ResourceField<Plant> = {
+    id: 'light',
+    label: 'Light',
+    options: [{ value: 'low', label: 'Shade lover' }],
+  }
+
+  it('offers only the other lanes', async () => {
+    const onMove = vi.fn()
+    setup({ onMove, fixedOrder: true })
+    fireEvent.click(mover('Fern 10'))
+    const menu = await screen.findByRole('menu')
+    const texts = within(menu)
+      .getAllByRole('menuitem')
+      .map(({ textContent }) => textContent)
+    expect(texts).toEqual(['Half sun', 'Full sun'])
+    expect(within(menu).getByRole('group', { name: 'Move to' })).toBeInTheDocument()
+  })
+
+  it('says only the lane of a moved card, and of one that goes back', async () => {
+    const { onMove, settle } = deferred()
+    setup({ onMove, fixedOrder: true })
+    await choose('Fern 10', 'Half sun')
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(fern10, {
+      lane: 'medium',
+      before: null,
+      from: 'low',
+    })
+    expect(status()).toHaveTextContent(/^Fern 10 moved to Half sun$/)
+    expect(mover('Fern 10')).toHaveFocus()
+    await settle(0, 'reject')
+    expect(lastMessage()).toHaveTextContent(/^Fern 10 could not be moved to Half sun\.$/)
+    expect(layout()).toEqual(start)
+  })
+
+  it('puts moved cards last until there are new items', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, fixedOrder: true })
+    await choose('Oak', 'Half sun')
+    await choose('Fern 10', 'Half sun')
+    await choose('Oak', 'Full sun')
+    await choose('Oak', 'Half sun')
+    expect(layout()['Half sun']).toEqual(['Fern 9', 'Fern 10', 'Oak'])
+    const froms = onMove.mock.calls.map((call: unknown[]) => call[1])
+    expect(froms).toMatchObject([
+      { from: 'low' },
+      { from: 'low' },
+      { from: 'medium' },
+      { from: 'high' },
+    ])
+    for (const index of [0, 1, 2, 3]) await settle(index, 'resolve')
+    const medium = (plant: Plant): Plant => ({ ...plant, light: 'medium' })
+    update({ items: [medium(oak), fern9, medium(fern10)] })
+    expect(layout()['Half sun']).toEqual(['Oak', 'Fern 9', 'Fern 10'])
+  })
+
+  it('marks the whole lane under a dragged card', () => {
+    measureCards()
+    const onMove = vi.fn()
+    setup({ onMove, fixedOrder: true })
+    const transfer = dataTransfer()
+    drag('dragStart', card('basil'), transfer)
+    // On the upper half of a card, which is a place without a fixed order.
+    expect(drag('dragOver', lane('Shade lover'), transfer, 10)).toBe(false)
+    expect(document.querySelectorAll('[data-slot=board-landing]')).toHaveLength(1)
+    expect(landing()?.parentElement).toBe(lane('Shade lover').closest('[data-slot=board-lane]'))
+    expect(drag('drop', lane('Shade lover'), transfer, 10)).toBe(false)
+    expect(landing()).toBeNull()
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(basil, {
+      lane: 'low',
+      before: null,
+      from: 'high',
+    })
+    expect(layout()['Shade lover']).toEqual(['Fern 10', 'Oak', 'basil'])
+    expect(mover('basil')).toHaveFocus()
+    vi.restoreAllMocks()
+  })
+
+  it('does not take a card in its own lane', () => {
+    const onMove = vi.fn()
+    setup({ onMove, fixedOrder: true })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Fern 10'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(landing()).not.toBeNull()
+    expect(drag('dragOver', lane('Shade lover'), transfer)).toBe(true)
+    expect(landing()).toBeNull()
+    expect(drag('drop', lane('Shade lover'), transfer)).toBe(true)
+    expect(onMove).not.toHaveBeenCalled()
+  })
+
+  it('marks no lane that the card has reached by itself', () => {
+    const { update } = setup({ onMove: vi.fn(), fixedOrder: true })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(landing()).not.toBeNull()
+    update({ items: [...plants, { ...oak, light: 'medium' }] })
+    expect(landing()).toBeNull()
+    expect(card('Oak')).not.toHaveClass('opacity-50')
+  })
+
+  it('marks the lane instead of a place when the order becomes fixed during the drag', () => {
+    measureCards()
+    const { update } = setup({ onMove: vi.fn() })
+    const transfer = dataTransfer()
+    drag('dragStart', card('basil'), transfer)
+    drag('dragOver', lane('Shade lover'), transfer, 10)
+    expect(landing()?.closest('li')).toBe(card('Fern 10'))
+    update({ fixedOrder: true })
+    expect(document.querySelectorAll('[data-slot=board-landing]')).toHaveLength(1)
+    expect(landing()?.parentElement).toBe(lane('Shade lover').closest('[data-slot=board-lane]'))
+    vi.restoreAllMocks()
+  })
+
+  it('fixes the cards that have no other lane to go to', async () => {
+    const { onMove, settle } = deferred()
+    const items = [fern10, rose]
+    const { update } = setup({ onMove, items, fields: [fields[0] as typeof shade, shade] })
+    expect(mover('Fern 10')).toBeInTheDocument()
+    update({ fixedOrder: true })
+    expect(screen.queryByRole('button', { name: 'Move Fern 10' })).toBeNull()
+    expect(card('Fern 10')).toHaveAttribute('draggable', 'false')
+
+    // This one can move once, and then it is fixed too.
+    const transfer = dataTransfer()
+    drag('dragStart', card('Älpine rose'), transfer)
+    drag('drop', lane('Shade lover'), transfer)
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(rose, {
+      lane: 'low',
+      before: null,
+      from: 'moon',
+    })
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByRole('group')).toHaveAttribute('tabindex', '0')
+    expect(root()).toHaveFocus()
+    root().blur()
+    await settle(0, 'reject')
+    expect(mover('Älpine rose')).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+})
+
+describe('Board with fixed cards', () => {
+  const canMove = ({ name }: Plant) => name !== 'Oak'
+
+  it('has no menu on them, and does not let them be dragged', () => {
+    setup({ onMove: () => {}, canMove })
+    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: 'Move Oak' })).toBeNull()
+    expect(card('Oak')).toHaveAttribute('draggable', 'false')
+    expect(card('Oak')).not.toHaveClass('cursor-grab')
+    expect(card('basil')).toHaveAttribute('draggable', 'true')
+    expect(card('basil')).toHaveClass('cursor-grab')
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    expect(transfer.setData).not.toHaveBeenCalled()
+  })
+
+  it('lets the others move past them', async () => {
+    const onMove = vi.fn()
+    setup({ onMove, canMove, items: [oak, fern10] })
+    await choose('Fern 10', 'Move up')
+    expect(onMove).toHaveBeenCalledWith(fern10, { lane: 'low', before: oak, from: 'low' })
+    expect(layout()['Shade lover']).toEqual(['Fern 10', 'Oak'])
+  })
+
+  it('refuses a card that becomes fixed during the drag', () => {
+    const onMove = vi.fn()
+    const { update } = setup({ onMove })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    expect(drag('dragOver', lane('Half sun'), transfer)).toBe(false)
+    // By what the card is now, not by what it was at the start.
+    update({
+      items: [...plants, { ...oak, edible: true }],
+      canMove: ({ edible }) => !edible,
+    })
+    expect(landing()).toBeNull()
+    expect(card('Oak')).not.toHaveClass('opacity-50')
+    expect(drag('dragOver', lane('Half sun'), transfer)).toBe(true)
+    expect(landing()).toBeNull()
+    expect(drag('drop', lane('Half sun'), transfer)).toBe(true)
     expect(onMove).not.toHaveBeenCalled()
   })
 })

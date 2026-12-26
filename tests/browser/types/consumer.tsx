@@ -12,6 +12,7 @@ import {
   SelectItem,
   SelectTrigger,
   Timeline,
+  type TimelineComment,
   type TimelineEntry,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
@@ -60,7 +61,19 @@ const fields: ResourceField<Plant>[] = [
   { id: 'bed', label: 'Bed' },
 ]
 
+const reply: TimelineComment = {
+  kind: 'comment',
+  id: 1,
+  time: new Date(),
+  body: 'Wet',
+  replies: [{ kind: 'comment', id: 1, time: new Date(), body: 'Dry again' }],
+}
+
 const notes: TimelineEntry[] = [
+  { kind: 'comment', id: 3, time: new Date(), body: 'Dry', replies: [reply], defaultFolded: true },
+  { kind: 'event', id: 3, time: new Date(), text: 'moved it', details: <p>To the shade</p> },
+  // @ts-expect-error a reply is a comment
+  { kind: 'comment', id: 4, time: new Date(), body: 'Dry', replies: [{ kind: 'event' }] },
   { kind: 'comment', id: 1, time: new Date(), body: 'Dry', actions: <Button>Remove</Button> },
   {
     kind: 'event',
@@ -83,6 +96,9 @@ export const screen = (
     />
     <DetailView item={plants[0]} fields={fields.slice(1)} loading error="Closed" onRetry={() => {}}>
       <Markdown size="sm">Water it *twice* a week.</Markdown>
+      <Markdown linkPatterns={[{ pattern: /BED-(\d+)/, href: ([, bed]) => bed && `/beds/${bed}` }]}>
+        Move it to BED-7.
+      </Markdown>
       {/* @ts-expect-error only text */}
       <Markdown>{1}</Markdown>
     </DetailView>
@@ -92,10 +108,13 @@ export const screen = (
       fields={fields}
       laneField="light"
       cardFields={['bed']}
-      onMove={(plant, { lane, before }) => {
+      onMove={(plant, { lane, before, from }) => {
         const texts: [string, string, string | undefined] = [plant.name, lane, before?.bed.name]
-        void texts
+        const origin: string = from
+        void [texts, origin]
       }}
+      canMove={({ bed }) => bed.name !== 'North'}
+      fixedOrder
     />
     {/* @ts-expect-error without the field of the lanes */}
     <Board label="plants" items={plants} fields={fields} />
@@ -115,6 +134,7 @@ export const dialog = (
       { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Low' }] },
     ]}
     defaultValues={{ light: 'low' }}
+    confirmDiscard={{ title: 'Discard the plant?' }}
     onSubmit={async ({ name, height, light }) => {
       const texts: [string, number | null, 'low' | ''] = [name, height, light]
       return texts[0] === 'Fern' ? { name: 'Taken' } : undefined

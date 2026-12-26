@@ -1,5 +1,7 @@
-import type * as React from 'react'
+import { ChevronRight } from 'lucide-react'
+import * as React from 'react'
 import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import {
   Comment,
   CommentAction,
@@ -17,27 +19,33 @@ import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
 import { dateFormat, type LoadState } from './resource'
 
-type TimelineEntry = {
-  /** Unique among the entries of its kind, also as text. */
+type TimelineComment = {
+  kind: 'comment'
+  /** Unique among the entries of its kind in the same list, also as text. */
   id: string | number
   /** The `id` gives the author a colour. */
   author?: { id: string; name: string }
   time: Date
-} & (
-  | {
-      kind: 'comment'
-      body: React.ReactNode
-      /** Buttons at the end of the header. */
-      actions?: React.ReactNode
-      /** Draws a ring around the comment, such as one that a link points to. */
-      highlighted?: boolean
-    }
-  | {
+  body: React.ReactNode
+  /** Buttons at the end of the header. */
+  actions?: React.ReactNode
+  /** Draws a ring around the comment, such as one that a link points to. */
+  highlighted?: boolean
+  /** Shown below the comment, with a button that folds them. They can have replies too. */
+  replies?: readonly TimelineComment[]
+  /** Hides the replies at first, unless one of them is highlighted. */
+  defaultFolded?: boolean
+}
+
+type TimelineEntry =
+  | TimelineComment
+  | (Pick<TimelineComment, 'id' | 'author' | 'time'> & {
       kind: 'event'
       /** What happened. It follows the name of the author. */
       text: React.ReactNode
-    }
-)
+      /** Shown below the text, such as the old and the new value. */
+      details?: React.ReactNode
+    })
 
 interface TimelineProps extends LoadState, React.ComponentPropsWithRef<'div'> {
   /** Accessible name of the list, such as "Notes". */
@@ -92,7 +100,7 @@ function Timeline({
             // A comment and an event may have the same id.
             <ThreadItem key={`${entry.kind}-${entry.id}`}>
               {entry.kind === 'comment' ? (
-                <TimelineComment {...entry} />
+                <CommentEntry {...entry} />
               ) : (
                 <TimelineEvent {...entry} />
               )}
@@ -105,15 +113,29 @@ function Timeline({
   )
 }
 
-type EntryProps<Kind extends TimelineEntry['kind']> = Extract<TimelineEntry, { kind: Kind }>
+/** A comment with its replies. The `level` is 0 for one that is no reply. */
+function CommentEntry({
+  replies = [],
+  defaultFolded = false,
+  level = 0,
+  ...comment
+}: TimelineComment & { level?: number }) {
+  return (
+    <>
+      <CommentCard {...comment} />
+      {replies.length > 0 && (
+        <Replies
+          author={comment.author}
+          replies={replies}
+          defaultFolded={defaultFolded}
+          level={level + 1}
+        />
+      )}
+    </>
+  )
+}
 
-function TimelineComment({
-  author,
-  time,
-  body,
-  actions,
-  highlighted = false,
-}: EntryProps<'comment'>) {
+function CommentCard({ author, time, body, actions, highlighted = false }: TimelineComment) {
   const tone = author ? (identityIndex(author.id) as IdentityTone) : 'neutral'
   return (
     <Comment accent={tone} highlighted={highlighted} aria-label={author?.name}>
@@ -134,7 +156,78 @@ function TimelineComment({
   )
 }
 
-function TimelineEvent({ author, time, text }: EntryProps<'event'>) {
+/** Deeper replies are not indented further, so that they stay readable on a phone. */
+const maxIndent = 4
+
+interface RepliesProps {
+  author: TimelineComment['author'] | undefined
+  replies: readonly TimelineComment[]
+  defaultFolded: boolean
+  level: number
+}
+
+function Replies({ author, replies, defaultFolded, level }: RepliesProps) {
+  const id = React.useId()
+  const highlighted = highlightedPaths(replies)
+  const [open, setOpen] = React.useState(!defaultFolded || highlighted.length > 0)
+  const [seen, setSeen] = React.useState(highlighted)
+  if (highlighted.join() !== seen.join()) {
+    setSeen(highlighted)
+    if (highlighted.some((path) => !seen.includes(path))) setOpen(true)
+  }
+  const count = countReplies(replies)
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="mt-1 text-muted-foreground"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronRight
+          aria-hidden="true"
+          className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')}
+        />
+        <span>
+          {count} {count === 1 ? 'reply' : 'replies'}{' '}
+          {author && <span className="sr-only">to {author.name}</span>}
+        </span>
+      </Button>
+      {/* Hidden and not removed, so that a form in a reply keeps its text. */}
+      <div id={id} hidden={!open} className={cn('mt-2', level <= maxIndent && 'border-l pl-3')}>
+        <Thread aria-label={author ? `Replies to ${author.name}` : 'Replies'}>
+          {replies.map((reply) => (
+            <ThreadItem key={reply.id}>
+              <CommentEntry {...reply} level={level} />
+            </ThreadItem>
+          ))}
+        </Thread>
+      </div>
+    </>
+  )
+}
+
+function countReplies(replies: readonly TimelineComment[]): number {
+  return replies.reduce((sum, reply) => sum + 1 + countReplies(reply.replies ?? []), 0)
+}
+
+/** Where the highlighted comments are. An `id` alone is unique only in its own list. */
+function highlightedPaths(
+  replies: readonly TimelineComment[],
+  parents: readonly string[] = [],
+): string[] {
+  return replies.flatMap((reply) => {
+    const path = [...parents, String(reply.id)]
+    const nested = highlightedPaths(reply.replies ?? [], path)
+    return reply.highlighted ? [JSON.stringify(path), ...nested] : nested
+  })
+}
+
+function TimelineEvent({ author, time, text, details }: Extract<TimelineEntry, { kind: 'event' }>) {
   return (
     <div
       data-slot="timeline-event"
@@ -149,6 +242,11 @@ function TimelineEvent({ author, time, text }: EntryProps<'event'>) {
         <span className="text-xs">
           <EntryTime time={time} />
         </span>
+        {hasContent(details) && (
+          <div data-slot="timeline-event-details" className="mt-1">
+            {details}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -170,7 +268,7 @@ function EntryTime({ time }: { time: Date }) {
       // A server has another clock, locale and time zone.
       suppressHydrationWarning
     >
-      {isRecent ? formatRelativeTime(timestamp) : dateFormat.format(time)}
+      {isRecent ? formatRelativeTime(Math.min(timestamp, Date.now())) : dateFormat.format(time)}
     </time>
   )
 }
@@ -188,4 +286,4 @@ function SkeletonEntries() {
 }
 
 export { Timeline }
-export type { TimelineEntry, TimelineProps }
+export type { TimelineComment, TimelineEntry, TimelineProps }

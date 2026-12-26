@@ -256,6 +256,57 @@ test('wraps long words and lines of a timeline in a width of 360', async ({ page
   expect(await overflow(event)).toBe(0)
 })
 
+test('fits five levels of replies in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?replies')
+  const comments = notes(page).getByRole('article')
+  await expect(comments).toHaveCount(6)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  const texts = page.locator('[data-slot=comment-body], [data-slot=timeline-event-details]')
+  await expect(texts).toHaveCount(7)
+  for (const text of await texts.all())
+    expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
+  // The last level is not indented any further.
+  const lefts = await comments.evaluateAll((all) =>
+    all.map((one) => one.getBoundingClientRect().left),
+  )
+  expect(new Set(lefts.slice(0, 5)).size).toBe(5)
+  expect(lefts[5]).toBe(lefts[4])
+
+  // Nothing cuts off the ring, which is drawn around the comment.
+  const isClipped = await comments.last().evaluate((comment) => {
+    const { left, right, bottom } = comment.getBoundingClientRect()
+    for (let box = comment.parentElement; box; box = box.parentElement) {
+      if (getComputedStyle(box).overflowX === 'visible') continue
+      const outer = box.getBoundingClientRect()
+      if (outer.left > left - 2 || outer.right < right + 2 || outer.bottom < bottom + 2) return true
+    }
+    return false
+  })
+  expect(isClipped).toBe(false)
+})
+
+test('folds replies with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?replies')
+  const comments = notes(page).getByRole('article')
+  const toggle = button(page, '5 replies to Ada Lovelace')
+  await expect(toggle).toHaveText(/^5 replies/)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(comments).toHaveCount(6)
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(comments).toHaveCount(1)
+  await expect(page.getByText('Level 1')).toBeHidden()
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(comments).toHaveCount(6)
+  // The next stop is in the replies.
+  await page.keyboard.press('Tab')
+  await expect(button(page, '4 replies to Grace Hopper')).toBeFocused()
+})
+
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
 const card = (page: Page, name: string) =>
   page.locator('[data-slot=board-card]').filter({ has: page.getByRole('link', { name }) })
@@ -376,6 +427,51 @@ test('moves cards with the keyboard alone', async ({ page }) => {
   await page.waitForTimeout(400)
   await expect(button(page, 'Move Fern')).toBeFocused()
   await expect(cards(page, 'Resting')).toHaveText([rose, 'Fern'])
+})
+
+test('moves cards between sorted lanes with the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  const lanes = page.locator('[data-slot=board-lane]')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await dragCard(page, 'Lavender', card(page, 'Fern'), 0.2)
+  await expect(landing(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+
+  // Below the cards, where the lane is marked too.
+  await dragCard(page, 'Fern', lanes.first(), 0.95)
+  await expect(landing(page)).toHaveCount(1)
+  await expect(landing(page)).toBeVisible()
+  expect(await landing(page).boundingBox()).toEqual(await lanes.first().boundingBox())
+  await page.mouse.up()
+  await expect(landing(page)).toHaveCount(0)
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil', 'Fern'])
+  await expect(count(page)).toHaveText('Fern moved to Seedling')
+  await expect(button(page, 'Move Fern')).toBeFocused()
+})
+
+test('moves a card between sorted lanes with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  await button(page, 'Move Basil').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveText(['Growing', 'Resting'])
+  await expect(page.getByRole('menuitem', { name: 'Growing' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(lastMessage(page)).toHaveText('Basil moved to Growing')
+  // Last at first, then where the page sorts it.
+  await expect(cards(page, 'Growing')).toHaveText(['Basil', 'Fern', 'Lavender', 'Moss'])
+  await expect(button(page, 'Move Basil')).toBeFocused()
+})
+
+test('does not drag a fixed card', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  await expect(button(page, 'Move Fern')).toBeVisible()
+  await expect(button(page, 'Move Moss')).toHaveCount(0)
+  await dragCard(page, 'Moss', card(page, 'Basil'), 0.2)
+  await expect(landing(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil'])
 })
 
 test('puts a card back when saving fails', async ({ page }) => {
@@ -513,6 +609,280 @@ test('edits a plant with every kind of control', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Fern/ })).toContainText('Resting')
 })
 
+const diaryFields = ['Planted', 'Watered', 'Potted', 'Cut']
+const fieldError = (page: Page) => page.locator('[data-slot=form-dialog-field-error]')
+
+/** Types all parts of an empty date and time, or date, with the keyboard. */
+async function typeMoment(page: Page, browserName: string, time = true) {
+  await page.keyboard.type('03/14/2026')
+  if (!time) return
+  // Only Firefox goes on by itself after a year and after the minutes.
+  const next = async () => browserName !== 'firefox' && (await page.keyboard.press('ArrowRight'))
+  await next()
+  await page.keyboard.type('09:30')
+  await next()
+  await page.keyboard.type('AM')
+}
+
+test('takes dates and times', async ({ page, browserName }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  await expect(field(page, 'Planted')).toBeFocused()
+  await typeMoment(page, browserName, false)
+  await field(page, 'Watered').focus()
+  await typeMoment(page, browserName)
+  await field(page, 'Potted').fill('2026-04-01T18:05')
+  await field(page, 'Cut').fill('2026-05-02T00:00')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('output')).toHaveText(
+    JSON.stringify({
+      planted: '2026-03-14',
+      watered: '2026-03-14T09:30',
+      potted: '2026-04-01T18:05',
+      cut: '2026-05-02T00:00',
+    }),
+  )
+})
+
+for (const name of diaryFields)
+  test(`says that a half-typed date is not complete: ${name}`, async ({ page, browserName }) => {
+    await page.goto('/patterns.html?times')
+    await button(page, 'New entry').click()
+    await field(page, name).focus()
+    await page.keyboard.type('03')
+    for (const submit of [() => page.keyboard.press('Enter'), () => button(page, 'Save').click()]) {
+      await submit()
+      await expect(field(page, name)).toBeFocused()
+      await expect(field(page, name)).toHaveAttribute('aria-invalid', 'true')
+      await expect(field(page, name)).toHaveAccessibleDescription(/\w/)
+      await expect(fieldError(page)).toHaveCount(1)
+      await expect(fieldError(page)).toBeVisible()
+    }
+
+    await field(page, name).blur()
+    await field(page, name).focus()
+    await typeMoment(page, browserName, name !== 'Planted')
+    await expect(fieldError(page)).toHaveCount(0)
+    await expect(field(page, name)).not.toHaveAttribute('aria-invalid', 'true')
+    // Enter in the AM/PM part submits no form in WebKit.
+    await button(page, 'Save').click()
+    await expect(page.locator('output')).toContainText(
+      `"${name.toLowerCase()}":"2026-03-14${name === 'Planted' ? '' : 'T09:30'}"`,
+    )
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+test('takes no date where a half-typed one was cleared', async ({ page }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  for (const name of diaryFields) {
+    await field(page, name).focus()
+    await page.keyboard.type('03')
+  }
+  await page.keyboard.press('Enter')
+  await expect(fieldError(page)).toHaveCount(4)
+  await expect(field(page, 'Planted')).toBeFocused()
+  for (const name of diaryFields) {
+    await field(page, name).blur()
+    await field(page, name).focus()
+    await page.keyboard.press('Backspace')
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.locator('output')).toHaveText('{"planted":"","watered":""}')
+  await expect(dialog(page)).toHaveCount(0)
+})
+
+test('shows why a control in a custom field stops the submission', async ({ page }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  await field(page, 'Cut').fill('2019-05-02T10:00')
+  await button(page, 'Save').click()
+  await expect(field(page, 'Cut')).toBeFocused()
+  await expect(field(page, 'Cut')).toHaveAccessibleDescription(/\w/)
+  await expect(fieldError(page)).toHaveCount(1)
+  await field(page, 'Cut').fill('2026-05-02T10:00')
+  await expect(fieldError(page)).toHaveCount(0)
+  await button(page, 'Save').click()
+  await expect(page.locator('output')).toContainText('"cut":"2026-05-02T10:00"')
+})
+
+/** Expects the control with the focus, the error of its field and the action there in view. */
+async function expectInView(control: Locator, { actions = false, ratio = 1 } = {}) {
+  const error = control
+    .locator('xpath=ancestor::*[@data-slot="form-dialog-field"]')
+    .locator(fieldError(control.page()))
+  await expect(control).toBeFocused()
+  await expect(control).toBeInViewport({ ratio })
+  const parts = [control, error]
+  // It appears a moment later.
+  if (actions) parts.push(error.locator('xpath=following-sibling::*').getByRole('button'))
+  for (const element of parts.slice(1)) await expect(element).toBeInViewport({ ratio: 1 })
+  // None is behind something else.
+  for (const element of parts)
+    expect(
+      await element.evaluate(
+        (node, parts) => {
+          const { left, top, width, height } = node.getBoundingClientRect()
+          return parts.every((part) =>
+            node.contains(document.elementFromPoint(left + width / 2, top + height * part)),
+          )
+        },
+        ratio === 1 ? [0.1, 0.5, 0.9] : [0.9],
+      ),
+    ).toBe(true)
+}
+
+for (const actions of [false, true])
+  test(`keeps the error of a tall field and the control with the focus in view${actions ? ', with actions' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 480 })
+    await page.goto(`/patterns.html?refused${actions ? '=actions' : ''}`)
+    await button(page, 'New plant').click()
+    await expect(field(page, 'Name')).toBeFocused()
+    const body = dialog(page).locator('[data-slot=dialog-body]')
+    const bed = (number: number) => button(page, `Bed ${number}`)
+    // The browser's own check
+    await page.keyboard.press('Enter')
+    await expectInView(field(page, 'Name'), { actions })
+    await page.keyboard.type('Fern')
+    await page.keyboard.press('Enter')
+    await expectInView(bed(1), { actions })
+    await page.keyboard.press('Space')
+    await expect(bed(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(bed(1)).toBeInViewport({ ratio: 1 })
+    await expect(fieldError(page)).toHaveCount(0)
+
+    // What the submission returns
+    await bed(14).click()
+    await button(page, 'Save').click()
+    await expect(fieldError(page)).toHaveText(/^The bed is full/)
+    // Two lines, or four
+    expect((await fieldError(page).boundingBox())?.height).toBeGreaterThan(actions ? 60 : 30)
+    await expectInView(bed(1), { actions })
+    for (let number = 2; number <= 14; number++) {
+      await page.keyboard.press('Tab')
+      await expectInView(bed(number), { actions })
+    }
+    for (let number = 13; number >= 1; number--) {
+      await page.keyboard.press('Shift+Tab')
+      // Firefox leaves a control where it is that the upper edge only cuts off.
+      await expectInView(bed(number), { actions, ratio: 0.5 })
+    }
+    await page.keyboard.press('Space')
+    await expect(bed(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(bed(1)).toBeInViewport({ ratio: 1 })
+    await expect(fieldError(page)).toHaveCount(0)
+    expect(await body.evaluate((region) => region.scrollWidth - region.clientWidth)).toBe(0)
+  })
+
+for (const actions of [false, true])
+  test(`leaves room for the control with the focus in a small viewport${actions ? ', with actions' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 220 })
+    await page.goto(`/patterns.html?refused${actions ? '=actions' : ''}`)
+    await button(page, 'New plant').click()
+    await expect(field(page, 'Name')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expectInView(field(page, 'Name'), { actions })
+    await page.keyboard.type('Fern')
+    await button(page, 'Bed 14').click()
+    await button(page, 'Save').click()
+    await expect(fieldError(page)).toHaveText(/^The bed is full/)
+    await expectInView(button(page, 'Bed 1'), { actions })
+    await page.keyboard.press('Tab')
+    await expectInView(button(page, 'Bed 2'), { actions })
+  })
+
+for (const [device, press] of Object.entries({
+  mouse: (_: Page, control: Locator) => control.click(),
+  keyboard: async (page: Page, control: Locator) => {
+    await expect(async () => {
+      await page.keyboard.press('Tab')
+      await expect(control).toBeFocused({ timeout: 100 })
+    }).toPass({ intervals: [0] })
+    await page.keyboard.press('Enter')
+  },
+}))
+  test(`adds a missing option in a dialog beside the error with the ${device}`, async ({
+    page,
+  }) => {
+    await page.goto('/patterns.html?missing')
+    await button(page, 'New plant').click()
+    const bed = page.getByRole('combobox', { name: 'Bed' })
+    await expect(bed).toBeFocused()
+    await press(page, button(page, 'Save'))
+    await expect(bed).toBeFocused()
+    await expect(fieldError(page)).toHaveCount(1)
+    await expect(bed).toHaveAccessibleDescription((await fieldError(page).textContent()) as string)
+
+    await press(page, button(page, 'New bed'))
+    const added = page.getByRole('dialog', { name: 'New bed' })
+    const name = added.getByRole('textbox', { name: 'Name' })
+    await expect(name).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(added).toHaveCount(0)
+    await expect(button(page, 'New bed')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(name).toBeFocused()
+    // It has the name of the field, whose error is not its own.
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true')
+    await page.keyboard.type('So')
+    // The page renders again in the meantime.
+    await expect(page.locator('output')).toHaveText('1')
+    await page.evaluate(() => dispatchEvent(new Event('water')))
+    await expect(page.locator('output')).toHaveText('2')
+    await page.keyboard.type('uth')
+    await expect(name).toHaveValue('South')
+    if (device === 'keyboard') await page.keyboard.press('Enter')
+    else await button(page, 'Add').click()
+    await expect(added).toHaveCount(0)
+    await expect(fieldError(page)).toHaveCount(1)
+
+    await press(page, bed)
+    await page.getByRole('option', { name: 'South' }).click()
+    await expect(bed).toHaveText('South')
+    await expect(fieldError(page)).toHaveCount(0)
+    await expect(button(page, 'New bed')).toHaveCount(0)
+    await button(page, 'Save').click()
+    await expect(page.locator('output')).toHaveText('{"bed":"South"}')
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+for (const place of ['action', 'custom field', 'description', 'children'])
+  for (const way of ['Enter', 'a click'])
+    test(`stays open when a form in a dialog is submitted: ${place}, ${way}`, async ({ page }) => {
+      await page.goto('/patterns.html?forms')
+      await button(page, 'New plant').click()
+      const outer = page.getByRole('dialog', { name: 'New plant' })
+      const inner = page.getByRole('dialog', { name: `New bed: ${place}` })
+      await button(page, 'Save').click()
+      await expect(fieldError(page)).toHaveCount(1)
+      // Nothing but the forms themselves may keep the dialog open.
+      const bed = outer.getByRole('textbox', { name: 'Bed' })
+      if (place !== 'action') await bed.fill('North')
+      await button(page, `New bed: ${place}`).click()
+      await expect(inner.getByRole('textbox')).toBeFocused()
+      await page.keyboard.type('South')
+      if (way === 'Enter') await page.keyboard.press('Enter')
+      else await button(page, 'Add').click()
+      await expect(inner).toHaveCount(0)
+      const pot = outer.getByRole('textbox', { name: 'Pot' })
+      await expect(pot).toHaveValue('South')
+      // Long enough for the dialog to close, if it did.
+      await page.waitForTimeout(300)
+      await expect(outer).toBeVisible()
+      await expect(page.locator('output')).toHaveText('[]')
+
+      if (place === 'action') await bed.fill('North')
+      await button(page, 'Save').click()
+      await expect(outer).toHaveCount(0)
+      await expect(page.locator('output')).toHaveText(
+        JSON.stringify([{ bed: 'North', pot: 'South' }]),
+      )
+    })
+
 test('shows what a submission returns, and takes the next one', async ({ page }) => {
   await page.goto('/patterns.html?plant=4')
   await button(page, 'Edit').click()
@@ -543,6 +913,170 @@ test('shows what a submission returns, and takes the next one', async ({ page })
   await expect(dialog(page)).toHaveCount(0)
   await button(page, 'Edit').click()
   await expect(field(page, 'Name')).toHaveValue('Sage')
+})
+
+const question = (page: Page) => page.getByRole('alertdialog', { name: 'Discard your changes?' })
+
+test('asks before Escape drops a text, with the keyboard alone', async ({ page }) => {
+  await page.goto('/patterns.html?discard')
+  await button(page, 'New note').focus()
+  await page.keyboard.press('Enter')
+  await expect(field(page, 'Text')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(question(page)).toHaveCount(0)
+  await expect(page.locator('output')).toHaveText('1')
+  await expect(button(page, 'New note')).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(field(page, 'Text')).toBeFocused()
+  await page.keyboard.type('Water the fern')
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toBeVisible()
+  await expect(button(page, 'Keep editing')).toBeFocused()
+  // The form is still there, out of reach.
+  await expect(page.locator('[data-slot=form-dialog]')).toBeVisible()
+  await expect(dialog(page)).toHaveCount(0)
+  for (const name of ['Discard', 'Keep editing', 'Discard']) {
+    await page.keyboard.press('Tab')
+    await expect(button(page, name)).toBeFocused()
+  }
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toHaveCount(0)
+  await expect(field(page, 'Text')).toBeFocused()
+  await page.keyboard.type(' twice')
+  await expect(field(page, 'Text')).toHaveValue('Water the fern twice')
+
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Keep editing')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(question(page)).toHaveCount(0)
+  await expect(field(page, 'Text')).toBeFocused()
+  await expect(page.locator('output')).toHaveText('1')
+
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Keep editing')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-slot=form-dialog]')).toHaveCount(0)
+  await expect(question(page)).toHaveCount(0)
+  await expect(page.locator('output')).toHaveText('2')
+  await expect(button(page, 'New note')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(field(page, 'Text')).toHaveValue('')
+})
+
+test('asks before a click drops a text, in a small viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 320 })
+  await page.goto('/patterns.html?discard')
+  await button(page, 'New note').click()
+  await field(page, 'Text').fill('Water the fern')
+  await page.mouse.click(3, 3)
+  await expect(question(page)).toHaveCount(0)
+  for (const name of ['Close', 'Cancel']) {
+    await button(page, name).click()
+    await expect(question(page)).toBeInViewport({ ratio: 1 })
+    // A press outside answers nothing.
+    await page.mouse.click(3, 3)
+    await button(page, 'Keep editing').click()
+    await expect(question(page)).toHaveCount(0)
+    await expect(field(page, 'Text')).toHaveValue('Water the fern')
+    expect(await dialog(page).evaluate((element) => element.contains(document.activeElement))).toBe(
+      true,
+    )
+  }
+  await expect(page.locator('output')).toHaveText('0')
+  await button(page, 'Cancel').click()
+  await button(page, 'Discard').click()
+  await expect(page.locator('[data-slot=form-dialog]')).toHaveCount(0)
+  await expect(page.locator('output')).toHaveText('1')
+  await expect(button(page, 'New note')).toBeFocused()
+})
+
+for (const name of ['Planted', 'Height'])
+  test(`asks before it drops a half-typed value: ${name}`, async ({ page, browserName }) => {
+    await page.goto('/patterns.html?discard')
+    await button(page, 'New note').click()
+    const control = dialog(page).getByLabel(name)
+    await control.focus()
+    await page.keyboard.type(name === 'Planted' ? '03' : '-')
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toHaveCount(0)
+    await expect(control).toBeFocused()
+    expect(await control.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true)
+    if (name === 'Planted') {
+      await control.blur()
+      await control.focus()
+      await typeMoment(page, browserName, false)
+      await expect(control).toHaveValue('2026-03-14')
+      await control.fill('')
+    } else {
+      await page.keyboard.press('Backspace')
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(question(page)).toHaveCount(0)
+    await expect(page.locator('output')).toHaveText('1')
+  })
+
+test('loses nothing when Escape is pressed quickly', async ({ page }) => {
+  await page.goto('/patterns.html?discard')
+  await button(page, 'New note').click()
+  await field(page, 'Text').fill('Water the fern')
+  for (let round = 0; round < 3; round++) {
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toHaveCount(0)
+    await expect(field(page, 'Text')).toBeFocused()
+    await expect(field(page, 'Text')).toHaveValue('Water the fern')
+  }
+  await expect(page.locator('output')).toHaveText('0')
+})
+
+test('asks for each of two nested forms by itself', async ({ page }) => {
+  await page.goto('/patterns.html?discard')
+  await button(page, 'New note').click()
+  await field(page, 'Text').fill('Water the fern')
+  await button(page, 'New gardener').click()
+  await field(page, 'Name').fill('Ada')
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Keep editing')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toHaveCount(0)
+  await expect(field(page, 'Name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await button(page, 'Discard').click()
+  await expect(question(page)).toHaveCount(0)
+  await expect(dialog(page)).toHaveAccessibleName('New note')
+  await expect(button(page, 'New gardener')).toBeFocused()
+  await expect(field(page, 'Text')).toHaveValue('Water the fern')
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toBeVisible()
+  await button(page, 'Discard').click()
+  await expect(button(page, 'New note')).toBeFocused()
+  await expect(page.locator('output')).toHaveText('1')
+})
+
+test('closes a list with Escape before it asks', async ({ page }) => {
+  await page.goto('/patterns.html?discard')
+  await button(page, 'New note').click()
+  await field(page, 'Text').fill('Water the fern')
+  for (const name of ['Status', 'Tags']) {
+    const box = dialog(page).getByRole('combobox', { name })
+    await box.click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(question(page)).toHaveCount(0)
+    await expect(box).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toHaveCount(0)
+    await expect(box).toBeFocused()
+  }
 })
 
 test('returns the focus to its button in the toolbar of a list', async ({ page }) => {

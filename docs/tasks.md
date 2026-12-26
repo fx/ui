@@ -42,3 +42,11 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Offer functions to tx plugins that draw tabs, wrapped text and key hints in cells.
 - [x] Offer functions to tx plugins that draw tables and searchable lists, and rank the items for a query.
 - [x] Offer a function to tx plugins that draws Markdown in cells.
+- [x] Export the error alert of the patterns, write times in the future as "in 3d", and add a link for running text.
+- [x] Show details of an event and replies that fold in a timeline.
+- [x] Take a date and time in a form dialog, and say at a field that its value is only half typed.
+- [x] Let a page turn patterns in Markdown text into links.
+- [x] Keep a form in a dialog that a form dialog opens apart from it, and keep the error of a field in view together with the control that has the focus.
+- [x] Offer a form dialog that asks before it drops changed values.
+- [x] Let a board move cards between lanes only, fix single cards, and name the lane that a card came from.
+- [x] Offer a button or a link beside the error of a form field.

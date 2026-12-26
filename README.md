@@ -109,7 +109,7 @@ dependency of `@fx/ui`, so no extra install is needed.
 
 ## Composing with `render`
 
-Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
+Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge`, `TextLink` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
 
 ```tsx
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from '@fx/ui'
@@ -128,7 +128,7 @@ Buttons and triggers expect a native `<button>`. Set `nativeButton={false}` when
 <Button nativeButton={false} render={<a href="/plants" />}>All plants</Button>
 ```
 
-This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
+This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge`, `TextLink` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
 
 The classes of your element and of the component are joined. On a plain element, conflicts between Tailwind classes are not resolved: `render={<a className="px-0" />}` does not reliably replace the component's own padding. Put a class that overrides a style on the component itself, where it replaces the conflicting one: `<Badge className="px-0" render={<a href="/plants" />}>`.
 
@@ -224,12 +224,12 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock |
 | **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState, LoadError |
 
 ### Patterns
 
@@ -316,6 +316,15 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
       time: note.created,
       body: note.text,
       actions: <Button size="xs" variant="ghost" onClick={removeNote}>Remove</Button>,
+      replies: [{ kind: 'comment', id: 2, author: grace, time: reply.created, body: reply.text }],
+    },
+    {
+      kind: 'event',
+      id: 2,
+      author: grace,
+      time: move.time,
+      text: 'moved it',
+      details: <p>From <b>South bed</b> to <b>North bed</b></p>,
     },
   ]}
 >
@@ -324,6 +333,8 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 ```
 
 `author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. [`Markdown`](#markdown) does, so it fits as a `body`. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
+
+The `details` of an event stand below its text. The `replies` of a comment are comments too, so they can have replies of their own; each `id` is unique among the replies to the same comment. A button below the comment shows their number and folds them. They are open at first; `defaultFolded` on the comment hides them. A reply that is or becomes `highlighted` opens every comment it is in. Folded replies stay in the page, so a form in one keeps its text.
 
 **Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
 
@@ -362,7 +373,9 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 }
 ```
 
-`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. Without `onMove`, the cards stay where they are. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+`before` is the card that the moved one now stands in front of, or `null` at the end of the lane. The cards of a lane keep the order of `items`, so save the place if it should last. A card moves at once: return the promise from `onMove`, and update `items` when it is saved. While any save is under way, the board shows the arrangement that the user made, and changes that others make to lanes or order wait. When every move has settled, the next new `items` array counts, so keep the same array while nothing has changed. If the promise rejects, the card goes back and a screen reader hears it. Showing the reason is up to you, with `error` or a toast. `from` is the lane that the board showed the card in. Without `onMove`, the cards stay where they are. To fix single cards, let `canMove` return `false` for their items. Items whose value is empty or not an option get a lane of their own after the others, which takes no other cards.
+
+Set `fixedOrder` if the lanes have an order of their own, for example because your server sorts them. Cards then move only to other lanes, by dragging and with the menu, and the whole lane is marked instead of a place in it. `before` is always `null`, and a moved card is the last one of its lane until there are new `items`.
 
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 
@@ -387,6 +400,7 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 |---|---|---|
 | `text` (default), `email`, `url`, `password` | text | `minLength`, `maxLength`, `pattern` |
 | `date` | text such as `2026-03-14` | `min`, `max` |
+| `datetime` | text such as `2026-03-14T09:30`, a local time without a zone | `min`, `max`, `step` in seconds |
 | `textarea` | text | `rows`, `minLength`, `maxLength` |
 | `number` | a number, or `null` if it is empty | `min`, `max`, `step` |
 | `select` | the value of an option, or `''`, which always means no value | `options` |
@@ -394,11 +408,74 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 | `checkbox` | `true` or `false`; `required` means that it must be checked | |
 | `custom` | what you pass to `onValueChange` | `render` |
 
-Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
+Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. With `confirmDiscard` they ask first if a value has changed since the opening. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
 
-The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`.
+The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. With several inputs, such as the two ends of a range, give each of them the `aria-describedby`, and the value of `invalid` as `aria-invalid`, because the half-typed one gets the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`. A native input in there with a half-typed value, such as a date without its year, stops the submission: the message of the browser appears at the field, `invalid` is `true` and the input gets the focus. This covers the inputs inside the element of the field, not those in a popup elsewhere in the page. An `Input` or another control of this library does the same for all of its limits, but only one such control in each `custom` field. The form does not check the other limits of a native input.
+
+For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
+
+An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message` and the current `value`, in the type that the field submits. It can open a dialog, such as another `FormDialog`:
+
+```tsx
+function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) {
+  const [beds, setBeds] = useState<string[]>([])
+  return (
+    <FormDialog
+      title="New plant"
+      trigger={<Button>New plant</Button>}
+      fields={[
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'select',
+          required: true,
+          options: beds.map((bed) => ({ value: bed, label: bed })),
+          errorAction: () => (
+            <FormDialog
+              title="New bed"
+              trigger={<Button size="xs">New bed</Button>}
+              fields={[{ name: 'name', label: 'Name', required: true }]}
+              onSubmit={({ name }) => setBeds([...beds, name])}
+            />
+          ),
+        },
+      ]}
+      onSubmit={onSubmit}
+    />
+  )
+}
+```
+
+Put inputs into a dialog that the action opens, not beside the error, where they would belong to the form of the field. A dialog that the action has opened stays open when the component around it renders again. It goes away together with the action when the field has no error any more, and the next error can start with a new action. So keep state that has to last, such as the beds here, in the component around the form dialog. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. A screen reader reads only the message as the description of the control, so give the action a text that is clear without it.
+
+When a failed submission moves the focus to a field, the dialog also shows the error of that field and its action. In a field that is taller than the dialog, they stay at the lower edge.
+
+With `confirmDiscard`, Escape, Cancel and the close button in the corner open a question if there is something to lose. "Keep editing" goes back to the form as it was, and only "Discard" closes it and calls `onOpenChange(false)`. Give an object for other texts:
+
+```tsx
+<FormDialog
+  title="New note"
+  trigger={<Button>New note</Button>}
+  fields={[{ name: 'text', label: 'Text', type: 'textarea' }]}
+  confirmDiscard={{ title: 'Throw the note away?', confirmLabel: 'Throw away' }}
+  onSubmit={({ text }) => addNote(text)}
+/>
+```
+
+A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+
+`LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing if `error` is `undefined`, `null`, a boolean or an empty text; an empty list still draws the alert:
+
+```tsx
+<PageSection title="Weather">
+  <LoadError error={error?.message} onRetry={reload} />
+  {weather && <WeatherChart data={weather} />}
+</PageSection>
+```
+
+The patterns take the focus when their "Try again" button goes away while it has it. With a `LoadError` of your own, move the focus yourself, for example to the content that has loaded.
 
 **ResourceView.** Search, filters and sort order are one plain JSON object, for example to keep in the address:
 
@@ -466,6 +543,25 @@ It knows CommonMark and GitHub's tables, task lists, strikethrough and bare link
   - 55 quotes and lists in each other, where two columns of indentation before one count as another
   - 100 levels of nesting of any kind, where a list has two
   - 100,000 characters added by references such as `[text][name]`, where each adds the address and the title of its definition, and an image without a text adds the address twice
+
+`linkPatterns` makes links of other things that the text mentions. Each entry has a `pattern` and a function `href` that returns the address for a match:
+
+```tsx
+import { Markdown, type MarkdownLinkPattern } from '@fx/ui/markdown'
+
+const linkPatterns: MarkdownLinkPattern[] = [
+  { pattern: /\bBED-(\d+)\b/, href: ([, number]) => `/beds/${number}` },
+  { pattern: /@([\p{L}\d]+)/u, href: ([, name = '']) => `/gardeners/${encodeURIComponent(name)}` },
+]
+
+<Markdown linkPatterns={linkPatterns}>{note.text}</Markdown>
+```
+
+- Nothing changes in code, links, bare addresses and the texts of images, or in text shown as it is because of the limits above. Where two matches overlap, the one of the earlier pattern counts.
+- If `href` returns nothing, an empty text or an address that a link may not go to, the match stays text. So do empty matches, those of only spaces, and all further ones once the addresses for a text have more than 100,000 characters together.
+- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece.
+- `href` runs while rendering, so it must not change anything. Encode what you put into an address with `encodeURIComponent`, as others wrote it.
+- The limits above do not cover your patterns: an expression that is slow on some texts blocks the page.
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
@@ -553,6 +649,18 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 ### Copy buttons
 
 `CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+
+### Links in text
+
+A plain `<a>` looks like the text around it. `TextLink` is a link for running text: in the same colour, but underlined. Links inside `Prose` and `Markdown` have their own style already.
+
+```tsx
+<p>
+  The fern stands in the <TextLink href="/beds/north">North bed</TextLink>.
+</p>
+```
+
+For the link of a router, pass it to `render`: `<TextLink render={<Link to="/beds/north" />}>North bed</TextLink>`.
 
 ## Comment threads
 

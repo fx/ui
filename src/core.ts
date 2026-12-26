@@ -11,15 +11,18 @@ export { EmptyState, type EmptyStateProps } from './components/patterns/empty-st
 export {
   FormDialog,
   type FormDialogProps,
+  type FormDiscardLabels,
   type FormErrors,
 } from './components/patterns/form-dialog'
 export type {
   FormControl,
   FormDefaultValues,
   FormField,
+  FormFieldError,
   FormValue,
   FormValues,
 } from './components/patterns/form-fields'
+export { LoadError, type LoadErrorProps } from './components/patterns/load-error'
 export {
   Page,
   type PageLink,
@@ -39,7 +42,12 @@ export {
 } from './components/patterns/resource'
 export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
 export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
-export { Timeline, type TimelineEntry, type TimelineProps } from './components/patterns/timeline'
+export {
+  Timeline,
+  type TimelineComment,
+  type TimelineEntry,
+  type TimelineProps,
+} from './components/patterns/timeline'
 
 // UI Components
 
@@ -234,6 +242,7 @@ export {
   TableRow,
   type TableRowProps,
 } from './components/ui/table'
+export { TextLink, type TextLinkProps } from './components/ui/text-link'
 export { Textarea, type TextareaProps } from './components/ui/textarea'
 export {
   type CollapsedRange,

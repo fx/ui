@@ -32,6 +32,7 @@ const guide = [
   'Toggle groups',
   'Date ranges',
   'Copy buttons',
+  'Links in text',
   'Comment threads',
 ]
 

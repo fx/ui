@@ -67,6 +67,17 @@ A <b onclick="alert('Hello')">bold</b> word, <img src="x" onerror="alert('Hello'
   },
 }
 
+/** Names of beds become links, but not in code, in other links and in bare addresses. */
+export const LinkPatterns: Story = {
+  args: {
+    children: `Move the fern from BED-12 to **BED-7**, next to the [roses in BED-3](#roses).
+
+- Label it with \`garden label BED-7\`
+- Compare https://example.com/beds/BED-12`,
+    linkPatterns: [{ pattern: /\bBED-(\d+)\b/, href: ([, number]) => `#bed-${number}` }],
+  },
+}
+
 /** The picture is Storybook's own. */
 export const Images: Story = {
   args: { images: true, children: 'A picture:\n\n![The logo of Storybook](favicon.svg)' },

@@ -67,6 +67,34 @@ export const InPage: Story = {
   render: (args) => <PlantBoard {...args} />,
 }
 
+/** Cards move between lanes only, and the whole lane is marked. Here the lanes sort by name. */
+export const FixedOrder: Story = {
+  args: { fixedOrder: true },
+  render: (args) => {
+    const [items, setItems] = useState(args.items)
+    const sorted = useMemo(
+      () => applyResourceView(items, args.fields, { sort: { field: 'name', direction: 'asc' } }),
+      [items, args],
+    )
+    return (
+      <Board
+        {...args}
+        items={sorted}
+        onMove={async ({ id }, { lane }) => {
+          await wait()
+          const status = lane as Plant['status']
+          setItems((now) => now.map((plant) => (plant.id === id ? { ...plant, status } : plant)))
+        }}
+      />
+    )
+  },
+}
+
+/** The plants of one bed have no menu, and cannot be dragged. */
+export const FixedCards: Story = {
+  args: { canMove: ({ bed }) => bed !== 'North' },
+}
+
 /** Every card goes back. The page says why. */
 export const SavingFails: Story = {
   render: (args) => {

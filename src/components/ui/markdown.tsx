@@ -8,6 +8,7 @@ import type {
   ListItem,
   Nodes,
   Parents,
+  Root,
   Table,
   TableRow,
 } from 'mdast'
@@ -21,15 +22,35 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import * as React from 'react'
 import { Prose, type ProseProps } from './prose'
 
+interface MarkdownLinkPattern {
+  /** Finds every match, with or without the flag `g`. The flag `y` has no effect. */
+  pattern: RegExp
+  /**
+   * Returns the address for a match. Without one, or with one that a link in the text could not
+   * have either, the match stays text. Runs while rendering, so it must not change anything.
+   */
+  href: (match: RegExpExecArray) => string | null | undefined
+}
+
 interface MarkdownProps extends Omit<ProseProps, 'children' | 'dangerouslySetInnerHTML'> {
   children: string
   /** Shows images. Otherwise they are links, as loading one tells its host about the reader. */
   images?: boolean
+  /**
+   * Makes links of what these find in the text, but not in code, links and images. Where two
+   * matches overlap, the earlier pattern counts.
+   */
+  linkPatterns?: readonly MarkdownLinkPattern[]
 }
 
 /** Untrusted Markdown in `Prose`, with tables, task lists, strikethrough and bare links. */
-function Markdown({ children, images = false, ...props }: MarkdownProps) {
-  const content = React.useMemo(() => renderMarkdown(children, images), [children, images])
+function Markdown({ children, images = false, linkPatterns, ...props }: MarkdownProps) {
+  // Parsing takes the time, so a new array of patterns must not repeat it.
+  const parsed = React.useMemo(() => parseMarkdown(children), [children])
+  const content = React.useMemo(
+    () => renderMarkdown(parsed, images, linkPatterns),
+    [parsed, images, linkPatterns],
+  )
   return <Prose {...props}>{content}</Prose>
 }
 
@@ -92,22 +113,47 @@ const options = {
   ],
 }
 
+interface ParsedMarkdown {
+  root: Root
+  definitions: ReadonlyMap<string, Definition>
+}
+
 interface Context {
   images: boolean
-  definitions: ReadonlyMap<string, Definition>
+  linkPatterns: readonly MarkdownLinkPattern[]
+  /** How many characters the addresses of matches can still add, as a short match can add many. */
+  budget: { left: number }
+  definitions: ParsedMarkdown['definitions']
   inLink: boolean
 }
 
-function renderMarkdown(text: string, images: boolean): React.ReactNode {
+/** Returns text that is too complex as it is. */
+function parseMarkdown(text: string): ParsedMarkdown | string {
   // The parser skips a byte order mark, so the check must not see any.
   const source = text.replace(/^\uFEFF+/, '')
-  if (isTooComplex(source)) return plainText(source)
+  if (isTooComplex(source)) return source
   const root = fromMarkdown(source, options)
-  if (isTooDeep(root)) return plainText(source)
+  if (isTooDeep(root)) return source
   const definitions = new Map<string, Definition>()
   findDefinitions(root, definitions)
-  if (addedLength(root, definitions) > maxLength) return plainText(source)
-  return renderNode(root, { images, definitions, inLink: false })
+  if (addedLength(root, definitions) > maxLength) return source
+  return { root, definitions }
+}
+
+function renderMarkdown(
+  parsed: ParsedMarkdown | string,
+  images: boolean,
+  patterns: readonly MarkdownLinkPattern[] = [],
+): React.ReactNode {
+  if (typeof parsed === 'string') return <p className="whitespace-pre-wrap">{parsed}</p>
+  // A copy starts at the beginning, wherever the caller's expression stopped.
+  const linkPatterns = patterns.map(({ pattern, href }) => ({
+    pattern: new RegExp(pattern, `${pattern.flags.replace(/[gy]/g, '')}g`),
+    href,
+  }))
+  const { root, definitions } = parsed
+  const budget = { left: maxLength }
+  return renderNode(root, { images, linkPatterns, budget, definitions, inLink: false })
 }
 
 function findDefinitions(node: Nodes, found: Map<string, Definition>): void {
@@ -128,8 +174,6 @@ function addedLength(node: Nodes, definitions: Context['definitions']): number {
     for (const child of node.children) length += addedLength(child, definitions)
   return length
 }
-
-const plainText = (text: string) => <p className="whitespace-pre-wrap">{text}</p>
 
 const elements = {
   delete: 'del',
@@ -242,10 +286,57 @@ const addresses = new RegExp(
 const webAddressEnd =
   /^(?:(?!’)[\s<>"\p{Pi}\p{Pf}‚„⹂…—\u200b\u3001-\u3003\u3008-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]|['’](?![\p{L}\p{N}]))/u
 
-/** Makes links of the bare addresses. */
+/** A part of a text that becomes a link, if it has an address. */
+interface FoundLink {
+  start: number
+  end: number
+  url: string | null | undefined
+}
+
+/** Makes links of the bare addresses and of what the patterns find. */
 function renderText(text: string, context: Context) {
+  let links = findAddresses(text)
+  for (const pattern of context.linkPatterns)
+    links = addMatches(links, text, pattern, context.budget)
+  if (links.length === 0) return text
   const parts: (string | Link)[] = []
   let done = 0
+  for (const { start, end, url } of links) {
+    if (!url) continue
+    const value = text.slice(start, end)
+    parts.push(text.slice(done, start), { type: 'link', url, children: [{ type: 'text', value }] })
+    done = end
+  }
+  parts.push(text.slice(done))
+  return each(parts, (part) => (typeof part === 'string' ? part : renderLink(part, part, context)))
+}
+
+/** Adds the matches that overlap none of the links. Both are in the order of the text. */
+function addMatches(
+  links: readonly FoundLink[],
+  text: string,
+  { pattern, href }: MarkdownLinkPattern,
+  budget: Context['budget'],
+): FoundLink[] {
+  const all: FoundLink[] = []
+  let next = 0
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index
+    const end = start + match[0].length
+    // A link needs a name.
+    if (!match[0].trim()) continue
+    let link = links[next]
+    for (; link && link.end <= start; link = links[++next]) all.push(link)
+    if (link && end > link.start) continue
+    const url = budget.left > 0 ? href(match) : undefined
+    budget.left -= url?.length ?? 0
+    all.push({ start, end, url: budget.left < 0 ? undefined : url })
+  }
+  return all.concat(links.slice(next))
+}
+
+function findAddresses(text: string): FoundLink[] {
+  const links: FoundLink[] = []
   const lowerCase = text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase())
   for (let match = addresses.exec(lowerCase); match; match = addresses.exec(lowerCase)) {
     const { 0: found, index, groups } = match
@@ -253,18 +344,10 @@ function renderText(text: string, context: Context) {
     addresses.lastIndex = end
     // What ends the sentence, also in Arabic and Hindi.
     while (/[!*,.:;?_~\u060c\u061b\u061f\u06d4\u0964]/.test(text.charAt(end - 1))) end--
-    const value = text.slice(index, end)
     const scheme = groups?.www ? 'http://' : groups?.email && !groups.mailto ? 'mailto:' : ''
-    parts.push(text.slice(done, index), {
-      type: 'link',
-      url: scheme + value,
-      children: [{ type: 'text', value }],
-    })
-    done = end
+    links.push({ start: index, end, url: scheme + text.slice(index, end) })
   }
-  if (done === 0) return text
-  parts.push(text.slice(done))
-  return each(parts, (part) => (typeof part === 'string' ? part : renderLink(part, part, context)))
+  return links
 }
 
 const brackets: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
@@ -374,4 +457,4 @@ function hasScheme(url: string, schemes: readonly string[]): boolean {
 }
 
 export { Markdown }
-export type { MarkdownProps }
+export type { MarkdownLinkPattern, MarkdownProps }

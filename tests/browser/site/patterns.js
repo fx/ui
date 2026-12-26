@@ -5,8 +5,13 @@ import {
   Board,
   Button,
   DetailView,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   EmptyState,
   FormDialog,
+  Input,
   Page,
   PageSection,
   ResourceFilters,
@@ -180,10 +185,13 @@ function ListScreen({ plants, onSave, ...props }) {
   )
 }
 
-function BoardScreen({ plants, onPlantsChange, ...props }) {
+function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
   const [view, setView] = useState({})
   const [fails, setFails] = useState(false)
-  const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+  const shown = useMemo(() => {
+    const sort = sorted ? { field: 'name', direction: 'asc' } : undefined
+    return applyResourceView(plants, fields, { ...view, sort })
+  }, [plants, view, sorted])
   return h(
     Page,
     {
@@ -211,6 +219,8 @@ function BoardScreen({ plants, onPlantsChange, ...props }) {
       laneField: 'status',
       cardFields: ['spot', 'height'],
       itemHref: ({ id }) => `?plant=${id}`,
+      // Sorted by name, and moss stays where it is.
+      ...(sorted && { fixedOrder: true, canMove: ({ name }) => name !== 'Moss' }),
       onMove: async (plant, { lane, before }) => {
         await new Promise((resolve) => setTimeout(resolve, 200))
         if (fails) throw new Error('The garden is locked')
@@ -348,6 +358,31 @@ function LoadingScreen() {
   )
 }
 
+// Each reply answers the one before. The last one is highlighted.
+function RepliesScreen() {
+  const reply = (level) => ({
+    kind: 'comment',
+    id: 1,
+    author: level % 2 ? grace : ada,
+    time: hoursAgo(9 - level),
+    body: `Level ${level} ${'ClimbingRose'.repeat(5)}`,
+    highlighted: level === 5,
+    replies: level < 5 ? [reply(level + 1)] : [],
+  })
+  const details = h('p', null, `From ${'ClimbingRose'.repeat(5)} to the shade`)
+  return h(
+    Page,
+    { title: 'Fern' },
+    h(Timeline, {
+      label: 'Notes',
+      entries: [
+        { kind: 'event', id: 1, author: ada, time: hoursAgo(9), text: 'moved it', details },
+        reply(0),
+      ],
+    }),
+  )
+}
+
 // Loses its first plant with every press of "d".
 function DwindlingScreen() {
   const [items, setItems] = useState(firstPlants.slice(0, 2))
@@ -385,6 +420,247 @@ function ToolbarScreen() {
   )
 }
 
+// Dates and times in every kind of field. Shows what it submits.
+function TimesScreen() {
+  const [submitted, setSubmitted] = useState()
+  return h(
+    Page,
+    { title: 'Diary' },
+    h(FormDialog, {
+      title: 'New entry',
+      trigger: h(Button, null, 'New entry'),
+      fields: [
+        { name: 'planted', label: 'Planted', type: 'date' },
+        { name: 'watered', label: 'Watered', type: 'datetime', min: '2020-01-01T00:00' },
+        {
+          name: 'potted',
+          label: 'Potted',
+          type: 'custom',
+          render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+            h('input', {
+              type: 'datetime-local',
+              ...control,
+              value: value ?? '',
+              onChange: (event) => onValueChange(event.target.value),
+              'aria-invalid': invalid,
+            }),
+        },
+        {
+          name: 'cut',
+          label: 'Cut',
+          type: 'custom',
+          render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+            h(Input, {
+              type: 'datetime-local',
+              ...control,
+              value: value ?? '',
+              onValueChange: (next) => onValueChange(next),
+              'aria-invalid': invalid,
+              min: '2020-01-01T00:00',
+            }),
+        },
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A dialog with a plain form.
+function BedDialog({ place, onAdd }) {
+  const [open, setOpen] = useState(false)
+  const title = `New bed: ${place}`
+  return h(
+    Dialog,
+    { open, onOpenChange: setOpen },
+    h(DialogTrigger, { render: h(Button, { variant: 'outline', size: 'xs' }, title) }),
+    h(
+      DialogContent,
+      null,
+      h(DialogTitle, null, title),
+      h(
+        'form',
+        {
+          onSubmit: (event) => {
+            event.preventDefault()
+            onAdd(new FormData(event.currentTarget).get('bed'))
+            setOpen(false)
+          },
+        },
+        h('input', { name: 'bed', 'aria-label': 'Name' }),
+        h(Button, { type: 'submit' }, 'Add'),
+      ),
+    ),
+  )
+}
+
+// A form dialog that opens other forms from several places.
+function FormsScreen() {
+  const [submitted, setSubmitted] = useState([])
+  const setPot = useRef()
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(
+      FormDialog,
+      {
+        title: 'New plant',
+        trigger: h(Button, null, 'New plant'),
+        fields: [
+          {
+            name: 'bed',
+            label: 'Bed',
+            required: true,
+            description: h(BedDialog, {
+              place: 'description',
+              onAdd: (bed) => setPot.current(bed),
+            }),
+            errorAction: () =>
+              h(BedDialog, { place: 'action', onAdd: (bed) => setPot.current(bed) }),
+          },
+          {
+            name: 'pot',
+            label: 'Pot',
+            type: 'custom',
+            render: ({ id, value, onValueChange }) => {
+              setPot.current = onValueChange
+              return h(
+                'div',
+                null,
+                h('input', { id, 'aria-label': 'Pot', readOnly: true, value: value ?? '' }),
+                h(BedDialog, { place: 'custom field', onAdd: onValueChange }),
+              )
+            },
+          },
+        ],
+        onSubmit: (values) => setSubmitted((all) => [...all, values]),
+      },
+      h(BedDialog, { place: 'children', onAdd: (bed) => setPot.current(bed) }),
+    ),
+    h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A select without options. The action beside its error adds one.
+function MissingScreen() {
+  const [submitted, setSubmitted] = useState()
+  const [beds, setBeds] = useState([])
+  const [watered, setWatered] = useState(1)
+  useEffect(() => {
+    const water = () => setWatered((count) => count + 1)
+    addEventListener('water', water)
+    return () => removeEventListener('water', water)
+  }, [])
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields: [
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'select',
+          required: true,
+          options: beds.map((bed) => ({ value: bed, label: bed })),
+          errorAction: () =>
+            h(FormDialog, {
+              title: 'New bed',
+              submitLabel: 'Add',
+              trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New bed'),
+              fields: [{ name: 'bed', label: 'Name', required: true }],
+              onSubmit: ({ bed }) => setBeds([...beds, bed]),
+            }),
+        },
+      ],
+      onSubmit: setSubmitted,
+    }),
+    h('output', null, submitted ? JSON.stringify(submitted) : watered),
+  )
+}
+
+// A tall field, whose bed is refused.
+function RefusedScreen({ errorAction, more = '' }) {
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields: [
+        { name: 'name', label: 'Name', required: true, errorAction },
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'custom',
+          required: true,
+          errorAction,
+          render: ({ id, value, onValueChange, disabled: _, required: __, invalid, ...control }) =>
+            h(
+              'div',
+              { role: 'group', ...control, 'aria-invalid': invalid, className: 'grid gap-4' },
+              Array.from({ length: 14 }, (___, index) =>
+                h(
+                  Toggle,
+                  {
+                    key: index,
+                    ...(index === 0 && { id }),
+                    pressed: value === index + 1,
+                    onPressedChange: () => onValueChange(index + 1),
+                  },
+                  `Bed ${index + 1}`,
+                ),
+              ),
+            ),
+        },
+      ],
+      onSubmit: async () => ({
+        bed: `The bed is full. Take another one, or move a plant to a bed with more room.${more}`,
+      }),
+    }),
+  )
+}
+
+// Asks before it drops what was typed, and counts how often it has closed.
+function DiscardScreen() {
+  const [open, setOpen] = useState(false)
+  const [closed, setClosed] = useState(0)
+  return h(
+    Page,
+    { title: 'Notes' },
+    h(
+      FormDialog,
+      {
+        title: 'New note',
+        trigger: h(Button, null, 'New note'),
+        confirmDiscard: true,
+        open,
+        onOpenChange: (next) => {
+          setOpen(next)
+          if (!next) setClosed(closed + 1)
+        },
+        fields: [
+          { name: 'text', label: 'Text', type: 'textarea', rows: 12 },
+          { name: 'planted', label: 'Planted', type: 'date' },
+          { name: 'height', label: 'Height', type: 'number' },
+          { name: 'status', label: 'Status', type: 'select', options: statuses },
+          { name: 'tags', label: 'Tags', type: 'multiselect', options: tags },
+        ],
+        onSubmit: () => {},
+      },
+      h(FormDialog, {
+        title: 'New gardener',
+        trigger: h(Button, { variant: 'outline' }, 'New gardener'),
+        confirmDiscard: true,
+        fields: [{ name: 'name', label: 'Name' }],
+        onSubmit: () => {},
+      }),
+    ),
+    h('output', null, closed),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -408,12 +684,26 @@ function Garden() {
   }
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
+  if (address === '?times') return h(TimesScreen)
+  if (address === '?forms') return h(FormsScreen)
+  if (address === '?missing') return h(MissingScreen)
+  if (address === '?refused') return h(RefusedScreen)
+  if (address === '?discard') return h(DiscardScreen)
+  if (address === '?refused=actions')
+    return h(RefusedScreen, {
+      more: ' The gardener knows which beds are free this week, and which plants stand well together.',
+      errorAction: () => h(Button, { variant: 'outline', size: 'xs' }, 'Ask the gardener'),
+    })
   if (address === '?loading') return h(LoadingScreen)
+  if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const frame = { ref: page, tabIndex: -1, onNavigate }
-  if (address === '?board') return h(BoardScreen, { plants, onPlantsChange: setPlants, ...frame })
+  if (address === '?board' || address === '?board=sorted') {
+    const sorted = address === '?board=sorted'
+    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, ...frame })
+  }
   const shared = { plants, onSave, ...frame }
   return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)
 }

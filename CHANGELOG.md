@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0](https://github.com/fx/ui/compare/ui-v2.0.0...ui-v2.1.0) (2026-12-26)
+
+
+### Features
+
+* add a date and time field to the form dialog ([#60](https://github.com/fx/ui/issues/60)) ([5b84d73](https://github.com/fx/ui/commit/5b84d73f5ac4875bbbab74b7fe6211edb96d16ca))
+* add an action beside the error of a form field ([#67](https://github.com/fx/ui/issues/67)) ([193b262](https://github.com/fx/ui/commit/193b26258bf961d0614d9ef1f913cee41bbeaa68))
+* ask before a form dialog drops changed values ([#65](https://github.com/fx/ui/issues/65)) ([1944ac1](https://github.com/fx/ui/commit/1944ac1b433f8adf4bc2775d47de34a4ed87ce76))
+* **board:** add lanes with a fixed order and fixed cards ([#66](https://github.com/fx/ui/issues/66)) ([fa08508](https://github.com/fx/ui/commit/fa08508c7773b7847c98cf9d6eb03e9eab39b2d9))
+* export the load error, future times and a link for text ([#59](https://github.com/fx/ui/issues/59)) ([548194b](https://github.com/fx/ui/commit/548194beee2c7c946b6acb70f448e642de6e190b))
+* **markdown:** turn patterns in the text into links ([#63](https://github.com/fx/ui/issues/63)) ([06b6213](https://github.com/fx/ui/commit/06b62135d59c4b92169ba712003b29101d5cac3a))
+* **timeline:** add event details and replies that fold ([#61](https://github.com/fx/ui/issues/61)) ([f71ba53](https://github.com/fx/ui/commit/f71ba53210f28507019d0c5dc2ce0392190a89ba))
+
+
+### Bug Fixes
+
+* keep forms inside a form dialog apart and keep errors in view ([#64](https://github.com/fx/ui/issues/64)) ([7265843](https://github.com/fx/ui/commit/726584353689f6f49d4ba9b185148f6593c52def))
+
 ## [2.0.0](https://github.com/fx/ui/compare/ui-v1.0.0...ui-v2.0.0) (2026-12-26)
 
 

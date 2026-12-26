@@ -5,24 +5,24 @@
     "brotli": 106059
   },
   "core.js": {
-    "raw": 392568,
-    "gzip": 130771,
-    "brotli": 108879
+    "raw": 398918,
+    "gzip": 132872,
+    "brotli": 110692
   },
   "index.css": {
-    "raw": 109134,
-    "gzip": 16930,
-    "brotli": 13937
+    "raw": 109868,
+    "gzip": 17097,
+    "brotli": 14092
   },
   "markdown.js": {
-    "raw": 102359,
-    "gzip": 33910,
-    "brotli": 29015
+    "raw": 103173,
+    "gzip": 34221,
+    "brotli": 29287
   },
   "shared.js": {
-    "raw": 32281,
-    "gzip": 10828,
-    "brotli": 9496
+    "raw": 32483,
+    "gzip": 10923,
+    "brotli": 9564
   },
   "fonts": {
     "files": 6,
