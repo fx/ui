@@ -2,6 +2,7 @@
 import { Field } from '@base-ui/react/field'
 import { Form } from '@base-ui/react/form'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Combobox,
@@ -39,6 +40,13 @@ interface FormControl {
   'aria-describedby': string | undefined
 }
 
+/** What a field gives to its `errorAction`. */
+interface FormFieldError {
+  message: string
+  /** The current value, in the type that the field submits. */
+  value: unknown
+}
+
 interface FormFieldBase {
   /** Unique in the form. */
   name: string
@@ -48,6 +56,12 @@ interface FormFieldBase {
   /** Submits its default value. */
   disabled?: boolean
   placeholder?: string
+  /**
+   * A button or a link beside the error of the field. It can open a dialog. Put inputs into that
+   * dialog, not beside the error, where they would belong to the form. Every new error can start with
+   * a new action, so keep state that has to last in the component around the form dialog.
+   */
+  errorAction?: (error: FormFieldError) => React.ReactNode
 }
 
 /** Describes one field of a form. The limits work as on the native controls. */
@@ -157,6 +171,13 @@ function isChangedField(
   return field.type === 'custom' ? !isSameValue(value, initial) : element.hasAttribute('data-dirty')
 }
 
+/** The value of a field as Base UI checks it, which is a list of options for a `multiselect`. */
+function checkedValue(field: FormField, value: unknown): unknown {
+  return Array.isArray(value)
+    ? value.map((chosen: ResourceOption) => chosen.value)
+    : submittedValue(field, value)
+}
+
 function messageOf(text: string) {
   return text || 'Enter a valid value'
 }
@@ -196,6 +217,12 @@ interface FormDialogFieldProps {
   onValueChange: (value: unknown) => void
 }
 
+/**
+ * Keeps an error at the lower edge of the dialog while the end of a tall field is below it, also over
+ * the 3px of padding there.
+ */
+const atLowerEdge = 'sticky -bottom-[3px] z-10 bg-background'
+
 /** A field with its label, description and error. */
 function FormDialogField({
   field,
@@ -203,7 +230,7 @@ function FormDialogField({
   onValueChange,
   onFocusCapture,
 }: FormDialogFieldProps & { onFocusCapture: React.FocusEventHandler }) {
-  const { type, name, label, description, required, disabled = false } = field
+  const { type, name, label, description, required, disabled = false, errorAction } = field
   const id = React.useId()
   const root = React.useRef<HTMLDivElement>(null)
   const [innerError, setInnerError] = React.useState('')
@@ -247,14 +274,43 @@ function FormDialogField({
           <OutsideForm>{description}</OutsideForm>
         </Field.Description>
       )}
-      <Field.Error
-        id={`${id}-error`}
-        data-slot="form-dialog-field-error"
-        // Stays at the lower edge of the dialog while the end of a tall field is below it, also over
-        // the 3px of padding there.
-        className="sticky -bottom-[3px] z-10 bg-background text-xs text-destructive wrap-anywhere"
-        {...(innerError && { match: true, children: innerError })}
-      />
+      <Field.Validity>
+        {(checked) => (
+          <Field.Error
+            id={`${id}-error`}
+            data-slot="form-dialog-field-error"
+            className={cn('text-xs text-destructive wrap-anywhere', !errorAction && atLowerEdge)}
+            {...(innerError && { match: true, children: innerError })}
+            {...(errorAction && {
+              render: ({ children, ...props }, { dirty, transitionStatus }) => (
+                <div
+                  data-slot="form-dialog-field-error-row"
+                  className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', atLowerEdge)}
+                >
+                  {/* Only the message describes the control. */}
+                  <div {...props}>{children}</div>
+                  {transitionStatus !== 'ending' && (
+                    <ErrorAction>
+                      {errorAction({
+                        message: String(children),
+                        value:
+                          type === 'custom'
+                            ? value
+                            : checkedValue(
+                                field,
+                                // A field that is new since the submission is not checked yet. A
+                                // cleared select is `null` too, but differs from the start.
+                                checked.value ?? (dirty ? null : checked.initialValue),
+                              ),
+                      })}
+                    </ErrorAction>
+                  )}
+                </div>
+              ),
+            })}
+          />
+        )}
+      </Field.Validity>
     </>
   )
   return (
@@ -289,6 +345,27 @@ function FormDialogField({
         </>
       )}
     </Field.Root>
+  )
+}
+
+/**
+ * Draws an action a moment later than its error: WebKit crashes when a form gets new controls while
+ * Enter submits it.
+ */
+function ErrorAction({ children }: { children: React.ReactNode }) {
+  const [over, setOver] = React.useState(false)
+  React.useLayoutEffect(() => {
+    // At once, so that the form can scroll to all of the error.
+    const timer = setTimeout(() => flushSync(() => setOver(true)))
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    over && (
+      // A dialog in here can have controls.
+      <OutsideForm>
+        <div className="flex flex-wrap items-center gap-1">{children}</div>
+      </OutsideForm>
+    )
   )
 }
 
@@ -547,4 +624,4 @@ function InnerCheck({ field }: { field: React.RefObject<Field.Root.Actions | nul
 }
 
 export { FormDialogField, initialValue, isChangedField, ownValue, submittedValue }
-export type { FormControl, FormDefaultValues, FormField, FormValue, FormValues }
+export type { FormControl, FormDefaultValues, FormField, FormFieldError, FormValue, FormValues }

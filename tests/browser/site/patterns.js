@@ -539,6 +539,8 @@ function FormsScreen() {
               place: 'description',
               onAdd: (bed) => setPot.current(bed),
             }),
+            errorAction: () =>
+              h(BedDialog, { place: 'action', onAdd: (bed) => setPot.current(bed) }),
           },
           {
             name: 'pot',
@@ -563,8 +565,16 @@ function FormsScreen() {
   )
 }
 
-// A tall field, whose bed is refused.
-function RefusedScreen() {
+// A select without options. The action beside its error adds one.
+function MissingScreen() {
+  const [submitted, setSubmitted] = useState()
+  const [beds, setBeds] = useState([])
+  const [watered, setWatered] = useState(1)
+  useEffect(() => {
+    const water = () => setWatered((count) => count + 1)
+    addEventListener('water', water)
+    return () => removeEventListener('water', water)
+  }, [])
   return h(
     Page,
     { title: 'Beds' },
@@ -572,12 +582,44 @@ function RefusedScreen() {
       title: 'New plant',
       trigger: h(Button, null, 'New plant'),
       fields: [
-        { name: 'name', label: 'Name', required: true },
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'select',
+          required: true,
+          options: beds.map((bed) => ({ value: bed, label: bed })),
+          errorAction: () =>
+            h(FormDialog, {
+              title: 'New bed',
+              submitLabel: 'Add',
+              trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New bed'),
+              fields: [{ name: 'bed', label: 'Name', required: true }],
+              onSubmit: ({ bed }) => setBeds([...beds, bed]),
+            }),
+        },
+      ],
+      onSubmit: setSubmitted,
+    }),
+    h('output', null, submitted ? JSON.stringify(submitted) : watered),
+  )
+}
+
+// A tall field, whose bed is refused.
+function RefusedScreen({ errorAction, more = '' }) {
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields: [
+        { name: 'name', label: 'Name', required: true, errorAction },
         {
           name: 'bed',
           label: 'Bed',
           type: 'custom',
           required: true,
+          errorAction,
           render: ({ id, value, onValueChange, disabled: _, required: __, invalid, ...control }) =>
             h(
               'div',
@@ -598,7 +640,7 @@ function RefusedScreen() {
         },
       ],
       onSubmit: async () => ({
-        bed: 'The bed is full. Take another one, or move a plant to a bed with more room.',
+        bed: `The bed is full. Take another one, or move a plant to a bed with more room.${more}`,
       }),
     }),
   )
@@ -668,8 +710,14 @@ function Garden() {
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
   if (address === '?forms') return h(FormsScreen)
+  if (address === '?missing') return h(MissingScreen)
   if (address === '?refused') return h(RefusedScreen)
   if (address === '?discard') return h(DiscardScreen)
+  if (address === '?refused=actions')
+    return h(RefusedScreen, {
+      more: ' The gardener knows which beds are free this week, and which plants stand well together.',
+      errorAction: () => h(Button, { variant: 'outline', size: 'xs' }, 'Ask the gardener'),
+    })
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)

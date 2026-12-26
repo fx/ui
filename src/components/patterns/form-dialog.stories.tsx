@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -149,6 +150,59 @@ export const ErrorBelowTallField: Story = {
     ],
     defaultValues: { name: 'Fern' },
     onSubmit: ({ bed }) => ({ bed: `${bed} is full` }),
+  },
+}
+
+/** Save, and add the missing bed with the button beside the error. The next error has a link. */
+export const ErrorAction: Story = {
+  render: function Render(args) {
+    const [beds, setBeds] = useState<string[]>([])
+    return (
+      <FormDialog
+        {...args}
+        fields={[
+          {
+            name: 'bed',
+            label: 'Bed',
+            type: 'select',
+            required: true,
+            options: beds.map((bed) => ({ value: bed, label: bed })),
+            errorAction: () => (
+              <FormDialog
+                title="New bed"
+                submitLabel="Add"
+                trigger={
+                  <Button variant="outline" size="xs">
+                    New bed
+                  </Button>
+                }
+                fields={[{ name: 'name', label: 'Name', required: true }]}
+                onSubmit={({ name }) => setBeds([...beds, name])}
+              />
+            ),
+          },
+          {
+            name: 'name',
+            label: 'Name',
+            errorAction: ({ value }) => (
+              <a
+                className="text-xs underline"
+                href={`https://en.wikipedia.org/wiki/${encodeURIComponent(String(value))}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Look up {String(value)} on Wikipedia
+              </a>
+            ),
+          },
+        ]}
+      />
+    )
+  },
+  args: {
+    defaultValues: { name: 'Fern' },
+    onSubmit: ({ name }) =>
+      name === 'Fern' ? { name: 'There is already a plant called Fern' } : undefined,
   },
 }
 
