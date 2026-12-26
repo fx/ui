@@ -6,13 +6,13 @@
   },
   "core.js": {
     "raw": 411668,
-    "gzip": 136300,
-    "brotli": 113435
+    "gzip": 136301,
+    "brotli": 113443
   },
   "index.css": {
-    "raw": 111579,
-    "gzip": 17314,
-    "brotli": 14287
+    "raw": 111578,
+    "gzip": 17313,
+    "brotli": 14262
   },
   "markdown.js": {
     "raw": 103821,
