@@ -12,6 +12,7 @@ import {
   SelectItem,
   SelectTrigger,
   Timeline,
+  type TimelineComment,
   type TimelineEntry,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
@@ -60,7 +61,19 @@ const fields: ResourceField<Plant>[] = [
   { id: 'bed', label: 'Bed' },
 ]
 
+const reply: TimelineComment = {
+  kind: 'comment',
+  id: 1,
+  time: new Date(),
+  body: 'Wet',
+  replies: [{ kind: 'comment', id: 1, time: new Date(), body: 'Dry again' }],
+}
+
 const notes: TimelineEntry[] = [
+  { kind: 'comment', id: 3, time: new Date(), body: 'Dry', replies: [reply], defaultFolded: true },
+  { kind: 'event', id: 3, time: new Date(), text: 'moved it', details: <p>To the shade</p> },
+  // @ts-expect-error a reply is a comment
+  { kind: 'comment', id: 4, time: new Date(), body: 'Dry', replies: [{ kind: 'event' }] },
   { kind: 'comment', id: 1, time: new Date(), body: 'Dry', actions: <Button>Remove</Button> },
   {
     kind: 'event',

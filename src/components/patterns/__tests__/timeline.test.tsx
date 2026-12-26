@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { identityIndex } from '@/lib/identity'
 import { formatFullTime } from '@/lib/utils'
-import { Timeline, type TimelineEntry, type TimelineProps } from '../timeline'
+import { Timeline, type TimelineComment, type TimelineEntry, type TimelineProps } from '../timeline'
 
 const now = new Date(2026, 5, 15, 12)
 const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
@@ -44,15 +44,15 @@ const status = () => screen.getByRole('status')
 const skeletons = () => root().querySelectorAll('[data-slot=skeleton]')
 const time = () => root().querySelector('time')
 
-describe('Timeline', () => {
-  // Only the clock: the focus moves need real timers.
-  beforeEach(() => {
-    vi.useFakeTimers({ now, toFake: ['Date'] })
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
+// Only the clock: the focus moves need real timers.
+beforeEach(() => {
+  vi.useFakeTimers({ now, toFake: ['Date'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
+describe('Timeline', () => {
   it('renders the entries in the given order', () => {
     const ref = createRef<HTMLDivElement>()
     setup({ ref, className: 'custom', id: 'notes' })
@@ -227,5 +227,158 @@ describe('Timeline', () => {
     expect(onFocus).toHaveBeenCalledOnce()
     update({ entries: [event] })
     await waitFor(() => expect(root()).toHaveFocus())
+  })
+
+  it('shows the details of an event below its text', () => {
+    const { update } = setup({ entries: [{ ...event, details: <p>South to North</p> }] })
+    const details = () => root().querySelector('[data-slot=timeline-event-details]')
+    expect(details()).toHaveTextContent(/^South to North$/)
+    expect(details()).toBe(time()?.parentElement?.nextElementSibling)
+
+    const plain = () => root().innerHTML
+    update({ entries: [event] })
+    const before = plain()
+    for (const nothing of [undefined, null, false, '']) {
+      update({ entries: [{ ...event, details: nothing }] })
+      expect(plain()).toBe(before)
+    }
+  })
+})
+
+describe('Replies in a Timeline', () => {
+  const grace = { id: 'hopper', name: 'Grace Hopper' }
+  const reply = (id: number, more: Partial<TimelineComment> = {}): TimelineComment => ({
+    kind: 'comment',
+    id,
+    author: grace,
+    time: now,
+    body: `Reply ${id}`,
+    ...more,
+  })
+  const withReplies = (replies: TimelineComment[], more: Partial<TimelineComment> = {}) => ({
+    entries: [{ ...comment, replies, ...more }],
+  })
+  const toggle = (name: string) => screen.getByRole('button', { name })
+  const toAda = (count = '1 reply') => toggle(`${count} to Ada Lovelace`)
+
+  it('draws a comment without replies as before', () => {
+    const { update } = setup({ entries: [comment] })
+    const before = root().innerHTML
+    expect(items()[0]?.children).toHaveLength(1)
+    update(withReplies([], { defaultFolded: true }))
+    expect(root().innerHTML).toBe(before)
+  })
+
+  it('shows the replies in a list below the comment', () => {
+    setup(withReplies([reply(1), reply(2)]))
+    const replies = screen.getByRole('list', { name: 'Replies to Ada Lovelace' })
+    expect(within(replies).getAllByRole('article', { name: 'Grace Hopper' })).toHaveLength(2)
+    expect(items()[0]).toContainElement(replies)
+    expect(screen.getByRole('article', { name: 'Ada Lovelace' })).not.toContainElement(replies)
+    expect(toAda('2 replies')).toHaveAttribute('aria-expanded', 'true')
+    expect(toAda('2 replies')).toHaveAttribute('type', 'button')
+    const controlled = document.getElementById(
+      toAda('2 replies').getAttribute('aria-controls') ?? '',
+    )
+    expect(controlled).toContainElement(replies)
+  })
+
+  it('names the replies to a comment without an author', () => {
+    const { author: _, ...anonymous } = comment
+    setup({ entries: [{ ...anonymous, replies: [reply(1)] }] })
+    expect(toggle('1 reply')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Replies' })).toBeInTheDocument()
+  })
+
+  it('counts and folds nested replies too', () => {
+    setup(withReplies([reply(1, { replies: [reply(1), reply(2)] }), reply(2)]))
+    expect(screen.getAllByRole('article')).toHaveLength(5)
+
+    fireEvent.click(toggle('2 replies to Grace Hopper'))
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+    fireEvent.click(toAda('4 replies'))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(toAda('4 replies')).toHaveAttribute('aria-expanded', 'false')
+
+    // Each list keeps its own state.
+    fireEvent.click(toAda('4 replies'))
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('stops indenting after four levels', () => {
+    let deepest = reply(6)
+    for (const id of [5, 4, 3, 2, 1]) deepest = reply(id, { replies: [deepest] })
+    setup(withReplies([deepest]))
+    const lists = screen.getAllByRole('list').slice(1)
+    expect(lists.map((one) => one.parentElement?.classList.contains('pl-3'))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ])
+  })
+
+  it('keeps the text of a form in a folded reply', () => {
+    const { update } = setup(withReplies([reply(1, { body: <textarea /> })]))
+    const draft = screen.getByRole('textbox')
+    fireEvent.change(draft, { target: { value: 'Not yet' } })
+    fireEvent.click(toAda())
+    expect(screen.queryByRole('textbox')).toBeNull()
+    update(withReplies([reply(1, { body: <textarea /> }), reply(2)]))
+    expect(toAda('2 replies')).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toAda('2 replies'))
+    expect(screen.getByRole('textbox')).toBe(draft)
+    expect(draft).toHaveValue('Not yet')
+  })
+
+  it('starts folded, unless a reply is highlighted at any depth', () => {
+    const folded = { defaultFolded: true }
+    setup({
+      entries: [
+        { ...comment, ...folded, highlighted: true, replies: [reply(1)] },
+        {
+          ...comment,
+          ...folded,
+          id: 2,
+          replies: [reply(1, { ...folded, replies: [reply(1, { highlighted: true })] })],
+        },
+      ],
+    })
+    expect(toAda()).toHaveAttribute('aria-expanded', 'false')
+    expect(toAda('2 replies')).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle('1 reply to Grace Hopper')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('opens for a newly highlighted reply and folds only on a click', () => {
+    // The same id in two lists.
+    const replies = (highlighted?: 'outer' | 'inner') =>
+      withReplies(
+        [
+          reply(1, {
+            highlighted: highlighted === 'outer',
+            replies: [reply(1, { highlighted: highlighted === 'inner' })],
+          }),
+        ],
+        { defaultFolded: true },
+      )
+    const { update } = setup(replies())
+    const isOpen = () => toAda('2 replies').getAttribute('aria-expanded') === 'true'
+    expect(isOpen()).toBe(false)
+    update(replies('outer'))
+    expect(isOpen()).toBe(true)
+
+    fireEvent.click(toAda('2 replies'))
+    update(replies('outer'))
+    expect(isOpen()).toBe(false)
+    update(replies('inner'))
+    expect(isOpen()).toBe(true)
+
+    update(replies())
+    expect(isOpen()).toBe(true)
+    fireEvent.click(toAda('2 replies'))
+    update(replies('inner'))
+    expect(isOpen()).toBe(true)
   })
 })

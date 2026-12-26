@@ -43,3 +43,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Offer functions to tx plugins that draw tables and searchable lists, and rank the items for a query.
 - [x] Offer a function to tx plugins that draws Markdown in cells.
 - [x] Export the error alert of the patterns, write times in the future as "in 3d", and add a link for running text.
+- [x] Show details of an event and replies that fold in a timeline.

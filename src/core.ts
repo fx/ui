@@ -40,7 +40,12 @@ export {
 } from './components/patterns/resource'
 export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
 export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
-export { Timeline, type TimelineEntry, type TimelineProps } from './components/patterns/timeline'
+export {
+  Timeline,
+  type TimelineComment,
+  type TimelineEntry,
+  type TimelineProps,
+} from './components/patterns/timeline'
 
 // UI Components
 
