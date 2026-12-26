@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/fx/ui/compare/ui-v2.4.2...ui-v2.5.0) (2026-12-26)
+
+
+### Features
+
+* **timeline:** focus linked comments and reopen their folded replies ([#89](https://github.com/fx/ui/issues/89)) ([25091ac](https://github.com/fx/ui/commit/25091ac5eb0a5fbf570a100dfe3fdb2f88cb4df5))
+
 ## [2.4.2](https://github.com/fx/ui/compare/ui-v2.4.1...ui-v2.4.2) (2026-12-26)
 
 
