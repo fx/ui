@@ -90,6 +90,28 @@ test('searches what is shown', async ({ page }) => {
   await expect(search(page)).toBeFocused()
 })
 
+test('says what caused a change, with the keyboard and the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?causes')
+  const cause = page.locator('pre')
+  await search(page).focus()
+  await page.keyboard.type('f')
+  await expect(cause).toHaveText('{"type":"search"}')
+  await button(page, 'Filter Status').click()
+  await option(page, 'Growing').click()
+  await expect(cause).toHaveText('{"type":"filter","field":"status"}')
+  await page.keyboard.press('Escape')
+  await button(page, 'Height (cm)').focus()
+  await page.keyboard.press('Enter')
+  await expect(cause).toHaveText('{"type":"sort","field":"height"}')
+  await button(page, 'Clear').click()
+  await expect(cause).toHaveText('{"type":"clear"}')
+  await page.keyboard.type('cactus')
+  await expect(cause).toHaveText('{"type":"search"}')
+  await button(page, 'Clear search and filters').focus()
+  await page.keyboard.press('Enter')
+  await expect(cause).toHaveText('{"type":"clear"}')
+})
+
 test('keeps the focus on a new try until its button goes', async ({ page }) => {
   await page.goto('/patterns.html?broken')
   await button(page, 'Try again').focus()

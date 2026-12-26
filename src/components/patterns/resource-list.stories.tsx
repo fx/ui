@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { type Plant, plantFields, plants } from './__tests__/story-plants'
 import { EmptyState } from './empty-state'
-import type { ResourceView } from './resource'
+import type { ResourceView, ResourceViewChange } from './resource'
 import { ResourceList } from './resource-list'
 
 const meta: Meta<typeof ResourceList<Plant>> = {
@@ -55,17 +55,27 @@ export const WithToolbar: Story = {
   },
 }
 
-/** The page holds the view, for example to keep it in the address. */
+/** The page holds the view, for example to keep it in the address, and learns what changed it. */
 export const Controlled: Story = {
   render: (args) => {
     const [view, setView] = useState<ResourceView>({
       filters: { status: ['growing'] },
       sort: { field: 'planted', direction: 'desc' },
     })
+    const [change, setChange] = useState<ResourceViewChange>()
     return (
       <div className="flex flex-col gap-4">
-        <ResourceList {...args} view={view} onViewChange={setView} />
-        <pre className="text-xs text-muted-foreground">{JSON.stringify(view, null, 2)}</pre>
+        <ResourceList
+          {...args}
+          view={view}
+          onViewChange={(next, cause) => {
+            setView(next)
+            setChange(cause)
+          }}
+        />
+        <pre className="text-xs text-muted-foreground">
+          {JSON.stringify({ view, change }, null, 2)}
+        </pre>
       </div>
     )
   },
