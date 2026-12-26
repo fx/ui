@@ -272,7 +272,7 @@ function TreeItem<Item extends ResourceItem>({
           {/* As wide as a full step, for a tree that is as wide as its content: shares count as
               nothing there. The line starts below the middle of the button. */}
           <div aria-hidden="true" className="flex w-6 max-w-full justify-center">
-            <div className="w-px bg-border" />
+            <div className="border-l" />
           </div>
           <div className="flex min-w-0 flex-col">
             <LoadError error={branch.error} onRetry={branch.onRetry} className="my-1" />
