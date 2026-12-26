@@ -47,7 +47,10 @@ interface ResourceTreeProps<Item extends ResourceItem>
   /** The ids of the open items. They can include items that are not there. */
   open?: readonly Item['id'][]
   defaultOpen?: readonly Item['id'][]
-  /** Called when the user opens or closes an item, such as to load what is in it. */
+  /**
+   * Called when the user opens or closes an item, such as to load what is in it. Not called for items
+   * that are open at first or that the page opens: the page starts those loads itself.
+   */
   onOpenChange?: (open: Item['id'][], change: ResourceTreeChange<Item>) => void
   /** Shown when there are no items at all. */
   empty?: React.ReactNode

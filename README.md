@@ -447,7 +447,7 @@ To load children when their item opens, return an object from `itemChildren`: `i
 />
 ```
 
-An object without `items` that neither loads nor failed counts as not loaded yet.
+An object without `items` that neither loads nor failed counts as not loaded yet. `onOpenChange` reports only what the user does, so for items in `defaultOpen`, and those that you open yourself, start the loading yourself too.
 
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from './empty-state'
 import type { LoadState, ResourceField } from './resource'
-import { ResourceTree, type ResourceTreeProps } from './resource-tree'
+import { ResourceTree } from './resource-tree'
 
 interface Place {
   id: string
@@ -56,7 +56,7 @@ const fields: ResourceField<Place>[] = [
   { id: 'height', label: 'Height', value: ({ height }) => height && `${height} cm` },
 ]
 
-const meta: Meta<ResourceTreeProps<Place>> = {
+const meta: Meta<typeof ResourceTree<Place>> = {
   title: 'Patterns/ResourceTree',
   component: ResourceTree,
   args: {
@@ -69,7 +69,7 @@ const meta: Meta<ResourceTreeProps<Place>> = {
 }
 
 export default meta
-type Story = StoryObj<ResourceTreeProps<Place>>
+type Story = StoryObj<typeof ResourceTree<Place>>
 
 export const Default: Story = { args: { defaultOpen: ['north'] } }
 
