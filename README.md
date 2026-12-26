@@ -377,6 +377,34 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 
 Set `fixedOrder` if the lanes have an order of their own, for example because your server sorts them. Cards then move only to other lanes, by dragging and with the menu, and the whole lane is marked instead of a place in it. `before` is always `null`, and a moved card is the last one of its lane until there are new `items`.
 
+If `items` has only a part of the cards, for example the first page of each lane, say so with `laneTotal`, and put a button for the rest below the cards with `laneFooter`:
+
+```tsx
+<Board
+  label="plants"
+  items={loaded}
+  fields={fields}
+  laneField="status"
+  fixedOrder
+  laneTotal={(lane) => totals[lane]}
+  laneFooter={(lane) =>
+    hasMore(lane) && (
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={`Show more ${lane}`}
+        onClick={() => loadMore(lane)}
+      >
+        Show more
+      </Button>
+    )
+  }
+  onMove={(plant, { lane }) => saveStatus(plant.id, lane)}
+/>
+```
+
+The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` because you do not know the number. Both functions get the value of the lane, `''` for the items without a value. The total must belong to the same state as `items`, so change them together: the board itself counts the moves that are not saved yet. Without `fixedOrder`, `before: null` in such a lane means after the last card that is loaded.
+
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 
 ```tsx
@@ -430,7 +458,7 @@ With `confirmDiscard`, Escape, Cancel and the close button in the corner open a 
 
 A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
-**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
+**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
 
 `LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing if `error` is `undefined`, `null`, a boolean or an empty text; an empty list still draws the alert:
 

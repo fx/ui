@@ -496,6 +496,49 @@ test('filters the cards of a board', async ({ page }) => {
   await expect(cards(page, 'Seedling')).toHaveText(['Moss'])
 })
 
+const laneBox = (page: Page, name: string) =>
+  page.locator('[data-slot=board-lane]').filter({ has: page.getByText(name, { exact: true }) })
+
+test('shows more cards of a lane with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?board=partial')
+  await expect(laneBox(page, 'Growing')).toContainText('Growing1 of 3')
+  await expect(laneBox(page, 'Seedling')).toContainText('Seedling1Basil')
+  await button(page, 'Show more growing').focus()
+  await page.keyboard.press('Enter')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender'])
+  await expect(laneBox(page, 'Growing')).toContainText('Growing2 of 3')
+  await expect(button(page, 'Show more growing')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(laneBox(page, 'Growing')).toContainText('Growing3Fern')
+  // There is no more, so the button is gone.
+  await expect(page.locator('[data-slot=board-lane-footer]')).toHaveCount(0)
+  await expect(page.locator('[data-slot=board]')).toBeFocused()
+})
+
+test('takes a card on what is below the cards of a lane', async ({ page }) => {
+  await page.goto('/patterns.html?board=partial')
+  await dragCard(page, 'Basil', button(page, 'Show more growing'), 0.5)
+  await expect(landing(page)).toHaveCount(1)
+  expect(await landing(page).boundingBox()).toEqual(await laneBox(page, 'Growing').boundingBox())
+  await page.mouse.up()
+  await expect(count(page)).toHaveText('Basil moved to Growing')
+  await expect(laneBox(page, 'Seedling')).toContainText('Seedling0')
+  // The page still loads one card of the lane, and that is Basil now.
+  await expect(laneBox(page, 'Growing')).toContainText('Growing1 of 4')
+  await expect(cards(page, 'Growing')).toHaveText(['Basil'])
+  await expect(button(page, 'Move Basil')).toBeFocused()
+})
+
+test('fits a board with more to show in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?board=partial')
+  await expect(button(page, 'Show more growing')).toHaveCount(1)
+  const lane = laneBox(page, 'Growing')
+  expect(await lane.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
 for (const width of [1280, 360])
   test(`fits a board in a width of ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })

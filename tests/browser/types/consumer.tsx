@@ -115,7 +115,12 @@ export const screen = (
       }}
       canMove={({ bed }) => bed.name !== 'North'}
       fixedOrder
+      laneTotal={(lane) => (lane === '' ? undefined : lane === 'low' ? 134 : 'more')}
+      laneFooter={(lane) => lane !== '' && <Button>Show more</Button>}
+      keepLanes
     />
+    {/* @ts-expect-error a total is a number or 'more' */}
+    <Board label="plants" items={plants} fields={fields} laneField="light" laneTotal={() => '9'} />
     {/* @ts-expect-error without the field of the lanes */}
     <Board label="plants" items={plants} fields={fields} />
     <Timeline label="Notes" entries={notes} loading empty="No notes yet">

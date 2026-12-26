@@ -12,6 +12,9 @@ type OnMove<Item> = (
   move: { lane: string; before: Item | null; from: string },
 ) => void | Promise<void>
 
+/** How many items a lane has in all, or `'more'` than those that the board got. */
+type LaneTotal = (lane: string) => number | 'more' | undefined
+
 /** What the user can move, and where to. */
 interface MoveRules<Item> {
   onMove: OnMove<Item> | undefined
@@ -25,6 +28,8 @@ interface Lane<Item> {
   /** Not an option, but a value that some items have. It takes no cards from other lanes. */
   extra: boolean
   items: Item[]
+  /** Only if it has more than `items`. */
+  total?: number | 'more'
 }
 
 interface Move<Item extends ResourceItem> {
@@ -77,10 +82,17 @@ function addNew<Item extends ResourceItem>(snapshot: readonly Item[], items: rea
   return [...snapshot, ...items.filter(({ id }) => !known.has(id))]
 }
 
+/** The value of the lane that an item has by itself, without the moves. */
+function ownLane<Item>(field: ResourceField<Item>, item: Item) {
+  const [entry] = fieldEntries(field, item)
+  return entry === undefined ? '' : entryKey(entry)
+}
+
 /** Repeats the moves on the snapshot, then shows the cards as they are in `items` now. */
 function arrange<Item extends ResourceItem>(
   field: ResourceField<Item>,
   items: readonly Item[],
+  laneTotal: LaneTotal | undefined,
   log: Log<Item>,
 ): Lane<Item>[] {
   const { snapshot, moves } = log.field === field.id ? log : noMoves
@@ -92,10 +104,7 @@ function arrange<Item extends ResourceItem>(
     items: [],
   }))
   const byValue = new Map(lanes.map((lane) => [lane.value, lane]))
-  for (const item of cards) {
-    const [entry] = fieldEntries(field, item)
-    byValue.get(entry === undefined ? '' : entryKey(entry))?.items.push(item)
-  }
+  for (const item of cards) byValue.get(ownLane(field, item))?.items.push(item)
   for (const move of moves) {
     const card = findCard(lanes, move.item.id)
     const to = byValue.get(move.lane)
@@ -108,7 +117,22 @@ function arrange<Item extends ResourceItem>(
   const current = new Map(items.map((item) => [item.id, item]))
   for (const lane of lanes)
     lane.items = lane.items.map(({ id }) => current.get(id)).filter((item) => item !== undefined)
-  return lanes.filter((lane) => !lane.extra || lane.items.length > 0)
+  const shown = lanes.filter((lane) => !lane.extra || lane.items.length > 0)
+  for (const lane of shown) {
+    const total = laneTotal?.(lane.value)
+    if (total === 'more') lane.total = total
+    else if (total !== undefined) {
+      // It is the total of `items`, without the moves.
+      const missing = total - items.filter((item) => ownLane(field, item) === lane.value).length
+      if (missing > 0) lane.total = lane.items.length + missing
+    }
+  }
+  return shown
+}
+
+/** Where a moved card is now, for a screen reader. */
+function placeText({ label, items, total = items.length }: Lane<unknown>, index: number) {
+  return `${label}, ${index + 1} of ${total === 'more' ? `more than ${items.length}` : total}`
 }
 
 /**
@@ -119,10 +143,11 @@ function arrange<Item extends ResourceItem>(
 function useMoves<Item extends ResourceItem>(
   items: readonly Item[],
   laneField: ResourceField<Item>,
+  laneTotal: LaneTotal | undefined,
   titleText: (item: Item) => string,
   { onMove, canMove, fixedOrder }: MoveRules<Item>,
 ) {
-  // React calls this while it renders, so it knows the current items.
+  // React calls this while it renders, so it knows the current items and totals.
   const reduce = (state: MoveState<Item>, action: MoveAction<Item>): MoveState<Item> => {
     if (action.type === 'settle') return { ...state, log: noMoves }
     const { type, move } = action
@@ -133,10 +158,10 @@ function useMoves<Item extends ResourceItem>(
       // A move under another field starts a new log.
       const { snapshot, moves } = field === state.log.field ? state.log : noMoves
       const log = { field, snapshot: addNew(snapshot, move.base), moves: [...moves, move] }
-      const card = field === laneField.id && findCard(arrange(laneField, items, log), move.item.id)
+      const card =
+        field === laneField.id && findCard(arrange(laneField, items, laneTotal, log), move.item.id)
       if (!card) return { ...state, log }
-      const { label, items: others } = card.lane
-      const place = fixedOrder ? label : `${label}, ${card.index + 1} of ${others.length}`
+      const place = fixedOrder ? card.lane.label : placeText(card.lane, card.index)
       return { log, messages: announce(`${titleText(move.item)} moved to ${place}`) }
     }
     const { log } = state
@@ -151,7 +176,7 @@ function useMoves<Item extends ResourceItem>(
   // The moves go when all are saved and the parent has new items.
   const settled = log.moves.every(({ saved }) => saved) && log.moves.at(-1)?.base !== items
   if (settled && log !== noMoves) dispatch({ type: 'settle' })
-  const lanes = arrange(laneField, items, log)
+  const lanes = arrange(laneField, items, laneTotal, log)
 
   /** The lanes that take a card, with its own if it can move in there. None if it is fixed. */
   const findTargets = (item: Item, own: Lane<Item>) => {
@@ -183,4 +208,4 @@ function useMoves<Item extends ResourceItem>(
 }
 
 export { findCard, useMoves }
-export type { Lane, OnMove }
+export type { Lane, LaneTotal, OnMove }

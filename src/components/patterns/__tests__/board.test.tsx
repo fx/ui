@@ -1032,3 +1032,199 @@ describe('Board with fixed cards', () => {
     expect(onMove).not.toHaveBeenCalled()
   })
 })
+
+/** What stands beside the names of the lanes. */
+const counts = () =>
+  Object.fromEntries(
+    [...document.querySelectorAll('[data-slot=board-lane] > :first-child')].map(({ children }) => [
+      children[0]?.textContent,
+      children[1]?.textContent,
+    ]),
+  )
+/** A `laneTotal` from the totals by lane. */
+const totals = (all: Record<string, number | 'more'>) => (value: string) => all[value]
+
+describe('Board with a part of the items', () => {
+  const none = { ...basil, light: '' as 'low' }
+
+  it('counts what it shows, and what there is', () => {
+    const laneTotal = vi.fn(totals({ low: 134, medium: 'more', high: 1, moon: 7, '': 3 }))
+    const { update } = setup({ items: [...garden, { ...none, id: 6 }], laneTotal })
+    expect(counts()).toEqual({
+      'Shade lover': '2 of 134',
+      'Half sun': '1+',
+      'Full sun': '1',
+      moon: '1 of 7',
+      None: '1 of 3',
+    })
+    update({ laneTotal: undefined })
+    expect(Object.values(counts())).toEqual(['2', '1', '1', '1', '1'])
+  })
+
+  it('counts only the cards for a total that is too small', async () => {
+    const { onMove } = deferred()
+    setup({ onMove, laneTotal: totals({ low: 1, medium: 0, high: -1 }) })
+    expect(Object.values(counts())).toEqual(['2', '1', '1', '1'])
+    await choose('Oak', 'Half sun')
+    expect(Object.values(counts())).toEqual(['1', '2', '1', '1'])
+    expect(status()).toHaveTextContent(/^Oak moved to Half sun, 2 of 2$/)
+  })
+
+  it('counts the moves that are not saved', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, laneTotal: totals({ low: 134, medium: 20, moon: 5 }) })
+    await choose('Oak', 'Half sun')
+    expect(counts()).toMatchObject({ 'Shade lover': '1 of 133', 'Half sun': '2 of 21' })
+    expect(lastMessage()).toHaveTextContent(/^Oak moved to Half sun, 2 of 21$/)
+    await choose('Oak', 'Move up')
+    expect(lastMessage()).toHaveTextContent(/^Oak moved to Half sun, 1 of 21$/)
+    await choose('Fern 10', 'Half sun')
+    expect(lastMessage()).toHaveTextContent(/^Fern 10 moved to Half sun, 3 of 22$/)
+    expect(counts()).toMatchObject({ 'Shade lover': '0 of 132', 'Half sun': '3 of 22' })
+    // Its lane goes with it, as no other card shows it.
+    await choose('Älpine rose', 'Full sun')
+    expect(counts()).toEqual({ 'Shade lover': '0 of 132', 'Half sun': '3 of 22', 'Full sun': '2' })
+
+    await settle(2, 'reject')
+    await settle(3, 'reject')
+    expect(counts()).toEqual({
+      'Shade lover': '1 of 133',
+      'Half sun': '2 of 21',
+      'Full sun': '1',
+      moon: '1 of 5',
+    })
+    await settle(0, 'resolve')
+    await settle(1, 'resolve')
+    const items = [...plants, { ...oak, light: 'medium' as const }]
+    update({ items, laneTotal: totals({ low: 133, medium: 21 }) })
+    expect(counts()).toMatchObject({ 'Shade lover': '1 of 133', 'Half sun': '2 of 21' })
+  })
+
+  it('takes the total for the items that it came with, also during a save', async () => {
+    const { onMove, settle } = deferred()
+    const { update } = setup({ onMove, laneTotal: totals({ low: 134, medium: 20 }) })
+    await choose('Oak', 'Half sun')
+    // The page has the move already, and more cards of both lanes.
+    const moss: Plant = { ...fern9, id: 6, name: 'Moss' }
+    const mint: Plant = { ...fern10, id: 7, name: 'Mint' }
+    const items = [...plants, { ...oak, light: 'medium' as const }, moss, mint]
+    const saved = { 'Shade lover': '2 of 133', 'Half sun': '3 of 21' }
+    update({ items, laneTotal: totals({ low: 133, medium: 21 }) })
+    expect(counts()).toMatchObject(saved)
+    await settle(0, 'resolve')
+    expect(counts()).toMatchObject(saved)
+  })
+
+  it.each([
+    ['more', false, '2+', /^Oak moved to Half sun, 2 of more than 2$/],
+    ['more', true, '2+', /^Oak moved to Half sun$/],
+    [20, true, '2 of 21', /^Oak moved to Half sun$/],
+  ] as const)('announces a move to a lane with the total %s (fixedOrder: %s)', async (medium, fixedOrder, count, text) => {
+    setup({ onMove: () => {}, laneTotal: totals({ medium }), fixedOrder })
+    await choose('Oak', 'Half sun')
+    expect(status()).toHaveTextContent(text)
+    expect(counts()['Half sun']).toBe(count)
+  })
+})
+
+describe('Board with something below its lanes', () => {
+  const footers = () => [...document.querySelectorAll<HTMLElement>('[data-slot=board-lane-footer]')]
+  const more = (value: string) => value !== 'high' && <button type="button">More {value}</button>
+
+  it('shows it after the cards, in the lanes that have some', () => {
+    const { update } = setup({ items: [...garden, { ...basil, id: 6, light: '' as 'low' }] })
+    expect(footers()).toEqual([])
+    update({ laneFooter: more })
+    expect(footers().map(({ textContent }) => textContent)).toEqual([
+      'More low',
+      'More medium',
+      'More moon',
+      'More ',
+    ])
+    const [footer] = footers()
+    expect(footer?.parentElement).toBe(lane('Shade lover').closest('[data-slot=board-lane]'))
+    expect(footer?.previousElementSibling).toBe(lane('Shade lover').parentElement)
+  })
+
+  it('takes a drop on it at the end of the lane', () => {
+    measureCards()
+    const { onMove } = deferred()
+    setup({ onMove, laneFooter: more })
+    const transfer = dataTransfer()
+    const button = screen.getByRole('button', { name: 'More low' })
+    drag('dragStart', card('basil'), transfer)
+    expect(drag('dragOver', button, transfer, 300)).toBe(false)
+    // Directly below the cards, and not below the button.
+    expect(landing()?.previousElementSibling).toBe(lane('Shade lover'))
+    drag('drop', button, transfer, 300)
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(basil, {
+      lane: 'low',
+      before: null,
+      from: 'high',
+    })
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the focus in it while the lanes stay', () => {
+    const { update } = setup({ laneFooter: more })
+    const button = screen.getByRole('button', { name: 'More low' })
+    button.focus()
+    update({ items: [], loading: true })
+    expect(root().querySelector('[data-slot=skeleton]')).not.toBeNull()
+    expect(button).toHaveFocus()
+    update({ items: garden, error: 'The garden is closed' })
+    expect(button).toHaveFocus()
+    update({ items: [], error: 'The garden is closed', keepLanes: true })
+    expect(button).toHaveFocus()
+  })
+
+  it('gives the focus to the board when its button goes', async () => {
+    const { update } = setup({ laneFooter: more })
+    screen.getByRole('button', { name: 'More low' }).focus()
+    update({ laneFooter: undefined })
+    await waitFor(() => expect(root()).toHaveFocus())
+  })
+})
+
+describe('Board without items', () => {
+  const error = 'The garden is closed'
+  const five = totals({ low: 5 })
+  const loading = [undefined, undefined, undefined]
+
+  // The counts of the lanes, or nothing if there are no lanes.
+  it.each<[Partial<BoardProps<Plant>>, unknown[], { empty?: true; status?: string }]>([
+    [{}, [], { empty: true, status: 'Empty' }],
+    [{ laneTotal: totals({ low: 0 }) }, [], { empty: true, status: 'Empty' }],
+    [{ keepLanes: true }, ['0', '0', '0'], { status: 'Empty' }],
+    [{ laneTotal: five }, ['0 of 5', '0', '0'], {}],
+    [{ laneTotal: totals({ low: 'more' }) }, ['0+', '0', '0'], {}],
+    [{ laneTotal: five, keepLanes: true }, ['0 of 5', '0', '0'], {}],
+    [{ error }, [], {}],
+    [{ error, keepLanes: true }, ['', '', ''], {}],
+    [{ error, laneTotal: five }, ['0 of 5', '', ''], {}],
+    [{ error, laneTotal: five, keepLanes: true }, ['0 of 5', '', ''], {}],
+    [{ loading: true }, loading, { status: 'Loading' }],
+    [{ loading: true, keepLanes: true }, loading, { status: 'Loading' }],
+    [{ loading: true, error, laneTotal: five }, loading, { status: 'Loading' }],
+  ])('shows for %o the counts %o', (props, texts, { empty, status: text = '' }) => {
+    setup({ items: [], ...props })
+    const placeholders = texts === loading
+    expect(Object.values(counts())).toEqual(placeholders ? ['', '', ''] : texts)
+    expect(screen.queryAllByRole('list')).toHaveLength(placeholders ? 0 : texts.length)
+    expect(root().querySelector('[data-slot=skeleton]') !== null).toBe(placeholders)
+    expect(screen.queryByText('Nothing here yet') !== null).toBe(empty === true)
+    expect(screen.queryByRole('alert') !== null).toBe('error' in props)
+    expect(status().textContent?.trim()).toBe(text)
+  })
+
+  it('has a tab stop to scroll the lanes that it keeps', () => {
+    const props = { onMove: () => {}, itemHref: () => '#', keepLanes: true }
+    const { update } = setup({ items: [], ...props })
+    const lanes = screen.getByRole('group', { name: 'plants' })
+    expect(lanes).toHaveAttribute('tabindex', '0')
+    update({ loading: true })
+    expect(lanes).not.toHaveAttribute('tabindex')
+    update({ items: [oak], onMove: undefined })
+    expect(lanes).not.toHaveAttribute('tabindex')
+  })
+})
