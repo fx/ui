@@ -78,6 +78,20 @@ export const LinkPatterns: Story = {
   },
 }
 
+/** Only a name that stands alone becomes a link, not one beside emphasis, a link or code. */
+export const LinkPatternsAlone: Story = {
+  args: {
+    children: `The fern is in BED-12, not in *BED-7*, \`old-\`BED-3 or [north](#north)BED-5.`,
+    linkPatterns: [
+      {
+        pattern: /\bBED-(\d+)\b/,
+        href: ([, number], { before, after }) =>
+          /^\s?$/.test(before) && /^[\s.,]?$/.test(after) ? `#bed-${number}` : null,
+      },
+    ],
+  },
+}
+
 /** The picture is Storybook's own. */
 export const Images: Story = {
   args: { images: true, children: 'A picture:\n\n![The logo of Storybook](favicon.svg)' },
