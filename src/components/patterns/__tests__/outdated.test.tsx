@@ -109,6 +109,20 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     expectSign(false)
   })
 
+  it.each([
+    { outdated: true },
+    { error: 'The garden is closed' },
+  ])('clears the text when the items are no longer current without loading: %j', (state) => {
+    const { rerender } = render(draw(old))
+    pass(300)
+    rerender(draw({}))
+    expectSign(false, 'Showing current results ')
+    rerender(draw(state))
+    expectSign(false)
+    rerender(draw({}))
+    expectSign(false)
+  })
+
   it('says only that it loads when the items go before the next ones arrive', () => {
     const { rerender } = render(draw(old))
     pass(300)
