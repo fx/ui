@@ -103,15 +103,20 @@ function arrange<Item extends ResourceItem>(
     extra: !field.options?.some((option) => option.value === value),
     items: [],
   }))
-  const byValue = new Map(lanes.map((lane) => [lane.value, lane]))
+  // Not the lane of a value that items have only after another one: no card belongs there.
+  const own = new Set(['', ...items.map((item) => ownLane(field, item))])
+  const byValue = new Map(
+    lanes.filter(({ value, extra }) => !extra || own.has(value)).map((lane) => [lane.value, lane]),
+  )
+  // Not shown: the cards whose lane has gone. A later move can bring them back, or be in front of one.
+  const gone: Lane<Item> = { value: '', label: '', extra: true, items: [] }
   for (const item of addNew(snapshot, items)) {
     // If the lane that it had has gone, the one that it has now.
     const now = current.get(item.id)
-    const lane = byValue.get(ownLane(field, item)) ?? (now && byValue.get(ownLane(field, now)))
-    lane?.items.push(item)
+    const lane =
+      byValue.get(ownLane(field, item)) ?? (now && byValue.get(ownLane(field, now))) ?? gone
+    lane.items.push(item)
   }
-  // Not shown: the cards in lanes that have gone since the move. A later move can bring them back.
-  const gone: Lane<Item> = { value: '', label: '', extra: true, items: [] }
   for (const move of moves) {
     const card = findCard([...lanes, gone], move.item.id)
     if (!card) continue

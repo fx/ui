@@ -1265,6 +1265,54 @@ describe('Board whose lanes go away during a save', () => {
     })
   })
 
+  it('keeps a card in front of one that has gone together with its old lane', async () => {
+    const { onMove } = deferred()
+    const { update } = setup({ onMove })
+    await choose('Oak', 'Half sun')
+    await choose('Oak', 'Move up')
+    await choose('basil', 'Half sun')
+    await choose('basil', 'Move up')
+    await choose('basil', 'Move up')
+    expect(layout()['Half sun']).toEqual(['basil', 'Oak', 'Fern 9'])
+    update({ items: [basil, fern9], fields: without('low') })
+    expect(layout()).toEqual({ 'Half sun': ['basil', 'Fern 9'], 'Full sun': [] })
+  })
+
+  describe('with a card that has several values', () => {
+    const several = (...gone: string[]) =>
+      without(...gone).map((field) =>
+        field.id === 'light'
+          ? { ...field, value: ({ id, light }: Plant) => (id === 1 ? ['low', 'medium'] : light) }
+          : field,
+      )
+    const items = [fern10, basil, oak]
+
+    it('hides a card that was moved to the lane of its second value', async () => {
+      const { onMove, settle } = deferred()
+      const { update } = setup({ onMove, items, fields: several() })
+      await choose('Fern 10', 'Half sun')
+      update({ items: [...items], fields: several('medium') })
+      expect(layout()).toEqual({ 'Shade lover': ['Oak'], 'Full sun': ['basil'] })
+      await settle(0, 'reject')
+      expect(layout()).toEqual({ 'Shade lover': ['Fern 10', 'Oak'], 'Full sun': ['basil'] })
+    })
+
+    it('puts no card in the lane of a second value that shows for its total', async () => {
+      const { onMove } = deferred()
+      const laneTotal = totals({ medium: 5 })
+      const { update } = setup({ onMove, items: [...items, fern9], fields: several(), laneTotal })
+      await choose('Oak', 'Half sun')
+      const fern = { ...fern9, light: 'high' as const }
+      update({ items: [...items, fern], fields: several('medium') })
+      expect(layout()).toEqual({
+        'Shade lover': ['Fern 10'],
+        'Full sun': ['basil', 'Fern 9'],
+        medium: [],
+      })
+      expect(counts().medium).toBe('0 of 5')
+    })
+  })
+
   it('keeps a lane that is no longer offered while items have it', async () => {
     const { onMove } = deferred()
     const { update } = setup({ onMove })
