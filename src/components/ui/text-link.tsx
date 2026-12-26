@@ -15,7 +15,7 @@ function TextLink({ className, render, ref, ...props }: TextLinkProps) {
     props: {
       'data-slot': 'text-link',
       className: cn(
-        'underline decoration-muted-foreground underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]',
+        'underline decoration-muted-foreground underline-offset-4 ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50',
         className,
       ),
       ...props,
