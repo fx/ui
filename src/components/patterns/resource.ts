@@ -50,6 +50,14 @@ interface ResourceView {
   sort?: { field: string; direction: 'asc' | 'desc' }
 }
 
+/** What the user did to change a `ResourceView`. `field` is the id of the field. */
+type ResourceViewChange =
+  | { type: 'search' }
+  | { type: 'filter'; field: string }
+  | { type: 'sort'; field: string }
+  /** "Clear", or "Clear search and filters". */
+  | { type: 'clear' }
+
 interface LoadState {
   /** Shows placeholders, or keeps the data that is already there. */
   loading?: boolean
@@ -229,4 +237,5 @@ export type {
   ResourceOption,
   ResourceValue,
   ResourceView,
+  ResourceViewChange,
 }

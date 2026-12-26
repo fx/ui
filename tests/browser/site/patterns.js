@@ -333,6 +333,22 @@ function PlantScreen({ plants, plant, onSave, ...props }) {
   )
 }
 
+// Writes down what caused the last change of the view.
+function CausesScreen() {
+  const [change, setChange] = useState()
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: firstPlants,
+      fields,
+      onViewChange: (_, next) => setChange(next),
+    }),
+    h('pre', null, JSON.stringify(change)),
+  )
+}
+
 // The first new try fails too.
 function BrokenScreen() {
   const [tries, setTries] = useState(0)
@@ -683,6 +699,7 @@ function Garden() {
     setAddress(href)
   }
   if (address === '?broken') return h(BrokenScreen)
+  if (address === '?causes') return h(CausesScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
   if (address === '?forms') return h(FormsScreen)

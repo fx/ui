@@ -17,6 +17,7 @@ import {
   isNarrowed,
   type ResourceField,
   type ResourceView,
+  type ResourceViewChange,
 } from './resource'
 
 interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> {
@@ -26,7 +27,7 @@ interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> 
   items: readonly Item[]
   fields: readonly ResourceField<Item>[]
   view: ResourceView
-  onViewChange: (view: ResourceView) => void
+  onViewChange: (view: ResourceView, change: ResourceViewChange) => void
   /** Default true. */
   search?: boolean
   /** Shown after the filters. */
@@ -68,14 +69,17 @@ function ResourceFilters<Item>({
 
   const changeSearch = (text: string) => {
     const { search: _, ...rest } = view
-    onViewChange(text ? { ...rest, search: text } : rest)
+    onViewChange(text ? { ...rest, search: text } : rest, { type: 'search' })
   }
 
   const changeFilter = (id: string, values: readonly string[]) => {
     const { filters, ...rest } = view
     const { [id]: _, ...others } = filters ?? {}
     const next = values.length > 0 ? { ...others, [id]: values } : others
-    onViewChange(Object.keys(next).length > 0 ? { ...rest, filters: next } : rest)
+    onViewChange(Object.keys(next).length > 0 ? { ...rest, filters: next } : rest, {
+      type: 'filter',
+      field: id,
+    })
   }
 
   return (
@@ -115,7 +119,7 @@ function ResourceFilters<Item>({
           size="sm"
           onClick={(event) => {
             focusFilters(event.currentTarget)
-            onViewChange(clearedView(view))
+            onViewChange(clearedView(view), { type: 'clear' })
           }}
         >
           Clear

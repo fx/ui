@@ -2,13 +2,13 @@ import { runInNewContext } from 'node:vm'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ResourceField, ResourceView } from '../resource'
+import type { ResourceField, ResourceView, ResourceViewChange } from '../resource'
 import { ResourceFilters } from '../resource-filters'
 import { ResourceList, type ResourceListProps } from '../resource-list'
 import { fields, type Plant, plants } from './plants'
 
 function setup(props: Partial<ResourceListProps<Plant>> = {}) {
-  const onViewChange = vi.fn<(view: ResourceView) => void>()
+  const onViewChange = vi.fn<(view: ResourceView, change: ResourceViewChange) => void>()
   const element = (more: Partial<ResourceListProps<Plant>> = {}) => (
     <ResourceList
       label="Plants"
@@ -96,10 +96,11 @@ describe('ResourceList', () => {
     fireEvent.click(button('Height'))
     expect(head()).not.toHaveAttribute('aria-sort')
     expect(names()).toEqual(plants.map(({ name }) => name))
-    expect(onViewChange.mock.calls.map(([view]) => view)).toEqual([
-      { sort: { field: 'height', direction: 'asc' } },
-      { sort: { field: 'height', direction: 'desc' } },
-      {},
+    const change = { type: 'sort', field: 'height' }
+    expect(onViewChange.mock.calls).toEqual([
+      [{ sort: { field: 'height', direction: 'asc' } }, change],
+      [{ sort: { field: 'height', direction: 'desc' } }, change],
+      [{}, change],
     ])
   })
 
@@ -115,19 +116,23 @@ describe('ResourceList', () => {
     expect(names()).toEqual(['Fern 10', 'Fern 9'])
     expect(screen.getByRole('status')).toHaveTextContent('2 of 4')
     fireEvent.change(search(), { target: { value: '' } })
-    expect(onViewChange.mock.calls).toEqual([[{ search: 'fern' }], [{}]])
+    expect(onViewChange.mock.calls).toEqual([
+      [{ search: 'fern' }, { type: 'search' }],
+      [{}, { type: 'search' }],
+    ])
   })
 
   it('filters by several values and stays open', async () => {
     const { onViewChange } = setup()
+    const change = { type: 'filter', field: 'light' }
     await toggle('Light', 'Shade lover', 'Full sun')
     expect(names()).toEqual(['Fern 10', 'basil'])
-    expect(onViewChange).toHaveBeenLastCalledWith({ filters: { light: ['low', 'high'] } })
+    expect(onViewChange).toHaveBeenLastCalledWith({ filters: { light: ['low', 'high'] } }, change)
     expect(screen.getByRole('menuitemcheckbox', { name: 'Full sun' })).toBeChecked()
     expect(screen.getByText('Light (2)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Full sun' }))
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Shade lover' }))
-    expect(onViewChange).toHaveBeenLastCalledWith({})
+    expect(onViewChange).toHaveBeenLastCalledWith({}, change)
   })
 
   it('offers None only when a value is missing', async () => {
@@ -148,17 +153,18 @@ describe('ResourceList', () => {
     })
     expect(names()).toEqual(['Fern 10'])
     fireEvent.click(button('Clear'))
-    expect(onViewChange).toHaveBeenLastCalledWith({ sort })
+    expect(onViewChange).toHaveBeenLastCalledWith({ sort }, { type: 'clear' })
     expect(search()).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
   })
 
   it('says when nothing matches, and clears from there', () => {
-    setup({ defaultView: { search: 'cactus' }, search: false })
+    const { onViewChange } = setup({ defaultView: { search: 'cactus' }, search: false })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByText('No matches')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('0 of 4')
     fireEvent.click(button('Clear search and filters'))
+    expect(onViewChange.mock.calls).toEqual([[{}, { type: 'clear' }]])
     expect(names()).toHaveLength(4)
     expect(button('Filter Light')).toHaveFocus()
   })
@@ -190,7 +196,10 @@ describe('ResourceList', () => {
     })
     await toggle('Name', 'basil')
     expect(names()).toEqual(['basil'])
-    expect(onViewChange).toHaveBeenLastCalledWith({ filters: { toString: ['basil'] } })
+    expect(onViewChange).toHaveBeenLastCalledWith(
+      { filters: { toString: ['basil'] } },
+      { type: 'filter', field: 'toString' },
+    )
   })
 
   it('keeps a value on offer that is no longer used while the menu is open', async () => {
@@ -202,7 +211,7 @@ describe('ResourceList', () => {
   it('leaves a controlled view to its owner', () => {
     const { onViewChange, update } = setup({ view: { search: 'fern' } })
     fireEvent.change(search(), { target: { value: 'basil' } })
-    expect(onViewChange).toHaveBeenCalledWith({ search: 'basil' })
+    expect(onViewChange).toHaveBeenCalledWith({ search: 'basil' }, { type: 'search' })
     expect(names()).toEqual(['Fern 10', 'Fern 9'])
     update({ view: { search: 'basil' } })
     expect(names()).toEqual(['basil'])
@@ -471,6 +480,27 @@ describe('ResourceFilters', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-slot=resource-filters]')).toHaveFocus(),
     )
+  })
+
+  it('says what caused a change', async () => {
+    const onViewChange = vi.fn()
+    render(
+      <ResourceFilters
+        label="Plants"
+        items={plants}
+        fields={fields}
+        view={{ search: 'fern', filters: { bed: ['North'] } }}
+        onViewChange={onViewChange}
+      />,
+    )
+    fireEvent.change(search(), { target: { value: '' } })
+    fireEvent.click(button('Clear'))
+    await toggle('Bed (1)', 'North')
+    expect(onViewChange.mock.calls).toEqual([
+      [{ filters: { bed: ['North'] } }, { type: 'search' }],
+      [{}, { type: 'clear' }],
+      [{ search: 'fern' }, { type: 'filter', field: 'bed' }],
+    ])
   })
 
   it('works alone', () => {
