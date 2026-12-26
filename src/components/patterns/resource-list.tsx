@@ -88,6 +88,8 @@ function ResourceList<Item extends ResourceItem>({
   }
 
   const columns = fields.filter(({ hidden }) => !hidden)
+  // The column that takes the width that the others leave.
+  const spare = columns.find(({ width }) => width !== 'content')
   const shown = manual ? items : applyResourceView(items, fields, view)
   const narrowed = isNarrowed(fields, view)
   const pending = loading && items.length === 0
@@ -117,7 +119,7 @@ function ResourceList<Item extends ResourceItem>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {pending && <SkeletonRows columns={columns} />}
+          {pending && <SkeletonRows columns={columns} spare={spare} />}
           {failed && (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={columns.length} className="text-muted-foreground">
@@ -126,7 +128,13 @@ function ResourceList<Item extends ResourceItem>({
             </TableRow>
           )}
           {shown.map((item) => (
-            <ItemRow key={item.id} item={item} columns={columns} href={itemHref?.(item)} />
+            <ItemRow
+              key={item.id}
+              item={item}
+              columns={columns}
+              spare={spare}
+              href={itemHref?.(item)}
+            />
           ))}
         </TableBody>
       </Table>
@@ -255,35 +263,75 @@ function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) 
 interface ItemRowProps<Item> {
   item: Item
   columns: readonly ResourceField<Item>[]
+  spare: ResourceField<Item> | undefined
   href: string | undefined
 }
 
-function ItemRow<Item>({ item, columns, href }: ItemRowProps<Item>) {
+/** The box around a text that is cut or wraps. The limits are here, as cells ignore them. */
+function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) {
+  if (longText === 'wrap')
+    return cn(
+      isSpare ? 'min-w-48' : 'w-max max-w-48 sm:max-w-80',
+      'wrap-anywhere',
+      !isSpare && alignEnd && 'ml-auto',
+    )
+  return cn(
+    // The padding has room for the focus ring of a link, which would be clipped too.
+    '-mx-1 overflow-x-clip px-1 text-ellipsis whitespace-nowrap',
+    // Contained, the text does not count for the width of the table.
+    isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-50 sm:max-w-82',
+    !isSpare && alignEnd && 'ml-auto',
+  )
+}
+
+function ItemRow<Item>({ item, columns, spare, href }: ItemRowProps<Item>) {
   return (
     <TableRow>
       {columns.map((field, index) => {
         const value = <FieldValue field={field} item={item} />
-        const align = field.align === 'end' && 'text-right'
+        const isSpare = field === spare
+        const alignEnd = field.align === 'end'
         if (index > 0)
           return (
-            <TableCell key={field.id} className={cn(align)}>
-              {value}
+            <TableCell
+              key={field.id}
+              className={cn(
+                isSpare && 'w-full',
+                field.longText === 'wrap' && 'whitespace-normal',
+                alignEnd && 'text-right',
+              )}
+            >
+              {field.longText ? (
+                <div className={textBox(field.longText, isSpare, alignEnd)}>{value}</div>
+              ) : (
+                value
+              )}
             </TableCell>
           )
-        // Takes the space that the other columns leave, and is the only one to wrap.
+        const { longText = 'wrap' } = field
         return (
           <TableHead
             key={field.id}
             scope="row"
-            className={cn('h-auto w-full border-b-0 py-2 whitespace-normal', align)}
+            className={cn(
+              'h-auto',
+              isSpare && 'w-full',
+              'border-b-0 py-2 whitespace-normal',
+              alignEnd && 'text-right',
+            )}
           >
-            <div className="min-w-48 wrap-anywhere">
+            <div className={textBox(longText, isSpare, alignEnd)}>
               {href === undefined ? (
                 value
               ) : (
                 <a
                   href={href}
-                  className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
+                  className={cn(
+                    'underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3',
+                    // Cut itself, so that its focus ring ends where the visible text does.
+                    longText === 'cut' && 'block w-fit max-w-full overflow-x-clip text-ellipsis',
+                    longText === 'cut' && alignEnd && 'ml-auto',
+                  )}
                 >
                   {value}
                 </a>
@@ -296,13 +344,17 @@ function ItemRow<Item>({ item, columns, href }: ItemRowProps<Item>) {
   )
 }
 
-function SkeletonRows<Item>({ columns }: Pick<ItemRowProps<Item>, 'columns'>) {
+function SkeletonRows<Item>({ columns, spare }: Pick<ItemRowProps<Item>, 'columns' | 'spare'>) {
   return ['w-48', 'w-36', 'w-44', 'w-32', 'w-40'].map((width) => (
     <TableRow key={width} aria-hidden="true">
-      {columns.map(({ id, align }, index) => (
-        <TableCell key={id} className={cn(index === 0 && 'w-full')}>
+      {columns.map((field) => (
+        <TableCell key={field.id} className={cn(field === spare && 'w-full')}>
           <Skeleton
-            className={cn('my-0.5 h-4', index === 0 ? width : 'w-16', align === 'end' && 'ml-auto')}
+            className={cn(
+              'my-0.5 h-4',
+              field === spare ? width : 'w-16',
+              field.align === 'end' && 'ml-auto',
+            )}
           />
         </TableCell>
       ))}

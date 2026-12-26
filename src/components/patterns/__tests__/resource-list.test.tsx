@@ -82,6 +82,68 @@ describe('ResourceList', () => {
     expect(names()).toEqual(['FERN 10'])
   })
 
+  describe('long texts and widths', () => {
+    const long = 'Climbing rose '.repeat(40).trim()
+    const items = [{ id: 1, name: long, bed: long }]
+    const cells = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('tbody tr:first-child > *'))
+    const wide = () => cells().map((cell) => cell.classList.contains('w-full'))
+    const list = (
+      settings: Pick<ResourceField<Plant>, 'longText' | 'width' | 'hidden'>[],
+      props: { items: typeof items; loading?: boolean } = { items },
+    ) =>
+      render(
+        <ResourceList
+          label="Plants"
+          {...props}
+          fields={[
+            { id: 'name', label: 'Name', ...settings[0] },
+            { id: 'bed', label: 'Bed', ...settings[1] },
+            { id: 'id', label: 'Id', ...settings[2] },
+          ]}
+        />,
+      )
+
+    it('gives the title the spare width and lets only it wrap by default', () => {
+      list([])
+      expect(wide()).toEqual([true, false, false])
+      const [title, bed] = cells()
+      expect(title).toHaveClass('whitespace-normal')
+      expect(title?.firstElementChild).toHaveAttribute('class', 'min-w-48 wrap-anywhere')
+      expect(bed).toHaveClass('whitespace-nowrap')
+      expect(bed?.childElementCount).toBe(0)
+    })
+
+    const content = { width: 'content' } as const
+    it.each([
+      ['the first column that does not keep to its content', [content], [false, true, false]],
+      ['the first visible column', [{ hidden: true }], [true, false]],
+      ['a later column', [content, content], [false, false, true]],
+      ['no column when all keep to theirs', [content, content, content], [false, false, false]],
+    ])('gives the spare width to %s', (_, settings, expected) => {
+      const { unmount } = list(settings)
+      expect(wide()).toEqual(expected)
+      unmount()
+      list(settings, { items: [], loading: true })
+      expect(wide()).toEqual(expected)
+    })
+
+    it('keeps all of a text that it cuts or wraps', () => {
+      list([{ longText: 'cut' }, { longText: 'cut' }])
+      expect(screen.getByRole('rowheader', { name: long })).toHaveTextContent(long)
+      for (const cell of cells().slice(0, 2)) {
+        expect(cell).toHaveTextContent(long)
+        expect(cell.firstElementChild).toHaveClass('text-ellipsis', 'whitespace-nowrap')
+      }
+    })
+
+    it('wraps another column than the title', () => {
+      list([{}, { longText: 'wrap' }])
+      expect(cells()[1]).toHaveClass('whitespace-normal')
+      expect(cells()[1]).toHaveTextContent(long)
+    })
+  })
+
   it('sorts by a column: ascending, descending, then not', () => {
     const { onViewChange } = setup()
     const head = () => screen.getByRole('columnheader', { name: 'Height' })

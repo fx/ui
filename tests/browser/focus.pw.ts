@@ -79,7 +79,12 @@ const removeApple = (page: Page) => slot(page, 'combobox-chip-remove')
 
 const controls: Control[] = [
   tabStop('sort button of a list', (page) => button(page, 'Name'), true),
-  tabStop('link of a list', (page) => page.getByRole('table').getByRole('link')),
+  tabStop('link of a list', (page) =>
+    page.getByRole('table', { name: 'plants', exact: true }).getByRole('link'),
+  ),
+  tabStop('cut link of a list', (page) =>
+    page.getByRole('table', { name: 'cut plants' }).getByRole('link'),
+  ),
   tabStop('link of a board', (page) => slot(page, 'board').getByRole('link')),
   tabStop('link of a tree', (page) => slot(page, 'resource-tree').getByRole('link')),
   tabStop('badge', (page) => page.getByRole('link', { name: 'Badge' })),

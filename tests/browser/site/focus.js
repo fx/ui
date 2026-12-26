@@ -146,6 +146,13 @@ function Page() {
     'main',
     { className: 'flex w-3xl flex-col items-start gap-6 p-6' },
     h(ResourceList, plants),
+    h(ResourceList, {
+      ...plants,
+      label: 'cut plants',
+      search: false,
+      items: [{ id: 1, name: 'Climbing rose '.repeat(40) }],
+      fields: [{ id: 'name', label: 'Plant', longText: 'cut' }],
+    }),
     h(Board, { ...plants, laneField: 'status' }),
     h(ResourceTree, { ...plants, itemChildren: () => undefined }),
     h(Badge, { render: h('a', { href: '#badge' }) }, 'Badge'),
