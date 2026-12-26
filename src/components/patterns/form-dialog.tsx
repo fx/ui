@@ -4,6 +4,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogClose,
@@ -20,6 +21,7 @@ import {
   type FormField,
   type FormValues,
   initialValue,
+  isChangedField,
   ownValue,
   submittedValue,
 } from './form-fields'
@@ -29,6 +31,17 @@ type FormErrors<Name extends string = string> = { readonly [Key in Name]?: strin
 
 // biome-ignore lint/suspicious/noConfusingVoidType: a function without a return value fits too
 type FormResult<Fields extends readonly FormField[]> = void | FormErrors<Fields[number]['name']>
+
+/** The texts of the question before changed values are dropped. */
+interface FormDiscardLabels {
+  /** Default "Discard your changes?". */
+  title?: React.ReactNode
+  description?: React.ReactNode
+  /** Default "Discard". */
+  confirmLabel?: string
+  /** Default "Keep editing". */
+  cancelLabel?: string
+}
 
 interface FormDialogProps<Fields extends readonly FormField[]> {
   title: React.ReactNode
@@ -48,6 +61,11 @@ interface FormDialogProps<Fields extends readonly FormField[]> {
   trigger?: React.ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /**
+   * Asks before Escape, "Cancel" or the close button drops values that the user has changed. Give an
+   * object for other texts.
+   */
+  confirmDiscard?: boolean | FormDiscardLabels
   /** Shown below the fields. */
   children?: React.ReactNode
 }
@@ -76,7 +94,8 @@ function generalMessages(fields: readonly FormField[], { errors, message }: Outc
 
 /**
  * A form in a dialog. It closes when `onSubmit` succeeds, and stays open while that is pending. A
- * press outside does not close it, so that no input is lost.
+ * press outside does not close it, so that no input is lost. Escape and "Cancel" drop the input; with
+ * `confirmDiscard` they ask first.
  */
 function FormDialog<const Fields extends readonly FormField[]>({
   title,
@@ -89,22 +108,30 @@ function FormDialog<const Fields extends readonly FormField[]>({
   trigger,
   open: controlledOpen,
   onOpenChange,
+  confirmDiscard = false,
   children,
 }: FormDialogProps<Fields>) {
   const [ownOpen, setOwnOpen] = React.useState(false)
   const open = controlledOpen ?? ownOpen
   const [pending, setPending] = React.useState(false)
   const [outcome, setOutcome] = React.useState(noErrors)
+  const [asking, setAsking] = React.useState(false)
+  const hasChanges = React.useRef<() => boolean>(null)
+  const question = typeof confirmDiscard === 'object' ? confirmDiscard : {}
 
   // Every opening is a new form, also one while the last form is still fading out.
   const [opening, setOpening] = React.useState({ open, count: 0 })
   if (opening.open !== open) {
     setOpening({ open, count: opening.count + Number(open) })
+    setAsking(false)
     if (open) {
       setPending(false)
       setOutcome(noErrors)
     }
   }
+
+  // Without the option the question is gone, and must not come back with it.
+  if (asking && !confirmDiscard) setAsking(false)
 
   // The submission that is under way. Closing the dialog from outside gives it up.
   const submission = React.useRef<object>(null)
@@ -158,7 +185,9 @@ function FormDialog<const Fields extends readonly FormField[]>({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!submission.current) changeOpen(next)
+        if (submission.current) return
+        if (!next && confirmDiscard && hasChanges.current?.()) setAsking(true)
+        else changeOpen(next)
       }}
       disablePointerDismissal
     >
@@ -184,6 +213,7 @@ function FormDialog<const Fields extends readonly FormField[]>({
           fields={fields}
           defaultValues={defaultValues}
           errors={outcome.errors}
+          hasChanges={hasChanges}
           onSubmitCapture={handleSubmitCapture}
           onSubmit={submit}
         >
@@ -209,6 +239,23 @@ function FormDialog<const Fields extends readonly FormField[]>({
             </Button>
           </DialogFooter>
         </FormDialogForm>
+        {confirmDiscard && (
+          <ConfirmDialog
+            open={asking}
+            onOpenChange={setAsking}
+            title={question.title ?? 'Discard your changes?'}
+            description={question.description}
+            confirmLabel={question.confirmLabel ?? 'Discard'}
+            cancelLabel={question.cancelLabel ?? 'Keep editing'}
+            variant="destructive"
+            pending={pending}
+            onConfirm={() => {
+              // The parent can keep the form open.
+              setAsking(false)
+              changeOpen(false)
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -232,6 +279,8 @@ interface FormDialogFormProps {
   fields: readonly FormField[]
   defaultValues: Readonly<Record<string, unknown>> | undefined
   errors: Record<string, string>
+  /** Tells whether a field differs from its value at the opening. */
+  hasChanges: React.RefObject<(() => boolean) | null>
   onSubmitCapture: (event: React.FormEvent) => void
   onSubmit: (values: Record<string, unknown>) => void
   children: React.ReactNode
@@ -241,6 +290,7 @@ function FormDialogForm({
   fields,
   defaultValues,
   errors,
+  hasChanges,
   onSubmitCapture,
   onSubmit,
   children,
@@ -253,6 +303,13 @@ function FormDialogForm({
       ? customValues[field.name]
       : initialValue(field, defaults)
 
+  const root = React.useRef<HTMLDivElement>(null)
+  React.useImperativeHandle(hasChanges, () => () => {
+    const elements = root.current?.querySelectorAll('[data-slot=form-dialog-field]')
+    return fields.some((field, index) =>
+      isChangedField(field, elements?.[index], currentValue(field), initialValue(field, defaults)),
+    )
+  })
   const focused = React.useRef<{ field: Element; control: Element }>(null)
   const [submissions, setSubmissions] = React.useState(0)
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a submission has failed
@@ -263,7 +320,7 @@ function FormDialogForm({
   }, [errors, submissions])
 
   return (
-    <div data-slot="form-dialog-form" className="min-w-0">
+    <div ref={root} data-slot="form-dialog-form" className="min-w-0">
       <Form
         render={(props) => (
           <form
@@ -336,4 +393,4 @@ function FormDialogError({ messages }: { messages: readonly string[] }) {
 }
 
 export { FormDialog }
-export type { FormDialogProps, FormErrors }
+export type { FormDialogProps, FormDiscardLabels, FormErrors }

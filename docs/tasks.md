@@ -47,3 +47,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Take a date and time in a form dialog, and say at a field that its value is only half typed.
 - [x] Let a page turn patterns in Markdown text into links.
 - [x] Keep a form in a dialog that a form dialog opens apart from it, and keep the error of a field in view together with the control that has the focus.
+- [x] Offer a form dialog that asks before it drops changed values.

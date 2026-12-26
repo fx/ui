@@ -1,5 +1,11 @@
 import { assertType, describe, expectTypeOf, it } from 'vitest'
-import { FormDialog, type FormErrors, type FormField, type FormValues } from '@/index'
+import {
+  FormDialog,
+  type FormDiscardLabels,
+  type FormErrors,
+  type FormField,
+  type FormValues,
+} from '@/index'
 
 const light = [
   { value: 'low', label: 'Low' },
@@ -117,6 +123,22 @@ describe('FormDialog', () => {
     const props = { title: 'Plant', fields, onSubmit: () => {} }
     // @ts-expect-error a text, as for a date
     assertType(<FormDialog {...props} defaultValues={{ watered: new Date() }} />)
+  })
+
+  it('takes any of the texts of the question', () => {
+    const props = { title: 'Plant', fields: [], onSubmit: () => {} }
+    assertType(<FormDialog {...props} confirmDiscard />)
+    assertType(<FormDialog {...props} confirmDiscard={Math.random() > 0.5} />)
+    assertType(<FormDialog {...props} confirmDiscard={{ title: <b>Stop?</b> }} />)
+    const labels: FormDiscardLabels = {
+      title: 'Stop?',
+      description: 'It was not saved.',
+      confirmLabel: 'Stop',
+      cancelLabel: 'Go on',
+    }
+    assertType(<FormDialog {...props} confirmDiscard={labels} />)
+    // @ts-expect-error not a text of the question
+    assertType(<FormDialog {...props} confirmDiscard={{ label: 'Stop' }} />)
   })
 
   it('takes errors for its own fields, sync or async', () => {

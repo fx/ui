@@ -406,13 +406,27 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 | `checkbox` | `true` or `false`; `required` means that it must be checked | |
 | `custom` | what you pass to `onValueChange` | `render` |
 
-Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
+Every field can have a `description`, `required` and `disabled`, and all but `checkbox` and `custom` a `placeholder`. A disabled field is not checked and submits its default value. The dialog closes when `onSubmit` succeeds. It stays open if you return messages by field name, which appear at their fields, or if you throw an error, whose `message` appears above the buttons. So does a message for a field that is disabled or not in the form. While a promise is pending the dialog stays open and takes no second submission. A press outside does not close it; Escape and Cancel do, and drop the input. With `confirmDiscard` they ask first if a value has changed since the opening. Every opening starts from `defaultValues`. Without a `trigger`, control the dialog with `open` and `onOpenChange`.
 
 The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`, `required`, `invalid`, `aria-labelledby` and `aria-describedby` for your control. Put the `id` on the element that takes the focus. With several inputs, such as the two ends of a range, give each of them the `aria-describedby`, and the value of `invalid` as `aria-invalid`, because the half-typed one gets the focus. An empty text, an empty list, `null` and `undefined` count as no value for `required`. A native input in there with a half-typed value, such as a date without its year, stops the submission: the message of the browser appears at the field, `invalid` is `true` and the input gets the focus. This covers the inputs inside the element of the field, not those in a popup elsewhere in the page. An `Input` or another control of this library does the same for all of its limits, but only one such control in each `custom` field. The form does not check the other limits of a native input.
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
 When a failed submission moves the focus to a field, the dialog also shows the error of that field. In a field that is taller than the dialog, the error stays at the lower edge.
+
+With `confirmDiscard`, Escape, Cancel and the close button in the corner open a question if there is something to lose. "Keep editing" goes back to the form as it was, and only "Discard" closes it and calls `onOpenChange(false)`. Give an object for other texts:
+
+```tsx
+<FormDialog
+  title="New note"
+  trigger={<Button>New note</Button>}
+  fields={[{ name: 'text', label: 'Text', type: 'textarea' }]}
+  confirmDiscard={{ title: 'Throw the note away?', confirmLabel: 'Throw away' }}
+  onSubmit={({ text }) => addNote(text)}
+/>
+```
+
+A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 

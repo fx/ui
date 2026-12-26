@@ -1,5 +1,6 @@
 // The fields of a `FormDialog`: their types, controls and values.
 import { Field } from '@base-ui/react/field'
+import { Form } from '@base-ui/react/form'
 import * as React from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -133,16 +134,58 @@ function submittedValue({ type }: FormField, value: unknown): unknown {
   return type === 'number' ? Number(value) : value
 }
 
+/** Lists count as the same if their items are. */
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+    // Spread, as `every` skips the empty slots of a list.
+    return [...a].every((item, index) => Object.is(item, b[index]))
+  }
+  return Object.is(a, b) || (isMissing(a) && isMissing(b))
+}
+
+/** Whether the element of a field holds something else than at first, which may be half typed. */
+function isChangedField(
+  field: FormField,
+  element: Element | undefined,
+  value: unknown,
+  initial: unknown,
+): boolean {
+  if (field.disabled || !element) return false
+  // An odd email address is a value, which can have been there at first.
+  if (findHalfTyped(element).some((input) => input.value === '')) return true
+  // Base UI marks its own controls. That of a `custom` field only counts the changes.
+  return field.type === 'custom' ? !isSameValue(value, initial) : element.hasAttribute('data-dirty')
+}
+
 function messageOf(text: string) {
   return text || 'Enter a valid value'
 }
 
-/** The first control in a field that holds what cannot be a value, such as half a date. */
-function findHalfTyped(root: Element | null): HTMLInputElement | undefined {
+/** What stands beside the control of a field, and can have inputs of its own. */
+const besideControl = '[data-slot=form-dialog-field-description]'
+
+/** The inputs of the control of a field that hold what cannot be a value, such as half a date. */
+function findHalfTyped(root: Element | null): HTMLInputElement[] {
   const ownForm = root?.closest('form')
-  return [...(root?.querySelectorAll('input') ?? [])].find(
-    // An input can belong to another form through its `form` attribute.
-    ({ form, willValidate, validity }) => form === ownForm && willValidate && validity.badInput,
+  return [...(root?.querySelectorAll('input') ?? [])].filter(
+    (input) =>
+      // An input can belong to another form through its `form` attribute.
+      input.form === ownForm &&
+      input.willValidate &&
+      input.validity.badInput &&
+      !input.closest(besideControl),
+  )
+}
+
+/**
+ * Keeps the Base UI controls in here apart from the field and the form around them, which would take
+ * their values and errors for those of the field. Both are only contexts here and draw no element.
+ */
+function OutsideForm({ children }: { children: React.ReactNode }) {
+  return (
+    <Form render={({ children }) => <>{children}</>}>
+      <Field.Root render={({ children }) => <>{children}</>}>{children}</Field.Root>
+    </Form>
   )
 }
 
@@ -201,7 +244,7 @@ function FormDialogField({
           data-slot="form-dialog-field-description"
           className="text-xs text-muted-foreground wrap-anywhere"
         >
-          {description}
+          <OutsideForm>{description}</OutsideForm>
         </Field.Description>
       )}
       <Field.Error
@@ -221,7 +264,7 @@ function FormDialogField({
       disabled={disabled}
       {...(type === 'custom' && {
         validate: () => {
-          const halfTyped = findHalfTyped(root.current)
+          const [halfTyped] = findHalfTyped(root.current)
           return halfTyped ? messageOf(halfTyped.validationMessage) : null
         },
       })}
@@ -430,7 +473,7 @@ function CustomControl({
         required={required}
         onFocus={(event) => {
           const root = event.currentTarget.getRootNode() as Document | ShadowRoot
-          const halfTyped = findHalfTyped(event.currentTarget.parentElement)
+          const [halfTyped] = findHalfTyped(event.currentTarget.parentElement)
           ;(halfTyped ?? root.getElementById(id))?.focus()
         }}
         aria-hidden="true"
@@ -503,5 +546,5 @@ function InnerCheck({ field }: { field: React.RefObject<Field.Root.Actions | nul
   return null
 }
 
-export { FormDialogField, initialValue, ownValue, submittedValue }
+export { FormDialogField, initialValue, isChangedField, ownValue, submittedValue }
 export type { FormControl, FormDefaultValues, FormField, FormValue, FormValues }
