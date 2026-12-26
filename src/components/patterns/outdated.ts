@@ -16,8 +16,8 @@ function useOutdated({ items, outdated, loading, error }: OutdatedState) {
   if (sign === 'ended' && loading) setSign(undefined)
   if (sign === 'shown' && !active) {
     // The error is announced by itself.
-    const isUpdated = !loading && !outdated && !hasContent(error)
-    setSign(isUpdated ? 'ended' : undefined)
+    const isCurrent = !loading && !outdated && !hasContent(error)
+    setSign(isCurrent ? 'ended' : undefined)
   }
 
   React.useEffect(() => {
@@ -29,7 +29,7 @@ function useOutdated({ items, outdated, loading, error }: OutdatedState) {
 
   return {
     dimmed: sign === 'shown' && 'opacity-60 transition-opacity motion-reduce:transition-none',
-    message: sign && { shown: 'Showing earlier results', ended: 'Results updated' }[sign],
+    message: sign && { shown: 'Showing earlier results', ended: 'Showing current results' }[sign],
   }
 }
 

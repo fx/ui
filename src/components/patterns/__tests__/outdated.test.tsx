@@ -56,9 +56,9 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     expectSign(true, 'Showing earlier results ')
 
     rerender(draw({}))
-    expectSign(false, 'Results updated ')
+    expectSign(false, 'Showing current results ')
     pass(10_000)
-    expectSign(false, 'Results updated ')
+    expectSign(false, 'Showing current results ')
     expect(content()).toBe(element)
 
     // A fast answer clears the text, and says nothing.
@@ -100,8 +100,9 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
   it('clears the text when a plain reload starts', () => {
     const { rerender } = render(draw(old))
     pass(300)
+    // Back to the filters of the items, which are the same: the text is true for them too.
     rerender(draw({}))
-    expectSign(false, 'Results updated ')
+    expectSign(false, 'Showing current results ')
     rerender(draw({ loading: true }))
     expectSign(false)
     rerender(draw({}))

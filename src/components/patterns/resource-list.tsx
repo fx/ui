@@ -180,7 +180,12 @@ function ResourceList<Item extends ResourceItem>({
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
           {isEmpty && <span className="sr-only">Empty</span>}
-          {message && <span className="sr-only">{message} </span>}
+          {message && (
+            // Drawn anew, so that all of the text is read, not only the words that differ.
+            <span key={message} className="sr-only">
+              {message}{' '}
+            </span>
+          )}
           {showCount && (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>
       </div>
