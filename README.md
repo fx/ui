@@ -295,12 +295,15 @@ const fields: ResourceField<Plant>[] = [
 ]
 ```
 
-In a `ResourceList` the title takes the spare width and wraps, and the other columns are as wide as their content. Two settings, which the other patterns ignore, change this. `longText` cuts a long text to one line with `'cut'`, or wraps it with `'wrap'`. Outside the column with the spare width, such a text is at most `12rem` to `20rem` wide, depending on the width of the window. `width: 'content'` keeps a column to its content: the spare width goes to the first visible column without it, and if all have it, the columns share it.
+In a `ResourceList` the title takes the spare width and wraps, and the other columns are as wide as their content. Two settings, which the other patterns ignore, change this. `longText` cuts a long text to one line with `'cut'`, or wraps it with `'wrap'`. `width: 'content'` keeps a column to its content: the spare width goes to the first visible column without it, and if all have it, the columns share it.
+
+Outside the column with the spare width, a text that is cut or wraps is at most `12rem` wide. To give a long text more room, let its column have the spare width: set `width: 'content'` on the visible columns before it.
 
 ```tsx
 const fields: ResourceField<Plant>[] = [
   { id: 'id', label: 'Id', width: 'content' },
-  { id: 'name', label: 'Name', longText: 'cut' },
+  { id: 'name', label: 'Name', longText: 'cut', width: 'content' },
+  // Takes the spare width.
   { id: 'notes', label: 'Notes', longText: 'wrap' },
 ]
 ```

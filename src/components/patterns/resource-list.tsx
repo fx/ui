@@ -280,7 +280,7 @@ interface ItemRowProps<Item> {
 function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) {
   if (longText === 'wrap')
     return cn(
-      isSpare ? 'min-w-48' : 'w-max max-w-[clamp(12rem,22vw,20rem)]',
+      isSpare ? 'min-w-48' : 'w-max max-w-48',
       'wrap-anywhere',
       !isSpare && alignEnd && 'ml-auto',
     )
@@ -288,7 +288,7 @@ function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) 
     // The padding has room for the focus ring of a link, which would be clipped too.
     '-mx-1 overflow-x-clip px-1 text-ellipsis whitespace-nowrap',
     // Contained, the text does not count for the width of the table.
-    isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-[clamp(12.5rem,22vw+0.5rem,20.5rem)]',
+    isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-50',
     !isSpare && alignEnd && 'ml-auto',
   )
 }

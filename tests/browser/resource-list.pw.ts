@@ -35,9 +35,16 @@ test('keeps five columns in view beside long texts', async ({ page }) => {
     expect.soft(await overflow(page, id), id).toBe(0)
 })
 
-for (const width of [850, 1024, 1280])
-  test(`keeps five columns in view beside two long texts at ${width}px`, async ({ page }) => {
+for (const [width, panel] of [
+  [850, 850],
+  [1024, 1024],
+  [1280, 850],
+] as const)
+  test(`keeps two long texts in view in ${panel}px of a ${width}px window`, async ({ page }) => {
     await open(page, width)
+    await page.locator('#root').evaluate((root, panel) => {
+      root.style.width = `${panel}px`
+    }, panel)
     for (const id of [...lists('cut'), ...lists('wrap')].filter((id) => id.startsWith('two')))
       expect.soft(await overflow(page, id), id).toBe(0)
   })
