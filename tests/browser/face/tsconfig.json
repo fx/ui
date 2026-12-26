@@ -13,10 +13,10 @@
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "tx:ui": ["./ui/core.d.ts"],
-      "tx:ui-charts": ["./ui/charts.d.ts"],
-      "tx:ui-markdown": ["./ui/markdown.d.ts"]
+      "tx:ui": ["./types/ui.d.ts"],
+      "tx:ui-charts": ["./types/ui-charts.d.ts"],
+      "tx:ui-markdown": ["./types/ui-markdown.d.ts"]
     }
   },
-  "include": ["face.d.ts", "garden"]
+  "include": ["types", "garden"]
 }

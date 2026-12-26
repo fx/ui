@@ -1,5 +1,91 @@
 # Changelog
 
+## [2.0.0](https://github.com/fx/ui/compare/ui-v1.0.0...ui-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* the `delay` of `TooltipProvider` takes effect: remove it, or set `delayDuration={0}` on a `Tooltip`, to keep opening at once. A `PopoverAnchor` in a `Popover` moves the popover to itself: use a plain `<div>` to keep it at the trigger. `ChartTooltipContent` and `ChartLegendContent` take only `className` beside their own props. The type of `className` in the props of `Toggle`, `ToggleGroup` and `ToggleGroupItem` includes a function.
+* `Input`, `Textarea`, `SelectTrigger`, `ComboboxInput` and the outline `Toggle` have the page background instead of being transparent: add `bg-transparent` and a text colour to undo that. The default dark `--destructive-foreground` is near-black instead of near-white: if you override the dark `--destructive` with a dark colour, override its text colour too.
+* the chart components and their types moved from `@fx/ui` to `@fx/ui/charts`, and `recharts` is an optional peer dependency: install it if you use charts. The compiled code is in several files: point Tailwind at `@fx/ui/dist/*.js` instead of `@fx/ui/dist/index.js`. In the chart tooltip, `--indicator-color` replaces `--color-bg` and `--color-border`. `ComboboxAnchor`, `ComboboxTrigger`, `ComboboxTriggerProps` and `ComboboxChipRemove` are gone. `ComboboxInput` draws the box and the arrow button, whose icon and element cannot be replaced. `ComboboxChip` draws its remove button, which `removeLabel` names; the default name is "Remove" and the text of the chip. `className` on `ComboboxInput` applies to the box and is a string only, and its `ref` is typed for an input or a button. `ComboboxChips` goes inside the `ComboboxInput` of a `multiple` combobox; it is a plain `<div>` without `render`, and its `className` and `style` are no longer functions. With chips, Backspace in the empty input removes the last value, and the arrow keys move between the chips. The `combobox*Variants` functions, `useComboboxContext` and `ComboboxContextValue` are gone: use `size`, `variant` and `className`. By default, a `Combobox` compares objects by their JSON instead of by identity, which throws for a cycle or a bigint: set `isItemEqualToValue={Object.is}` to compare by identity.
+* overlays, toasts and toggles have fewer parts. `AlertDialog`, all its parts and their types are gone: use `ConfirmDialog`, or `Dialog` for other content. `ToastProvider`, `ToastViewport`, `ToastRoot`, `ToastTitle`, `ToastDescription`, `ToastClose`, `useToastManager` and the type `ToastRootProps` are gone: render `<Toaster />` once and call `toast()`. `ToggleGroup` has no `type`: use `multiple` for more than one value. Its `value`, `defaultValue` and the argument of `onValueChange` are always arrays. The group is one tab stop, and the arrow keys move between its items. `Toggle` and `ToggleGroupItem` set `data-pressed` instead of `data-state`, and `onPressedChange` gets the event details as a second argument. The parts of `ConfirmDialog` have `confirm-dialog-*` data slots, its confirm button `confirm-dialog-confirm` instead of `button`, and its content is in `confirm-dialog-body`. The children of `SheetContent` are in `sheet-body`, which scrolls instead of `sheet-content`. In a `Dialog`, `ConfirmDialog` or `Sheet` that overflows, the content takes the initial focus, unless a child has `autoFocus`: set `initialFocus` to change that.
+* `asChild` is gone. Pass the element to `render` instead: `<DialogTrigger render={<Button />}>Open</DialogTrigger>`. Buttons and triggers that render something other than a `<button>` need `nativeButton={false}`, `CollapsibleTrigger` included. `TooltipTrigger` has no such prop and needs none, and `DropdownMenuSubTrigger` needs `nativeButton` only when it renders a `<button>`. `SelectTrigger` and `DropdownMenuSubTrigger` add their icon after children passed to them, also with `render`. `Slot`, `SlotProps` and `mergeRefs` are no longer exported: use `render`, or `useRender` and `mergeProps` from Base UI. `AspectRatio` and `AspectRatioProps` are gone: use an `aspect-*` class or the CSS `aspect-ratio` property. `Menubar`, its parts and `MenubarTriggerProps` are gone: use `DropdownMenu`, or Menubar from Base UI. `ThemeProvider`, `useTheme` and `ThemeToggle` are gone: set the `dark` class on the root element, or `color-scheme` with the browser stylesheet, as the documentation shows. `Redacted`, `RedactedProps`, `getStreamerColor`, `StreamerModeProvider`, `useStreamerMode`, `StreamerModeContextValue`, `StatusOverlay` and `statusOverlayVariants` are gone and have no replacement.
+* Base UI is no longer bundled, ComboboxGroup and ComboboxLabel throw outside a Combobox, and DialogContent wraps its children in a scrolling element.
+* **button,select,toggle:** sm button/select/toggle height changes from 32px to 36px. icon-sm button size changes from 32px to 36px.
+* **theme:** the colour variables hold complete CSS colours instead of bare HSL channels. If you override one, wrap its value: `--background: hsl(0 0% 100%)` instead of `--background: 0 0% 100%`. In your own CSS, write `var(--background)` instead of `hsl(var(--background))`.
+
+### Features
+
+* add a board with cards to move between lanes ([#44](https://github.com/fx/ui/issues/44)) ([8873962](https://github.com/fx/ui/commit/8873962e92dd5de3568542c85c4c07758b5438ac))
+* add a component for Markdown ([#46](https://github.com/fx/ui/issues/46)) ([3826e44](https://github.com/fx/ui/commit/3826e445057448a9a235721d89c532857409e61e))
+* add a detail view ([#41](https://github.com/fx/ui/issues/41)) ([968c130](https://github.com/fx/ui/commit/968c130b8dad83675362955a946bee54a995eb15))
+* add a form dialog ([#42](https://github.com/fx/ui/issues/42)) ([2fea8dd](https://github.com/fx/ui/commit/2fea8ddb3e085c4e80775799964413c2e6e7c80d))
+* add a page frame and an empty state ([#39](https://github.com/fx/ui/issues/39)) ([167e3ba](https://github.com/fx/ui/commit/167e3ba4ca1e601ada65756915c05c7034641ed5))
+* add a resource list with filters and sorting ([#40](https://github.com/fx/ui/issues/40)) ([d492d2a](https://github.com/fx/ui/commit/d492d2ac9e82cbed0d034d65a709c3858e3ef73c))
+* add a timeline of comments and events ([#45](https://github.com/fx/ui/issues/45)) ([f4e6292](https://github.com/fx/ui/commit/f4e6292aff5bbe223f4bde6ac2a19c8b11186527))
+* add Badge asChild/icon-only and StatusOverlay component ([#6](https://github.com/fx/ui/issues/6)) ([2a24846](https://github.com/fx/ui/commit/2a24846a1c56b3e1f29c4ea96919fbc455911fad))
+* **browser:** follow the page's color-scheme ([#30](https://github.com/fx/ui/issues/30)) ([7dcda67](https://github.com/fx/ui/commit/7dcda67b590216f754397b4114d4ad77badacf23))
+* build browser modules with one compiled stylesheet ([#29](https://github.com/fx/ui/issues/29)) ([0d99361](https://github.com/fx/ui/commit/0d993617ef2f1eeba22596669c6e4fc324d699ce))
+* **button,select,toggle:** bump sm size from h-8 to h-9 for input alignment ([#9](https://github.com/fx/ui/issues/9)) ([52a7f48](https://github.com/fx/ui/commit/52a7f48f8117472761431f8ec32c773131495b50))
+* **cells:** draw Markdown for tx plugins ([#53](https://github.com/fx/ui/issues/53)) ([3c188ac](https://github.com/fx/ui/commit/3c188acc5f0c16c6b491fae4c16b907b76b03066))
+* **cells:** offer tables and search lists to tx plugins ([#52](https://github.com/fx/ui/issues/52)) ([a6e68ff](https://github.com/fx/ui/commit/a6e68ff267f97f841fb1ce07c7fabe30d871e18e))
+* **cells:** offer tabs, wrapped text and key hints to tx plugins ([#51](https://github.com/fx/ui/issues/51)) ([224339a](https://github.com/fx/ui/commit/224339a172c1e9773291f59a9ff4093d05194d92))
+* **combobox:** add multi-select support with chip components ([#12](https://github.com/fx/ui/issues/12)) ([e8d210e](https://github.com/fx/ui/commit/e8d210ece133b6ecc95b673231af8062d7174401))
+* **combobox:** add xs size, dropdown variant, and ComboboxSearch ([#11](https://github.com/fx/ui/issues/11)) ([c783631](https://github.com/fx/ui/commit/c78363185228d4d34398b534fb25034f1bb75bfc))
+* compose with render only and remove unused components ([#31](https://github.com/fx/ui/issues/31)) ([952c1b9](https://github.com/fx/ui/commit/952c1b94d9c6b7cf81447fce4f14298b3ff2baed))
+* generate a plain-text reference of every export ([#49](https://github.com/fx/ui/issues/49)) ([8c7ce34](https://github.com/fx/ui/commit/8c7ce34577865e13d213cb17aec5c4485406472d))
+* move charts to their own entry point and trim combobox ([#33](https://github.com/fx/ui/issues/33)) ([b623175](https://github.com/fx/ui/commit/b6231750348e6acb406aa87101728944d9791835))
+* move to @base-ui/react 1.x ([#27](https://github.com/fx/ui/issues/27)) ([df4567f](https://github.com/fx/ui/commit/df4567ffdc5008776b1b7225b98472b631f6aa85))
+* offer the browser modules as tx plugins ([#35](https://github.com/fx/ui/issues/35)) ([2cbf992](https://github.com/fx/ui/commit/2cbf99244301cd44bd7c9675a90c66357129282e))
+* simplify overlays, toasts, toggles and copy buttons ([#32](https://github.com/fx/ui/issues/32)) ([19b165e](https://github.com/fx/ui/commit/19b165e45277149b3436f6807167d3e785cb918d))
+* **slider:** add accessible scalar and range controls ([#21](https://github.com/fx/ui/issues/21)) ([042f0f1](https://github.com/fx/ui/commit/042f0f16d81d67f343438a007789e67dff878e27))
+* **styles:** register @tailwindcss/typography plugin in globals.css ([#14](https://github.com/fx/ui/issues/14)) ([a70aabe](https://github.com/fx/ui/commit/a70aabe38dcaf50b57dca9c41058619c1281deab))
+* **theme:** use oklch colors and color-space agnostic theme mappings ([#7](https://github.com/fx/ui/issues/7)) ([7821307](https://github.com/fx/ui/commit/7821307bf53d88afb7d815258cbef7313823da37))
+* **tokens:** keep design tokens as data and follow host theme colours ([#28](https://github.com/fx/ui/issues/28)) ([f671f7b](https://github.com/fx/ui/commit/f671f7bf06225f6c43e3f684354baba37102828a))
+* turn bare links in Markdown into links ([#47](https://github.com/fx/ui/issues/47)) ([b53d8bd](https://github.com/fx/ui/commit/b53d8bd20456cf8d675b7ba2789e4e4462be8782))
+* **ui:** add clipboard commands and theme controls ([#22](https://github.com/fx/ui/issues/22)) ([a481115](https://github.com/fx/ui/commit/a4811151bf3f13671a18950919692b11d87aca85))
+* **ui:** add comment thread components and identity colours ([#25](https://github.com/fx/ui/issues/25)) ([dfdd934](https://github.com/fx/ui/commit/dfdd93409181e9f1cc8ea2e9e58090710ef813cf))
+* **ui:** add component customization options ([#18](https://github.com/fx/ui/issues/18)) ([b228040](https://github.com/fx/ui/commit/b2280403bbb3a8690b7f99fb77526b6ec86925f8))
+* **ui:** add confirmation and date range controls ([#20](https://github.com/fx/ui/issues/20)) ([b74a0a5](https://github.com/fx/ui/commit/b74a0a5ae74f2197ca823bac6747c25b449a6c9d))
+
+
+### Bug Fixes
+
+* **button:** keep native button props in the emitted ButtonProps type ([#15](https://github.com/fx/ui/issues/15)) ([6aa8396](https://github.com/fx/ui/commit/6aa839680e751b85fc9f84b1f792e26904165ae7))
+* **chart:** stop the size warning when a chart is first drawn ([#55](https://github.com/fx/ui/issues/55)) ([df5b041](https://github.com/fx/ui/commit/df5b04199d2ad26d551717e1ecb472779521d0ff))
+* **date-range-fields:** fit narrow containers ([#23](https://github.com/fx/ui/issues/23)) ([92596bd](https://github.com/fx/ui/commit/92596bd1921b7273f8ad6d9050625fb50d312991))
+* **date-range-fields:** match native controls to theme ([#24](https://github.com/fx/ui/issues/24)) ([5e435a1](https://github.com/fx/ui/commit/5e435a196644a3032717cd4c3f8ab8af00ad7cd8))
+* floating components z-index above modals ([#8](https://github.com/fx/ui/issues/8)) ([057c4fc](https://github.com/fx/ui/commit/057c4fc08276f57e76782d99405bfb326de64b2d))
+* improve contrast and set text colours on controls ([#34](https://github.com/fx/ui/issues/34)) ([ea9e524](https://github.com/fx/ui/commit/ea9e524f5291c5cdaee684ac6760479118a33719))
+* keep the confirm dialog working when its error goes away ([#43](https://github.com/fx/ui/issues/43)) ([bcb13ae](https://github.com/fx/ui/commit/bcb13ae696c36ffbd0b9fc38518dcd4cd7d91190))
+* make every component prop take effect or remove it ([#50](https://github.com/fx/ui/issues/50)) ([bbb5ab8](https://github.com/fx/ui/commit/bbb5ab8d239236bd7aa4e55b98901108320ac7e1))
+* **packaging:** generate reliable consumer styles and types ([#17](https://github.com/fx/ui/issues/17)) ([f94220a](https://github.com/fx/ui/commit/f94220a9e1d0fe8428da36d1de955a9371f7743a))
+* **redacted:** use --color-* CSS variables for format-agnostic colors ([7f3e2cc](https://github.com/fx/ui/commit/7f3e2cc445768e8bb2d28fc841974564637dc79e))
+* repair submenu mouse use, prose colours and disabled chips ([#38](https://github.com/fx/ui/issues/38)) ([1fb96ba](https://github.com/fx/ui/commit/1fb96badf6743cbc7b23a1b63921324c6786b928))
+* **styles:** ship tw-animate-css as a runtime dependency ([#16](https://github.com/fx/ui/issues/16)) ([8f9d443](https://github.com/fx/ui/commit/8f9d4439046f58b019cff022f3fd26523b8c5ac2))
+* **toast:** clear pending timers when provider unmounts ([#26](https://github.com/fx/ui/issues/26)) ([21aa808](https://github.com/fx/ui/commit/21aa808a8bf1c08d87db38219300cf5701746f4d))
+* **types:** import React in the shipped declarations ([#57](https://github.com/fx/ui/issues/57)) ([5b77f39](https://github.com/fx/ui/commit/5b77f395abd6cd207d9dbed89f62d4241ccdc904))
+* **ui:** improve overlay accessibility and declarations ([#19](https://github.com/fx/ui/issues/19)) ([a182422](https://github.com/fx/ui/commit/a1824225559b59cc684bc925f839ff297ef02e85))
+
+
+### Miscellaneous
+
+* add docs structure and skip CI on docs-only changes ([#10](https://github.com/fx/ui/issues/10)) ([8e5af40](https://github.com/fx/ui/commit/8e5af4030f41ae12e7c4926c44d1f9a728c3e471))
+
+
+### Documentation
+
+* add a guide to writing a tx web face ([#56](https://github.com/fx/ui/issues/56)) ([a808016](https://github.com/fx/ui/commit/a808016bd88c50f14033a42b6374b1858a47eb0b))
+* add Tailwind v4 integration guide ([#13](https://github.com/fx/ui/issues/13)) ([e6bd2b6](https://github.com/fx/ui/commit/e6bd2b6c7a86451f0dae5535fa062cee1ed603ce))
+* add the licence and describe every component ([#48](https://github.com/fx/ui/issues/48)) ([f20f05a](https://github.com/fx/ui/commit/f20f05af37878adef31bf0098bc152b3dacba6b4))
+* **cells:** explain double clicks on lists that scroll ([#54](https://github.com/fx/ui/issues/54)) ([416427d](https://github.com/fx/ui/commit/416427dfec45654385469037cbd2b943c5696d31))
+* show how to check the types of a tx web face ([#58](https://github.com/fx/ui/issues/58)) ([f1ab31d](https://github.com/fx/ui/commit/f1ab31d538bbc93e4d118b061fbd6c33ac7e17d6))
+
+
+### Tests
+
+* run at most six browsers at once ([#37](https://github.com/fx/ui/issues/37)) ([da63cce](https://github.com/fx/ui/commit/da63ccecd4d95543ebfa256a06299f08481348d1))
+
 ## 1.0.0 (2026-03-15)
 
 
