@@ -852,7 +852,7 @@ Use `CommandBlock` for commands, and `TextBlock` for other preformatted text, su
 <TextBlock label="Plant" text={JSON.stringify(plant, null, 2)} style={{ maxHeight: '20rem' }} />
 ```
 
-Set a maximum height with `style` or a class, as above. Text that does not fit scrolls in both directions, also with the keyboard, while the label and the button stay in view.
+Set a maximum height of `6rem` or more with `style` or a class, as above. Text that does not fit scrolls in both directions, also with the keyboard, while the label and the button stay in view.
 
 ### Links in text
 

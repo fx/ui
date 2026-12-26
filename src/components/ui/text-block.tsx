@@ -11,8 +11,8 @@ type TextBlockProps = Omit<React.ComponentProps<'div'>, 'children' | 'dangerousl
 
 /**
  * Preformatted text exactly as given, such as JSON or a log, with a button beside it that copies
- * all of it. Long lines scroll. Set a maximum height with `className` or `style`: the text then
- * scrolls under the label.
+ * all of it. Long lines scroll. Set a maximum height of `6rem` or more with `style` or a class: the
+ * text then scrolls under the label.
  */
 function TextBlock({ text, label, copy, className, ...props }: TextBlockProps) {
   const labelId = React.useId()

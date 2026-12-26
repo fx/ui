@@ -36,6 +36,7 @@ function Page() {
     ]),
     h('div', { style: { display: 'grid' } }, block('in-grid', long)),
     h('div', { style: { display: 'flex' } }, block('in-row', long), h('p', null, 'Beside')),
+    block('low', { ...long, style: { maxHeight: '6rem' } }),
     h(Shrinking),
   )
 }

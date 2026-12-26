@@ -5,7 +5,7 @@ import { test } from './fixtures'
 async function open(page: Page, width: number) {
   await page.setViewportSize({ width, height: 1000 })
   await page.goto('/text-block.html')
-  await expect(page.locator('[data-slot=text-block]')).toHaveCount(11)
+  await expect(page.locator('[data-slot=text-block]')).toHaveCount(12)
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -82,13 +82,13 @@ for (const width of [320, 375, 1000]) {
 
   test(`keeps the label and the button in view at ${width}px`, async ({ page }) => {
     await open(page, width)
-    for (const id of ['tall-label', 'both-label', 'in-grid', 'in-row']) {
+    for (const id of ['tall-label', 'both-label', 'in-grid', 'in-row', 'low']) {
       const block = page.locator(`#${id}`)
       const { distance } = await measure(block, 1, 1)
       expect(distance.y).toBeGreaterThan(100)
       const box = await block.boundingBox()
       if (!box) throw new Error('No block')
-      expect(box.height, id).toBeCloseTo(320, 0)
+      expect(box.height, id).toBeCloseTo(id === 'low' ? 96 : 320, 0)
       expect(box.x + box.width, id).toBeLessThanOrEqual(width)
       for (const part of [block.getByText('Garden', { exact: true }), block.getByRole('button')]) {
         const inner = await part.boundingBox()
