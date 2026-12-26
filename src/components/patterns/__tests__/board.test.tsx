@@ -1278,6 +1278,57 @@ describe('Board whose lanes go away during a save', () => {
     expect(layout()).toEqual({ 'Half sun': ['basil', 'Fern 9'], 'Full sun': [] })
   })
 
+  describe('with the lane without a value', () => {
+    const none = (plant: Plant): Plant => ({ ...plant, light: '' as 'low' })
+    const offered = without().map((field) =>
+      field.options
+        ? { ...field, options: [...field.options, { value: '', label: 'Any' }] }
+        : field,
+    )
+
+    it.each([
+      [undefined, {}, undefined],
+      [3, { None: [] }, '0 of 3'],
+    ])('shows a card whose value was filled in where it is now (total: %s)', async (total, rest, count) => {
+      const { onMove } = deferred()
+      const laneTotal = (value: string) => (value === '' ? total : undefined)
+      const { update } = setup({ onMove, items: [none(fern10), basil, oak], laneTotal })
+      await choose('Oak', 'Half sun')
+      update({ items: [fern10, basil, oak] })
+      expect(layout()).toEqual({
+        'Shade lover': ['Fern 10'],
+        'Half sun': ['Oak'],
+        'Full sun': ['basil'],
+        ...rest,
+      })
+      expect(counts().None).toBe(count)
+    })
+
+    it('hides a card that was moved to it when it is no longer offered', async () => {
+      const { onMove, settle } = deferred()
+      const { update } = setup({ onMove, items: [basil, oak], fields: offered })
+      await choose('Oak', 'Any')
+      update({ items: [basil, oak], fields })
+      expect(layout()).toEqual({ 'Shade lover': [], 'Half sun': [], 'Full sun': ['basil'] })
+      await settle(0, 'reject')
+      expect(layout()).toEqual({ 'Shade lover': ['Oak'], 'Half sun': [], 'Full sun': ['basil'] })
+      expect(lastMessage()).toHaveTextContent(/^Oak could not be moved to Any\.$/)
+    })
+
+    it('keeps it while items have no value', async () => {
+      const { onMove } = deferred()
+      const { update } = setup({ onMove, items: [none(basil), oak], fields: offered })
+      await choose('Oak', 'Any')
+      update({ items: [none(basil), oak], fields })
+      expect(layout()).toEqual({
+        'Shade lover': [],
+        'Half sun': [],
+        'Full sun': [],
+        None: ['basil', 'Oak'],
+      })
+    })
+  })
+
   describe('with a card that has several values', () => {
     const several = (...gone: string[]) =>
       without(...gone).map((field) =>
