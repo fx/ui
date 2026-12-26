@@ -42,7 +42,7 @@ function Checkbox({
       className={mergeClassName(
         className,
         'peer flex size-4 shrink-0 items-center justify-center border border-input transition-colors outline-none',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-hidden',
         'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
         'data-[checked]:bg-primary data-[checked]:border-primary data-[checked]:text-primary-foreground',
         'data-[indeterminate]:bg-primary data-[indeterminate]:border-primary data-[indeterminate]:text-primary-foreground',

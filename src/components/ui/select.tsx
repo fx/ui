@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { portalClasses } from './overlay'
 
 const selectTriggerVariants = cva(
-  'flex w-full items-center justify-between rounded-md border border-input bg-background px-3 text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&>span]:line-clamp-1 cursor-pointer aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+  'flex w-full items-center justify-between rounded-md border border-input bg-background px-3 text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-hidden forced-colors:focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&>span]:line-clamp-1 cursor-pointer aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
   {
     variants: {
       size: {
@@ -136,7 +136,7 @@ function SelectItem({ className, children, ...props }: SelectItemProps) {
       data-slot="select-item"
       className={mergeClassName(
         className,
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       )}
       {...props}
     >

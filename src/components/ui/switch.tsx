@@ -6,7 +6,7 @@ import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
 
 const switchVariants = cva(
-  'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent shadow-xs transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[checked]:bg-primary data-[unchecked]:bg-input',
+  'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent shadow-xs transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[checked]:bg-primary data-[unchecked]:bg-input',
   {
     variants: {
       size: {

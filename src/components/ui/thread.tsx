@@ -58,7 +58,7 @@ function ThreadExpander({
       type={type}
       data-slot="thread-expander"
       className={cn(
-        'w-full cursor-pointer border border-dashed px-3 py-2 text-xs text-muted-foreground outline-none transition-colors ring-ring/50 hover:bg-muted/50 hover:text-foreground focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
+        'w-full cursor-pointer border border-dashed px-3 py-2 text-xs text-muted-foreground outline-none transition-colors ring-ring/50 hover:bg-muted/50 hover:text-foreground focus-visible:ring-[3px] focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       onClick={onExpand}

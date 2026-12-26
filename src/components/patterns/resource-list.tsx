@@ -237,7 +237,7 @@ function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) 
           className={cn(
             'flex h-10 w-full cursor-pointer items-center gap-1 px-2 transition-colors hover:bg-accent hover:text-accent-foreground',
             // Inset, because the table clips what is outside of it.
-            'outline-none ring-ring/50 ring-inset focus-visible:ring-[3px]',
+            'outline-none ring-ring/50 ring-inset focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2',
             alignEnd && 'flex-row-reverse',
           )}
         >
@@ -283,7 +283,7 @@ function ItemRow<Item>({ item, columns, href }: ItemRowProps<Item>) {
               ) : (
                 <a
                   href={href}
-                  className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]"
+                  className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:outline-hidden"
                 >
                   {value}
                 </a>
