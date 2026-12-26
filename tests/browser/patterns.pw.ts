@@ -564,6 +564,103 @@ test('edits a plant with every kind of control', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Fern/ })).toContainText('Resting')
 })
 
+const diaryFields = ['Planted', 'Watered', 'Potted', 'Cut']
+const fieldError = (page: Page) => page.locator('[data-slot=form-dialog-field-error]')
+
+/** Types all parts of an empty date and time, or date, with the keyboard. */
+async function typeMoment(page: Page, browserName: string, time = true) {
+  await page.keyboard.type('03/14/2026')
+  if (!time) return
+  // Only Firefox goes on by itself after a year and after the minutes.
+  const next = async () => browserName !== 'firefox' && (await page.keyboard.press('ArrowRight'))
+  await next()
+  await page.keyboard.type('09:30')
+  await next()
+  await page.keyboard.type('AM')
+}
+
+test('takes dates and times', async ({ page, browserName }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  await expect(field(page, 'Planted')).toBeFocused()
+  await typeMoment(page, browserName, false)
+  await field(page, 'Watered').focus()
+  await typeMoment(page, browserName)
+  await field(page, 'Potted').fill('2026-04-01T18:05')
+  await field(page, 'Cut').fill('2026-05-02T00:00')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('output')).toHaveText(
+    JSON.stringify({
+      planted: '2026-03-14',
+      watered: '2026-03-14T09:30',
+      potted: '2026-04-01T18:05',
+      cut: '2026-05-02T00:00',
+    }),
+  )
+})
+
+for (const name of diaryFields)
+  test(`says that a half-typed date is not complete: ${name}`, async ({ page, browserName }) => {
+    await page.goto('/patterns.html?times')
+    await button(page, 'New entry').click()
+    await field(page, name).focus()
+    await page.keyboard.type('03')
+    for (const submit of [() => page.keyboard.press('Enter'), () => button(page, 'Save').click()]) {
+      await submit()
+      await expect(field(page, name)).toBeFocused()
+      await expect(field(page, name)).toHaveAttribute('aria-invalid', 'true')
+      await expect(field(page, name)).toHaveAccessibleDescription(/\w/)
+      await expect(fieldError(page)).toHaveCount(1)
+      await expect(fieldError(page)).toBeVisible()
+    }
+
+    await field(page, name).blur()
+    await field(page, name).focus()
+    await typeMoment(page, browserName, name !== 'Planted')
+    await expect(fieldError(page)).toHaveCount(0)
+    await expect(field(page, name)).not.toHaveAttribute('aria-invalid', 'true')
+    // Enter in the AM/PM part submits no form in WebKit.
+    await button(page, 'Save').click()
+    await expect(page.locator('output')).toContainText(
+      `"${name.toLowerCase()}":"2026-03-14${name === 'Planted' ? '' : 'T09:30'}"`,
+    )
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+test('takes no date where a half-typed one was cleared', async ({ page }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  for (const name of diaryFields) {
+    await field(page, name).focus()
+    await page.keyboard.type('03')
+  }
+  await page.keyboard.press('Enter')
+  await expect(fieldError(page)).toHaveCount(4)
+  await expect(field(page, 'Planted')).toBeFocused()
+  for (const name of diaryFields) {
+    await field(page, name).blur()
+    await field(page, name).focus()
+    await page.keyboard.press('Backspace')
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.locator('output')).toHaveText('{"planted":"","watered":""}')
+  await expect(dialog(page)).toHaveCount(0)
+})
+
+test('shows why a control in a custom field stops the submission', async ({ page }) => {
+  await page.goto('/patterns.html?times')
+  await button(page, 'New entry').click()
+  await field(page, 'Cut').fill('2019-05-02T10:00')
+  await button(page, 'Save').click()
+  await expect(field(page, 'Cut')).toBeFocused()
+  await expect(field(page, 'Cut')).toHaveAccessibleDescription(/\w/)
+  await expect(fieldError(page)).toHaveCount(1)
+  await field(page, 'Cut').fill('2026-05-02T10:00')
+  await expect(fieldError(page)).toHaveCount(0)
+  await button(page, 'Save').click()
+  await expect(page.locator('output')).toContainText('"cut":"2026-05-02T10:00"')
+})
+
 test('shows what a submission returns, and takes the next one', async ({ page }) => {
   await page.goto('/patterns.html?plant=4')
   await button(page, 'Edit').click()

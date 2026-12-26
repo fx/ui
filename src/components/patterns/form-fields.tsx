@@ -34,6 +34,7 @@ interface FormControl {
   required: boolean
   invalid: boolean
   'aria-labelledby': string
+  /** Names the description and the error. With several inputs, give it to each of them. */
   'aria-describedby': string | undefined
 }
 
@@ -58,6 +59,18 @@ type FormField = FormFieldBase &
         pattern?: string
         min?: string
         max?: string
+      }
+    | {
+        /**
+         * The value is a local time without a zone, such as `2026-03-14T09:30`. A text with a zone,
+         * as from `toISOString()`, is not a value here: the control stays empty.
+         */
+        type: 'datetime'
+        /** Such as `2026-01-01T00:00`. */
+        min?: string
+        max?: string
+        /** In seconds, default 60. Less than that shows the seconds. */
+        step?: number | 'any'
       }
     | { type: 'textarea'; rows?: number; minLength?: number; maxLength?: number }
     | { type: 'number'; min?: number; max?: number; step?: number | 'any' }
@@ -120,6 +133,19 @@ function submittedValue({ type }: FormField, value: unknown): unknown {
   return type === 'number' ? Number(value) : value
 }
 
+function messageOf(text: string) {
+  return text || 'Enter a valid value'
+}
+
+/** The first control in a field that holds what cannot be a value, such as half a date. */
+function findHalfTyped(root: Element | null): HTMLInputElement | undefined {
+  const ownForm = root?.closest('form')
+  return [...(root?.querySelectorAll('input') ?? [])].find(
+    // An input can belong to another form through its `form` attribute.
+    ({ form, willValidate, validity }) => form === ownForm && willValidate && validity.badInput,
+  )
+}
+
 interface FormDialogFieldProps {
   field: FormField
   /** Of a `custom` field, the current value. */
@@ -131,7 +157,18 @@ interface FormDialogFieldProps {
 function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) {
   const { type, name, label, description, required, disabled = false } = field
   const id = React.useId()
-  const control = <FieldControl id={id} field={field} value={value} onValueChange={onValueChange} />
+  const root = React.useRef<HTMLDivElement>(null)
+  const [innerError, setInnerError] = React.useState('')
+  const control = (
+    <FieldControl
+      id={id}
+      field={field}
+      value={value}
+      onValueChange={onValueChange}
+      innerError={innerError}
+      onInnerError={setInnerError}
+    />
+  )
   // A native label would click the button of a select, which opens it.
   const native = type !== 'select' && type !== 'custom'
   const heading = (
@@ -166,13 +203,21 @@ function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) 
         id={`${id}-error`}
         data-slot="form-dialog-field-error"
         className="text-xs text-destructive wrap-anywhere"
+        {...(innerError && { match: true, children: innerError })}
       />
     </>
   )
   return (
     <Field.Root
+      ref={root}
       name={name}
       disabled={disabled}
+      {...(type === 'custom' && {
+        validate: () => {
+          const halfTyped = findHalfTyped(root.current)
+          return halfTyped ? messageOf(halfTyped.validationMessage) : null
+        },
+      })}
       data-slot="form-dialog-field"
       // Holds the hidden inputs in place.
       className={cn('relative min-w-0', type === 'checkbox' ? 'flex gap-2' : 'grid gap-1.5')}
@@ -196,7 +241,21 @@ function FormDialogField({ field, value, onValueChange }: FormDialogFieldProps) 
   )
 }
 
-function FieldControl({ id, field, value, onValueChange }: FormDialogFieldProps & { id: string }) {
+interface FieldControlProps extends FormDialogFieldProps {
+  id: string
+  /** Of a Base UI control in a `custom` field, or `''`. */
+  innerError: string
+  onInnerError: (message: string) => void
+}
+
+function FieldControl({
+  id,
+  field,
+  value,
+  onValueChange,
+  innerError,
+  onInnerError,
+}: FieldControlProps) {
   const { required = false, placeholder } = field
   switch (field.type) {
     case 'textarea':
@@ -253,7 +312,29 @@ function FieldControl({ id, field, value, onValueChange }: FormDialogFieldProps 
     case 'checkbox':
       return <Checkbox defaultChecked={value as boolean} required={required} />
     case 'custom':
-      return <CustomControl id={id} field={field} value={value} onValueChange={onValueChange} />
+      return (
+        <CustomControl
+          id={id}
+          field={field}
+          value={value}
+          onValueChange={onValueChange}
+          innerError={innerError}
+          onInnerError={onInnerError}
+        />
+      )
+    case 'datetime':
+      return (
+        <Input
+          type="datetime-local"
+          defaultValue={value as string}
+          required={required}
+          placeholder={placeholder}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          className="scheme-light dark:scheme-dark"
+        />
+      )
     default:
       return (
         <Input
@@ -320,17 +401,20 @@ function isMissing(value: unknown): boolean {
 
 /**
  * Base UI only knows its own controls. A hidden input stands in for any other one: it carries the
- * `required` check and the errors, and hands on the focus.
+ * `required` check, the check for half-typed values and the errors, and hands on the focus.
  */
 function CustomControl({
   id,
   field,
   value,
   onValueChange,
-}: FormDialogFieldProps & { id: string; field: Extract<FormField, { type: 'custom' }> }) {
+  innerError,
+  onInnerError,
+}: FieldControlProps & { field: Extract<FormField, { type: 'custom' }> }) {
   const { render, description, required = false, disabled = false } = field
   // Makes every change one of the hidden input too, which clears its error.
   const [changes, setChanges] = React.useState(0)
+  const inner = React.useRef<Field.Root.Actions>(null)
   return (
     <>
       <Field.Control
@@ -338,7 +422,8 @@ function CustomControl({
         required={required}
         onFocus={(event) => {
           const root = event.currentTarget.getRootNode() as Document | ShadowRoot
-          root.getElementById(id)?.focus()
+          const halfTyped = findHalfTyped(event.currentTarget.parentElement)
+          ;(halfTyped ?? root.getElementById(id))?.focus()
         }}
         aria-hidden="true"
         tabIndex={-1}
@@ -347,11 +432,12 @@ function CustomControl({
       />
       <Field.Validity>
         {({ validity }) => {
-          const invalid = validity.valid === false && !disabled
+          const ownError = validity.valid === false
+          const invalid = (ownError || innerError !== '') && !disabled
           const describedBy = [description != null && `${id}-description`, invalid && `${id}-error`]
           return (
             // Keeps a Base UI control in here apart from the hidden input.
-            <Field.Root disabled={disabled}>
+            <Field.Root disabled={disabled} actionsRef={inner}>
               {render({
                 id,
                 value,
@@ -365,12 +451,48 @@ function CustomControl({
                 'aria-labelledby': `${id}-label`,
                 'aria-describedby': describedBy.filter(Boolean).join(' ') || undefined,
               })}
+              <Field.Validity>
+                {({ validity, error }) => (
+                  <InnerError
+                    // The error of the field itself goes first.
+                    message={
+                      validity.valid === false && !ownError && !disabled ? messageOf(error) : ''
+                    }
+                    onChange={onInnerError}
+                  />
+                )}
+              </Field.Validity>
+              {innerError && <InnerCheck field={inner} />}
             </Field.Root>
           )
         }}
       </Field.Validity>
     </>
   )
+}
+
+/** Hands the error of a control in a `custom` field to that field, which shows it. */
+function InnerError({
+  message,
+  onChange,
+}: {
+  message: string
+  onChange: (message: string) => void
+}) {
+  React.useLayoutEffect(() => {
+    onChange(message)
+    return () => onChange('')
+  }, [message, onChange])
+  return null
+}
+
+/**
+ * Checks the control in a `custom` field again after every render while its error is there. Base UI
+ * keeps the error of a control that is gone or was replaced.
+ */
+function InnerCheck({ field }: { field: React.RefObject<Field.Root.Actions | null> }) {
+  React.useLayoutEffect(() => field.current?.validate())
+  return null
 }
 
 export { FormDialogField, initialValue, ownValue, submittedValue }

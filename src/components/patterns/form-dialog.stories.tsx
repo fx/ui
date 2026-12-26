@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { FormDialog, type FormDialogProps } from './form-dialog'
 import type { FormField } from './form-fields'
@@ -36,6 +37,7 @@ export const AllFields: Story = {
       { name: 'name', label: 'Name', required: true, placeholder: 'Fern' },
       { name: 'mail', label: 'Mail of the gardener', type: 'email' },
       { name: 'planted', label: 'Planted', type: 'date' },
+      { name: 'watered', label: 'Watered', type: 'datetime' },
       {
         name: 'height',
         label: 'Height (cm)',
@@ -112,6 +114,31 @@ export const FieldErrors: Story = {
       name: `There is already a plant called ${name}`,
       height: 'Too tall for the shed',
     }),
+  },
+}
+
+/** Type only the day of a date and save: the message of the browser appears at the field. */
+export const HalfTypedDates: Story = {
+  args: {
+    fields: [
+      { name: 'watered', label: 'Watered', type: 'datetime' },
+      {
+        name: 'potted',
+        label: 'Potted',
+        type: 'custom',
+        description: 'With a control of your own',
+        render: ({ value, onValueChange, invalid, ...control }) => (
+          <Input
+            {...control}
+            type="datetime-local"
+            className="scheme-light dark:scheme-dark"
+            value={typeof value === 'string' ? value : ''}
+            onValueChange={(next) => onValueChange(next)}
+            aria-invalid={invalid}
+          />
+        ),
+      },
+    ],
   },
 }
 

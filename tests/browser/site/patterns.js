@@ -7,6 +7,7 @@ import {
   DetailView,
   EmptyState,
   FormDialog,
+  Input,
   Page,
   PageSection,
   ResourceFilters,
@@ -410,6 +411,52 @@ function ToolbarScreen() {
   )
 }
 
+// Dates and times in every kind of field. Shows what it submits.
+function TimesScreen() {
+  const [submitted, setSubmitted] = useState()
+  return h(
+    Page,
+    { title: 'Diary' },
+    h(FormDialog, {
+      title: 'New entry',
+      trigger: h(Button, null, 'New entry'),
+      fields: [
+        { name: 'planted', label: 'Planted', type: 'date' },
+        { name: 'watered', label: 'Watered', type: 'datetime', min: '2020-01-01T00:00' },
+        {
+          name: 'potted',
+          label: 'Potted',
+          type: 'custom',
+          render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+            h('input', {
+              type: 'datetime-local',
+              ...control,
+              value: value ?? '',
+              onChange: (event) => onValueChange(event.target.value),
+              'aria-invalid': invalid,
+            }),
+        },
+        {
+          name: 'cut',
+          label: 'Cut',
+          type: 'custom',
+          render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+            h(Input, {
+              type: 'datetime-local',
+              ...control,
+              value: value ?? '',
+              onValueChange: (next) => onValueChange(next),
+              'aria-invalid': invalid,
+              min: '2020-01-01T00:00',
+            }),
+        },
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -433,6 +480,7 @@ function Garden() {
   }
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
+  if (address === '?times') return h(TimesScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
