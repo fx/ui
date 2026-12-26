@@ -302,9 +302,9 @@ Outside the column with the spare width, a text that is cut or wraps is at most 
 ```tsx
 const fields: ResourceField<Plant>[] = [
   { id: 'id', label: 'Id', width: 'content' },
-  { id: 'name', label: 'Name', longText: 'cut', width: 'content' },
   // Takes the spare width.
-  { id: 'notes', label: 'Notes', longText: 'wrap' },
+  { id: 'name', label: 'Name', longText: 'wrap' },
+  { id: 'bed', label: 'Bed', longText: 'cut', value: (plant) => plant.bed?.name },
 ]
 ```
 
