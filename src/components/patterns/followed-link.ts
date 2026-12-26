@@ -16,7 +16,7 @@ function followedLink(click: Click, path: readonly EventTarget[]): Element | und
 
 /**
  * The absolute address, for comparisons, with a decoded fragment: `#a%2Db` leads to the element
- * `a-b`. Undefined if it is not valid.
+ * `a-b`. What cannot be decoded stays as it is. Undefined if the address is not valid.
  */
 function comparableAddress(href: string, base: string): string | undefined {
   let address: URL
@@ -26,11 +26,14 @@ function comparableAddress(href: string, base: string): string | undefined {
     return undefined
   }
   const { href: whole, hash } = address
-  try {
-    return whole.slice(0, whole.length - hash.length) + decodeURIComponent(hash)
-  } catch {
-    return whole
-  }
+  const fragment = hash.replace(/(?:%[\da-f]{2})+/gi, (encoded) => {
+    try {
+      return decodeURIComponent(encoded)
+    } catch {
+      return encoded
+    }
+  })
+  return whole.slice(0, whole.length - hash.length) + fragment
 }
 
 export { comparableAddress, followedLink }

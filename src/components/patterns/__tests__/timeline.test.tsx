@@ -538,6 +538,8 @@ describe('A link to a comment of a Timeline that is followed again', () => {
     ['an ID with other letters', { elementId: 'größe', href: '' }, '#größe'],
     ['an ID with other letters, encoded', { elementId: 'größe', href: '' }, '#gr%C3%B6%C3%9Fe'],
     ['an encoded character', {}, '#note%2D1'],
+    ['a stray percent sign', { elementId: 'note-100%', href: '' }, '#note%2D100%'],
+    ['bytes that are no text in the href', { elementId: '', href: '#note-%FF' }, '#n%6Fte-%FF'],
     ['an encoded character in the href', { elementId: '', href: '#note%2D1' }, '#note-1'],
     ['another way to write the address', { href: '/notes/1#n' }, `${location.origin}/notes/./1#n`],
   ])('knows a link by %s', (_, more, href) => {
@@ -567,6 +569,16 @@ describe('A link to a comment of a Timeline that is followed again', () => {
     setup({ entries: nested('note-1', more) })
     foldAll()
     expect(follow(props, init)).toEqual([false, false, false])
+  })
+
+  it('knows a link beside a comment whose ID is not valid text', () => {
+    const replies = [
+      at('\ud800', { highlighted: true, href: '' }),
+      at('note-1', { highlighted: true, href: '' }),
+    ]
+    setup({ entries: [at('note', { replies })] })
+    foldAll()
+    expect(follow({ href: '#note-1' })).toEqual([true])
   })
 
   it('takes the element ID as a part of this page, whatever its base is', () => {

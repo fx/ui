@@ -325,7 +325,7 @@ function Replies({ author, replies, defaultFolded, level, foldReplies }: Replies
         ({ href, elementId }) =>
           (href && comparableAddress(href, page.baseURI) === address) ||
           (elementId &&
-            comparableAddress(`#${encodeURIComponent(elementId)}`, page.URL) === address),
+            comparableAddress(`#${elementId.replaceAll('%', '%25')}`, page.URL) === address),
       )
       // Before the browser looks for the comment to scroll to, and before a router acts.
       if (isHere) flushSync(() => setOpen(true))
