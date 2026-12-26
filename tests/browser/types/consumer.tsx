@@ -108,10 +108,13 @@ export const screen = (
       fields={fields}
       laneField="light"
       cardFields={['bed']}
-      onMove={(plant, { lane, before }) => {
+      onMove={(plant, { lane, before, from }) => {
         const texts: [string, string, string | undefined] = [plant.name, lane, before?.bed.name]
-        void texts
+        const origin: string = from
+        void [texts, origin]
       }}
+      canMove={({ bed }) => bed.name !== 'North'}
+      fixedOrder
     />
     {/* @ts-expect-error without the field of the lanes */}
     <Board label="plants" items={plants} fields={fields} />

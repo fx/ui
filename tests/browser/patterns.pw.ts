@@ -429,6 +429,51 @@ test('moves cards with the keyboard alone', async ({ page }) => {
   await expect(cards(page, 'Resting')).toHaveText([rose, 'Fern'])
 })
 
+test('moves cards between sorted lanes with the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  const lanes = page.locator('[data-slot=board-lane]')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await dragCard(page, 'Lavender', card(page, 'Fern'), 0.2)
+  await expect(landing(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+
+  // Below the cards, where the lane is marked too.
+  await dragCard(page, 'Fern', lanes.first(), 0.95)
+  await expect(landing(page)).toHaveCount(1)
+  await expect(landing(page)).toBeVisible()
+  expect(await landing(page).boundingBox()).toEqual(await lanes.first().boundingBox())
+  await page.mouse.up()
+  await expect(landing(page)).toHaveCount(0)
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil', 'Fern'])
+  await expect(count(page)).toHaveText('Fern moved to Seedling')
+  await expect(button(page, 'Move Fern')).toBeFocused()
+})
+
+test('moves a card between sorted lanes with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  await button(page, 'Move Basil').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveText(['Growing', 'Resting'])
+  await expect(page.getByRole('menuitem', { name: 'Growing' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(lastMessage(page)).toHaveText('Basil moved to Growing')
+  // Last at first, then where the page sorts it.
+  await expect(cards(page, 'Growing')).toHaveText(['Basil', 'Fern', 'Lavender', 'Moss'])
+  await expect(button(page, 'Move Basil')).toBeFocused()
+})
+
+test('does not drag a fixed card', async ({ page }) => {
+  await page.goto('/patterns.html?board=sorted')
+  await expect(button(page, 'Move Fern')).toBeVisible()
+  await expect(button(page, 'Move Moss')).toHaveCount(0)
+  await dragCard(page, 'Moss', card(page, 'Basil'), 0.2)
+  await expect(landing(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(cards(page, 'Seedling')).toHaveText(['Basil'])
+})
+
 test('puts a card back when saving fails', async ({ page }) => {
   await page.goto('/patterns.html?board')
   await button(page, 'Lock the garden').click()

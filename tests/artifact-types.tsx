@@ -46,10 +46,13 @@ const example = (
           { id: 'status', label: 'Status', options: [{ value: 'growing', label: 'Growing' }] },
         ]}
         laneField="status"
-        onMove={async (plant, { lane, before }) => {
+        onMove={async (plant, { lane, before, from }) => {
           const texts: [string, string, string | undefined] = [plant.name, lane, before?.name]
-          void texts
+          const origin: string = from
+          void [texts, origin]
         }}
+        canMove={({ status }) => status === 'growing'}
+        fixedOrder
       />
       <Timeline
         label="Notes"

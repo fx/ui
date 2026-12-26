@@ -185,10 +185,13 @@ function ListScreen({ plants, onSave, ...props }) {
   )
 }
 
-function BoardScreen({ plants, onPlantsChange, ...props }) {
+function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
   const [view, setView] = useState({})
   const [fails, setFails] = useState(false)
-  const shown = useMemo(() => applyResourceView(plants, fields, view), [plants, view])
+  const shown = useMemo(() => {
+    const sort = sorted ? { field: 'name', direction: 'asc' } : undefined
+    return applyResourceView(plants, fields, { ...view, sort })
+  }, [plants, view, sorted])
   return h(
     Page,
     {
@@ -216,6 +219,8 @@ function BoardScreen({ plants, onPlantsChange, ...props }) {
       laneField: 'status',
       cardFields: ['spot', 'height'],
       itemHref: ({ id }) => `?plant=${id}`,
+      // Sorted by name, and moss stays where it is.
+      ...(sorted && { fixedOrder: true, canMove: ({ name }) => name !== 'Moss' }),
       onMove: async (plant, { lane, before }) => {
         await new Promise((resolve) => setTimeout(resolve, 200))
         if (fails) throw new Error('The garden is locked')
@@ -647,7 +652,10 @@ function Garden() {
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const frame = { ref: page, tabIndex: -1, onNavigate }
-  if (address === '?board') return h(BoardScreen, { plants, onPlantsChange: setPlants, ...frame })
+  if (address === '?board' || address === '?board=sorted') {
+    const sorted = address === '?board=sorted'
+    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, ...frame })
+  }
   const shared = { plants, onSave, ...frame }
   return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)
 }
