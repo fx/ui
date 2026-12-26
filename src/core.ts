@@ -54,6 +54,7 @@ export {
   Timeline,
   type TimelineComment,
   type TimelineEntry,
+  type TimelineFold,
   type TimelineProps,
 } from './components/patterns/timeline'
 

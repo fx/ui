@@ -509,6 +509,67 @@ test('folds replies with the keyboard', async ({ page }) => {
   await expect(button(page, '4 replies to Grace Hopper')).toBeFocused()
 })
 
+test('opens the address of a hidden reply', async ({ page }) => {
+  await page.goto('/patterns.html?thread#note-6-7-5')
+  const reply = page.locator('#note-6-7-5')
+  await expect(reply).toBeInViewport({ ratio: 1 })
+  await expect(reply).toHaveCSS('box-shadow', /2px/)
+  // The lists that it is not in stay folded.
+  await expect(page.getByRole('button', { name: /^Show/ })).toHaveText([/^Show 18 more replies/])
+})
+
+test('reports a click on the time of a comment', async ({ page }) => {
+  await page.goto('/patterns.html?thread')
+  await expect(page.getByRole('article')).toHaveCount(6)
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }))
+  await page.locator('#note-12-12').getByRole('link').click()
+  await expect(page.locator('pre')).toHaveText('#note-12-12')
+  await expect(page.locator('#note-12-12')).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/\?thread#note-12-12$/)
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
+})
+
+test('shows the hidden middle of a list with the mouse and the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?thread')
+  const item = (id: string) => page.locator('li', { has: page.locator(`> #${id}`) })
+  const ring = (id: string) => item(id).evaluate((element) => getComputedStyle(element).boxShadow)
+  const entries = button(page, 'Show 9 more entries')
+  await entries.click()
+  await expect(entries).toHaveCount(0)
+  await expect(item('note-2')).toBeFocused()
+  expect(await ring('note-2')).not.toContain('3px')
+  await expect(item('note-2')).toHaveCSS('outline-style', 'none')
+
+  const replies = page.locator('#note-12-1').locator('xpath=../..').getByRole('button')
+  await expect(replies).toHaveAccessibleName('Show 18 more replies to Grace Hopper')
+  await replies.focus()
+  const top = () => page.evaluate(() => scrollY)
+  const before = await top()
+  await page.keyboard.press('Enter')
+  await expect(item('note-12-2')).toBeFocused()
+  await expect.poll(() => ring('note-12-2')).toContain('3px')
+  expect(await top()).toBe(before)
+  // Forced colours remove the ring.
+  await page.emulateMedia({ forcedColors: 'active' })
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
+  await expect(item('note-12-2')).toHaveCSS('outline', /solid 1px|1px solid/)
+  // The next stop is in the first reply that was hidden.
+  await page.keyboard.press('Tab')
+  const link = page.locator('#note-12-2').getByRole('link')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline', /solid 1px|1px solid/)
+})
+
+test('fits a folded thread in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?thread#note-6-7-5')
+  await expect(page.locator('#note-6-7-5')).toBeInViewport()
+  await expect(page.locator('[data-slot=thread-expander]')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  for (const text of await page.locator('[data-slot=comment], [data-slot=thread-expander]').all())
+    expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+})
+
 test('folds and unfolds a tree with the keyboard and the mouse', async ({ page }) => {
   await page.goto('/patterns.html?tree')
   const north = button(page, 'North')

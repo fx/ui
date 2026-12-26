@@ -178,6 +178,36 @@ export const DetailsAndReplies: Story = {
   },
 }
 
+/** Long lists fold in the middle. The time of a comment is a link to it. */
+export const LongThread: Story = {
+  args: {
+    foldEntries: { first: 1, last: 2 },
+    foldReplies: { first: 1, last: 2 },
+    entries: Array.from({ length: 9 }, (_, index) => {
+      const id = index + 1
+      const elementId = `note-${id}`
+      return {
+        kind: 'comment',
+        id,
+        author: index % 2 ? grace : ada,
+        time: hoursAgo(90 - 9 * index),
+        elementId,
+        href: `#${elementId}`,
+        body: `Note ${id}: the fern has ${id} new leaves.`,
+        replies: Array.from({ length: index === 8 ? 15 : 0 }, (_, reply) => ({
+          kind: 'comment',
+          id: reply + 1,
+          author: reply % 2 ? ada : grace,
+          time: hoursAgo(17 - reply),
+          elementId: `${elementId}-${reply + 1}`,
+          href: `#${elementId}-${reply + 1}`,
+          body: `I counted ${reply + 1} of them.`,
+        })),
+      }
+    }),
+  },
+}
+
 /** The form stays while the notes load. */
 export const Loading: Story = { args: { entries: [], loading: true } }
 
