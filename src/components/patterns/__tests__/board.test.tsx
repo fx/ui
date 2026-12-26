@@ -937,6 +937,30 @@ describe('Board with a fixed order', () => {
     expect(onMove).not.toHaveBeenCalled()
   })
 
+  it('marks no lane that the card has reached by itself', () => {
+    const { update } = setup({ onMove: vi.fn(), fixedOrder: true })
+    const transfer = dataTransfer()
+    drag('dragStart', card('Oak'), transfer)
+    drag('dragOver', lane('Half sun'), transfer)
+    expect(landing()).not.toBeNull()
+    update({ items: [...plants, { ...oak, light: 'medium' }] })
+    expect(landing()).toBeNull()
+    expect(card('Oak')).not.toHaveClass('opacity-50')
+  })
+
+  it('marks the lane instead of a place when the order becomes fixed during the drag', () => {
+    measureCards()
+    const { update } = setup({ onMove: vi.fn() })
+    const transfer = dataTransfer()
+    drag('dragStart', card('basil'), transfer)
+    drag('dragOver', lane('Shade lover'), transfer, 10)
+    expect(landing()?.closest('li')).toBe(card('Fern 10'))
+    update({ fixedOrder: true })
+    expect(document.querySelectorAll('[data-slot=board-landing]')).toHaveLength(1)
+    expect(landing()?.parentElement).toBe(lane('Shade lover').closest('[data-slot=board-lane]'))
+    vi.restoreAllMocks()
+  })
+
   it('fixes the cards that have no other lane to go to', async () => {
     const { onMove, settle } = deferred()
     const items = [fern10, rose]
@@ -1000,6 +1024,8 @@ describe('Board with fixed cards', () => {
       items: [...plants, { ...oak, edible: true }],
       canMove: ({ edible }) => !edible,
     })
+    expect(landing()).toBeNull()
+    expect(card('Oak')).not.toHaveClass('opacity-50')
     expect(drag('dragOver', lane('Half sun'), transfer)).toBe(true)
     expect(landing()).toBeNull()
     expect(drag('drop', lane('Half sun'), transfer)).toBe(true)

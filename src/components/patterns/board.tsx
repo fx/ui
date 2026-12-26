@@ -170,6 +170,13 @@ function Board<Item extends ResourceItem>({
     }
   }
 
+  // What to draw of the landing: the card or the rules may have changed since the last drag event.
+  const landingCard = landing && findCard(lanes, landing.item.id)
+  const canLand =
+    landingCard &&
+    findTargets(landingCard.item, landingCard.lane).some(({ value }) => value === landing.lane)
+  const sign = canLand ? { ...landing, before: fixedOrder ? null : landing.before } : null
+
   const pending = loading && items.length === 0
   const isEmpty = items.length === 0 && !loading && !hasContent(error)
   const hasMenus = pending
@@ -213,8 +220,8 @@ function Board<Item extends ResourceItem>({
               key={lane.value}
               label={lane.label}
               count={pending ? undefined : lane.items.length}
-              landsLast={!fixedOrder && landing?.lane === lane.value && !landing.before}
-              landsAnywhere={fixedOrder && landing?.lane === lane.value}
+              landsLast={!fixedOrder && sign?.lane === lane.value && !sign.before}
+              landsAnywhere={fixedOrder && sign?.lane === lane.value}
               // Both: a browser takes a drop only if the last one of them agreed.
               onDragEnter={(event) => dragOver(event, lane)}
               onDragOver={(event) => dragOver(event, lane)}
@@ -235,8 +242,8 @@ function Board<Item extends ResourceItem>({
                     focused={focused}
                     title={<FieldValue field={titleField} item={item} />}
                     href={itemHref?.(item)}
-                    isDragged={landing?.item.id === item.id}
-                    landsBefore={landing?.lane === lane.value && landing.before?.id === item.id}
+                    isDragged={sign?.item.id === item.id}
+                    landsBefore={sign?.lane === lane.value && sign.before?.id === item.id}
                     onDragStart={isMovable ? (event) => startDrag(event, item) : undefined}
                     menu={
                       isMovable && (
