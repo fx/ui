@@ -466,6 +466,12 @@ A half-typed date or number counts as a change, and going back to the first valu
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
+If the items of a `ResourceList` or `Board` can belong to an earlier view while the next ones load, such as after a change of the filters, set `outdated` too. If loading takes longer than a moment, the items are dimmed, and screen readers hear that they are earlier results, and that the results are current once `loading` and `outdated` are both `false` again, without an `error`. Change the two together:
+
+```tsx
+<ResourceList {...list} manual loading={isFetching} outdated={loadedView !== view} />
+```
+
 `LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing if `error` is `undefined`, `null`, a boolean or an empty text; an empty list still draws the alert:
 
 ```tsx
