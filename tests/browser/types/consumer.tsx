@@ -96,7 +96,15 @@ const notes: TimelineEntry[] = [
 ]
 
 export const screen = (
-  <Page title="Plants" onNavigate={(href, event) => href && event.preventDefault()}>
+  <Page
+    title="Plants"
+    areas={[
+      { label: 'Garden', href: '/', current: true },
+      { label: 'Tools', href: '/tools' },
+    ]}
+    areasLabel="Allotment"
+    onNavigate={(href, event) => href && event.preventDefault()}
+  >
     <ResourceList
       label="plants"
       items={plants}

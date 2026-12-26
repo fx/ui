@@ -15,6 +15,13 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
   /** The `h1`. */
   title: React.ReactNode
   description?: React.ReactNode
+  /**
+   * Links to the areas of the whole app, above everything else. `current` marks the area that the
+   * page belongs to.
+   */
+  areas?: readonly PageLink[]
+  /** Accessible name of the areas. Default "App". */
+  areasLabel?: string
   /** The pages above this one. */
   breadcrumbs?: readonly PageLink[]
   /** Links to the views of this page, shown like tabs. */
@@ -64,6 +71,8 @@ function clickedHref(event: React.MouseEvent<HTMLElement>): string | undefined {
 function Page({
   title,
   description,
+  areas = [],
+  areasLabel = 'App',
   breadcrumbs = [],
   navigation = [],
   navigationLabel = 'Views',
@@ -93,6 +102,7 @@ function Page({
       children: (
         <>
           <div data-slot="page-header" className="flex flex-col gap-2">
+            {areas.length > 0 && <Areas label={areasLabel} links={areas} />}
             {breadcrumbs.length > 0 && <Breadcrumbs links={breadcrumbs} />}
             <TitleRow
               title={<h1 className="text-2xl font-semibold tracking-tight">{title}</h1>}
@@ -106,6 +116,33 @@ function Page({
       ),
     },
   })
+}
+
+function Areas({ label, links }: { label: string; links: readonly PageLink[] }) {
+  return (
+    <nav aria-label={label} data-slot="page-areas" className="mb-2 border-b pb-2">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        {links.map(({ label, href, current }) => (
+          <li key={href}>
+            <a
+              href={href}
+              // An area stays current on the pages below it, so this is not "page".
+              aria-current={current ? 'true' : undefined}
+              className={cn(
+                'block py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 transition-colors',
+                current
+                  ? 'text-foreground underline decoration-2'
+                  : 'text-muted-foreground hover:text-foreground hover:underline',
+                linkFocus,
+              )}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
 }
 
 function Breadcrumbs({ links }: { links: readonly PageLink[] }) {

@@ -295,7 +295,7 @@ const fields: ResourceField<Plant>[] = [
 ]
 ```
 
-**Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
+**Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
 
