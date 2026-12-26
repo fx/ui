@@ -427,7 +427,7 @@ The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` becau
 />
 ```
 
-The first visible field is the title, and the others follow it in the row, unless they are empty. An item whose `itemChildren` are `undefined` or an empty list has no button. Each `id` is unique in the whole tree, also as text. To control what is open, use `open` and `onOpenChange`, which gets the ids of the open items, and the `item` that the user has just opened or closed. The tree is made of nested lists with ordinary buttons and links, so Tab reaches each of them. What is below a closed item is not in the page.
+The first visible field is the title, and the others follow it in the row, unless they are empty. An item whose `itemChildren` are `undefined` or an empty list has no button. Each `id` is unique in the whole tree, also as text. To control what is open, use `open` and `onOpenChange`, which gets the ids of the open items, and the `item` that the user has just opened or closed. The tree is made of nested lists with ordinary buttons and links, so Tab reaches each of them. What is below a closed item is not in the page. Every level is indented, by smaller steps where there is little room, so that a deep tree fits on a phone.
 
 To load children when their item opens, return an object from `itemChildren`: `items` once they are there, and `loading`, `error` and `onRetry`. The tree shows these states below the item, but loads nothing by itself:
 
@@ -545,7 +545,7 @@ A half-typed date or number counts as a change, and going back to the first valu
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline`, `Board` and `ResourceTree` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
 
-If the items of a `ResourceList` or `Board` can belong to an earlier view while the next ones load, such as after a change of the filters, set `outdated` too. If loading takes longer than a moment, the items are dimmed, and screen readers hear that they are earlier results, and that the results are current once `loading` and `outdated` are both `false` again, without an `error`. Change the two together:
+If the items of a `ResourceList`, `Board` or `ResourceTree` can belong to an earlier view while the next ones load, such as after a change of the filters, set `outdated` too. If loading takes longer than a moment, the items are dimmed, and screen readers hear that they are earlier results, and that the results are current once `loading` and `outdated` are both `false` again, without an `error`. Change the two together:
 
 ```tsx
 <ResourceList {...list} manual loading={isFetching} outdated={loadedView !== view} />

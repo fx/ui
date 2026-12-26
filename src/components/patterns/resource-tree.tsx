@@ -7,6 +7,7 @@ import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   entriesText,
   fieldEntries,
@@ -38,6 +39,11 @@ interface ResourceTreeProps<Item extends ResourceItem>
   label: string
   /** The outermost items. Each `id` is unique in the whole tree. */
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The items below an item. Not called for items in a closed one. */
   itemChildren: (item: Item) => ResourceTreeChildren<Item>
   /** The first visible one is the title of an item. The others follow it, unless they are empty. */
@@ -74,6 +80,7 @@ interface TreeNode<Item> {
 function ResourceTree<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   itemChildren,
   fields,
   itemHref,
@@ -91,6 +98,7 @@ function ResourceTree<Item extends ResourceItem>({
   ...props
 }: ResourceTreeProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen)
   const open = controlledOpen ?? ownOpen
   const changeOpen = (item: Item, isOpen: boolean) => {
@@ -118,8 +126,9 @@ function ResourceTree<Item extends ResourceItem>({
     >
       {/* Always there, so that a change is announced. Not atomic, to read only what is new. */}
       <output aria-atomic={false} className="sr-only">
-        {pending && 'Loading'}
-        {isEmpty && 'Empty'}
+        {pending && 'Loading '}
+        {isEmpty && 'Empty '}
+        {message && <span key={message}>{message} </span>}
         {openBranches(nodes).map(({ item, branch }) => {
           const title = entriesText(titleField, fieldEntries(titleField, item))
           return (
@@ -138,8 +147,7 @@ function ResourceTree<Item extends ResourceItem>({
           aria-label={label}
           aria-busy={loading}
           nodes={nodes}
-          level={0}
-          shared={{ titleField, details, itemHref, onOpenChange: changeOpen }}
+          shared={{ titleField, details, itemHref, onOpenChange: changeOpen, dimmed }}
         />
       )}
     </div>
@@ -179,41 +187,29 @@ function openBranches<Item>(
   )
 }
 
-/** Deeper items are not indented further, so that they stay readable on a phone. */
-const maxIndent = 4
-
 /** What every item gets. */
 interface Shared<Item extends ResourceItem> {
   titleField: ResourceField<Item>
   details: readonly ResourceField<Item>[]
   itemHref: ((item: Item) => string) | undefined
   onOpenChange: (item: Item, open: boolean) => void
-}
-
-interface LevelProps<Item extends ResourceItem> {
-  /** 0 for the outermost items. */
-  level: number
-  shared: Shared<Item>
+  /** A class for the rows, not for the lists: those also hold the errors of branches. */
+  dimmed: string | false
 }
 
 interface TreeListProps<Item extends ResourceItem>
-  extends LevelProps<Item>,
-    Pick<React.ComponentProps<'ul'>, 'aria-label' | 'aria-labelledby' | 'aria-busy'> {
+  extends Pick<React.ComponentProps<'ul'>, 'aria-label' | 'aria-labelledby' | 'aria-busy'> {
   nodes: readonly TreeNode<Item>[]
+  shared: Shared<Item>
 }
 
-function TreeList<Item extends ResourceItem>({
-  nodes,
-  level,
-  shared,
-  ...props
-}: TreeListProps<Item>) {
+function TreeList<Item extends ResourceItem>({ nodes, shared, ...props }: TreeListProps<Item>) {
   return (
     // biome-ignore lint/a11y/noRedundantRoles: Safari does not take a list without markers for one
     // biome-ignore lint/a11y/useSemanticElements: it is a list already
     <ul role="list" className="flex flex-col" {...props}>
       {nodes.map((node) => (
-        <TreeItem key={node.item.id} {...node} level={level} shared={shared} />
+        <TreeItem key={node.item.id} {...node} shared={shared} />
       ))}
     </ul>
   )
@@ -222,10 +218,9 @@ function TreeList<Item extends ResourceItem>({
 function TreeItem<Item extends ResourceItem>({
   item,
   branch,
-  level,
   shared,
-}: TreeNode<Item> & LevelProps<Item>) {
-  const { titleField, details, itemHref, onOpenChange } = shared
+}: TreeNode<Item> & { shared: Shared<Item> }) {
+  const { titleField, details, itemHref, onOpenChange, dimmed } = shared
   const titleId = React.useId()
   const title = <FieldValue field={titleField} item={item} />
 
@@ -234,7 +229,7 @@ function TreeItem<Item extends ResourceItem>({
       <div
         data-slot="resource-tree-row"
         // The padding is as wide as the button and the gap.
-        className={cn('flex items-start gap-1 py-1', !branch && 'pl-7')}
+        className={cn('flex items-start gap-1 py-1', !branch && 'ps-7', dimmed)}
       >
         {branch && (
           <Button
@@ -272,27 +267,30 @@ function TreeItem<Item extends ResourceItem>({
         </div>
       </div>
       {branch?.isOpen && (
-        <div
-          className={cn(
-            'flex flex-col',
-            // The line starts below the middle of the button.
-            level < maxIndent && 'ml-3 border-l pl-3',
-          )}
-        >
-          <LoadError error={branch.error} onRetry={branch.onRetry} className="my-1" />
-          {branch.isEmpty && (
-            <p className="py-1.5 pl-7 text-sm text-muted-foreground">Nothing here</p>
-          )}
-          {branch.pending && <SkeletonRows widths={['w-40', 'w-32']} />}
-          {branch.nodes.length > 0 && (
-            <TreeList
-              aria-labelledby={titleId}
-              aria-busy={Boolean(branch.loading)}
-              nodes={branch.nodes}
-              level={level + 1}
-              shared={shared}
-            />
-          )}
+        // In a narrow place the steps are shares of the width that is left, so that a deep tree fits.
+        <div className="grid grid-cols-[min(--spacing(6),6%)_minmax(0,1fr)]">
+          {/* As wide as a full step, for a tree that is as wide as its content: shares count as
+              nothing there. The line starts below the middle of the button. */}
+          <div aria-hidden="true" className="flex w-6 max-w-full justify-center">
+            <div className="border-l" />
+          </div>
+          <div className="flex min-w-0 flex-col">
+            <LoadError error={branch.error} onRetry={branch.onRetry} className="my-1" />
+            {branch.isEmpty && (
+              <p className={cn('py-1.5 ps-7 text-sm text-muted-foreground', dimmed)}>
+                Nothing here
+              </p>
+            )}
+            {branch.pending && <SkeletonRows widths={['w-40', 'w-32']} />}
+            {branch.nodes.length > 0 && (
+              <TreeList
+                aria-labelledby={titleId}
+                aria-busy={Boolean(branch.loading)}
+                nodes={branch.nodes}
+                shared={shared}
+              />
+            )}
+          </div>
         </div>
       )}
     </li>
@@ -321,7 +319,7 @@ function Details<Item>({ item, fields }: { item: Item; fields: readonly Resource
 
 function SkeletonRows({ widths }: { widths: readonly string[] }) {
   return (
-    <div aria-hidden="true" className="flex flex-col pl-7">
+    <div aria-hidden="true" className="flex flex-col ps-7">
       {widths.map((width) => (
         <Skeleton key={width} className={cn('my-2 h-4 max-w-full', width)} />
       ))}

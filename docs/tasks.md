@@ -58,3 +58,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Let the action beside an error set the value of its field.
 - [x] Hide a card of a board during a save when the lane that it was moved to goes away.
 - [x] Tell a link pattern what stands directly before and after its match.
+- [x] Indent every level of a tree, and dim the items of an earlier view while the next ones load.

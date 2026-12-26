@@ -278,9 +278,10 @@ test('dims outdated items in place until the next ones arrive', async ({ page })
   await page.goto('/patterns.html?outdated')
   const table = page.getByRole('table')
   const lanes = page.getByRole('group', { name: 'plants' })
+  const row = page.locator('[data-slot=resource-tree-row]').last()
   const expectSign = async (opacity: string, texts: string[]) => {
-    await expect(count(page)).toHaveText(texts)
-    for (const content of [table, lanes]) await expect(content).toHaveCSS('opacity', opacity)
+    await expect(count(page)).toHaveText([...texts, texts.at(-1) ?? ''])
+    for (const content of [table, lanes, row]) await expect(content).toHaveCSS('opacity', opacity)
   }
   const boxes = () =>
     page
@@ -560,26 +561,59 @@ test('loads a branch of a tree when it opens', async ({ page }) => {
   await expect(count(page)).toHaveText('Compost is empty')
 })
 
+/** Opens the ten levels in the first item. Returns how far each title is to the right of its parent's. */
+async function openDeepTree(page: Page, address = '?tree') {
+  await page.goto(`/patterns.html${address}`)
+  await button(page, 'North').click()
+  for (const level of [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    await page.getByRole('button', { name: new RegExp(`^Level ${level}\\b`) }).click()
+  const titles = page.getByRole('list', { name: 'North' }).getByRole('link')
+  await expect(titles).toHaveCount(10)
+  const lefts = await page
+    .getByRole('link', { name: /^(North|Level)/ })
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().left))
+  return lefts.slice(1).map((left, index) => left - (lefts[index] ?? 0))
+}
+
 test('fits a deep tree in a width of 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
-  await page.goto('/patterns.html?tree')
-  await button(page, 'North').click()
-  for (const level of [1, 2, 3, 4, 5])
-    await page.getByRole('button', { name: new RegExp(`^Level ${level}`) }).click()
-  const titles = page.getByRole('link')
-  await expect(titles).toHaveCount(10)
+  const steps = await openDeepTree(page)
+  // Smaller further in, but always to be seen.
+  expect(Math.min(...steps)).toBeGreaterThan(8)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   const rows = page.locator('[data-slot=resource-tree-row]')
   for (const row of await rows.all())
     expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  const deepest = await page.getByRole('link', { name: /^Level 10 / }).boundingBox()
+  expect(deepest?.width).toBeGreaterThan(110)
+})
 
-  const lefts = await titles.evaluateAll((all) =>
-    all.map((one) => Math.round(one.getBoundingClientRect().left)),
-  )
-  // Four levels of indentation, and then none. The last one has no button, but its place.
-  expect(new Set(lefts.slice(0, 5)).size).toBe(5)
-  expect(lefts.slice(5, 7)).toEqual([lefts[4], lefts[4]])
-  expect(lefts[9]).toBe(lefts[0])
+test('indents every level of a deep tree by the same width where there is room', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  const steps = await openDeepTree(page)
+  expect(steps.map((step) => Math.round(step))).toEqual(Array(10).fill(24))
+})
+
+test('makes room for a deep tree that is as wide as its content', async ({ page }) => {
+  const steps = await openDeepTree(page, '?tree=short')
+  expect(Math.min(...steps)).toBeGreaterThan(8)
+  for (const row of await page.locator('[data-slot=resource-tree-row]').all())
+    expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  const deepest = page.getByRole('link', { name: 'Level 10' })
+  expect(await deepest.evaluate((element) => element.getClientRects().length)).toBe(1)
+})
+
+test('indents a tree from the right in a page that reads from right to left', async ({ page }) => {
+  await openDeepTree(page, '?tree=short')
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
+  const rights = await page
+    .getByRole('link', { name: /^(North|Level)/ })
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().right))
+  const steps = rights.slice(1).map((right, index) => (rights[index] ?? 0) - right)
+  expect(steps).toHaveLength(10)
+  expect(Math.min(...steps)).toBeGreaterThan(8)
 })
 
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
