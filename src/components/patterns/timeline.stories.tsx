@@ -117,6 +117,67 @@ export const InPage: Story = {
   ),
 }
 
+/** An event with details, and comments with replies. The second one starts folded. */
+export const DetailsAndReplies: Story = {
+  args: {
+    entries: [
+      {
+        kind: 'event',
+        id: 1,
+        author: grace,
+        time: hoursAgo(75),
+        text: 'changed the bed',
+        details: (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+            <dt>Before</dt>
+            <dd>South</dd>
+            <dt>After</dt>
+            <dd className="text-foreground">North, next to the climbing rose</dd>
+          </dl>
+        ),
+      },
+      {
+        kind: 'comment',
+        id: 1,
+        author: ada,
+        time: hoursAgo(52),
+        body: 'The lower leaves turn yellow.',
+        replies: [
+          {
+            kind: 'comment',
+            id: 1,
+            author: grace,
+            time: hoursAgo(50),
+            body: 'How often do you water it?',
+            replies: [
+              { kind: 'comment', id: 1, author: ada, time: hoursAgo(49), body: 'Every day.' },
+            ],
+          },
+          {
+            kind: 'comment',
+            id: 2,
+            author: grace,
+            time: hoursAgo(48),
+            body: 'Twice a week is enough in the shade.',
+            highlighted: true,
+          },
+        ],
+      },
+      {
+        kind: 'comment',
+        id: 2,
+        author: grace,
+        time: hoursAgo(5),
+        body: 'The first frost of the year.',
+        defaultFolded: true,
+        replies: [
+          { kind: 'comment', id: 1, author: ada, time: hoursAgo(4), body: 'I covered the bed.' },
+        ],
+      },
+    ],
+  },
+}
+
 /** The form stays while the notes load. */
 export const Loading: Story = { args: { entries: [], loading: true } }
 

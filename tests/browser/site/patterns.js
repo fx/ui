@@ -348,6 +348,31 @@ function LoadingScreen() {
   )
 }
 
+// Each reply answers the one before. The last one is highlighted.
+function RepliesScreen() {
+  const reply = (level) => ({
+    kind: 'comment',
+    id: 1,
+    author: level % 2 ? grace : ada,
+    time: hoursAgo(9 - level),
+    body: `Level ${level} ${'ClimbingRose'.repeat(5)}`,
+    highlighted: level === 5,
+    replies: level < 5 ? [reply(level + 1)] : [],
+  })
+  const details = h('p', null, `From ${'ClimbingRose'.repeat(5)} to the shade`)
+  return h(
+    Page,
+    { title: 'Fern' },
+    h(Timeline, {
+      label: 'Notes',
+      entries: [
+        { kind: 'event', id: 1, author: ada, time: hoursAgo(9), text: 'moved it', details },
+        reply(0),
+      ],
+    }),
+  )
+}
+
 // Loses its first plant with every press of "d".
 function DwindlingScreen() {
   const [items, setItems] = useState(firstPlants.slice(0, 2))
@@ -409,6 +434,7 @@ function Garden() {
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?loading') return h(LoadingScreen)
+  if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)

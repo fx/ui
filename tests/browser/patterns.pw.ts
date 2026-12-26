@@ -256,6 +256,57 @@ test('wraps long words and lines of a timeline in a width of 360', async ({ page
   expect(await overflow(event)).toBe(0)
 })
 
+test('fits five levels of replies in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?replies')
+  const comments = notes(page).getByRole('article')
+  await expect(comments).toHaveCount(6)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  const texts = page.locator('[data-slot=comment-body], [data-slot=timeline-event-details]')
+  await expect(texts).toHaveCount(7)
+  for (const text of await texts.all())
+    expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
+  // The last level is not indented any further.
+  const lefts = await comments.evaluateAll((all) =>
+    all.map((one) => one.getBoundingClientRect().left),
+  )
+  expect(new Set(lefts.slice(0, 5)).size).toBe(5)
+  expect(lefts[5]).toBe(lefts[4])
+
+  // Nothing cuts off the ring, which is drawn around the comment.
+  const isClipped = await comments.last().evaluate((comment) => {
+    const { left, right, bottom } = comment.getBoundingClientRect()
+    for (let box = comment.parentElement; box; box = box.parentElement) {
+      if (getComputedStyle(box).overflowX === 'visible') continue
+      const outer = box.getBoundingClientRect()
+      if (outer.left > left - 2 || outer.right < right + 2 || outer.bottom < bottom + 2) return true
+    }
+    return false
+  })
+  expect(isClipped).toBe(false)
+})
+
+test('folds replies with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?replies')
+  const comments = notes(page).getByRole('article')
+  const toggle = button(page, '5 replies to Ada Lovelace')
+  await expect(toggle).toHaveText(/^5 replies/)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(comments).toHaveCount(6)
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(comments).toHaveCount(1)
+  await expect(page.getByText('Level 1')).toBeHidden()
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(comments).toHaveCount(6)
+  // The next stop is in the replies.
+  await page.keyboard.press('Tab')
+  await expect(button(page, '4 replies to Grace Hopper')).toBeFocused()
+})
+
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
 const card = (page: Page, name: string) =>
   page.locator('[data-slot=board-card]').filter({ has: page.getByRole('link', { name }) })
