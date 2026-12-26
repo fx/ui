@@ -534,6 +534,9 @@ describe('A link to a comment of a Timeline that is followed again', () => {
     ['an href with a query', { href: `${path}?tab=notes#n` }, `${path}?tab=notes#n`],
     ['an encoded percent sign', { elementId: 'note-100%', href: '' }, '#note-100%25'],
     ['a percent sign that encodes nothing', { elementId: 'note-100%', href: '' }, '#note-100%'],
+    ['an ID that looks encoded', { elementId: 'note%2D1', href: '' }, '#note%252D1'],
+    ['an ID with other letters', { elementId: 'größe', href: '' }, '#größe'],
+    ['an ID with other letters, encoded', { elementId: 'größe', href: '' }, '#gr%C3%B6%C3%9Fe'],
     ['an encoded character', {}, '#note%2D1'],
     ['an encoded character in the href', { elementId: '', href: '#note%2D1' }, '#note-1'],
     ['another way to write the address', { href: '/notes/1#n' }, `${location.origin}/notes/./1#n`],
@@ -545,6 +548,7 @@ describe('A link to a comment of a Timeline that is followed again', () => {
 
   it.each<[string, Partial<TimelineComment>, Record<string, string>, MouseEventInit?]>([
     ['another comment', {}, { href: '#note-1-1' }],
+    ['the decoded form of an ID', { elementId: 'note%2D1', href: '' }, { href: '#note-1' }],
     ['another page', {}, { href: '/other#note-1' }],
     ['another query before the fragment', {}, { href: '?page=2#note-1' }],
     ['another query in the href', { href: '/notes?id=1#n' }, { href: '/notes?id=2#n' }],
