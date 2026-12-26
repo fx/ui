@@ -461,6 +461,91 @@ function TimesScreen() {
   )
 }
 
+// Controls that can be half typed, with actions that set no value or a real one.
+function HalvesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const half = (name, label, type, next, Control) => ({
+    name,
+    label,
+    type,
+    ...(Control && { type: 'custom' }),
+    render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+      h(Control, {
+        type,
+        ...control,
+        value: value ?? '',
+        onChange: (event) => onValueChange(event.target.value),
+        'aria-invalid': invalid,
+      }),
+    errorAction: ({ onValueChange }) =>
+      [null, next].map((choice) =>
+        h(
+          Button,
+          { key: choice, variant: 'outline', size: 'xs', onClick: () => onValueChange(choice) },
+          `${label}: ${choice ?? 'none'}`,
+        ),
+      ),
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      fields: [
+        half('height', 'Height', 'number', 200, 'input'),
+        half('width', 'Width', 'number', 80, Input),
+        half('planted', 'Planted', 'date', '2026-03-14', 'input'),
+        half('potted', 'Potted', 'date', '2026-04-01', Input),
+        half('watered', 'Watered', 'datetime', '2026-03-14T09:30'),
+        half('cut', 'Cut', 'date', '2026-05-02'),
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// Fields with one more input in the description and in the action.
+function AsidesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const field = (name, label, render) => ({
+    name,
+    label,
+    type: render ? 'custom' : 'number',
+    render,
+    required: true,
+    description: h('input', { type: 'number', 'aria-label': `${label} in inches` }),
+    errorAction: ({ onValueChange }) => [
+      h('input', { key: 'feet', type: 'number', 'aria-label': `${label} in feet` }),
+      h(Button, { key: 'none', onClick: () => onValueChange(null) }, `No ${name}`),
+      h(Button, { key: 'some', onClick: () => onValueChange(20) }, `Usual ${name}`),
+    ],
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      fields: [
+        field('height', 'Height'),
+        field('depth', 'Depth', ({ id, value, onValueChange, ...control }) =>
+          h('input', {
+            id,
+            type: 'number',
+            'aria-labelledby': control['aria-labelledby'],
+            value: value ?? '',
+            onChange: (event) => onValueChange(event.target.value),
+          }),
+        ),
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
 // A dialog with a plain form.
 function BedDialog({ place, onAdd }) {
   const [open, setOpen] = useState(false)
@@ -510,6 +595,8 @@ function FormsScreen() {
               place: 'description',
               onAdd: (bed) => setPot.current(bed),
             }),
+            errorAction: ({ onValueChange }) =>
+              h(BedDialog, { place: 'action', onAdd: onValueChange }),
           },
           {
             name: 'pot',
@@ -531,6 +618,263 @@ function FormsScreen() {
       h(BedDialog, { place: 'children', onAdd: (bed) => setPot.current(bed) }),
     ),
     h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// An action with an input that has the name of its field.
+function Rename({ onRename }) {
+  const [draft, setDraft] = useState('')
+  return [
+    h(Input, {
+      key: 'input',
+      name: 'name',
+      'aria-label': 'Other name',
+      required: true,
+      value: draft,
+      onValueChange: setDraft,
+    }),
+    h(Button, { key: 'button', onClick: () => onRename(draft) }, 'Rename'),
+  ]
+}
+
+function RenameDialog({ onRename }) {
+  return h(
+    Dialog,
+    null,
+    h(DialogTrigger, { render: h(Button) }, 'Other name'),
+    h(
+      DialogContent,
+      null,
+      h(DialogTitle, null, 'Other name'),
+      h(
+        'form',
+        {
+          onSubmit: (event) => {
+            event.preventDefault()
+            onRename(new FormData(event.currentTarget).get('name'))
+          },
+        },
+        h(Input, { name: 'name', 'aria-label': 'Other name', required: true }),
+        h(Button, { type: 'submit' }, 'Rename'),
+      ),
+    ),
+  )
+}
+
+// A form whose first submission is refused at the name.
+function NamesScreen({ action }) {
+  const [submitted, setSubmitted] = useState([])
+  return h(
+    Page,
+    { title: 'Names' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      defaultValues: { name: 'Fern' },
+      fields: [
+        {
+          name: 'name',
+          label: 'Name',
+          errorAction: ({ onValueChange }) => h(action, { onRename: onValueChange }),
+        },
+      ],
+      onSubmit: (values) => {
+        setSubmitted((all) => [...all, values])
+        return submitted.length === 0 ? { name: 'Taken' } : undefined
+      },
+    }),
+    h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A number that an action replaces by a text, and an action that closes the dialog.
+function SwapScreen() {
+  const [submitted, setSubmitted] = useState()
+  const [open, setOpen] = useState(false)
+  const [known, setKnown] = useState(true)
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      open,
+      onOpenChange: setOpen,
+      defaultValues: { height: 300 },
+      fields: [
+        {
+          name: 'height',
+          label: 'Height',
+          ...(known && { type: 'number', max: 200 }),
+          errorAction: ({ onValueChange }) => {
+            const action = (label, handle) =>
+              h(
+                Button,
+                {
+                  onClick: () => {
+                    onValueChange(known ? 'Unknown' : '')
+                    handle()
+                  },
+                },
+                label,
+              )
+            return h(
+              'div',
+              null,
+              action('Not known', () => setKnown(false)),
+              action('Do it later', () => setOpen(false)),
+            )
+          },
+        },
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// Actions that keep a value, and one that also changes the field.
+function KeepScreen() {
+  const [submitted, setSubmitted] = useState([])
+  const [max, setMax] = useState(200)
+  const keep = (label) => ({
+    errorAction: ({ value, onValueChange }) =>
+      h(Button, { onClick: () => onValueChange(value) }, label),
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      defaultValues: { name: 'Fern', status: 'growing', height: 300 },
+      fields: [
+        { name: 'name', label: 'Name', ...keep('Keep the name') },
+        {
+          name: 'status',
+          label: 'Status',
+          type: 'select',
+          options: statuses,
+          ...keep('Keep the status'),
+        },
+        {
+          name: 'height',
+          label: 'Height',
+          type: 'number',
+          max,
+          errorAction: ({ value, onValueChange }) =>
+            h(
+              Button,
+              {
+                onClick: () => {
+                  onValueChange(value)
+                  setMax(value)
+                },
+              },
+              'Allow this height',
+            ),
+        },
+      ],
+      onSubmit: (values) => {
+        setSubmitted((all) => [...all, values])
+        return submitted.length === 0 ? { name: 'Taken', status: 'Not now' } : undefined
+      },
+    }),
+    h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A long form whose first submission is refused at every field. Each error has an action.
+function FixesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const refused = useRef(false)
+  const fix = (label, next) => ({
+    errorAction: ({ onValueChange }) =>
+      h(Button, { variant: 'outline', size: 'xs', onClick: () => onValueChange(next) }, label),
+  })
+  const fields = [
+    { name: 'name', label: 'Name', required: true, ...fix('Call it Fern', 'Fern') },
+    {
+      name: 'bed',
+      label: 'Bed',
+      type: 'custom',
+      required: true,
+      ...fix('Take bed 3', 3),
+      render: ({ id, value, onValueChange, disabled: _, required: __, invalid, ...control }) =>
+        h(
+          'div',
+          { role: 'group', ...control, 'aria-invalid': invalid, className: 'grid gap-4' },
+          Array.from({ length: 14 }, (___, index) =>
+            h(
+              Toggle,
+              {
+                key: index,
+                ...(index === 0 && { id }),
+                pressed: value === index + 1,
+                onPressedChange: () => onValueChange(index + 1),
+              },
+              `Bed ${index + 1}`,
+            ),
+          ),
+        ),
+    },
+    { name: 'height', label: 'Height', type: 'number', ...fix('Leave out the height', null) },
+    { name: 'planted', label: 'Planted', type: 'date', ...fix('Planted in March', '2026-03-14') },
+    {
+      name: 'watered',
+      label: 'Watered',
+      type: 'datetime',
+      ...fix('Watered in March', '2026-03-14T09:30'),
+    },
+    { name: 'notes', label: 'Notes', type: 'textarea', ...fix('Say it is new', 'New') },
+    {
+      name: 'status',
+      label: 'Status',
+      type: 'select',
+      options: statuses,
+      ...fix('Growing now', 'growing'),
+    },
+    {
+      name: 'tags',
+      label: 'Tags',
+      type: 'multiselect',
+      options: tags,
+      ...fix('Put it in a pot', ['pot']),
+    },
+    { name: 'edible', label: 'Edible', type: 'checkbox', ...fix('It is edible', true) },
+    {
+      name: 'gardener',
+      label: 'Gardener',
+      errorAction: ({ onValueChange }) =>
+        h(FormDialog, {
+          title: 'New gardener',
+          submitLabel: 'Add',
+          trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New gardener'),
+          fields: [{ name: 'first', label: 'First name', required: true }],
+          onSubmit: ({ first }) => onValueChange(first),
+        }),
+    },
+  ]
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields,
+      defaultValues: { height: 300 },
+      onSubmit: async (values) => {
+        if (!refused.current) {
+          refused.current = true
+          return Object.fromEntries(
+            fields.map(({ name }) => [name, `The garden cannot take this ${name} at the moment`]),
+          )
+        }
+        setSubmitted(values)
+        return undefined
+      },
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
   )
 }
 
@@ -599,8 +943,15 @@ function Garden() {
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
+  if (address === '?halves') return h(HalvesScreen)
+  if (address === '?asides') return h(AsidesScreen)
+  if (address === '?swap') return h(SwapScreen)
+  if (address === '?keep') return h(KeepScreen)
+  if (address === '?names') return h(NamesScreen, { action: Rename })
+  if (address === '?names=dialog') return h(NamesScreen, { action: RenameDialog })
   if (address === '?forms') return h(FormsScreen)
   if (address === '?refused') return h(RefusedScreen)
+  if (address === '?fixes') return h(FixesScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)

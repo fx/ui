@@ -412,7 +412,32 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
-When a failed submission moves the focus to a field, the dialog also shows the error of that field. In a field that is taller than the dialog, the error stays at the lower edge.
+An `errorAction` stands beside the error of its field, for as long as there is one. It gets the `message`, the current `value` in the type that the field submits, and `onValueChange`:
+
+```tsx
+<FormDialog
+  title="New plant"
+  fields={[
+    {
+      name: 'height',
+      label: 'Height (cm)',
+      type: 'number',
+      errorAction: ({ onValueChange }) => (
+        <Button variant="outline" size="xs" onClick={() => onValueChange(200)}>
+          Cut it to 200 cm
+        </Button>
+      ),
+    },
+  ]}
+  onSubmit={({ height }) =>
+    height !== null && height > 200 ? { height: 'Too tall for the shed' } : undefined
+  }
+/>
+```
+
+`onValueChange` works for every type of field. It sets the value, checks the field again and moves the focus to the control. The browser does not check `minLength` and `maxLength` for this value, as for a default value. An action that does something else, such as opening a dialog, keeps the focus. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. Enter in an `<input>` of the action does not submit it either. A screen reader reads only the message as the description of the control, so give the button a text that is clear without it.
+
+When a failed submission moves the focus to a field, the dialog also shows the error of that field and its action. In a field that is taller than the dialog, they stay at the lower edge.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 

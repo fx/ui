@@ -224,7 +224,9 @@ function revealError(focused: { field: Element; control: Element } | null) {
     '[data-slot=form-dialog-field-error]:not([data-ending-style])',
   )
   if (!error) return
-  error.scrollIntoView?.({ block: 'nearest' })
+  // With its action
+  const row = error.closest('[data-slot=form-dialog-field-error-row]') ?? error
+  row.scrollIntoView?.({ block: 'nearest' })
   focused?.control.scrollIntoView?.({ block: 'nearest' })
 }
 

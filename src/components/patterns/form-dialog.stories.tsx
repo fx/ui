@@ -152,6 +152,54 @@ export const ErrorBelowTallField: Story = {
   },
 }
 
+/** Save, and use the buttons beside the errors. */
+export const ErrorAction: Story = {
+  args: {
+    defaultValues: { name: 'Fern', height: 300 },
+    fields: [
+      {
+        name: 'name',
+        label: 'Name',
+        required: true,
+        errorAction: ({ value, onValueChange }) => (
+          <Button variant="outline" size="xs" onClick={() => onValueChange(`${value || 'Fern'} 2`)}>
+            Take the next free name
+          </Button>
+        ),
+      },
+      {
+        name: 'height',
+        label: 'Height (cm)',
+        type: 'number',
+        errorAction: ({ onValueChange }) => (
+          <Button variant="outline" size="xs" onClick={() => onValueChange(200)}>
+            Cut it to 200 cm
+          </Button>
+        ),
+      },
+      {
+        name: 'bed',
+        label: 'Bed',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'north', label: 'North' },
+          { value: 'pond', label: 'By the pond' },
+        ],
+        errorAction: ({ onValueChange }) => (
+          <Button variant="outline" size="xs" onClick={() => onValueChange('pond')}>
+            Plant it by the pond
+          </Button>
+        ),
+      },
+    ],
+    onSubmit: ({ name, height }) => ({
+      name: name === 'Fern' ? 'There is already a plant called Fern' : undefined,
+      height: Number(height) > 200 ? 'Too tall for the shed' : undefined,
+    }),
+  },
+}
+
 /** Type only the day of a date and save: the message of the browser appears at the field. */
 export const HalfTypedDates: Story = {
   args: {

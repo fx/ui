@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { FormDialog, type FormDialogProps } from '../form-dialog'
-import type { FormField } from '../form-fields'
+import type { FormField, FormFieldError } from '../form-fields'
 
 const light = [
   { value: 'low', label: 'Shade lover' },
@@ -59,7 +59,7 @@ async function open() {
 // Also lets a promise of onSubmit settle.
 const click = (name: string) => act(async () => void fireEvent.click(button(name)))
 const save = () => click('Save')
-// The dialog scrolls to an error a moment later.
+// Actions beside errors appear a moment after the errors.
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
 function deferred<Value>() {
@@ -483,6 +483,35 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(onSubmit).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['a plain', 'input' as const],
+    ['a Base UI', Input],
+  ])('empties %s control when an action sets no value', async (_, Control) => {
+    const errorAction = ({ onValueChange }: FormFieldError) => (
+      <Button onClick={() => onValueChange(null)}>No spot</Button>
+    )
+    const { onSubmit } = setup({ fields: [spot(Control, { errorAction })] })
+    await open()
+    const clear = stubBadInput('Not complete')
+    const input = textbox('Spot')
+    const value = Object.getOwnPropertyDescriptor(input, 'value')
+    Object.defineProperty(input, 'value', {
+      ...value,
+      set(next) {
+        clear()
+        value?.set?.call(input, next)
+      },
+    })
+    await save()
+    await settle()
+    await click('No spot')
+    expect(input).toBeValid()
+    expect(input).toHaveAccessibleDescription('Row and place')
+    expect(fieldErrors()).toHaveLength(0)
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: null })
+  })
+
   it('leaves out a disabled field', async () => {
     const { onSubmit } = setup({ fields: [spot('input', { disabled: true })] })
     await open()
@@ -506,6 +535,15 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(textbox('Spot')).toHaveAccessibleDescription('Row and place')
     await save()
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
+  })
+
+  it('leaves out an input in the description', async () => {
+    const description = <input aria-label="Length" />
+    const { onSubmit } = setup({ fields: [spot('input', { description })] })
+    await open()
+    stubBadInput('Not complete', 'Length')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
   })
 
   it('leaves out an input that belongs to another form', async () => {
@@ -635,6 +673,648 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
   })
 })
 
+describe('FormDialog actions beside an error', () => {
+  const action = vi.fn<(error: FormFieldError) => void>()
+  /** Refuses the first submission. The action sets the value `next`. */
+  async function refuse(field: FormField, next?: unknown, defaultValue?: unknown) {
+    action.mockClear()
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ a: 'Wrong' })
+    const errorAction = (error: FormFieldError) => {
+      action(error)
+      return <Button onClick={() => error.onValueChange(next)}>Fix</Button>
+    }
+    setup({
+      onSubmit,
+      fields: [{ ...field, errorAction }],
+      ...(defaultValue !== undefined && { defaultValues: { a: defaultValue as string } }),
+    })
+    await open()
+    await save()
+    await settle()
+    return onSubmit
+  }
+  const custom: FormField = {
+    name: 'a',
+    label: 'A',
+    type: 'custom',
+    render: ({ id, value, onValueChange, ...control }) => (
+      <input
+        id={id}
+        aria-label="A"
+        aria-describedby={control['aria-describedby']}
+        value={String(value ?? '')}
+        onChange={(event) => onValueChange(event.target.value)}
+      />
+    ),
+  }
+  // Not the hidden inputs
+  const control = () =>
+    screen
+      .getAllByLabelText(/^A( \*)?$/)
+      .find((element) => !element.closest('[aria-hidden]')) as HTMLElement
+
+  const baseCustom = {
+    ...custom,
+    render: ({ id, value, onValueChange, ...control }) => (
+      <Input
+        id={id}
+        type="url"
+        aria-label="A"
+        aria-describedby={control['aria-describedby']}
+        value={String(value ?? '')}
+        onValueChange={(next) => onValueChange(next)}
+      />
+    ),
+  } as FormField
+  interface Kind {
+    field?: Partial<FormField>
+    /** Makes `bad` an error of the browser. */
+    limits: Partial<FormField>
+    empty: unknown
+    bad: unknown
+    good: unknown
+    other: unknown
+  }
+  const required = { required: true }
+  const pattern = { pattern: '[A-Z].*' }
+  const kinds: Record<string, Kind> = {
+    text: { limits: pattern, empty: '', bad: 'fern', good: 'Fern', other: 'Moss' },
+    password: { limits: pattern, empty: '', bad: 'fern', good: 'Fern', other: 'Moss' },
+    email: { limits: {}, empty: '', bad: 'fern', good: 'fern@example.com', other: 'a@example.com' },
+    url: { limits: {}, empty: '', bad: 'fern', good: 'a:7', other: 'a:8' },
+    date: {
+      limits: { min: '2026-01-01' },
+      empty: '',
+      bad: '2020-01-01',
+      good: '2026-03-14',
+      other: '2026-03-15',
+    },
+    datetime: {
+      limits: { min: '2026-01-01T00:00' },
+      empty: '',
+      bad: '2020-01-01T00:00',
+      good: '2026-03-14T09:30',
+      other: '2026-03-14T09:31',
+    },
+    textarea: { limits: required, empty: '', bad: '', good: 'By the pond', other: 'By the shed' },
+    number: { limits: { max: 200 }, empty: null, bad: 300, good: 4, other: 0 },
+    select: {
+      field: { options: light },
+      limits: required,
+      empty: '',
+      bad: '',
+      good: 'low',
+      other: 'high',
+    },
+    multiselect: {
+      field: { options: tags },
+      limits: required,
+      empty: [],
+      bad: [],
+      good: ['pot'],
+      other: ['pot', 'new'],
+    },
+    checkbox: { limits: required, empty: false, bad: false, good: true, other: false },
+    custom: {
+      field: custom,
+      limits: required,
+      empty: undefined,
+      bad: undefined,
+      good: 'Pond',
+      other: 'Shed',
+    },
+    'custom, of Base UI': {
+      field: baseCustom,
+      limits: {},
+      empty: undefined,
+      bad: 'fern',
+      good: 'a:7',
+      other: 'a:8',
+    },
+  }
+
+  describe.each(Object.entries(kinds))('sets the value of a field: %s', (type, kind) => {
+    async function fix(limits: object, before: unknown, next: unknown, returned: boolean) {
+      const field = { name: 'a', label: 'A', type, ...kind.field, ...limits } as FormField
+      const onSubmit = await refuse(field, next, before)
+      expect(onSubmit).toHaveBeenCalledTimes(Number(returned))
+      if (returned) expect(control()).toHaveAccessibleDescription('Wrong')
+      else onSubmit.mockReset()
+      expect(action).toHaveBeenLastCalledWith({
+        message: returned ? 'Wrong' : expect.stringMatching(/\w/),
+        value: before,
+        onValueChange: expect.any(Function),
+      })
+      act(() => button('Fix').focus())
+      await click('Fix')
+      expect(control()).toHaveFocus()
+      onSubmit.mockClear()
+      return onSubmit
+    }
+
+    it.each<[string, unknown, unknown, boolean]>([
+      ['another after an error of the browser', kind.bad, kind.good, false],
+      ['another after a returned error', kind.good, kind.other, true],
+      ['the same after a returned error', kind.good, kind.good, true],
+      ['the same empty one after a returned error', kind.empty, kind.empty, true],
+    ])('to %s', async (_, before, next, returned) => {
+      const onSubmit = await fix(returned ? {} : kind.limits, before, next, returned)
+      expect(control()).toBeValid()
+      expect(control()).not.toHaveAccessibleDescription()
+      expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+      await save()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ a: next })
+    })
+
+    it.each<[string, unknown, boolean]>([
+      ['the same after an error of the browser', kind.bad, false],
+      ['one that is not allowed after a returned error', kind.good, true],
+    ])('to %s', async (_, before, returned) => {
+      const onSubmit = await fix(kind.limits, before, kind.bad, returned)
+      expect(control()).toHaveAccessibleDescription(/\w/)
+      expect(control()).not.toHaveAccessibleDescription('Wrong')
+      expect(button('Fix')).toBeInTheDocument()
+      await save()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+  })
+
+  describe.each([
+    ['before', (steps: () => void) => steps()],
+    ['after', (steps: () => void) => steps()],
+    ['after, in a timer,', (steps: () => void) => void setTimeout(steps)],
+  ])('changes the field %s it sets the value', (order, run) => {
+    it.each<[string, Partial<FormField>, Partial<FormField>, unknown, unknown]>([
+      ['the pattern', { pattern: '[a-z]+' }, { pattern: '[A-Z]+' }, 'Fern', 'FERN'],
+      ['the limit', { type: 'number', max: 200 }, { type: 'number', max: 400 }, 300, 300],
+      [
+        'the options',
+        { type: 'select', required: true, options: light },
+        { type: 'select', required: true, options: [...light, { value: 'none', label: 'Dark' }] },
+        '',
+        'none',
+      ],
+      ['what is required', { required: true }, { required: false }, '', ''],
+      ['a number to a text', { type: 'number', max: 200 }, {}, 300, 'Unknown'],
+      ['a text to a number', pattern, { type: 'number' }, 'fern', 4],
+      ['a text to a select', pattern, { type: 'select', options: light }, 'fern', 'low'],
+      ['a select to a text', { type: 'select', required: true, options: light }, {}, '', 'Fern'],
+      ['a text to a multiselect', pattern, { type: 'multiselect', options: tags }, 'fern', ['pot']],
+      ['a text to a checkbox', pattern, { type: 'checkbox' }, 'fern', true],
+      ['a text to a custom field', pattern, custom, 'fern', 'Pond'],
+    ])('%s', async (_, first, later, before, next) => {
+      const onSubmit = vi.fn()
+      function Plants() {
+        const [more, setMore] = useState(first)
+        const errorAction = ({ onValueChange }: FormFieldError) => {
+          const steps = [() => setMore(later), () => onValueChange(next)]
+          if (order !== 'before') steps.reverse()
+          return <Button onClick={() => run(() => void steps.map((step) => step()))}>Fix</Button>
+        }
+        return (
+          <FormDialog
+            title="New plant"
+            fields={[{ name: 'a', label: 'A', errorAction, ...more } as FormField]}
+            defaultValues={{ a: before as string }}
+            trigger={<Button>New</Button>}
+            onSubmit={onSubmit}
+          />
+        )
+      }
+      render(<Plants />)
+      await open()
+      await save()
+      await settle()
+      await click('Fix')
+      await settle()
+      expect(control()).not.toHaveAccessibleDescription()
+      expect(control()).toHaveFocus()
+      expect(onSubmit).not.toHaveBeenCalled()
+      await save()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ a: next })
+    })
+  })
+
+  describe('in a handler that does more', () => {
+    const errors = vi.spyOn(console, 'error')
+    beforeEach(() => void errors.mockClear())
+    afterEach(() => expect(errors).not.toHaveBeenCalled())
+
+    interface Page {
+      set: (value: unknown) => void
+      setFields: (fields: FormField[]) => void
+      setOpen: (open: boolean) => void
+    }
+    const plain: FormField = { name: 'a', label: 'A' }
+    const other: FormField = { name: 'b', label: 'B' }
+    /** The first submission is refused at the field `a`. */
+    async function refuseWith(handle: (page: Page) => void) {
+      const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ a: 'Wrong' })
+      function Plants() {
+        const [open, setOpen] = useState(false)
+        const errorAction = ({ onValueChange: set }: FormFieldError) => (
+          <Button onClick={() => handle({ set, setFields, setOpen })}>Fix</Button>
+        )
+        const [fields, setFields] = useState<FormField[]>(() => [{ ...plain, errorAction }, other])
+        return (
+          <FormDialog
+            title="New plant"
+            fields={fields}
+            defaultValues={{ a: 'Fern', b: 'Pond' }}
+            trigger={<Button>New</Button>}
+            open={open}
+            onOpenChange={setOpen}
+            onSubmit={onSubmit}
+          />
+        )
+      }
+      render(
+        <StrictMode>
+          <Plants />
+        </StrictMode>,
+      )
+      await open()
+      await save()
+      await settle()
+      onSubmit.mockClear()
+      return onSubmit
+    }
+
+    it.each<[string, (page: Page) => void, object]>([
+      [
+        'sets two values',
+        ({ set }) => {
+          set('Moss')
+          set('Rose')
+        },
+        { a: 'Rose', b: 'Pond' },
+      ],
+      [
+        'removes itself',
+        ({ set, setFields }) => {
+          set('Fern')
+          setFields([plain, other])
+        },
+        { a: 'Fern', b: 'Pond' },
+      ],
+      [
+        'moves the field',
+        ({ set, setFields }) => {
+          set('Moss')
+          setFields([other, plain])
+        },
+        { a: 'Moss', b: 'Pond' },
+      ],
+      [
+        'submits the form',
+        ({ set }) => {
+          set('Moss')
+          ;(textbox('A') as HTMLInputElement).form?.requestSubmit()
+        },
+        { a: 'Moss', b: 'Pond' },
+      ],
+    ])('%s', async (_, handle, values) => {
+      const onSubmit = await refuseWith(handle)
+      await click('Fix')
+      await settle()
+      if (dialog()) {
+        expect(textbox('A')).toHaveFocus()
+        expect(textbox('A')).not.toHaveAccessibleDescription()
+        expect(within(dialog() as HTMLElement).queryByText('Wrong')).not.toBeInTheDocument()
+        await save()
+      }
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(values)
+    })
+
+    it.each<[string, FormField[], object]>([
+      ['removes the field', [other], { b: 'Pond' }],
+      // It submits its default value.
+      ['disables the field', [{ ...plain, disabled: true }, other], { a: 'Fern', b: 'Pond' }],
+      // Another field, with a value of its own
+      ['renames the field', [{ ...plain, name: 'c' }, other], { c: '', b: 'Pond' }],
+    ])('%s', async (_, fields, values) => {
+      const onSubmit = await refuseWith(({ set, setFields }) => {
+        set('Moss')
+        setFields(fields)
+      })
+      await click('Fix')
+      await settle()
+      await save()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(values)
+    })
+
+    it('closes the dialog, and sets a value even later', async () => {
+      let later = () => {}
+      const onSubmit = await refuseWith(({ set, setOpen }) => {
+        set('Moss')
+        setOpen(false)
+        later = () => set('Rose')
+      })
+      await click('Fix')
+      await settle()
+      expect(dialog()).not.toBeInTheDocument()
+      act(() => later())
+      await open()
+      act(() => later())
+      expect(textbox('A')).toHaveValue('Fern')
+      await save()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ a: 'Fern', b: 'Pond' })
+    })
+
+    it('sets a value later, when the error is gone', async () => {
+      let later = () => {}
+      const onSubmit = await refuseWith(({ set }) => {
+        later = () => set('Rose')
+      })
+      await click('Fix')
+      type(textbox('A'), 'Moss')
+      act(() => later())
+      expect(textbox('A')).toHaveValue('Rose')
+      await save()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ a: 'Rose', b: 'Pond' })
+    })
+  })
+
+  it('leaves the errors of the other fields as they are', async () => {
+    setup({
+      onSubmit: () => ({ a: 'Wrong', b: 'Taken', c: 'Full' }),
+      fields: [
+        {
+          name: 'a',
+          label: 'A',
+          errorAction: ({ value, onValueChange }) => (
+            <Button onClick={() => onValueChange(value)}>Fix</Button>
+          ),
+        },
+        { name: 'b', label: 'B' },
+        { name: 'c', label: 'C' },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    type(textbox('B'), 'Moss')
+    await click('Fix')
+    expect(textbox('A')).not.toHaveAccessibleDescription()
+    expect(textbox('B')).not.toHaveAccessibleDescription()
+    expect(textbox('C')).toHaveAccessibleDescription('Full')
+  })
+
+  it('takes further input after the action', async () => {
+    const onSubmit = await refuse(
+      { name: 'a', label: 'A', type: 'multiselect', options: tags },
+      ['pot'],
+      [],
+    )
+    await click('Fix')
+    await userEvent.click(control())
+    await userEvent.click(await screen.findByRole('option', { name: 'New this year' }))
+    await userEvent.keyboard('{Escape}')
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: ['pot', 'new'] })
+  })
+
+  it('is there only while the field shows an error', async () => {
+    const onSubmit = await refuse({ name: 'a', label: 'A', required: true }, 'Fern')
+    // A message of the browser
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(action.mock.lastCall?.[0].message).toBe(
+      document.querySelector('[data-slot=form-dialog-field-error]')?.textContent,
+    )
+    expect(textbox('A')).toHaveAccessibleDescription(action.mock.lastCall?.[0].message)
+    type(textbox('A'), 'Moss')
+    expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+    await save()
+    expect(textbox('A')).toHaveAccessibleDescription('Wrong')
+    await settle()
+    await click('Fix')
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: 'Fern' })
+  })
+
+  it('can be a form dialog itself', async () => {
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ bed: 'Full' })
+    const addBed = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ name: 'Taken' })
+    setup({
+      onSubmit,
+      defaultValues: { bed: 'North' },
+      fields: [
+        {
+          name: 'bed',
+          label: 'Bed',
+          errorAction: ({ onValueChange }) => (
+            <FormDialog
+              title="New bed"
+              submitLabel="Add"
+              fields={[{ name: 'name', label: 'Name' }]}
+              trigger={<Button>New bed</Button>}
+              onSubmit={async (values) => {
+                const errors = await addBed(values)
+                if (errors) return errors
+                onValueChange(values.name)
+                return undefined
+              }}
+            />
+          ),
+        },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    await click('New bed')
+    type(textbox('Name'), 'South')
+    await click('Add')
+    // The errors of the two forms do not touch each other.
+    expect(textbox('Name')).toHaveAccessibleDescription('Taken')
+    await click('Add')
+    await settle()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'New bed' })).not.toBeInTheDocument()
+    expect(textbox('Bed')).toHaveValue('South')
+    expect(textbox('Bed')).toHaveFocus()
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ bed: 'South' })
+  })
+
+  describe('with an input that has the name of the field', () => {
+    const errors = vi.spyOn(console, 'error')
+    beforeEach(() => void errors.mockClear())
+
+    function Rename({ onRename }: { onRename: (name: string) => void }) {
+      const [draft, setDraft] = useState('')
+      return (
+        <>
+          <Input
+            name="name"
+            aria-label="Other name"
+            required
+            value={draft}
+            onValueChange={setDraft}
+          />
+          <Button onClick={() => onRename(draft)}>Rename</Button>
+        </>
+      )
+    }
+    function RenameDialog({ onRename }: { onRename: (name: string) => void }) {
+      return (
+        <Dialog>
+          <DialogTrigger render={<Button>Other name</Button>} />
+          <DialogContent>
+            <DialogTitle>Other name</DialogTitle>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                onRename(String(new FormData(event.currentTarget).get('name')))
+              }}
+            >
+              <Input name="name" aria-label="Other name" required />
+              <Button type="submit">Rename</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )
+    }
+    async function refuseName(Action: typeof Rename) {
+      const onSubmit = vi
+        .fn<NonNullable<Props['onSubmit']>>()
+        .mockResolvedValueOnce({ name: 'Taken' })
+      setup({
+        onSubmit,
+        defaultValues: { name: 'Fern' },
+        fields: [
+          {
+            name: 'name',
+            label: 'Name',
+            errorAction: ({ onValueChange }) => <Action onRename={onValueChange} />,
+          },
+        ],
+      })
+      await open()
+      await save()
+      await settle()
+      return onSubmit
+    }
+
+    it.each([
+      ['beside the error', Rename],
+      ['in a dialog', RenameDialog],
+    ])('keeps what is typed %s', async (_, Action) => {
+      const onSubmit = await refuseName(Action)
+      if (Action === RenameDialog) await click('Other name')
+      const input = textbox('Other name')
+      expect(input).not.toHaveAttribute('aria-invalid', 'true')
+      type(input, 'Moss')
+      await settle()
+      expect(textbox('Other name')).toBe(input)
+      expect(input).toHaveValue('Moss')
+      expect(document.querySelector('[data-slot=form-dialog-field-error]')).toHaveTextContent(
+        /^Taken$/,
+      )
+      await click('Rename')
+      await settle()
+      expect(dialog()).toBeInTheDocument()
+      expect(onSubmit).toHaveBeenCalledOnce()
+      expect(textbox('Name')).toHaveValue('Moss')
+      expect(textbox('Name')).toHaveFocus()
+      await save()
+      expect(onSubmit).toHaveBeenLastCalledWith({ name: 'Moss' })
+      // No warnings of React or Base UI either.
+      expect(errors).not.toHaveBeenCalled()
+    })
+
+    it('does not submit the form with Enter in an input', async () => {
+      const keys = vi.fn()
+      const press = vi.fn()
+      const onSubmit = await refuseName(({ onRename }) => (
+        <div>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: a handler of the action */}
+          <div onKeyDown={(event) => keys(event.key, event.defaultPrevented)}>
+            <Rename onRename={onRename} />
+          </div>
+          <input type="button" value="Look up" onClick={press} />
+        </div>
+      ))
+      const input = textbox('Other name')
+      await userEvent.type(input, 'Moss{Enter}')
+      await settle()
+      expect(keys).toHaveBeenLastCalledWith('Enter', false)
+      expect(onSubmit).toHaveBeenCalledOnce()
+      expect(textbox('Other name')).toBe(input)
+      expect(input).toHaveValue('Moss')
+      // Enter that chooses from an input method
+      expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true)
+
+      act(() => button('Look up').focus())
+      await userEvent.keyboard('{Enter}')
+      expect(press).toHaveBeenCalledOnce()
+      act(() => button('Rename').focus())
+      await userEvent.keyboard('{Enter}')
+      expect(textbox('Name')).toHaveValue('Moss')
+      expect(onSubmit).toHaveBeenCalledOnce()
+      await userEvent.keyboard('{Enter}')
+      expect(onSubmit).toHaveBeenCalledTimes(2)
+    })
+
+    it('submits a form in a dialog with Enter', async () => {
+      const onSubmit = await refuseName(RenameDialog)
+      await click('Other name')
+      await userEvent.type(textbox('Other name'), 'Moss{Enter}')
+      expect(textbox('Name')).toHaveValue('Moss')
+      expect(onSubmit).toHaveBeenCalledOnce()
+    })
+
+    it('is not checked with the form', async () => {
+      const onSubmit = await refuseName(Rename)
+      expect(document.querySelectorAll('form')).toHaveLength(1)
+      await save()
+      expect(onSubmit).toHaveBeenCalledTimes(2)
+      expect(onSubmit).toHaveBeenLastCalledWith({ name: 'Fern' })
+      expect(dialog()).not.toBeInTheDocument()
+    })
+
+    it('is not checked when the field itself stops the submission', async () => {
+      setup({
+        fields: [
+          {
+            name: 'name',
+            label: 'Name',
+            type: 'custom',
+            required: true,
+            render: ({ id }) => <input id={id} aria-label="Name" />,
+            errorAction: () => <Rename onRename={() => {}} />,
+          },
+        ],
+      })
+      await open()
+      await save()
+      await settle()
+      await save()
+      expect(textbox('Other name')).not.toHaveAttribute('aria-invalid', 'true')
+      expect(textbox('Name')).toHaveFocus()
+    })
+  })
+
+  it('leaves the focus alone when it does something else', async () => {
+    const help = vi.fn()
+    setup({
+      onSubmit: () => ({ name: 'Taken' }),
+      defaultValues: { name: 'Fern' },
+      fields: [
+        { name: 'name', label: 'Name', errorAction: () => <Button onClick={help}>Help</Button> },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    act(() => button('Help').focus())
+    await click('Help')
+    expect(help).toHaveBeenCalledOnce()
+    expect(button('Help')).toHaveFocus()
+  })
+})
+
 describe('FormDialog with another form in a dialog', () => {
   const add = vi.fn()
   beforeEach(() => void add.mockClear())
@@ -668,6 +1348,33 @@ describe('FormDialog with another form in a dialog', () => {
     await settle()
     expect(screen.queryByRole('dialog', { name: 'New bed' })).not.toBeInTheDocument()
   }
+
+  it('takes a value from it in an action, and is only submitted by its own button', async () => {
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ bed: 'Full' })
+    setup({
+      onSubmit,
+      defaultValues: { bed: 'North' },
+      fields: [
+        {
+          name: 'bed',
+          label: 'Bed',
+          errorAction: ({ onValueChange }) => <BedDialog onAdd={onValueChange} />,
+        },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    await addBed()
+    expect(dialog()).toBeInTheDocument()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(textbox('Bed')).toHaveValue('South')
+    expect(textbox('Bed')).toHaveFocus()
+    await save()
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onSubmit).toHaveBeenLastCalledWith({ bed: 'South' })
+    expect(dialog()).not.toBeInTheDocument()
+  })
 
   const name: FormField = { name: 'name', label: 'Name' }
   describe.each<[string, Props]>([
@@ -761,7 +1468,10 @@ describe('FormDialog errors out of sight', () => {
   /** The error comes first, so that the control with the focus is in view in the end. */
   function expectShown(name: string) {
     const [error, control] = scrolled.slice(-2)
-    expect(error?.[0]).toHaveAttribute('data-slot', 'form-dialog-field-error')
+    expect(error?.[0]).toHaveAttribute(
+      'data-slot',
+      expect.stringMatching(/^form-dialog-field-error(-row)?$/),
+    )
     expect(error?.[0].parentElement).toHaveTextContent(new RegExp(`^${name}`))
     expect(control?.[0]).toBe(textbox(name))
     for (const [, focused, options] of [error, control].flatMap((call) => (call ? [call] : []))) {
@@ -774,11 +1484,12 @@ describe('FormDialog errors out of sight', () => {
     ['of the browser', {}],
     ['that is returned', { defaultValues: { name: 'Fern', bed: 'North' } }],
   ])('shows the first error %s and its control, after the focus has moved', async (_, props) => {
+    const errorAction = () => <Button>Help</Button>
     setup({
       onSubmit: async () => ({ name: 'Taken', bed: 'Full' }),
       fields: [
         { name: 'spot', label: 'Spot' },
-        { name: 'name', label: 'Name', required: true },
+        { name: 'name', label: 'Name', required: true, errorAction },
         { name: 'bed', label: 'Bed', required: true },
       ],
       ...props,
@@ -790,6 +1501,7 @@ describe('FormDialog errors out of sight', () => {
     await save()
     await settle()
     expectShown('Name')
+    expect(scrolled.at(-2)?.[0]).toContainElement(button('Help'))
 
     scrolled.length = 0
     act(() => textbox('Bed').focus())
