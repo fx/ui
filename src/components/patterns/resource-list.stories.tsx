@@ -51,6 +51,35 @@ export const Failed: Story = {
   args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
 }
 
+/** Sort by a column: loading fails, and the column headers stay to choose another one. */
+export const FailedSort: Story = {
+  render: (args) => {
+    const [view, setView] = useState<ResourceView>({})
+    const [load, setLoad] = useState<'done' | 'failing' | 'failed' | 'retrying'>('done')
+    const loading = load === 'failing' || load === 'retrying'
+    useEffect(() => {
+      if (!loading) return
+      const timer = setTimeout(() => setLoad(load === 'failing' ? 'failed' : 'done'), 1000)
+      return () => clearTimeout(timer)
+    }, [load, loading])
+    return (
+      <ResourceList
+        {...args}
+        manual
+        items={load === 'done' ? applyResourceView(plants, plantFields, view) : []}
+        view={view}
+        onViewChange={(next) => {
+          setView(next)
+          setLoad('failing')
+        }}
+        loading={loading}
+        error={load === 'failed' && 'The garden did not answer.'}
+        onRetry={() => setLoad('retrying')}
+      />
+    )
+  },
+}
+
 export const FailedReload: Story = {
   args: { error: 'The garden did not answer. These plants may be out of date.', onRetry: () => {} },
 }
