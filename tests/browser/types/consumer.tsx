@@ -7,6 +7,7 @@ import {
   Page,
   type ResourceField,
   ResourceList,
+  ResourceTree,
   Select,
   SelectContent,
   SelectItem,
@@ -123,6 +124,17 @@ export const screen = (
     <Board label="plants" items={plants} fields={fields} laneField="light" laneTotal={() => '9'} />
     {/* @ts-expect-error without the field of the lanes */}
     <Board label="plants" items={plants} fields={fields} />
+    <ResourceTree
+      label="Garden"
+      items={plants}
+      itemChildren={({ id }) => (id === 1 ? plants : { items: plants, loading: true })}
+      fields={fields}
+      defaultOpen={[1]}
+      onOpenChange={(open, { item }) => {
+        const ids: number[] = [...open, item.id]
+        void ids
+      }}
+    />
     <Timeline label="Notes" entries={notes} loading empty="No notes yet">
       Add a note
     </Timeline>

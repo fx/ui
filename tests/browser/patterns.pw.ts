@@ -508,6 +508,80 @@ test('folds replies with the keyboard', async ({ page }) => {
   await expect(button(page, '4 replies to Grace Hopper')).toBeFocused()
 })
 
+test('folds and unfolds a tree with the keyboard and the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?tree')
+  const north = button(page, 'North')
+  await north.focus()
+  await page.keyboard.press('Enter')
+  await expect(north).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('list', { name: 'North' }).getByRole('listitem')).toHaveCount(1)
+  // The next stops are the title, and then the branch in this one.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'North' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: /^Level 1/ })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: /^Level 2/ })).toBeVisible()
+
+  // The page closes the branch around the focus.
+  await page.keyboard.press('c')
+  await expect(north).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-slot=resource-tree]')).toBeFocused()
+
+  const box = (await north.boundingBox()) ?? expect.fail()
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+  await page.mouse.click(box.x + 1, box.y + 1)
+  await expect(north).toHaveAttribute('aria-expanded', 'true')
+  await north.click()
+  await expect(north).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('loads a branch of a tree when it opens', async ({ page }) => {
+  await page.goto('/patterns.html?tree')
+  await button(page, 'Shed').focus()
+  await page.keyboard.press('Enter')
+  await expect(count(page)).toHaveText('Loading Shed')
+  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(2)
+
+  await page.keyboard.press('l')
+  await expect(page.getByRole('alert')).toContainText('The door is stuck')
+  await expect(count(page)).toBeEmpty()
+  await expect(button(page, 'Shed')).toBeFocused()
+  await button(page, 'Try again').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('[data-slot=resource-tree]')).toBeFocused()
+
+  await page.keyboard.press('l')
+  await expect(page.getByRole('list', { name: 'Shed' }).getByRole('link')).toHaveText(['Fern'])
+  await button(page, 'Compost').click()
+  await page.keyboard.press('l')
+  await expect(page.getByText('Nothing here', { exact: true })).toBeVisible()
+  await expect(count(page)).toHaveText('Compost is empty')
+})
+
+test('fits a deep tree in a width of 320', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/patterns.html?tree')
+  await button(page, 'North').click()
+  for (const level of [1, 2, 3, 4, 5])
+    await page.getByRole('button', { name: new RegExp(`^Level ${level}`) }).click()
+  const titles = page.getByRole('link')
+  await expect(titles).toHaveCount(10)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const rows = page.locator('[data-slot=resource-tree-row]')
+  for (const row of await rows.all())
+    expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
+  const lefts = await titles.evaluateAll((all) =>
+    all.map((one) => Math.round(one.getBoundingClientRect().left)),
+  )
+  // Four levels of indentation, and then none. The last one has no button, but its place.
+  expect(new Set(lefts.slice(0, 5)).size).toBe(5)
+  expect(lefts.slice(5, 7)).toEqual([lefts[4], lefts[4]])
+  expect(lefts[9]).toBe(lefts[0])
+})
+
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
 const card = (page: Page, name: string) =>
   page.locator('[data-slot=board-card]').filter({ has: page.getByRole('link', { name }) })

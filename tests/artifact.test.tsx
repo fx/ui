@@ -149,6 +149,20 @@ describe.each([
     )
   })
 
+  it('renders a tree', () => {
+    render(
+      <ui.ResourceTree
+        label="Garden"
+        items={[{ id: 1, name: 'North' }]}
+        itemChildren={({ id }) => (id === 1 ? [{ id: 2, name: 'Fern' }] : undefined)}
+        fields={[{ id: 'name', label: 'Name' }]}
+        defaultOpen={[1]}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'North' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('list', { name: 'North' })).toHaveTextContent('Fern')
+  })
+
   it('renders a timeline', () => {
     render(
       <ui.Timeline

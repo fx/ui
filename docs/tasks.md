@@ -54,3 +54,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Dim the items of an earlier view in a list and a board while the next ones load, and announce it.
 - [x] Let a board show a part of the cards of a lane with the real total, content below the cards, and its lanes without any card.
 - [x] Offer filters that allow one value, and filters with a search in their menu.
+- [x] Add a tree of items that fold, with children that can load when their item opens.

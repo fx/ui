@@ -45,6 +45,12 @@ export {
 export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
 export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
 export {
+  ResourceTree,
+  type ResourceTreeChange,
+  type ResourceTreeChildren,
+  type ResourceTreeProps,
+} from './components/patterns/resource-tree'
+export {
   Timeline,
   type TimelineComment,
   type TimelineEntry,
