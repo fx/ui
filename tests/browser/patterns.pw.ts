@@ -604,6 +604,15 @@ for (const [mode, query] of [
       }
     }
 
+    test('opens the replies again for an encoded link', async ({ page }) => {
+      await page.goto(`/patterns.html${query}#rose-1`)
+      await expectReached(page, 'rose-1')
+      await fold(page, 1)
+      await link(page, 'rose%2D1').click()
+      await expectReached(page, 'rose-1')
+      await expect(page).toHaveURL(/#rose%2D1$/)
+    })
+
     test('stays folded by hand while the page renders again', async ({ page }) => {
       await page.goto(`/patterns.html${query}#rose-1-1`)
       await expectReached(page, 'rose-1-1')

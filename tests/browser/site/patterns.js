@@ -514,11 +514,11 @@ function ThreadScreen() {
 // Replies that start folded, at three depths, far below links to them. The page reports each click on
 // a link to a router, or leaves it to the browser. Pressing "r" renders the page again.
 function AnswersScreen({ router = false }) {
-  const [target, setTarget] = useState(location.hash.slice(1))
+  const [target, setTarget] = useState(decodeURIComponent(location.hash.slice(1)))
   const [visit, setVisit] = useState(0)
   const [renders, setRenders] = useState(0)
   useEffect(() => {
-    const changed = () => setTarget(location.hash.slice(1))
+    const changed = () => setTarget(decodeURIComponent(location.hash.slice(1)))
     addEventListener('hashchange', changed)
     return () => removeEventListener('hashchange', changed)
   }, [])
@@ -549,14 +549,14 @@ function AnswersScreen({ router = false }) {
   const onNavigate = (href, event) => {
     event.preventDefault()
     history.pushState(null, '', href)
-    setTarget(href.slice(1))
+    setTarget(decodeURIComponent(href.slice(1)))
     setVisit(visit + 1)
   }
   return h(
     Page,
     {
       title: 'Rose',
-      description: depths.map((id) =>
+      description: [...depths, 'rose%2D1'].map((id) =>
         h('a', { key: id, href: `#${id}`, className: 'mr-4' }, `See ${id}`),
       ),
       onKeyDown: ({ key }) => key === 'r' && setRenders(renders + 1),

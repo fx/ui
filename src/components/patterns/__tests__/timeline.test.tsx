@@ -531,7 +531,11 @@ describe('A link to a comment of a Timeline that is followed again', () => {
     ['the element ID alone', { href: '' }, `${path}#note-1`],
     ['the href alone', { elementId: '' }, '#note-1'],
     ['an href without a fragment', { href: '/notes?id=1' }, '/notes?id=1'],
-    ['another query before the fragment', { href: `${path}?tab=notes#n` }, `${path}?page=2#n`],
+    ['an href with a query', { href: `${path}?tab=notes#n` }, `${path}?tab=notes#n`],
+    ['an encoded percent sign', { elementId: 'note-100%', href: '' }, '#note-100%25'],
+    ['a percent sign that encodes nothing', { elementId: 'note-100%', href: '' }, '#note-100%'],
+    ['an encoded character', {}, '#note%2D1'],
+    ['an encoded character in the href', { elementId: '', href: '#note%2D1' }, '#note-1'],
     ['another way to write the address', { href: '/notes/1#n' }, `${location.origin}/notes/./1#n`],
   ])('knows a link by %s', (_, more, href) => {
     setup({ entries: nested('note-1', more) })
@@ -542,6 +546,8 @@ describe('A link to a comment of a Timeline that is followed again', () => {
   it.each<[string, Partial<TimelineComment>, Record<string, string>, MouseEventInit?]>([
     ['another comment', {}, { href: '#note-1-1' }],
     ['another page', {}, { href: '/other#note-1' }],
+    ['another query before the fragment', {}, { href: '?page=2#note-1' }],
+    ['another query in the href', { href: '/notes?id=1#n' }, { href: '/notes?id=2#n' }],
     ['another query without a fragment', { href: '/notes?id=1' }, { href: '/notes?id=2' }],
     ['an invalid address', {}, { href: 'https://[' }],
     ['an invalid href of the comment', { href: 'https://[', elementId: '' }, { href: 'https://[' }],
