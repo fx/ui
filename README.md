@@ -677,9 +677,23 @@ const linkPatterns: MarkdownLinkPattern[] = [
 
 - Nothing changes in code, links, bare addresses and the texts of images, or in text shown as it is because of the limits above. Where two matches overlap, the one of the earlier pattern counts.
 - If `href` returns nothing, an empty text or an address that a link may not go to, the match stays text. So do empty matches, those of only spaces, and all further ones once the addresses for a text have more than 100,000 characters together.
-- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece.
+- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece, and the second argument of `href` tells what is beyond them.
 - `href` runs while rendering, so it must not change anything. Encode what you put into an address with `encodeURIComponent`, as others wrote it.
 - The limits above do not cover your patterns: an expression that is slow on some texts blocks the page.
+
+The second argument of `href` has the one character directly `before` and `after` the match. It is `'\n'` for a line break, and `''` where the paragraph, heading or table cell starts or ends. This links `BED-12` only where it stands alone, and not in `*BED-12*` or `[north](/north)BED-12`:
+
+```tsx
+const linkPatterns: MarkdownLinkPattern[] = [
+  {
+    pattern: /\bBED-(\d+)\b/,
+    href: ([, number], { before, after }) =>
+      /^\s?$/.test(before) && /^[\s.,]?$/.test(after) ? `/beds/${number}` : null,
+  },
+]
+```
+
+Beside emphasis, code, a link or an image, the character is the mark in the Markdown source: the `*` of `*BED-12*`, the `)` of the link, or a backtick. The same character can also be a part of the text, as in `\*BED-12`. It is a mark only at the end of a piece: `before` where `match.index` is 0, and `after` where `match.index + match[0].length` is `match.input.length`.
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 

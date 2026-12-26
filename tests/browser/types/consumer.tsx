@@ -17,8 +17,9 @@ import {
   type TimelineEntry,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
-import { Markdown } from '@fx/ui/markdown'
+import { Markdown, type MarkdownLinkContext } from '@fx/ui/markdown'
 
+const isAlone = ({ before, after }: MarkdownLinkContext) => (before + after).trim() === ''
 const button: ButtonProps = { variant: 'destructive', size: 'icon-lg' }
 const config: ChartConfig = { rain: { label: 'Rain', color: 'var(--chart-1)' } }
 
@@ -99,6 +100,15 @@ export const screen = (
       <Markdown size="sm">Water it *twice* a week.</Markdown>
       <Markdown linkPatterns={[{ pattern: /BED-(\d+)/, href: ([, bed]) => bed && `/beds/${bed}` }]}>
         Move it to BED-7.
+      </Markdown>
+      <Markdown
+        linkPatterns={[
+          { pattern: /BED-\d+/, href: ([bed], context) => (isAlone(context) ? `/${bed}` : null) },
+          // @ts-expect-error only what stands beside the match
+          { pattern: /BED-\d+/, href: (_, { parent }) => parent },
+        ]}
+      >
+        Not to *BED-7*.
       </Markdown>
       {/* @ts-expect-error only text */}
       <Markdown>{1}</Markdown>
