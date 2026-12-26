@@ -229,7 +229,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
 | **Complex** | Toast, Chart (from `@fx/ui/charts`), Markdown (from `@fx/ui/markdown`), Thread |
-| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, FormDialog, EmptyState, LoadError |
+| **Patterns** | Page, PageSection, ResourceList, ResourceFilters, DetailView, Timeline, Board, ResourceTree, FormDialog, EmptyState, LoadError |
 
 ### Patterns
 
@@ -414,6 +414,41 @@ If `items` has only a part of the cards, for example the first page of each lane
 
 The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` because you do not know the number. Both functions get the value of the lane, `''` for the items without a value. The total must belong to the same state as `items`, so change them together: the board itself counts the moves that are not saved yet. Without `fixedOrder`, `before: null` in such a lane means after the last card that is loaded. The lane of the items without a value also shows if its total says that it has some. The board knows any other value that is not an option only from a loaded card, so add it to `options` to keep its lane.
 
+**ResourceTree.** Items in items, to any depth. A button in front of a title folds what is below it:
+
+```tsx
+<ResourceTree
+  label="Garden"
+  items={beds}
+  itemChildren={(item) => item.plants}
+  fields={fields}
+  itemHref={(item) => `/garden/${item.id}`}
+  defaultOpen={['north']}
+/>
+```
+
+The first visible field is the title, and the others follow it in the row, unless they are empty. An item whose `itemChildren` are `undefined` or an empty list has no button. Each `id` is unique in the whole tree, also as text. To control what is open, use `open` and `onOpenChange`, which gets the ids of the open items, and the `item` that the user has just opened or closed. The tree is made of nested lists with ordinary buttons and links, so Tab reaches each of them. What is below a closed item is not in the page.
+
+To load children when their item opens, return an object from `itemChildren`: `items` once they are there, and `loading`, `error` and `onRetry`. The tree shows these states below the item, but loads nothing by itself:
+
+```tsx
+<ResourceTree
+  label="Garden"
+  items={beds}
+  itemChildren={(item) =>
+    item.kind === 'bed'
+      ? { ...loads[item.id], onRetry: () => loadPlants(item) } // { items, loading, error }
+      : undefined
+  }
+  fields={fields}
+  onOpenChange={(_, { item, open }) => {
+    if (open && !loads[item.id]) loadPlants(item)
+  }}
+/>
+```
+
+An object without `items` that neither loads nor failed counts as not loaded yet.
+
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 
 ```tsx
@@ -501,7 +536,7 @@ With `confirmDiscard`, Escape, Cancel and the close button in the corner open a 
 
 A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
-**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
+**Loading and errors.** `ResourceList`, `DetailView`, `Timeline`, `Board` and `ResourceTree` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
 
 If the items of a `ResourceList` or `Board` can belong to an earlier view while the next ones load, such as after a change of the filters, set `outdated` too. If loading takes longer than a moment, the items are dimmed, and screen readers hear that they are earlier results, and that the results are current once `loading` and `outdated` are both `false` again, without an `error`. Change the two together:
 

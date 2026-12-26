@@ -244,15 +244,6 @@ function Plants({ plants, navigate }: { plants: Plant[]; navigate: (href: string
 
 **Fields.** `id` names a property of the item. For anything else, such as a nested object, `value` returns what to show: text, a number, a boolean, a `Date` or a list of texts. `render` only changes how it looks. `options` gives the possible values labels and an order, `filter` offers a filter, and `sort`, `search` and `hidden` control the rest. `filter` and `sort` only decide which controls are there: a view can use any field. The first visible field is the title of the item, which `itemHref` makes a link, so its `render` must not return a link then.
 
-By default a filter is a menu with check marks. With `single` it allows one value and offers "Any", and with `search` it has a search in its menu, for fields with many values:
-
-```tsx
-const fields: ResourceField<Plant>[] = [
-  { id: 'status', label: 'Status', filter: { single: true } },
-  { id: 'name', label: 'Name', filter: { search: true } },
-]
-```
-
 **Page.** The `<main>` element with an `h1`; `render` swaps the element. `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
@@ -344,33 +335,40 @@ function PlantBoard({ plants, savePlace }: PlantBoardProps) {
 
 Set `fixedOrder` if the lanes have an order of their own, for example because your server sorts them. Cards then move only to other lanes, by dragging and with the menu, and the whole lane is marked instead of a place in it. `before` is always `null`, and a moved card is the last one of its lane until there are new `items`.
 
-If `items` has only a part of the cards, for example the first page of each lane, say so with `laneTotal`, and put a button for the rest below the cards with `laneFooter`:
+**ResourceTree.** Items in items, to any depth. A button in front of a title folds what is below it:
 
 ```tsx
-<Board
-  label="plants"
-  items={loaded}
+<ResourceTree
+  label="Garden"
+  items={beds}
+  itemChildren={(item) => item.plants}
   fields={fields}
-  laneField="status"
-  fixedOrder
-  laneTotal={(lane) => totals[lane]}
-  laneFooter={(lane) =>
-    hasMore(lane) && (
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`Show more ${lane}`}
-        onClick={() => loadMore(lane)}
-      >
-        Show more
-      </Button>
-    )
-  }
-  onMove={(plant, { lane }) => saveStatus(plant.id, lane)}
+  itemHref={(item) => `/garden/${item.id}`}
+  defaultOpen={['north']}
 />
 ```
 
-The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` because you do not know the number. Both functions get the value of the lane, `''` for the items without a value. The total must belong to the same state as `items`, so change them together: the board itself counts the moves that are not saved yet. Without `fixedOrder`, `before: null` in such a lane means after the last card that is loaded. The lane of the items without a value also shows if its total says that it has some. The board knows any other value that is not an option only from a loaded card, so add it to `options` to keep its lane.
+The first visible field is the title, and the others follow it in the row, unless they are empty. An item whose `itemChildren` are `undefined` or an empty list has no button. Each `id` is unique in the whole tree, also as text. To control what is open, use `open` and `onOpenChange`, which gets the ids of the open items, and the `item` that the user has just opened or closed. The tree is made of nested lists with ordinary buttons and links, so Tab reaches each of them. What is below a closed item is not in the page.
+
+To load children when their item opens, return an object from `itemChildren`: `items` once they are there, and `loading`, `error` and `onRetry`. The tree shows these states below the item, but loads nothing by itself:
+
+```tsx
+<ResourceTree
+  label="Garden"
+  items={beds}
+  itemChildren={(item) =>
+    item.kind === 'bed'
+      ? { ...loads[item.id], onRetry: () => loadPlants(item) } // { items, loading, error }
+      : undefined
+  }
+  fields={fields}
+  onOpenChange={(_, { item, open }) => {
+    if (open && !loads[item.id]) loadPlants(item)
+  }}
+/>
+```
+
+An object without `items` that neither loads nor failed counts as not loaded yet.
 
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 
@@ -459,7 +457,7 @@ With `confirmDiscard`, Escape, Cancel and the close button in the corner open a 
 
 A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
-**Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
+**Loading and errors.** `ResourceList`, `DetailView`, `Timeline`, `Board` and `ResourceTree` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 If the items of a `ResourceList` or `Board` can belong to an earlier view while the next ones load, such as after a change of the filters, set `outdated` too. If loading takes longer than a moment, the items are dimmed, and screen readers hear that they are earlier results, and that the results are current once `loading` and `outdated` are both `false` again, without an `error`. Change the two together:
 
@@ -844,10 +842,7 @@ Type parameters: `<Item extends ResourceItem>`. Extends `<div>`, without `childr
 - `onMove?: OnMove<Item>` Makes the cards movable. The card moves at once, and goes back if the promise rejects. `before` is the card that it now stands in front of, or `null` at the end of the lane. `from` is the value of the lane that the board showed it in, or `''` for the lane of the items without a value. It is the same as `lane` for a move within a lane.
 - `canMove?: (item: Item) => boolean` Which cards the user can move: all of them, if left out. The others have no menu, and cannot be dragged.
 - `fixedOrder?: boolean = false` For lanes with an order of their own: cards move only to other lanes, and `before` is always `null`. A moved card is the last one of its lane until there are new `items`.
-- `laneTotal?: LaneTotal` How many items a lane has in all, if `items` may lack some: `'more'` if only that is known. `lane` is the value of the lane, or `''` for the items without a value. The total belongs to `items`: the board itself counts the moves that are not in them yet.
-- `laneFooter?: (lane: string) => React.ReactNode` Shown below the cards of a lane, such as a "Show more" button. `lane` is as in `laneTotal`.
-- `keepLanes?: boolean = false` Keeps the lanes when there are no items, instead of `empty`.
-- `empty?: React.ReactNode` Shown when there are no items at all, and no lane has more.
+- `empty?: React.ReactNode` Shown when there are no items at all.
 - `loading?: boolean = false` Shows placeholders, or keeps the data that is already there.
 - `error?: ReactNode` Shown above the data that is already there.
 - `onRetry?: () => void` Adds a "Try again" button to the error.
@@ -859,9 +854,6 @@ type OnMove<Item> = (
   item: Item,
   move: { lane: string; before: Item | null; from: string },
 ) => void | Promise<void>
-
-/** How many items a lane has in all, or `'more'` than those that the board got. */
-type LaneTotal = (lane: string) => number | 'more' | undefined
 ```
 
 ## DetailView
@@ -1164,19 +1156,6 @@ type ResourceKey<Item> = {
 }[Extract<keyof Item, string>]
 ```
 
-### ResourceFilter
-
-The menu of a filter. By default it has a check mark for every value.
-
-```ts
-interface ResourceFilter {
-  /** Allows one value only. "Any" unsets it. */
-  single?: boolean
-  /** Adds a search to the menu, for fields with many values. */
-  search?: boolean
-}
-```
-
 ### ResourceField
 
 Describes one property of an item. The first visible field is the title of the item.
@@ -1189,7 +1168,7 @@ type ResourceField<Item> = {
   /** The possible values, in the order to sort them. Their labels are shown. */
   options?: readonly ResourceOption[]
   /** Offers a filter: the `options`, or else the values that the items have. A view can filter without it. */
-  filter?: boolean | ResourceFilter
+  filter?: boolean
   /**
    * Default true. A function compares two items in ascending order. Empty values stay last.
    * `false` only removes the sort button: a view that names the field still sorts by it.
@@ -1292,6 +1271,49 @@ Type parameters: `<Item extends ResourceItem>`. Extends `<div>`, without `childr
 - `loading?: boolean = false` Shows placeholders, or keeps the data that is already there.
 - `error?: ReactNode` Shown above the data that is already there.
 - `onRetry?: () => void` Adds a "Try again" button to the error.
+
+## ResourceTree
+
+### ResourceTree, ResourceTreeProps
+
+Items in items, in lists that fold.
+
+Type parameters: `<Item extends ResourceItem>`. Extends `<div>`, without `children`.
+
+- `label: string` Accessible name of the outermost list, such as "Garden".
+- `items: readonly Item[]` The outermost items. Each `id` is unique in the whole tree.
+- `itemChildren: (item: Item) => ResourceTreeChildren<Item>` The items below an item. Not called for items in a closed one.
+- `fields: readonly ResourceField<Item>[]` The first visible one is the title of an item. The others follow it, unless they are empty.
+- `itemHref?: (item: Item) => string` Makes the title a link.
+- `open?: readonly Item['id'][]` The ids of the open items. They can include items that are not there.
+- `defaultOpen?: readonly Item['id'][]`
+- `onOpenChange?: (open: Item['id'][], change: ResourceTreeChange<Item>) => void` Called when the user opens or closes an item, such as to load what is in it.
+- `empty?: React.ReactNode` Shown when there are no items at all.
+- `loading?: boolean = false` Shows placeholders, or keeps the data that is already there.
+- `error?: ReactNode` Shown above the data that is already there.
+- `onRetry?: () => void` Adds a "Try again" button to the error.
+
+### ResourceTreeChildren
+
+The items below an item. A list is all of them; an empty one or `undefined` is an item without children. An object is for children that load when their item opens: it always has a button, and without `items` they are not loaded yet.
+
+```ts
+type ResourceTreeChildren<Item extends ResourceItem> =
+  | readonly Item[]
+  | ({ items?: readonly Item[] } & LoadState)
+  | undefined
+```
+
+### ResourceTreeChange
+
+What the user has just opened or closed.
+
+```ts
+interface ResourceTreeChange<Item extends ResourceItem> {
+  item: Item
+  open: boolean
+}
+```
 
 ## Timeline
 

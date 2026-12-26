@@ -1,0 +1,139 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useRef, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from './empty-state'
+import type { LoadState, ResourceField } from './resource'
+import { ResourceTree, type ResourceTreeProps } from './resource-tree'
+
+interface Place {
+  id: string
+  name: string
+  status?: string
+  height?: number
+  places?: Place[]
+}
+
+const garden: Place[] = [
+  {
+    id: 'north',
+    name: 'North bed',
+    places: [
+      {
+        id: 'fern',
+        name: 'Fern',
+        status: 'Growing',
+        height: 45,
+        places: [{ id: 'cutting', name: 'Cutting', status: 'Seedling', height: 4 }],
+      },
+      { id: 'moss', name: 'Moss', status: 'Growing', height: 2 },
+    ],
+  },
+  {
+    id: 'south',
+    name: 'South bed',
+    places: [
+      {
+        id: 'rose',
+        name: 'Climbing rose that has covered most of the wall behind the shed since last summer',
+        status: 'Resting',
+        height: 210,
+      },
+    ],
+  },
+  { id: 'barrel', name: 'Rain barrel' },
+]
+
+const branches = ['north', 'fern', 'south']
+
+const fields: ResourceField<Place>[] = [
+  { id: 'name', label: 'Name' },
+  {
+    id: 'status',
+    label: 'Status',
+    render: ({ status }) => status && <Badge variant="outline">{status}</Badge>,
+  },
+  { id: 'height', label: 'Height', value: ({ height }) => height && `${height} cm` },
+]
+
+const meta: Meta<ResourceTreeProps<Place>> = {
+  title: 'Patterns/ResourceTree',
+  component: ResourceTree,
+  args: {
+    label: 'Garden',
+    items: garden,
+    itemChildren: ({ places }) => places,
+    fields,
+    itemHref: ({ id }) => `#${id}`,
+  },
+}
+
+export default meta
+type Story = StoryObj<ResourceTreeProps<Place>>
+
+export const Default: Story = { args: { defaultOpen: ['north'] } }
+
+/** The page keeps what is open. */
+export const Controlled: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState<string[]>([])
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setOpen(branches)}>
+            Open all
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setOpen([])}>
+            Close all
+          </Button>
+        </div>
+        <ResourceTree {...args} open={open} onOpenChange={setOpen} />
+      </div>
+    )
+  },
+}
+
+const beds: Place[] = garden.map(({ id, name }) => ({ id, name }))
+
+/** The first bed that opens fails to load. The rain barrel turns out to be empty. */
+export const LoadsOnOpening: Story = {
+  render: function Render(args) {
+    const [loads, setLoads] = useState<Record<string, { items?: Place[] } & LoadState>>({})
+    const hasFailed = useRef(false)
+    const load = (id: string) => {
+      const finish = (state: { items?: Place[] } & LoadState) =>
+        setLoads((all) => ({ ...all, [id]: state }))
+      finish({ loading: true })
+      setTimeout(() => {
+        if (hasFailed.current)
+          return finish({ items: garden.find((bed) => bed.id === id)?.places ?? [] })
+        hasFailed.current = true
+        finish({ error: 'The garden did not answer.', onRetry: () => load(id) })
+      }, 1000)
+    }
+    return (
+      <ResourceTree
+        {...args}
+        items={beds}
+        itemChildren={(item) => (beds.includes(item) ? (loads[item.id] ?? {}) : item.places)}
+        onOpenChange={(_, { item, open }) => {
+          if (open && beds.includes(item) && !loads[item.id]) load(item.id)
+        }}
+      />
+    )
+  },
+}
+
+export const Loading: Story = { args: { items: [], loading: true } }
+
+export const Failed: Story = {
+  args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
+}
+
+export const FailedReload: Story = {
+  args: { error: 'The garden did not answer. This may be out of date.', onRetry: () => {} },
+}
+
+export const Empty: Story = {
+  args: { items: [], empty: <EmptyState title="No beds yet" /> },
+}
