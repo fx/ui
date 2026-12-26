@@ -79,7 +79,7 @@ function Slider<Value extends number | readonly number[] = number>({
             aria-describedby={props['aria-describedby']}
             getAriaLabel={getAriaLabel ?? null}
             getAriaValueText={getAriaValueText ?? null}
-            className="size-4 shrink-0 rounded-full border border-primary bg-background shadow-xs outline-none has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 data-[disabled]:pointer-events-none"
+            className="size-4 shrink-0 rounded-full border border-primary bg-background shadow-xs outline-none has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 forced-colors:has-[:focus-visible]:outline-solid forced-colors:has-[:focus-visible]:outline-3 data-[disabled]:pointer-events-none"
           />
         ))}
       </BaseSlider.Control>
