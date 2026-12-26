@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/fx/ui/compare/ui-v2.3.0...ui-v2.4.0) (2026-12-26)
+
+
+### Features
+
+* **page:** link the areas of an app above the breadcrumbs ([#83](https://github.com/fx/ui/issues/83)) ([1df700e](https://github.com/fx/ui/commit/1df700ecb5658ad2c1f94d9d9875faa5d809fcb7))
+
+
+### Bug Fixes
+
+* **resource-list:** keep the column headers when loading fails ([#81](https://github.com/fx/ui/issues/81)) ([e1d3c7f](https://github.com/fx/ui/commit/e1d3c7f4e510aca5f5156e5dcd5c6ca1d0aff443))
+
 ## [2.3.0](https://github.com/fx/ui/compare/ui-v2.2.0...ui-v2.3.0) (2026-12-26)
 
 
