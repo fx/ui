@@ -16,6 +16,7 @@ import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   entriesText,
   fieldEntries,
@@ -31,6 +32,11 @@ interface BoardProps<Item extends ResourceItem>
   label: string
   /** The cards of a lane keep this order. */
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The first visible one is the title of a card. */
   fields: readonly ResourceField<Item>[]
   /** The id of a field with `options`: each one is a lane. */
@@ -93,6 +99,7 @@ function getTitleField<Item>(fields: readonly ResourceField<Item>[]) {
 function Board<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   fields,
   laneField: laneFieldId,
   cardFields = [],
@@ -114,6 +121,7 @@ function Board<Item extends ResourceItem>({
   ...props
 }: BoardProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const laneField = getLaneField(fields, laneFieldId)
   const titleField = getTitleField(fields)
   const titleText = (item: Item) => entriesText(titleField, fieldEntries(titleField, item))
@@ -219,6 +227,7 @@ function Board<Item extends ResourceItem>({
       <output aria-atomic={false} className="sr-only">
         {pending && 'Loading '}
         {isEmpty && 'Empty '}
+        {message && <span key={message}>{message} </span>}
         {messages.map(({ key, text }) => (
           <span key={key}>{text} </span>
         ))}
@@ -235,7 +244,10 @@ function Board<Item extends ResourceItem>({
           // Without controls in it, not every browser lets the keyboard scroll it.
           tabIndex={hasMenus || hasLinks ? undefined : 0}
           // An outline, because the lanes would cover an inset ring.
-          className="flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3"
+          className={cn(
+            'flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3',
+            dimmed,
+          )}
           onDragEnd={endDrag}
         >
           {lanes.map((lane) => (

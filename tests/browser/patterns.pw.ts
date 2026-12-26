@@ -140,6 +140,51 @@ test('keeps the focus in the list when a link or a sort button goes', async ({ p
   await expect(list).toBeFocused()
 })
 
+test('dims outdated items in place until the next ones arrive', async ({ page }) => {
+  await page.goto('/patterns.html?outdated')
+  const table = page.getByRole('table')
+  const lanes = page.getByRole('group', { name: 'plants' })
+  const expectSign = async (opacity: string, texts: string[]) => {
+    await expect(count(page)).toHaveText(texts)
+    for (const content of [table, lanes]) await expect(content).toHaveCSS('opacity', opacity)
+  }
+  const boxes = () =>
+    page
+      .locator('main [data-slot]')
+      .evaluateAll((all) => all.map((element) => JSON.stringify(element.getBoundingClientRect())))
+  await expectSign('1', ['5', ''])
+  const before = await boxes()
+
+  const height = button(page, 'Height (cm)')
+  await height.focus()
+  await page.keyboard.press('Enter')
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await expect(page.locator('[data-slot=resource-list-toolbar]')).toHaveCSS('opacity', '1')
+  expect(await boxes()).toEqual(before)
+  await expect(height).toBeFocused()
+  await page.keyboard.press('a')
+  await expectSign('1', ['Showing current results 5', 'Showing current results'])
+  await expect(names(page)).toHaveText(['Moss', 'Basil', 'Lavender', 'Fern', rose])
+  await expect(height).toBeFocused()
+
+  // The menu opens above the dimmed table, and another filter leaves the sign as it is.
+  await height.click()
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await button(page, 'Filter Status').click()
+  await option(page, 'Growing').click()
+  await expect(option(page, 'Growing')).toBeChecked()
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  const link = lanes.getByRole('link', { name: 'Fern' })
+  await link.focus()
+  await page.keyboard.press('a')
+  await expectSign('1', ['Showing current results 3', 'Showing current results'])
+  await expect(names(page)).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(link).toBeFocused()
+})
+
 for (const width of [1280, 360])
   test(`wraps only the title at a width of ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })

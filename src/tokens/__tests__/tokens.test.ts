@@ -24,7 +24,7 @@ type Host = Partial<Record<HostRole, string>>
 const modes: Mode[] = ['light', 'dark']
 const entries = Object.entries(colors)
 
-/** tx's default theme: its foreground, and its dimmed colour for the dim roles. */
+/** tx's default theme: its foreground, its dimmed colour for the dim roles, its status colours. */
 const txDefaults: Record<HostRole, string> = {
   chrome: '#8a8a8a',
   content: '#d4d4d4',
@@ -32,9 +32,9 @@ const txDefaults: Record<HostRole, string> = {
   marker: '#8a8a8a',
   muted: '#8a8a8a',
   strong: '#d4d4d4',
-  positive: '#d4d4d4',
-  caution: '#d4d4d4',
-  danger: '#d4d4d4',
+  positive: '#6ed892',
+  caution: '#f7d710',
+  danger: '#fb5c3d',
 }
 
 function token(name: string) {
