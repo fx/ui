@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Board } from '../board'
 import type { LoadState } from '../resource'
 import { ResourceList } from '../resource-list'
+import { ResourceTree } from '../resource-tree'
 import { fields, type Plant, plants } from './plants'
 
 interface Props extends LoadState {
@@ -26,6 +27,20 @@ const patterns = [
       <Board label="plants" items={items} fields={fields} laneField="light" {...props} />
     ),
     content: () => screen.getByRole('group', { name: 'plants' }),
+  },
+  {
+    name: 'ResourceTree',
+    count: '',
+    draw: ({ items = plants, ...props }: Props) => (
+      <ResourceTree
+        label="plants"
+        items={items}
+        itemChildren={() => undefined}
+        fields={fields}
+        {...props}
+      />
+    ),
+    content: () => screen.getByRole('list', { name: 'plants' }),
   },
 ]
 
@@ -130,7 +145,7 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
     pass(1000)
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
-    expect(content()).not.toHaveClass('opacity-60')
+    expect(document.querySelector('.opacity-60')).toBeNull()
   })
 
   it('has no sign for a plain reload', () => {
@@ -143,6 +158,23 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     pass(1000)
     expectSign(false)
   })
+})
+
+it('still says which branch of a tree loads', () => {
+  render(
+    <ResourceTree
+      label="plants"
+      items={plants}
+      itemChildren={() => ({ loading: true })}
+      fields={fields}
+      defaultOpen={plants.slice(0, 1).map(({ id }) => id)}
+      {...old}
+    />,
+  )
+  const loads = `Loading ${plants[0]?.name}`
+  expect(screen.getByRole('status')).toHaveTextContent(loads)
+  pass(300)
+  expect(screen.getByRole('status')).toHaveTextContent(`Showing earlier results ${loads}`)
 })
 
 it('dims the message that nothing matches', () => {

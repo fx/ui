@@ -471,7 +471,7 @@ function DwindlingScreen() {
   )
 }
 
-// A list and a board of the same plants. Pressing "a" answers what the view asks for.
+// A list, a board and a tree of the same plants. Pressing "a" answers what the view asks for.
 function OutdatedScreen() {
   const [view, setView] = useState({})
   const [answered, setAnswered] = useState(view)
@@ -488,6 +488,7 @@ function OutdatedScreen() {
     { title: 'Plants', onKeyDown: ({ key }) => key === 'a' && setAnswered(view) },
     h(ResourceList, { ...shared, manual: true, view, onViewChange: setView }),
     h(Board, { ...shared, laneField: 'status' }),
+    h(ResourceTree, { ...shared, itemChildren: () => undefined }),
   )
 }
 
@@ -761,7 +762,7 @@ function TreeScreen() {
     id,
     name: `Level ${id} ${long}`,
     note: long,
-    places: id < 6 ? [level(id + 1)] : [],
+    places: id < 10 ? [level(id + 1)] : [],
   })
   const [open, setOpen] = useState([])
   const [loads, setLoads] = useState({})

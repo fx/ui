@@ -7,6 +7,7 @@ import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   entriesText,
   fieldEntries,
@@ -38,6 +39,11 @@ interface ResourceTreeProps<Item extends ResourceItem>
   label: string
   /** The outermost items. Each `id` is unique in the whole tree. */
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The items below an item. Not called for items in a closed one. */
   itemChildren: (item: Item) => ResourceTreeChildren<Item>
   /** The first visible one is the title of an item. The others follow it, unless they are empty. */
@@ -74,6 +80,7 @@ interface TreeNode<Item> {
 function ResourceTree<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   itemChildren,
   fields,
   itemHref,
@@ -91,6 +98,7 @@ function ResourceTree<Item extends ResourceItem>({
   ...props
 }: ResourceTreeProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen)
   const open = controlledOpen ?? ownOpen
   const changeOpen = (item: Item, isOpen: boolean) => {
@@ -118,8 +126,9 @@ function ResourceTree<Item extends ResourceItem>({
     >
       {/* Always there, so that a change is announced. Not atomic, to read only what is new. */}
       <output aria-atomic={false} className="sr-only">
-        {pending && 'Loading'}
-        {isEmpty && 'Empty'}
+        {pending && 'Loading '}
+        {isEmpty && 'Empty '}
+        {message && <span key={message}>{message} </span>}
         {openBranches(nodes).map(({ item, branch }) => {
           const title = entriesText(titleField, fieldEntries(titleField, item))
           return (
@@ -137,8 +146,8 @@ function ResourceTree<Item extends ResourceItem>({
         <TreeList
           aria-label={label}
           aria-busy={loading}
+          className={cn(dimmed)}
           nodes={nodes}
-          level={0}
           shared={{ titleField, details, itemHref, onOpenChange: changeOpen }}
         />
       )}
@@ -179,9 +188,6 @@ function openBranches<Item>(
   )
 }
 
-/** Deeper items are not indented further, so that they stay readable on a phone. */
-const maxIndent = 4
-
 /** What every item gets. */
 interface Shared<Item extends ResourceItem> {
   titleField: ResourceField<Item>
@@ -190,30 +196,27 @@ interface Shared<Item extends ResourceItem> {
   onOpenChange: (item: Item, open: boolean) => void
 }
 
-interface LevelProps<Item extends ResourceItem> {
-  /** 0 for the outermost items. */
-  level: number
-  shared: Shared<Item>
-}
-
 interface TreeListProps<Item extends ResourceItem>
-  extends LevelProps<Item>,
-    Pick<React.ComponentProps<'ul'>, 'aria-label' | 'aria-labelledby' | 'aria-busy'> {
+  extends Pick<
+    React.ComponentProps<'ul'>,
+    'aria-label' | 'aria-labelledby' | 'aria-busy' | 'className'
+  > {
   nodes: readonly TreeNode<Item>[]
+  shared: Shared<Item>
 }
 
 function TreeList<Item extends ResourceItem>({
   nodes,
-  level,
   shared,
+  className,
   ...props
 }: TreeListProps<Item>) {
   return (
     // biome-ignore lint/a11y/noRedundantRoles: Safari does not take a list without markers for one
     // biome-ignore lint/a11y/useSemanticElements: it is a list already
-    <ul role="list" className="flex flex-col" {...props}>
+    <ul role="list" className={cn('flex flex-col', className)} {...props}>
       {nodes.map((node) => (
-        <TreeItem key={node.item.id} {...node} level={level} shared={shared} />
+        <TreeItem key={node.item.id} {...node} shared={shared} />
       ))}
     </ul>
   )
@@ -222,9 +225,8 @@ function TreeList<Item extends ResourceItem>({
 function TreeItem<Item extends ResourceItem>({
   item,
   branch,
-  level,
   shared,
-}: TreeNode<Item> & LevelProps<Item>) {
+}: TreeNode<Item> & { shared: Shared<Item> }) {
   const { titleField, details, itemHref, onOpenChange } = shared
   const titleId = React.useId()
   const title = <FieldValue field={titleField} item={item} />
@@ -273,11 +275,9 @@ function TreeItem<Item extends ResourceItem>({
       </div>
       {branch?.isOpen && (
         <div
-          className={cn(
-            'flex flex-col',
-            // The line starts below the middle of the button.
-            level < maxIndent && 'ml-3 border-l pl-3',
-          )}
+          // The line starts below the middle of the button. In a narrow place the steps are shares of
+          // the width that is left, so that a deep tree fits.
+          className="ml-[min(--spacing(3),3%)] flex flex-col border-l pl-[min(--spacing(3),3%)]"
         >
           <LoadError error={branch.error} onRetry={branch.onRetry} className="my-1" />
           {branch.isEmpty && (
@@ -289,7 +289,6 @@ function TreeItem<Item extends ResourceItem>({
               aria-labelledby={titleId}
               aria-busy={Boolean(branch.loading)}
               nodes={branch.nodes}
-              level={level + 1}
               shared={shared}
             />
           )}
