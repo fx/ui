@@ -345,19 +345,25 @@ const fields: ResourceField<Plant>[] = [
 
 The `details` of an event stand below its text. The `replies` of a comment are comments too, so they can have replies of their own; each `id` is unique among the replies to the same comment. A button below the comment shows their number and folds them. They are open at first; `defaultFolded` on the comment hides them. A reply that is or becomes `highlighted` opens every comment it is in. Folded replies stay in the page, so a form in one keeps its text.
 
-The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, and scroll to it in an effect that runs again once the entries are loaded. Here the `id` of a note is a number, and unique among all notes of the page, replies included:
+The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, then scroll to it and focus it in an effect that runs again once the entries are loaded. Here the `id` of a note is a number, and unique among all notes of the page, replies included:
 
 ```tsx
-/** The `target` is the part of the address after the `#`, decoded, from your router. */
-function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
+/**
+ * The `target` is the part of the address after the `#`, decoded, from your router. `visit` is a
+ * number that grows with each click on a link to a note, also one to the same note again.
+ * `isLoaded` stays true while the notes load again.
+ */
+function PlantNotes({ plant, notes = [], isLoaded, target, visit }: PlantNotesProps) {
   useEffect(() => {
     if (!isLoaded) return
     // A router may scroll to the top after it changed the page, which can be later than this effect
     const frame = requestAnimationFrame(() => {
-      document.getElementById(target)?.scrollIntoView({ block: 'center' })
+      const note = document.getElementById(target)
+      note?.scrollIntoView({ block: 'center' })
+      note?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
-  }, [plant.id, target, isLoaded])
+  }, [plant.id, target, visit, isLoaded])
 
   const toComment = (note: Note): TimelineComment => ({
     kind: 'comment',
@@ -381,6 +387,10 @@ function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
   )
 }
 ```
+
+A comment with an `elementId` can take the focus from a script, but is no stop for Tab. With the focus on it, the keyboard and a screen reader go on from there. That is right when the page opens too: the address names the comment, and a browser does the same with one that is already in the page. `Timeline` itself never moves the focus to a linked comment.
+
+A user can fold the replies around a highlighted comment. They stay folded until the user opens them, another reply in them becomes highlighted, or the user follows a link to the comment again: `Timeline` sees plain clicks on links in the whole page, and opens the replies if the link has the address in `href`, or that of the `elementId` in this page. If the address has a fragment, its query makes no difference. The browser then scrolls to the comment and focuses it. If your router handles the click instead, the address stays the same, so the effect needs a value such as `visit` to run again. Do not change it for other reasons, as the effect takes the focus.
 
 What is hidden is fixed when the list first shows; a list that had no entries in between folds anew. Entries that come later are always visible, and changing the numbers has no effect. Give the `Timeline` another `key` when it shows another subject, so that its lists fold anew. Hidden entries are not in the page, unlike those of `defaultFolded`.
 

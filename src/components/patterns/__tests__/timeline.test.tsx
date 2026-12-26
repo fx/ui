@@ -414,6 +414,183 @@ describe('Links to the comments of a Timeline', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(root().querySelector('a')).toBeNull()
   })
+
+  it('lets only a comment with an element ID take the focus', () => {
+    const { author: _, ...anonymous } = linked
+    setup({
+      entries: [linked, { ...anonymous, id: 2, elementId: 'note-2' }, { ...comment, id: 3 }],
+    })
+    const [named, unnamed, plain] = screen.getAllByRole('article')
+    for (const element of [named, unnamed]) {
+      expect(element).toHaveAttribute('tabindex', '-1')
+      expect(element).toHaveClass('focus-visible:outline-2')
+      element?.focus()
+      expect(element).toHaveFocus()
+    }
+    expect(named).toHaveAccessibleName('Ada Lovelace')
+    expect(unnamed).toHaveAccessibleName('Comment')
+    expect(plain).not.toHaveAttribute('tabindex')
+    expect(plain).not.toHaveClass('outline-ring')
+    expect(plain).toHaveAccessibleName('Ada Lovelace')
+  })
+
+  it('names no comment that has neither an author nor an element ID', () => {
+    setup({ entries: [{ kind: 'comment', id: 1, time: now, body: 'It needs water.' }] })
+    expect(screen.getByRole('article')).not.toHaveAttribute('aria-label')
+  })
+})
+
+describe('A link to a comment of a Timeline that is followed again', () => {
+  const at = (elementId: string, more: Partial<TimelineComment> = {}): TimelineComment => ({
+    ...comment,
+    id: elementId,
+    author: { id: elementId, name: elementId },
+    elementId,
+    href: `#${elementId}`,
+    defaultFolded: true,
+    ...more,
+  })
+  /** Three levels of folded replies, with one of them highlighted. */
+  const nested = (highlighted: string, more: Partial<TimelineComment> = {}) => {
+    const note = (elementId: string, replies: TimelineComment[] = []) =>
+      at(elementId, { replies, ...(elementId === highlighted && { highlighted: true, ...more }) })
+    return [note('note', [note('note-1', [note('note-1-1', [note('note-1-1-1')])])])]
+  }
+  const toggles = () => screen.getAllByRole('button', { hidden: true, name: /repl(y|ies) to/ })
+  const isOpen = () => toggles().map((toggle) => toggle.getAttribute('aria-expanded') === 'true')
+  const foldAll = () => {
+    for (const toggle of toggles())
+      if (toggle.getAttribute('aria-expanded') === 'true') fireEvent.click(toggle)
+  }
+  /** Follows a link outside the list, and returns what was open when the page heard of it. */
+  function follow(props: Record<string, string>, init: MouseEventInit = {}) {
+    const link = document.createElement('a')
+    for (const [name, value] of Object.entries(props)) link.setAttribute(name, value)
+    link.innerHTML = '<b>Note</b>'
+    document.body.append(link)
+    let seen: boolean[] = []
+    link.addEventListener('click', (event) => {
+      event.preventDefault()
+      seen = isOpen()
+    })
+    fireEvent(
+      link.firstElementChild as Element,
+      new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ...init }),
+    )
+    link.remove()
+    return seen
+  }
+
+  it.each([
+    ['note-1', [true, false, false]],
+    ['note-1-1', [true, true, false]],
+    ['note-1-1-1', [true, true, true]],
+  ])('opens the replies around %s before the page handles the click', (target, open) => {
+    setup({ entries: nested(target) })
+    expect(isOpen()).toEqual(open)
+    for (let round = 0; round < 2; round++) {
+      foldAll()
+      expect(isOpen()).toEqual([false, false, false])
+      expect(follow({ href: `#${target}` })).toEqual(open)
+    }
+  })
+
+  it('opens for a click by a script', () => {
+    setup({ entries: nested('note-1') })
+    foldAll()
+    const link = document.createElement('a')
+    link.href = '#note-1'
+    document.body.append(link)
+    act(() => link.click())
+    link.remove()
+    expect(isOpen()).toEqual([true, false, false])
+  })
+
+  it('stays folded while the page renders again', () => {
+    const { update } = setup({ entries: nested('note-1-1') })
+    foldAll()
+    update({ entries: nested('note-1-1') })
+    update({ entries: [...nested('note-1-1'), at('later')] })
+    expect(isOpen()).toEqual([false, false, false])
+  })
+
+  it('opens only the thread with the comment', () => {
+    const thread = (name: string) =>
+      at(name, { replies: [at(`${name}-1`, { highlighted: true }), at(`${name}-2`)] })
+    setup({ entries: [thread('fern'), thread('moss')] })
+    foldAll()
+    follow({ href: '#fern-2' })
+    expect(isOpen()).toEqual([false, false])
+    follow({ href: '#moss-1' })
+    expect(isOpen()).toEqual([false, true])
+  })
+
+  const path = location.pathname
+  it.each<[string, Partial<TimelineComment>, string]>([
+    ['the element ID', { href: '/elsewhere' }, '#note-1'],
+    ['the element ID alone', { href: '' }, `${path}#note-1`],
+    ['the href alone', { elementId: '' }, '#note-1'],
+    ['an href without a fragment', { href: '/notes?id=1' }, '/notes?id=1'],
+    ['another query before the fragment', { href: `${path}?tab=notes#n` }, `${path}?page=2#n`],
+    ['another way to write the address', { href: '/notes/1#n' }, `${location.origin}/notes/./1#n`],
+  ])('knows a link by %s', (_, more, href) => {
+    setup({ entries: nested('note-1', more) })
+    foldAll()
+    expect(follow({ href })).toEqual([true, false, false])
+  })
+
+  it.each<[string, Partial<TimelineComment>, Record<string, string>, MouseEventInit?]>([
+    ['another comment', {}, { href: '#note-1-1' }],
+    ['another page', {}, { href: '/other#note-1' }],
+    ['another query without a fragment', { href: '/notes?id=1' }, { href: '/notes?id=2' }],
+    ['an invalid address', {}, { href: 'https://[' }],
+    ['an invalid href of the comment', { href: 'https://[', elementId: '' }, { href: 'https://[' }],
+    ['no address', {}, {}],
+    ['a download', {}, { href: '#note-1', download: '' }],
+    ['a new window', {}, { href: '#note-1', target: '_blank' }],
+    ['ctrl', {}, { href: '#note-1' }, { ctrlKey: true }],
+    ['meta', {}, { href: '#note-1' }, { metaKey: true }],
+    ['shift', {}, { href: '#note-1' }, { shiftKey: true }],
+    ['alt', {}, { href: '#note-1' }, { altKey: true }],
+    ['another button', {}, { href: '#note-1' }, { button: 1 }],
+  ])('stays folded for %s', (_, more, props, init) => {
+    setup({ entries: nested('note-1', more) })
+    foldAll()
+    expect(follow(props, init)).toEqual([false, false, false])
+  })
+
+  it('takes the element ID as a part of this page, whatever its base is', () => {
+    const base = document.createElement('base')
+    base.href = '/garden/'
+    document.head.append(base)
+    setup({ entries: nested('note-1', { href: '' }) })
+    foldAll()
+    expect(follow({ href: '#note-1' })).toEqual([false, false, false])
+    expect(follow({ href: `${path}#note-1` })).toEqual([true, false, false])
+    base.remove()
+  })
+
+  it('listens only while a highlighted reply is folded', () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    const calls = () =>
+      [add, remove].map(({ mock }) => mock.calls.filter(([type]) => type === 'click').length)
+    const { update } = setup({ entries: nested('') })
+    // React listens to clicks in its own container, not here.
+    expect(calls()).toEqual([0, 0])
+    update({ entries: nested('note-1') })
+    expect(calls()).toEqual([0, 0])
+    foldAll()
+    expect(calls()).toEqual([1, 0])
+    update({ entries: nested('note-1') })
+    expect(calls()).toEqual([1, 0])
+    follow({ href: '#note-1' })
+    expect(calls()).toEqual([1, 1])
+    foldAll()
+    cleanup()
+    expect(calls()).toEqual([2, 2])
+    vi.restoreAllMocks()
+  })
 })
 
 describe('A folded Timeline', () => {
