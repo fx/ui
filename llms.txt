@@ -303,6 +303,40 @@ const fields: ResourceField<Plant>[] = [
 
 The `details` of an event stand below its text. The `replies` of a comment are comments too, so they can have replies of their own; each `id` is unique among the replies to the same comment. A button below the comment shows their number and folds them. They are open at first; `defaultFolded` on the comment hides them. A reply that is or becomes `highlighted` opens every comment it is in. Folded replies stay in the page, so a form in one keeps its text.
 
+The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, and scroll to it in an effect that runs again once the entries are loaded:
+
+```tsx
+/** The `target` is the part of the address after the `#`, from your router. */
+function PlantNotes({ plant, notes = [], isLoaded, target }: PlantNotesProps) {
+  useEffect(() => {
+    if (isLoaded) document.getElementById(target)?.scrollIntoView({ block: 'center' })
+  }, [target, isLoaded])
+
+  const toComment = (note: Note): TimelineComment => ({
+    kind: 'comment',
+    id: note.id,
+    time: note.created,
+    body: note.text,
+    elementId: `note-${note.id}`,
+    href: `#note-${note.id}`,
+    highlighted: target === `note-${note.id}`,
+    replies: note.replies.map(toComment),
+  })
+  return (
+    <Timeline
+      key={plant.id}
+      label="Notes"
+      entries={notes.map(toComment)}
+      loading={!isLoaded}
+      foldEntries={{ first: 1, last: 10 }}
+      foldReplies={{ first: 1, last: 3 }}
+    />
+  )
+}
+```
+
+What is hidden is fixed when the list first shows. Entries that come later are always visible, and changing the numbers has no effect. Give the `Timeline` another `key` when it shows another subject, so that its lists fold anew. Hidden entries are not in the page, unlike those of `defaultFolded`.
+
 **Board.** The items as cards in lanes, one for each option of a field. The user drags a card, or moves it with the menu on it, which reaches every place by keyboard and touch too:
 
 ```tsx
@@ -1381,6 +1415,8 @@ Extends `<div>`.
 
 - `label: string` Accessible name of the list, such as "Notes".
 - `entries: readonly TimelineEntry[]` Shown in this order.
+- `foldEntries?: TimelineFold` Hides the middle of a long list of entries behind a button, if that hides at least 3. What is hidden is fixed when the list first shows: later entries are always visible. A `highlighted` comment in the hidden part opens the list.
+- `foldReplies?: TimelineFold` Does the same in every list of replies.
 - `empty?: React.ReactNode` Shown when there are no entries, unless they are loading or failed.
 - `children?: React.ReactNode` Always shown below the entries, such as a form for a new comment.
 - `loading?: boolean = false` Shows placeholders, or keeps the data that is already there.
@@ -1397,6 +1433,10 @@ type TimelineComment = {
   /** The `id` gives the author a colour. */
   author?: { id: string; name: string }
   time: Date
+  /** The `id` of the element of the comment, for links to it. Unique in the whole page. */
+  elementId?: string
+  /** Makes the time a link, usually to the comment itself, such as `#note-1`. */
+  href?: string
   body: React.ReactNode
   /** Buttons at the end of the header. */
   actions?: React.ReactNode
@@ -1421,6 +1461,17 @@ type TimelineEntry =
       /** Shown below the text, such as the old and the new value. */
       details?: React.ReactNode
     })
+```
+
+### TimelineFold
+
+```ts
+type TimelineFold = {
+  /** Shown at the start. */
+  first: number
+  /** Shown at the end. */
+  last: number
+}
 ```
 
 ## Alert

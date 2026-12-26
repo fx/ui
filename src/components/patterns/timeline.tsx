@@ -11,7 +11,7 @@ import {
   CommentMeta,
 } from '@/components/ui/comment'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Thread, ThreadItem } from '@/components/ui/thread'
+import { Thread, ThreadExpander, ThreadItem } from '@/components/ui/thread'
 import { type IdentityTone, identityIndex } from '@/lib/identity'
 import { cn, formatFullDate, formatRelativeTime } from '@/lib/utils'
 import { EmptyState } from './empty-state'
@@ -26,6 +26,10 @@ type TimelineComment = {
   /** The `id` gives the author a colour. */
   author?: { id: string; name: string }
   time: Date
+  /** The `id` of the element of the comment, for links to it. Unique in the whole page. */
+  elementId?: string
+  /** Makes the time a link, usually to the comment itself, such as `#note-1`. */
+  href?: string
   body: React.ReactNode
   /** Buttons at the end of the header. */
   actions?: React.ReactNode
@@ -47,11 +51,26 @@ type TimelineEntry =
       details?: React.ReactNode
     })
 
+type TimelineFold = {
+  /** Shown at the start. */
+  first: number
+  /** Shown at the end. */
+  last: number
+}
+
 interface TimelineProps extends LoadState, React.ComponentPropsWithRef<'div'> {
   /** Accessible name of the list, such as "Notes". */
   label: string
   /** Shown in this order. */
   entries: readonly TimelineEntry[]
+  /**
+   * Hides the middle of a long list of entries behind a button, if that hides at least 3. What is
+   * hidden is fixed when the list first shows: later entries are always visible. A `highlighted`
+   * comment in the hidden part opens the list.
+   */
+  foldEntries?: TimelineFold
+  /** Does the same in every list of replies. */
+  foldReplies?: TimelineFold
   /** Shown when there are no entries, unless they are loading or failed. */
   empty?: React.ReactNode
   /** Always shown below the entries, such as a form for a new comment. */
@@ -62,6 +81,8 @@ interface TimelineProps extends LoadState, React.ComponentPropsWithRef<'div'> {
 function Timeline({
   label,
   entries,
+  foldEntries,
+  foldReplies,
   loading = false,
   error,
   onRetry,
@@ -95,31 +116,117 @@ function Timeline({
       {isEmpty && empty}
       {pending && <SkeletonEntries />}
       {entries.length > 0 && (
-        <Thread aria-label={label} aria-busy={loading}>
-          {entries.map((entry) => (
-            // A comment and an event may have the same id.
-            <ThreadItem key={`${entry.kind}-${entry.id}`}>
-              {entry.kind === 'comment' ? (
-                <CommentEntry {...entry} />
-              ) : (
-                <TimelineEvent {...entry} />
-              )}
-            </ThreadItem>
-          ))}
-        </Thread>
+        <EntryList
+          aria-label={label}
+          aria-busy={loading}
+          entries={entries}
+          fold={foldEntries}
+          foldReplies={foldReplies}
+          level={0}
+        />
       )}
       {children}
     </div>
   )
 }
 
-/** A comment with its replies. The `level` is 0 for one that is no reply. */
+interface EntryListProps {
+  'aria-label': string
+  'aria-busy'?: boolean
+  entries: readonly TimelineEntry[]
+  fold: TimelineFold | undefined
+  foldReplies: TimelineFold | undefined
+  /** 0 for the entries, and 1 for the replies to them. */
+  level: number
+  /** Who the replies answer. */
+  author?: TimelineComment['author'] | undefined
+}
+
+/** The entries, or the replies to one comment. */
+function EntryList({ entries, fold, foldReplies, level, author, ...props }: EntryListProps) {
+  const [hidden, setHidden] = React.useState(() => foldedKeys(entries, fold))
+  const [clicked, setClicked] = React.useState<string>()
+  const clickedItem = React.useRef<HTMLLIElement>(null)
+  // Only after the click, and not when the entry comes back later.
+  React.useLayoutEffect(() => {
+    if (clicked) clickedItem.current?.focus({ preventScroll: true })
+  }, [clicked])
+
+  const folded = entries.filter((entry) => hidden.has(entryKey(entry)))
+  const comments = folded.filter((entry) => entry.kind === 'comment')
+  const [one, many] = level === 0 ? ['entry', 'entries'] : ['reply', 'replies']
+  const expand = () => setHidden(new Set())
+  if (highlightedPaths(comments).length > 0) expand()
+
+  return (
+    <Thread {...props}>
+      {entries.map((entry) => {
+        const key = entryKey(entry)
+        if (hidden.has(key)) {
+          return (
+            entry === folded[0] && (
+              <ThreadItem key="expander">
+                <ThreadExpander
+                  count={level === 0 ? folded.length : countReplies(comments)}
+                  label={(count) => (
+                    <>
+                      Show {count} more {count === 1 ? one : many}{' '}
+                      {author && <span className="sr-only">to {author.name}</span>}
+                    </>
+                  )}
+                  onExpand={() => {
+                    expand()
+                    setClicked(key)
+                  }}
+                />
+              </ThreadItem>
+            )
+          )
+        }
+        return (
+          <ThreadItem
+            key={key}
+            {...(key === clicked && {
+              ref: clickedItem,
+              tabIndex: -1,
+              className: 'outline-none ring-ring/50 focus-visible:ring-[3px]',
+            })}
+          >
+            {entry.kind === 'comment' ? (
+              <CommentEntry {...entry} level={level} foldReplies={foldReplies} />
+            ) : (
+              <TimelineEvent {...entry} />
+            )}
+          </ThreadItem>
+        )
+      })}
+    </Thread>
+  )
+}
+
+/** A comment and an event may have the same id. */
+function entryKey({ kind, id }: TimelineEntry) {
+  return `${kind}-${id}`
+}
+
+/** A button for fewer entries would save no space. */
+const minFolded = 3
+
+function foldedKeys(entries: readonly TimelineEntry[], fold: TimelineFold | undefined) {
+  const middle = fold
+    ? entries.filter((_, index) => index >= fold.first && index < entries.length - fold.last)
+    : []
+  return new Set(middle.length < minFolded ? [] : middle.map(entryKey))
+}
+
+/** A comment with its replies. */
 function CommentEntry({
   replies = [],
   defaultFolded = false,
-  level = 0,
+  level,
+  foldReplies,
   ...comment
-}: TimelineComment & { level?: number }) {
+}: TimelineComment & Pick<EntryListProps, 'level' | 'foldReplies'>) {
   return (
     <>
       <CommentCard {...comment} />
@@ -128,6 +235,7 @@ function CommentEntry({
           author={comment.author}
           replies={replies}
           defaultFolded={defaultFolded}
+          foldReplies={foldReplies}
           level={level + 1}
         />
       )}
@@ -135,10 +243,18 @@ function CommentEntry({
   )
 }
 
-function CommentCard({ author, time, body, actions, highlighted = false }: TimelineComment) {
+function CommentCard({
+  author,
+  time,
+  elementId,
+  href,
+  body,
+  actions,
+  highlighted = false,
+}: TimelineComment) {
   const tone = author ? (identityIndex(author.id) as IdentityTone) : 'neutral'
   return (
-    <Comment accent={tone} highlighted={highlighted} aria-label={author?.name}>
+    <Comment id={elementId} accent={tone} highlighted={highlighted} aria-label={author?.name}>
       <CommentHeader>
         {author && (
           <CommentAuthor
@@ -147,7 +263,7 @@ function CommentCard({ author, time, body, actions, highlighted = false }: Timel
           />
         )}
         <CommentMeta>
-          <EntryTime time={time} />
+          <EntryTime time={time} href={href} />
         </CommentMeta>
         {hasContent(actions) && <CommentAction>{actions}</CommentAction>}
       </CommentHeader>
@@ -159,14 +275,13 @@ function CommentCard({ author, time, body, actions, highlighted = false }: Timel
 /** Deeper replies are not indented further, so that they stay readable on a phone. */
 const maxIndent = 4
 
-interface RepliesProps {
+interface RepliesProps extends Pick<EntryListProps, 'level' | 'foldReplies'> {
   author: TimelineComment['author'] | undefined
   replies: readonly TimelineComment[]
   defaultFolded: boolean
-  level: number
 }
 
-function Replies({ author, replies, defaultFolded, level }: RepliesProps) {
+function Replies({ author, replies, defaultFolded, level, foldReplies }: RepliesProps) {
   const id = React.useId()
   const highlighted = highlightedPaths(replies)
   const [open, setOpen] = React.useState(!defaultFolded || highlighted.length > 0)
@@ -199,13 +314,14 @@ function Replies({ author, replies, defaultFolded, level }: RepliesProps) {
       </Button>
       {/* Hidden and not removed, so that a form in a reply keeps its text. */}
       <div id={id} hidden={!open} className={cn('mt-2', level <= maxIndent && 'border-l pl-3')}>
-        <Thread aria-label={author ? `Replies to ${author.name}` : 'Replies'}>
-          {replies.map((reply) => (
-            <ThreadItem key={reply.id}>
-              <CommentEntry {...reply} level={level} />
-            </ThreadItem>
-          ))}
-        </Thread>
+        <EntryList
+          aria-label={author ? `Replies to ${author.name}` : 'Replies'}
+          entries={replies}
+          fold={foldReplies}
+          foldReplies={foldReplies}
+          level={level}
+          author={author}
+        />
       </div>
     </>
   )
@@ -255,13 +371,13 @@ function TimelineEvent({ author, time, text, details }: Extract<TimelineEntry, {
 const minute = 60_000
 const week = 7 * 24 * 60 * minute
 
-function EntryTime({ time }: { time: Date }) {
+function EntryTime({ time, href }: { time: Date; href?: string | undefined }) {
   const timestamp = time.getTime()
   if (Number.isNaN(timestamp)) return null
   const age = Date.now() - timestamp
   // The clock that set the time may be a little ahead of this one.
   const isRecent = age > -5 * minute && age < week
-  return (
+  const text = (
     <time
       dateTime={time.toISOString()}
       title={formatFullDate(time)}
@@ -270,6 +386,15 @@ function EntryTime({ time }: { time: Date }) {
     >
       {isRecent ? formatRelativeTime(Math.min(timestamp, Date.now())) : dateFormat.format(time)}
     </time>
+  )
+  if (!href) return text
+  return (
+    <a
+      href={href}
+      className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]"
+    >
+      {text}
+    </a>
   )
 }
 
@@ -286,4 +411,4 @@ function SkeletonEntries() {
 }
 
 export { Timeline }
-export type { TimelineComment, TimelineEntry, TimelineProps }
+export type { TimelineComment, TimelineEntry, TimelineFold, TimelineProps }

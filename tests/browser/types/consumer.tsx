@@ -15,6 +15,7 @@ import {
   Timeline,
   type TimelineComment,
   type TimelineEntry,
+  type TimelineFold,
 } from '@fx/ui'
 import { Bar, BarChart, type ChartConfig, ChartContainer, ChartTooltip } from '@fx/ui/charts'
 import { Markdown } from '@fx/ui/markdown'
@@ -66,9 +67,13 @@ const reply: TimelineComment = {
   kind: 'comment',
   id: 1,
   time: new Date(),
+  elementId: 'note-1',
+  href: '#note-1',
   body: 'Wet',
   replies: [{ kind: 'comment', id: 1, time: new Date(), body: 'Dry again' }],
 }
+
+const fold: TimelineFold = { first: 1, last: 5 }
 
 const notes: TimelineEntry[] = [
   { kind: 'comment', id: 3, time: new Date(), body: 'Dry', replies: [reply], defaultFolded: true },
@@ -85,6 +90,8 @@ const notes: TimelineEntry[] = [
   },
   // @ts-expect-error an event has no body
   { kind: 'event', id: 2, time: new Date(), body: 'Dry' },
+  // @ts-expect-error and no link
+  { kind: 'event', id: 4, time: new Date(), text: 'moved it', href: '#moved' },
 ]
 
 export const screen = (
@@ -138,6 +145,14 @@ export const screen = (
     <Timeline label="Notes" entries={notes} loading empty="No notes yet">
       Add a note
     </Timeline>
+    <Timeline
+      label="Notes"
+      entries={notes}
+      foldEntries={fold}
+      foldReplies={{ first: 0, last: 9 }}
+    />
+    {/* @ts-expect-error both numbers are needed */}
+    <Timeline label="Notes" entries={notes} foldReplies={{ first: 1 }} />
   </Page>
 )
 

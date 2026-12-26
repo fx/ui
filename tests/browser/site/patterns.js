@@ -455,6 +455,62 @@ function RepliesScreen() {
   )
 }
 
+// Long lists with links to each comment. The notes arrive a moment later. Shows the clicked links.
+function ThreadScreen() {
+  const [target, setTarget] = useState(location.hash.slice(1))
+  const [visited, setVisited] = useState([])
+  const [isLoaded, setLoaded] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLoaded(true), 50)
+    return () => clearTimeout(timer)
+  }, [])
+  useEffect(() => {
+    if (isLoaded) document.getElementById(target)?.scrollIntoView({ block: 'center' })
+  }, [target, isLoaded])
+
+  const note = (elementId, index, replies = []) => ({
+    kind: 'comment',
+    id: index,
+    author: index % 2 ? grace : ada,
+    time: hoursAgo(80 - index),
+    elementId,
+    href: `#${elementId}`,
+    body: `Text of ${elementId} ${'ClimbingRose'.repeat(5)}`,
+    highlighted: elementId === target,
+    replies,
+  })
+  const list = (name, length, repliesOf = () => []) =>
+    Array.from({ length }, (_, index) => {
+      const elementId = `${name}-${index + 1}`
+      return note(elementId, index, repliesOf(elementId, index))
+    })
+  const entries = list('note', 12, (name, index) =>
+    index === 5 || index === 11
+      ? list(name, 12, (reply, at) => (at === 6 ? list(reply, 9) : []))
+      : [],
+  )
+  return h(
+    Page,
+    {
+      title: 'Fern',
+      onNavigate: (href, event) => {
+        event.preventDefault()
+        history.pushState(null, '', href)
+        setTarget(href.slice(1))
+        setVisited([...visited, href])
+      },
+    },
+    h(Timeline, {
+      label: 'Notes',
+      entries: isLoaded ? entries : [],
+      loading: !isLoaded,
+      foldEntries: { first: 1, last: 2 },
+      foldReplies: { first: 1, last: 2 },
+    }),
+    h('pre', null, visited.join(' ')),
+  )
+}
+
 // Loses its first plant with every press of "d".
 function DwindlingScreen() {
   const [items, setItems] = useState(firstPlants.slice(0, 2))
@@ -850,6 +906,7 @@ function Garden() {
     })
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
+  if (address === '?thread') return h(ThreadScreen)
   if (address === '?outdated') return h(OutdatedScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   if (address === '?tree') return h(TreeScreen)
