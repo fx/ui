@@ -109,7 +109,7 @@ dependency of `@fx/ui`, so no extra install is needed.
 
 ## Composing with `render`
 
-Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
+Pass an element to `render` to replace the element that a component renders. The component gives it its props, classes, event handlers and `ref`. Handlers and refs on your element work too, and its other props win. `Button`, `Badge`, `TextLink` and every trigger accept it. For example, a dialog trigger that looks like a `Button`:
 
 ```tsx
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from '@fx/ui'
@@ -128,7 +128,7 @@ Buttons and triggers expect a native `<button>`. Set `nativeButton={false}` when
 <Button nativeButton={false} render={<a href="/plants" />}>All plants</Button>
 ```
 
-This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
+This link looks like a button, and assistive technology announces it as one. To keep it a link there too, style the link instead: `<a href="/plants" className={buttonVariants()}>`. `Badge`, `TextLink` and `TooltipTrigger` add no button role and do not need `nativeButton`. `DropdownMenuSubTrigger` is the reverse of the others: it renders a `<div>` and needs `nativeButton` only when you render a real button, as in `<DropdownMenuSubTrigger nativeButton render={<Button />}>`.
 
 The classes of your element and of the component are joined. On a plain element, conflicts between Tailwind classes are not resolved: `render={<a className="px-0" />}` does not reliably replace the component's own padding. Put a class that overrides a style on the component itself, where it replaces the conflicting one: `<Badge className="px-0" render={<a href="/plants" />}>`.
 
@@ -224,7 +224,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, CopyButton, CommandBlock |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock |
 | **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
@@ -564,6 +564,18 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 ### Copy buttons
 
 `CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+
+### Links in text
+
+A plain `<a>` looks like the text around it. `TextLink` is a link for running text: in the same colour, but underlined. Links inside `Prose` and `Markdown` have their own style already.
+
+```tsx
+<p>
+  The fern stands in the <TextLink href="/beds/north">North bed</TextLink>.
+</p>
+```
+
+For the link of a router, pass it to `render`: `<TextLink render={<Link to="/beds/north" />}>North bed</TextLink>`.
 
 ## Comment threads
 

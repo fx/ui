@@ -16,6 +16,7 @@ import {
 import { Popover, PopoverTrigger } from '../popover'
 import { Select, SelectTrigger } from '../select'
 import { Sheet, SheetTrigger } from '../sheet'
+import { TextLink } from '../text-link'
 import { Toggle } from '../toggle'
 import { Tooltip, TooltipProvider, TooltipTrigger } from '../tooltip'
 
@@ -33,6 +34,7 @@ const components: [string, Ui][] = [
   ['Button', (props, ref, native) => <Button {...props} {...button(native)} ref={ref} />],
   ['Toggle', (props, ref, native) => <Toggle {...props} {...button(native)} ref={ref} />],
   ['Badge', (props, ref) => <Badge {...props} ref={ref} />],
+  ['TextLink', (props, ref) => <TextLink {...props} ref={ref} />],
   [
     'CollapsibleTrigger',
     (props, ref, native) => (
