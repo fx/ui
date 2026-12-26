@@ -486,7 +486,7 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
-An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message` and the current `value`, in the type that the field submits. It can open a dialog, such as another `FormDialog`:
+An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message`, the current `value` in the type that the field submits, and `onValueChange`, which sets another one. It can open a dialog, such as another `FormDialog`:
 
 ```tsx
 function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) {
@@ -502,12 +502,15 @@ function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) 
           type: 'select',
           required: true,
           options: beds.map((bed) => ({ value: bed, label: bed })),
-          errorAction: () => (
+          errorAction: ({ onValueChange }) => (
             <FormDialog
               title="New bed"
               trigger={<Button size="xs">New bed</Button>}
               fields={[{ name: 'name', label: 'Name', required: true }]}
-              onSubmit={({ name }) => setBeds([...beds, name])}
+              onSubmit={({ name }) => {
+                setBeds([...beds, name])
+                onValueChange(name)
+              }}
             />
           ),
         },
@@ -517,6 +520,10 @@ function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) 
   )
 }
 ```
+
+`onValueChange` works for every type of field, also for an option that the action adds in the same step, as here. The error of the submission goes away, the field is checked again, and the focus moves to the control. If the new value is wrong too, there is a new error with its action. The value is for the field as it is after the action: nothing happens if the field is removed, renamed or disabled by then, and the value has to fit a type or options that have changed. Give a value that the field can hold, not an unknown option or a text for a number. As browsers do for every value that code sets, the field does not check `minLength` and `maxLength`. A `custom` field gets the value as from its own control, so what is half typed there stays.
+
+The action goes away with its error, so at the first key typed. Put a button that should always be in reach into the `description` of the field. If it also has to set the value, use a `custom` field, whose `render` gets `onValueChange`.
 
 Put inputs into a dialog that the action opens, not beside the error, where they would belong to the form of the field. A dialog that the action has opened stays open when the component around it renders again. It goes away together with the action when the field has no error any more, and the next error can start with a new action. So keep state that has to last, such as the beds here, in the component around the form dialog. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. A screen reader reads only the message as the description of the control, so give the action a text that is clear without it.
 
@@ -534,7 +541,7 @@ With `confirmDiscard`, Escape, Cancel and the close button in the corner open a 
 />
 ```
 
-A half-typed date or number counts as a change, and going back to the first value does not. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
+A half-typed date or number counts as a change, and going back to the first value does not. A value that an `errorAction` sets counts like one that the user enters. Disabled fields never count. The value of a `custom` field is compared with `Object.is`, a list item by item, and all values that count as none for `required` are the same. An object that you make anew for every change therefore always counts as changed. If you set `open` to `false` yourself, the dialog closes without the question.
 
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline`, `Board` and `ResourceTree` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children. A `Board` shows its lanes instead of `empty` with `keepLanes`, or if `laneTotal` says that a lane has more.
 
