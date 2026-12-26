@@ -537,6 +537,7 @@ test('shows the hidden middle of a list with the mouse and the keyboard', async 
   await expect(entries).toHaveCount(0)
   await expect(item('note-2')).toBeFocused()
   expect(await ring('note-2')).not.toContain('3px')
+  await expect(item('note-2')).toHaveCSS('outline-style', 'none')
 
   const replies = page.locator('#note-12-1').locator('xpath=../..').getByRole('button')
   await expect(replies).toHaveAccessibleName('Show 18 more replies to Grace Hopper')
@@ -547,9 +548,15 @@ test('shows the hidden middle of a list with the mouse and the keyboard', async 
   await expect(item('note-12-2')).toBeFocused()
   await expect.poll(() => ring('note-12-2')).toContain('3px')
   expect(await top()).toBe(before)
+  // Forced colours remove the ring.
+  await page.emulateMedia({ forcedColors: 'active' })
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
+  await expect(item('note-12-2')).toHaveCSS('outline', /solid 1px|1px solid/)
   // The next stop is in the first reply that was hidden.
   await page.keyboard.press('Tab')
-  await expect(page.locator('#note-12-2').getByRole('link')).toBeFocused()
+  const link = page.locator('#note-12-2').getByRole('link')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline', /solid 1px|1px solid/)
 })
 
 test('fits a folded thread in a width of 360', async ({ page }) => {

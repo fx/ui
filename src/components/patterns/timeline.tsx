@@ -189,7 +189,8 @@ function EntryList({ entries, fold, foldReplies, level, author, ...props }: Entr
             {...(key === clicked && {
               ref: clickedItem,
               tabIndex: -1,
-              className: 'outline-none ring-ring/50 focus-visible:ring-[3px]',
+              className:
+                'ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50',
             })}
           >
             {entry.kind === 'comment' ? (
@@ -391,7 +392,7 @@ function EntryTime({ time, href }: { time: Date; href?: string | undefined }) {
   return (
     <a
       href={href}
-      className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px]"
+      className="underline decoration-muted-foreground/40 underline-offset-4 ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50"
     >
       {text}
     </a>

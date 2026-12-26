@@ -5,9 +5,9 @@
     "brotli": 106059
   },
   "core.js": {
-    "raw": 406746,
-    "gzip": 135342,
-    "brotli": 112769
+    "raw": 406828,
+    "gzip": 135348,
+    "brotli": 112801
   },
   "index.css": {
     "raw": 109996,

@@ -642,6 +642,16 @@ describe('A folded Timeline', () => {
     focus.mockRestore()
   })
 
+  it('keeps an outline for the focus, as forced colours remove the ring', () => {
+    const linked = notes(1, 2, 3, 4, 5, 6).map((entry) => ({ ...entry, href: '#note' }))
+    setup({ entries: linked, foldEntries: fold })
+    expand()
+    for (const element of [items()[1], screen.getAllByRole('link')[1]]) {
+      expect(element).toHaveClass('focus-visible:ring-[3px]', 'focus-visible:outline-1')
+      expect(element).not.toHaveClass('outline-none')
+    }
+  })
+
   it('does not move the focus when a highlighted comment opens the list', () => {
     const { update } = setup({ entries: notes(1, 2, 3, 4, 5, 6), foldEntries: fold })
     expect(shown()).toHaveLength(3)
