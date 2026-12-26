@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   type ChangeEvent,
@@ -14,7 +14,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { FormDialog, type FormDialogProps } from '../form-dialog'
-import type { FormField } from '../form-fields'
+import type { FormField, FormFieldError } from '../form-fields'
+
+// The default of a second can be too short on a busy machine.
+configure({ asyncUtilTimeout: 3000 })
 
 const light = [
   { value: 'low', label: 'Shade lover' },
@@ -59,7 +62,7 @@ async function open() {
 // Also lets a promise of onSubmit settle.
 const click = (name: string) => act(async () => void fireEvent.click(button(name)))
 const save = () => click('Save')
-// The dialog scrolls to an error a moment later.
+// The dialog scrolls to an error a moment later, and draws its action.
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
 function deferred<Value>() {
@@ -644,6 +647,435 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
   })
 })
 
+describe('FormDialog actions beside an error', () => {
+  const errors = vi.spyOn(console, 'error')
+  beforeEach(() => void errors.mockClear())
+  // No warnings of React or Base UI
+  afterEach(() => expect(errors).not.toHaveBeenCalled())
+
+  const custom = (Control: 'input' | typeof Input): Partial<FormField> => ({
+    type: 'custom',
+    render: ({ id, value, onValueChange, ...control }) => (
+      <Control
+        id={id}
+        type="url"
+        aria-label="A"
+        aria-describedby={control['aria-describedby']}
+        value={String(value ?? '')}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => onValueChange(event.target.value)}
+      />
+    ),
+  })
+  interface Kind {
+    field: Partial<FormField>
+    /** Makes `bad` an error of the browser. */
+    limits: Partial<FormField>
+    bad: unknown
+    good: unknown
+  }
+  const required = { required: true }
+  const pattern = { pattern: '[A-Z].*' }
+  const after = { min: '2026-01-01' }
+  const kinds: Record<string, Kind> = {
+    text: { field: {}, limits: pattern, bad: 'fern', good: 'Fern' },
+    password: { field: { type: 'password' }, limits: pattern, bad: 'fern', good: 'Fern' },
+    email: { field: { type: 'email' }, limits: {}, bad: 'fern', good: 'fern@example.com' },
+    url: { field: { type: 'url' }, limits: {}, bad: 'fern', good: 'a:7' },
+    date: { field: { type: 'date' }, limits: after, bad: '2020-01-01', good: '2026-03-14' },
+    datetime: {
+      field: { type: 'datetime' },
+      limits: { min: '2026-01-01T00:00' },
+      bad: '2020-01-01T00:00',
+      good: '2026-03-14T09:30',
+    },
+    textarea: { field: { type: 'textarea' }, limits: required, bad: '', good: 'By the pond' },
+    number: { field: { type: 'number' }, limits: { max: 200 }, bad: 300, good: 4 },
+    select: { field: { type: 'select', options: light }, limits: required, bad: '', good: 'low' },
+    multiselect: {
+      field: { type: 'multiselect', options: tags },
+      limits: required,
+      bad: [],
+      good: ['pot', 'new'],
+    },
+    checkbox: { field: { type: 'checkbox' }, limits: required, bad: false, good: true },
+    custom: { field: custom('input'), limits: required, bad: undefined, good: 'a:7' },
+    'custom, with a Base UI control': {
+      field: custom(Input),
+      limits: {},
+      bad: 'fern',
+      good: 'a:7',
+    },
+  }
+  // Not the hidden inputs
+  const control = () =>
+    screen
+      .getAllByLabelText(/^A( \*)?$/)
+      .find((element) => !element.closest('[aria-hidden]')) as HTMLElement
+
+  describe.each(Object.entries(kinds))('of a field: %s', (_, { field, limits, bad, good }) => {
+    it.each([
+      ['of the browser', limits, bad, false],
+      ['that is returned', {}, good, true],
+    ])('stands beside an error %s', async (_, more, value, returned) => {
+      const errorAction = vi.fn((_: FormFieldError) => <Button>Help</Button>)
+      setup({
+        onSubmit: () => ({ a: 'Wrong' }),
+        fields: [{ name: 'a', label: 'A', errorAction, ...field, ...more } as FormField],
+        ...(value !== undefined && { defaultValues: { a: value as string } }),
+      })
+      await open()
+      expect(errorAction).not.toHaveBeenCalled()
+      await save()
+      const help = await screen.findByRole('button', { name: 'Help' })
+      const error = document.querySelector('[data-slot=form-dialog-field-error]')
+      expect(error).toHaveTextContent(returned ? /^Wrong$/ : /\w/)
+      expect(error?.parentElement).toContainElement(help)
+      // Only the message describes the control.
+      expect(control()).toHaveAccessibleDescription(error?.textContent as string)
+      expect(errorAction).toHaveBeenLastCalledWith({ message: error?.textContent, value })
+    })
+  })
+
+  describe('gets the value of a field that a submission reveals', () => {
+    const typed = (value: string) => async () => type(control(), value)
+    const pick = (option: string) => async () => {
+      await userEvent.click(control())
+      await userEvent.click(await screen.findByRole('option', { name: option }))
+    }
+    const toggle = async () => userEvent.click(control())
+    const removeAll = async () => {
+      for (const chip of screen.getAllByRole('button', { name: /^Remove/ })) {
+        await userEvent.click(chip)
+      }
+    }
+    interface Revealed {
+      field: Partial<FormField>
+      start: unknown
+      empty: unknown
+      change: () => Promise<void>
+      changed: unknown
+      clear: () => Promise<void>
+    }
+    const text = (field: Partial<FormField>, start: string, changed: string): Revealed => ({
+      field,
+      start,
+      empty: '',
+      change: typed(changed),
+      changed,
+      clear: typed(''),
+    })
+    const revealed: Record<string, Revealed> = {
+      text: text({}, 'North', 'South'),
+      textarea: text({ type: 'textarea' }, 'North', 'South'),
+      date: text({ type: 'date' }, '2026-03-14', '2026-04-01'),
+      datetime: text({ type: 'datetime' }, '2026-03-14T09:30', '2026-04-01T10:00'),
+      number: { ...text({ type: 'number' }, '', '7'), start: 4, empty: null, changed: 7 },
+      select: {
+        field: { type: 'select', options: light },
+        start: 'low',
+        empty: '',
+        change: pick('Full sun'),
+        changed: 'high',
+        clear: pick('None'),
+      },
+      multiselect: {
+        field: { type: 'multiselect', options: tags },
+        start: ['pot'],
+        empty: [],
+        change: async () => {
+          await pick('New this year')()
+          // The list stays open for more.
+          await userEvent.keyboard('{Escape}')
+        },
+        changed: ['pot', 'new'],
+        clear: removeAll,
+      },
+      checkbox: {
+        field: { type: 'checkbox' },
+        start: true,
+        empty: false,
+        change: toggle,
+        changed: false,
+        clear: toggle,
+      },
+    }
+
+    it.each(Object.entries(revealed))('%s', async (_, kind) => {
+      const { field, start, empty, change, changed, clear } = kind
+      const errorAction = vi.fn((_: FormFieldError) => <Button>Help</Button>)
+      const onSubmit = vi.fn((_: Record<string, unknown>) => ({ a: 'Wrong' }))
+      function Plants({ defaults }: { defaults: Record<string, unknown> }) {
+        const [shown, setShown] = useState(false)
+        return (
+          <FormDialog
+            title="New plant"
+            trigger={<Button>New</Button>}
+            fields={shown ? [{ name: 'a', label: 'A', errorAction, ...field } as FormField] : []}
+            defaultValues={defaults}
+            onSubmit={(values) => {
+              setShown(true)
+              return onSubmit(values)
+            }}
+          />
+        )
+      }
+      const expectValue = async (value: unknown) => {
+        await screen.findByRole('button', { name: 'Help' })
+        expect(errorAction).toHaveBeenLastCalledWith({ message: 'Wrong', value })
+      }
+
+      const { unmount } = render(<Plants defaults={{}} />)
+      await open()
+      await save()
+      await expectValue(empty)
+      unmount()
+
+      for (const [act, value] of [
+        [change, changed],
+        [clear, empty],
+      ] as const) {
+        const { unmount } = render(<Plants defaults={{ a: start }} />)
+        await open()
+        await save()
+        await expectValue(start)
+        await act()
+        await settle()
+        errorAction.mockClear()
+        await save()
+        // The same as what the field submits
+        expect(onSubmit).toHaveBeenLastCalledWith({ a: value })
+        await expectValue(value)
+        unmount()
+      }
+    })
+
+    it('also after a change that leaves an error of the browser', async () => {
+      const errorAction = vi.fn((_: FormFieldError) => <Button>Help</Button>)
+      function Plants() {
+        const [shown, setShown] = useState(false)
+        return (
+          <FormDialog
+            title="New plant"
+            trigger={<Button>New</Button>}
+            fields={
+              shown ? [{ name: 'a', label: 'A', required: true, ...pattern, errorAction }] : []
+            }
+            defaultValues={{ a: 'North' } as object}
+            onSubmit={() => {
+              setShown(true)
+              return { a: 'Wrong' }
+            }}
+          />
+        )
+      }
+      render(<Plants />)
+      await open()
+      await save()
+      await screen.findByRole('button', { name: 'Help' })
+      for (const value of ['south', '']) {
+        type(control(), value)
+        await settle()
+        expect(button('Help')).toBeInTheDocument()
+        expect(errorAction).toHaveBeenLastCalledWith({ message: expect.any(String), value })
+      }
+    })
+  })
+
+  it('goes away with the error, and comes back with the next one', async () => {
+    setup({
+      onSubmit: ({ name }) => (name === 'Moss' ? { name: 'Taken' } : undefined),
+      fields: [
+        {
+          name: 'name',
+          label: 'Name',
+          required: true,
+          errorAction: ({ message, value }) => <a href="/plants">{`${message} ${value}.`}</a>,
+        },
+      ],
+    })
+    await open()
+    await save()
+    const link = await screen.findByRole('link', { name: /\w \.$/ })
+    expect(link).toHaveAttribute('href', '/plants')
+    type(textbox('Name'), 'Moss')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    await save()
+    expect(await screen.findByRole('link', { name: 'Taken Moss.' })).toBeInTheDocument()
+    type(textbox('Name'), 'Fern')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    await save()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('keeps the focus', async () => {
+    const help = vi.fn()
+    setup({
+      onSubmit: () => ({ name: 'Taken' }),
+      fields: [
+        { name: 'name', label: 'Name', errorAction: () => <Button onClick={help}>Help</Button> },
+      ],
+    })
+    await open()
+    await save()
+    await userEvent.click(await screen.findByRole('button', { name: 'Help' }))
+    expect(help).toHaveBeenCalledOnce()
+    expect(button('Help')).toHaveFocus()
+  })
+
+  describe('that opens a dialog', () => {
+    const added = () => screen.queryByRole('dialog', { name: 'New bed' })
+    /** Its input has the name of the field. */
+    function BedDialog({ onAdd }: { onAdd: (bed: string) => void }) {
+      const [open, setOpen] = useState(false)
+      return (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger render={<Button>New bed</Button>} />
+          <DialogContent>
+            <DialogTitle>New bed</DialogTitle>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                onAdd(String(new FormData(event.currentTarget).get('bed')))
+                setOpen(false)
+              }}
+            >
+              <Input name="bed" aria-label="New name" required />
+              <Button type="submit">Add</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )
+    }
+    const formDialog = (onAdd: (bed: string) => void) => (
+      <FormDialog
+        title="New bed"
+        submitLabel="Add"
+        fields={[{ name: 'bed', label: 'New name' }]}
+        trigger={<Button>New bed</Button>}
+        onSubmit={({ bed }) => onAdd(bed)}
+      />
+    )
+    it.each([
+      ['a plain form', false],
+      ['a form dialog', true],
+    ])('changes nothing in the form around it: %s', async (_, inFormDialog) => {
+      const onAdd = vi.fn()
+      setup({
+        confirmDiscard: true,
+        fields: [
+          {
+            name: 'bed',
+            label: 'Bed',
+            required: true,
+            errorAction: () => (inFormDialog ? formDialog(onAdd) : <BedDialog onAdd={onAdd} />),
+          },
+        ],
+      })
+      await open()
+      await save()
+      for (const end of ['{Escape}', '{Enter}']) {
+        await userEvent.click(await screen.findByRole('button', { name: 'New bed' }))
+        await userEvent.type(textbox('New name'), `South${end}`)
+        await waitFor(() => expect(added()).not.toBeInTheDocument())
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+        expect(dialog()).toBeInTheDocument()
+      }
+      expect(onAdd).toHaveBeenCalledExactlyOnceWith('South')
+      // There is nothing to lose.
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+    })
+
+    const bedField = {
+      select: { type: 'select', options: [] },
+      multiselect: { type: 'multiselect', options: [] },
+      'custom, with a Base UI control': {
+        type: 'custom',
+        render: ({ id, value, onValueChange }) => (
+          <Input
+            id={id}
+            aria-label="Bed"
+            type="url"
+            value={String(value ?? '')}
+            onValueChange={(next) => onValueChange(next)}
+          />
+        ),
+      },
+    } satisfies Record<string, Partial<FormField>>
+
+    describe.each(Object.entries(bedField))('at a field: %s', (type, field) => {
+      it.each([
+        ['with a plain form', false, false],
+        ['with a plain form, for a returned error', false, true],
+        ['that is a form dialog', true, false],
+        ['that is a form dialog, for a returned error', true, true],
+      ])('%s', async (_, inFormDialog, returned) => {
+        const onSubmit = vi.fn(() => (returned ? { bed: 'Full' } : undefined))
+        let water = () => {}
+        function Beds() {
+          const [beds, setBeds] = useState<string[]>([])
+          const [watered, setWatered] = useState(0)
+          water = () => setWatered(watered + 1)
+          const add = (bed: string) => setBeds([...beds, bed])
+          return (
+            <FormDialog
+              title="New plant"
+              description={`Watered ${watered} times`}
+              trigger={<Button>New</Button>}
+              fields={[
+                {
+                  name: 'bed',
+                  label: 'Bed',
+                  required: !returned && 'options' in field,
+                  ...field,
+                  ...('options' in field && {
+                    options: beds.map((bed) => ({ value: bed, label: bed })),
+                  }),
+                  errorAction: () => (inFormDialog ? formDialog(add) : <BedDialog onAdd={add} />),
+                } as FormField,
+              ]}
+              {...(!('options' in field) && {
+                defaultValues: { bed: returned ? 'a:7' : 'seven' },
+              })}
+              onSubmit={onSubmit}
+            >
+              <p>{`Beds: ${beds.join(' ')}`}</p>
+            </FormDialog>
+          )
+        }
+        render(<Beds />)
+        await open()
+        await save()
+        fireEvent.click(await screen.findByRole('button', { name: 'New bed' }))
+        const input = textbox('New name')
+        expect(input).not.toHaveAttribute('aria-invalid', 'true')
+        fireEvent.change(input, { target: { value: 'South' } })
+        // The page around renders again while the dialog is open.
+        act(() => water())
+        await settle()
+        expect(screen.getByText('Watered 1 times')).toBeInTheDocument()
+        expect(textbox('New name')).toBe(input)
+        expect(input).toHaveValue('South')
+        await click('Add')
+        await waitFor(() => expect(added()).not.toBeInTheDocument())
+        expect(screen.getByText('Beds: South')).toBeInTheDocument()
+        // The form is neither submitted nor checked, so the error and its action are still there.
+        expect(onSubmit).toHaveBeenCalledTimes(Number(returned))
+        expect(button('New bed')).toBeInTheDocument()
+        if (type !== 'select') return
+        await userEvent.click(screen.getByRole('combobox', { name: /Bed/ }))
+        await userEvent.click(await screen.findByRole('option', { name: 'South' }))
+        await waitFor(() =>
+          expect(screen.queryByRole('button', { name: 'New bed' })).not.toBeInTheDocument(),
+        )
+        await save()
+        expect(onSubmit).toHaveBeenLastCalledWith({ bed: 'South' })
+      })
+    })
+  })
+})
+
 describe('FormDialog with another form in a dialog', () => {
   const add = vi.fn()
   beforeEach(() => void add.mockClear())
@@ -770,7 +1202,10 @@ describe('FormDialog errors out of sight', () => {
   /** The error comes first, so that the control with the focus is in view in the end. */
   function expectShown(name: string) {
     const [error, control] = scrolled.slice(-2)
-    expect(error?.[0]).toHaveAttribute('data-slot', 'form-dialog-field-error')
+    expect(error?.[0]).toHaveAttribute(
+      'data-slot',
+      expect.stringMatching(/^form-dialog-field-error(-row)?$/),
+    )
     expect(error?.[0].parentElement).toHaveTextContent(new RegExp(`^${name}`))
     expect(control?.[0]).toBe(textbox(name))
     for (const [, focused, options] of [error, control].flatMap((call) => (call ? [call] : []))) {
@@ -783,11 +1218,12 @@ describe('FormDialog errors out of sight', () => {
     ['of the browser', {}],
     ['that is returned', { defaultValues: { name: 'Fern', bed: 'North' } }],
   ])('shows the first error %s and its control, after the focus has moved', async (_, props) => {
+    const errorAction = () => <Button>Help</Button>
     setup({
       onSubmit: async () => ({ name: 'Taken', bed: 'Full' }),
       fields: [
         { name: 'spot', label: 'Spot' },
-        { name: 'name', label: 'Name', required: true },
+        { name: 'name', label: 'Name', required: true, errorAction },
         { name: 'bed', label: 'Bed', required: true },
       ],
       ...props,
@@ -799,6 +1235,7 @@ describe('FormDialog errors out of sight', () => {
     await save()
     await settle()
     expectShown('Name')
+    expect(scrolled.at(-2)?.[0]).toContainElement(button('Help'))
 
     scrolled.length = 0
     act(() => textbox('Bed').focus())

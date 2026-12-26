@@ -414,7 +414,41 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
-When a failed submission moves the focus to a field, the dialog also shows the error of that field. In a field that is taller than the dialog, the error stays at the lower edge.
+An `errorAction` is a button or a link that stands beside the error of its field. It gets the `message` and the current `value`, in the type that the field submits. It can open a dialog, such as another `FormDialog`:
+
+```tsx
+function NewPlant({ onSubmit }: { onSubmit: (plant: { bed: string }) => void }) {
+  const [beds, setBeds] = useState<string[]>([])
+  return (
+    <FormDialog
+      title="New plant"
+      trigger={<Button>New plant</Button>}
+      fields={[
+        {
+          name: 'bed',
+          label: 'Bed',
+          type: 'select',
+          required: true,
+          options: beds.map((bed) => ({ value: bed, label: bed })),
+          errorAction: () => (
+            <FormDialog
+              title="New bed"
+              trigger={<Button size="xs">New bed</Button>}
+              fields={[{ name: 'name', label: 'Name', required: true }]}
+              onSubmit={({ name }) => setBeds([...beds, name])}
+            />
+          ),
+        },
+      ]}
+      onSubmit={onSubmit}
+    />
+  )
+}
+```
+
+Put inputs into a dialog that the action opens, not beside the error, where they would belong to the form of the field. A dialog that the action has opened stays open when the component around it renders again. It goes away together with the action when the field has no error any more, and the next error can start with a new action. So keep state that has to last, such as the beds here, in the component around the form dialog. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. A screen reader reads only the message as the description of the control, so give the action a text that is clear without it.
+
+When a failed submission moves the focus to a field, the dialog also shows the error of that field and its action. In a field that is taller than the dialog, they stay at the lower edge.
 
 With `confirmDiscard`, Escape, Cancel and the close button in the corner open a question if there is something to lose. "Keep editing" goes back to the form as it was, and only "Discard" closes it and calls `onOpenChange(false)`. Give an object for other texts:
 

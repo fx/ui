@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
 import {
   type FormDefaultValues,
   FormDialogField,
@@ -194,8 +195,13 @@ function FormDialog<const Fields extends readonly FormField[]>({
       {trigger && <DialogTrigger render={trigger} />}
       <DialogContent
         data-slot="form-dialog"
-        // Keeps a control that takes the focus clear of an error at the lower edge.
-        className="[&>[data-slot=dialog-body]:has([data-slot=form-dialog-field-error])]:scroll-pb-16"
+        // Keeps a control that takes the focus clear of an error at the lower edge, which is taller
+        // with an action. A low dialog keeps room for the control. The longer selector wins in any
+        // order.
+        className={cn(
+          '[&>[data-slot=dialog-body]:has([data-slot=form-dialog-field-error])]:scroll-pb-[min(4rem,calc(100%-2.75rem))]',
+          '[&>[data-slot=dialog-body]:has([data-slot=form-dialog-field-error-row]_[data-slot=form-dialog-field-error])]:scroll-pb-[min(8rem,calc(100%-2.75rem))]',
+        )}
         showCloseButton={!pending}
         // The first field, also when the form is taller than the dialog.
         initialFocus
@@ -271,7 +277,9 @@ function revealError(focused: { field: Element; control: Element } | null) {
     '[data-slot=form-dialog-field-error]:not([data-ending-style])',
   )
   if (!error) return
-  error.scrollIntoView?.({ block: 'nearest' })
+  // With its action
+  const row = error.closest('[data-slot=form-dialog-field-error-row]') ?? error
+  row.scrollIntoView?.({ block: 'nearest' })
   focused?.control.scrollIntoView?.({ block: 'nearest' })
 }
 
