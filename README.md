@@ -345,7 +345,7 @@ const fields: ResourceField<Plant>[] = [
 
 The `details` of an event stand below its text. The `replies` of a comment are comments too, so they can have replies of their own; each `id` is unique among the replies to the same comment. A button below the comment shows their number and folds them. They are open at first; `defaultFolded` on the comment hides them. A reply that is or becomes `highlighted` opens every comment it is in. Folded replies stay in the page, so a form in one keeps its text.
 
-The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, and scroll to it in an effect that runs again once the entries are loaded. Here the `id` of a note is unique among all notes of the page, replies included:
+The time of a comment with an `href` is a link, and `elementId` is the `id` of its element. `foldEntries` and `foldReplies` hide the middle of a long list behind a button such as "Show 12 more replies", if that hides at least 3; `foldReplies` applies to every list of replies. To open a link to a comment, mark that comment as `highlighted`, which also opens the lists it is hidden in, and scroll to it in an effect that runs again once the entries are loaded. Here the `id` of a note is a number, and unique among all notes of the page, replies included:
 
 ```tsx
 /** The `target` is the part of the address after the `#`, decoded, from your router. */
