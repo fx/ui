@@ -97,7 +97,7 @@ function arrange<Item extends ResourceItem>(
 ): Lane<Item>[] {
   const { snapshot, moves } = log.field === field.id ? log : noMoves
   const cards = addNew(snapshot, items)
-  const lanes = filterChoices(field, cards, []).map<Lane<Item>>(({ value, label }) => ({
+  const lanes = filterChoices(field, cards, ['']).map<Lane<Item>>(({ value, label }) => ({
     value,
     label,
     extra: !field.options?.some((option) => option.value === value),
@@ -117,8 +117,7 @@ function arrange<Item extends ResourceItem>(
   const current = new Map(items.map((item) => [item.id, item]))
   for (const lane of lanes)
     lane.items = lane.items.map(({ id }) => current.get(id)).filter((item) => item !== undefined)
-  const shown = lanes.filter((lane) => !lane.extra || lane.items.length > 0)
-  for (const lane of shown) {
+  for (const lane of lanes) {
     const total = laneTotal?.(lane.value)
     if (total === 'more') lane.total = total
     else if (total !== undefined) {
@@ -127,7 +126,7 @@ function arrange<Item extends ResourceItem>(
       if (missing > 0) lane.total = lane.items.length + missing
     }
   }
-  return shown
+  return lanes.filter((lane) => !lane.extra || lane.items.length > 0 || lane.total !== undefined)
 }
 
 /** Where a moved card is now, for a screen reader. */

@@ -403,7 +403,7 @@ If `items` has only a part of the cards, for example the first page of each lane
 />
 ```
 
-The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` because you do not know the number. Both functions get the value of the lane, `''` for the items without a value. The total must belong to the same state as `items`, so change them together: the board itself counts the moves that are not saved yet. Without `fixedOrder`, `before: null` in such a lane means after the last card that is loaded.
+The lane then counts "20 of 134", or "20+" if `laneTotal` returns `'more'` because you do not know the number. Both functions get the value of the lane, `''` for the items without a value. The total must belong to the same state as `items`, so change them together: the board itself counts the moves that are not saved yet. Without `fixedOrder`, `before: null` in such a lane means after the last card that is loaded. The lane of the items without a value also shows if its total says that it has some. The board knows any other value that is not an option only from a loaded card, so add it to `options` to keep its lane.
 
 **FormDialog.** A form in a dialog, from a list of fields. Their names, types and options give `onSubmit` its types:
 

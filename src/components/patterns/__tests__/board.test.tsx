@@ -1081,9 +1081,13 @@ describe('Board with a part of the items', () => {
     await choose('Fern 10', 'Half sun')
     expect(lastMessage()).toHaveTextContent(/^Fern 10 moved to Half sun, 3 of 22$/)
     expect(counts()).toMatchObject({ 'Shade lover': '0 of 132', 'Half sun': '3 of 22' })
-    // Its lane goes with it, as no other card shows it.
     await choose('Älpine rose', 'Full sun')
-    expect(counts()).toEqual({ 'Shade lover': '0 of 132', 'Half sun': '3 of 22', 'Full sun': '2' })
+    expect(counts()).toEqual({
+      'Shade lover': '0 of 132',
+      'Half sun': '3 of 22',
+      'Full sun': '2',
+      moon: '0 of 4',
+    })
 
     await settle(2, 'reject')
     await settle(3, 'reject')
@@ -1113,6 +1117,20 @@ describe('Board with a part of the items', () => {
     expect(counts()).toMatchObject(saved)
     await settle(0, 'resolve')
     expect(counts()).toMatchObject(saved)
+  })
+
+  it.each([
+    [5, '0 of 4'],
+    ['more', '0+'],
+    [1, undefined],
+    [undefined, undefined],
+  ] as const)('keeps a lane that is not an option only if it has more (total: %s)', async (moon, count) => {
+    const { onMove } = deferred()
+    const laneFooter = (value: string) => value === 'moon' && 'More of the moon'
+    setup({ onMove, laneTotal: moon && totals({ moon }), laneFooter })
+    await choose('Älpine rose', 'Half sun')
+    expect(counts().moon).toBe(count)
+    expect(screen.queryByText('More of the moon') !== null).toBe(count !== undefined)
   })
 
   it('keeps what others move waiting during a save, with counts that fit the cards', async () => {
@@ -1234,6 +1252,21 @@ describe('Board without items', () => {
     expect(screen.queryByText('Nothing here yet') !== null).toBe(empty === true)
     expect(screen.queryByRole('alert') !== null).toBe('error' in props)
     expect(status().textContent?.trim()).toBe(text)
+  })
+
+  it('has a lane for items without a value if its total says so', () => {
+    const laneFooter = (value: string) => value === '' && 'More without light'
+    const { update } = setup({ items: [], laneFooter, laneTotal: totals({ '': 3 }) })
+    const lanes = { 'Shade lover': '0', 'Half sun': '0', 'Full sun': '0' }
+    expect(counts()).toEqual({ ...lanes, None: '0 of 3' })
+    expect(screen.getByText('More without light')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing here yet')).toBeNull()
+    for (const laneTotal of [totals({ '': 0 }), undefined]) {
+      update({ laneTotal, keepLanes: true })
+      expect(counts()).toEqual(lanes)
+    }
+    update({ laneTotal: undefined })
+    expect(counts()).toEqual({})
   })
 
   it('has a tab stop to scroll the lanes that it keeps', () => {
