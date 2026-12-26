@@ -28,7 +28,7 @@ function CommandBlock({ commands, label, copy, className, ...props }: CommandBlo
           {label}
         </div>
       )}
-      <pre className="overflow-x-auto px-4 py-3 pr-14 text-sm leading-7">
+      <pre className="mr-14 overflow-x-auto py-3 pl-4 text-sm leading-7">
         {commands.map((command, index) => (
           <code key={`${index}-${command}`} className="block">
             <span aria-hidden="true" className="select-none text-muted-foreground">

@@ -64,3 +64,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Link the areas of an app above the breadcrumbs of a page.
 - [x] Scroll to a linked comment after the router did, and show how in the guide for web faces.
 - [x] Show the focus and the highlighted option of every control in forced colours.
+- [x] Keep long commands clear of the copy button of a command block, at every scroll position.
