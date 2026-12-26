@@ -735,6 +735,31 @@ ${bed(2)}<br>${bed(3)}</p>`,
       expect(beside(source)).toEqual([[before, after]])
     })
 
+    it.each([
+      ['*a*', '*', '*'],
+      ['**a**', '*', '*'],
+      ['~~a~~', '~', '~'],
+      ['[a](/b)', '[', ')'],
+      ['[a][b]', '[', ']'],
+      ['<https://a.example>', '<', '>'],
+      ['`a`', '`', '`'],
+      ['![a](/b.png)', '!', ')'],
+    ])('is the mark of %j across a line break in the match', (element, first, last) => {
+      const definition = '\n\n[b]: /c'
+      for (const [start, indentation] of [
+        ['', ''],
+        ['', '  '],
+        ['> ', '> '],
+        ['- ', '  '],
+        ['> - ', '>   '],
+      ]) {
+        const after = `${start}BED-1 \n${indentation}${element}${definition}`
+        expect(beside(after, /BED-1\n/), after).toEqual([['', first]])
+        const before = `${start}${element} \n${indentation}BED-1${definition}`
+        expect(beside(before, /\nBED-1/), before).toEqual([[last, '']])
+      }
+    })
+
     it('is the next match, or the text around a bare address', () => {
       expect(beside('BED-1BED-2')).toEqual([
         ['', 'B'],

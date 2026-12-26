@@ -275,15 +275,20 @@ function renderChildren(parent: Parents, context: Context) {
   )
 }
 
-/** Finds what stands beside a text: the marks are only in the source. */
+/**
+ * Finds what stands beside a text: the marks are only in the source. The parser can skip spaces and
+ * the marks of a quote between a text and its neighbour, so the place of the neighbour counts.
+ */
 function findEdges(parent: Parents, index: number, source: string): MarkdownLinkContext {
   const { [index - 1]: previous, [index]: node, [index + 1]: next } = parent.children
+  const start = previous?.position?.end ?? node?.position?.start
+  const end = next?.position?.start ?? node?.position?.end
   const isBlock = ['paragraph', 'heading', 'tableCell'].includes(parent.type)
   const edge = (neighbour: Nodes | undefined, mark: string) =>
     neighbour?.type === 'break' ? '\n' : !neighbour && isBlock ? '' : mark
   return {
-    before: edge(previous, characterBefore(source, node?.position?.start.offset ?? 0)),
-    after: edge(next, characterAt(source, node?.position?.end.offset ?? source.length)),
+    before: edge(previous, characterBefore(source, start?.offset ?? 0)),
+    after: edge(next, characterAt(source, end?.offset ?? source.length)),
   }
 }
 
