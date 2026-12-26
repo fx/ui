@@ -56,3 +56,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Offer filters that allow one value, and filters with a search in their menu.
 - [x] Add a tree of items that fold, with children that can load when their item opens.
 - [x] Let the action beside an error set the value of its field.
+- [x] Hide a card of a board during a save when the lane that it was moved to goes away.
