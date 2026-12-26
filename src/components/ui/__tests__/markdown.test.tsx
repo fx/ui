@@ -663,6 +663,136 @@ ${bed(2)}<br>${bed(3)}</p>`,
     )
   })
 
+  describe('what stands beside a match', () => {
+    /** What `href` gets for each match. */
+    const beside = (source: string, pattern = /BED-\d/) => {
+      const found: [before: string, after: string][] = []
+      const href: MarkdownLinkPattern['href'] = (_, { before, after }) => {
+        found.push([before, after])
+        return '/a'
+      }
+      show(source, { linkPatterns: [{ pattern, href }] })
+      return found
+    }
+
+    it.each([
+      // The block starts or ends.
+      ['BED-1', '', ''],
+      ['  BED-1  \n\na', '', ''],
+      ['a\n\nBED-1\n\nb', '', ''],
+      ['# BED-1 #', '', ''],
+      ['BED-1\n===', '', ''],
+      ['| BED-1 |\n| --- |', '', ''],
+      ['| a |\n| --- |\n| b BED-1 |', ' ', ''],
+      ['- BED-1', '', ''],
+      ['- [ ] BED-1', '', ''],
+      ['- [x]\tBED-1', '', ''],
+      ['> BED-1', '', ''],
+      ['\uFEFFBED-1', '', ''],
+      // The same piece of text.
+      ['a BED-1, b', ' ', ','],
+      ['(BED-1)', '(', ')'],
+      ['a\tBED-1\tb', '\t', '\t'],
+      ['_BED-1 b', '_', ' '],
+      ['\\*BED-1\\*', '*', '*'],
+      ['&amp;BED-1&#33;', '&', '!'],
+      ['| a\\|BED-1\\|b |\n| --- |', '|', '|'],
+      ['🌱BED-1🌻', '🌱', '🌻'],
+      ['&#x1F331;BED-1&#x1F33B;', '🌱', '🌻'],
+      ['é—BED-1「b', '—', '「'],
+      // Line breaks.
+      ['a\nBED-1\nb', '\n', '\n'],
+      ['a\r\nBED-1\r\nb', '\n', '\n'],
+      ['a\rBED-1\rb', '\n', '\n'],
+      ['a  \nBED-1  \nb', '\n', '\n'],
+      ['a  \r\nBED-1  \r\nb', '\n', '\n'],
+      ['a\\\n  BED-1\\\nb', '\n', '\n'],
+      ['*a  \nBED-1*', '\n', '*'],
+      ['> a\n> BED-1\n> b', '\n', '\n'],
+      ['- a\n  BED-1\n  b', '\n', '\n'],
+      ['> - *a*\n>   BED-1\\\n>   *b*', '\n', '\n'],
+      // Marks around the match and beside it.
+      ['_BED-1_', '_', '_'],
+      ['a **BED-1** b', '*', '*'],
+      ['~~BED-1~~', '~', '~'],
+      ['**a *BED-1* b**', '*', '*'],
+      ['*a BED-1*', ' ', '*'],
+      ['*a*BED-1*b*', '*', '*'],
+      ['# **a**BED-1', '*', ''],
+      ['| BED-1*a* |\n| --- |', '', '*'],
+      ['- [ ] *BED-1* a', '*', '*'],
+      ['~~a~~BED-1~~b~~', '~', '~'],
+      ['[a](https://b.example)BED-1[c](/d)', ')', '['],
+      ['[a][b]BED-1[b]\n\n[b]: /c', ']', '['],
+      ['<https://a.example>BED-1<https://b.example>', '>', '<'],
+      ['`a`BED-1`b`', '`', '`'],
+      ['![a](/b.png)BED-1![c](/d.png)', ')', '!'],
+      // The source is longer than its text here, or shorter without its first character.
+      ['&amp;\\* *a*BED-1`b`', '*', '`'],
+      ['\uFEFFa\tb 🌱 *c*BED-1`d`', '*', '`'],
+      ['a\r\n\r\n- b\r\n\r\n\t> _c_BED-1`d`', '_', '`'],
+    ])('is right in %j', (source, before, after) => {
+      expect(beside(source)).toEqual([[before, after]])
+    })
+
+    it.each([
+      ['*a*', '*', '*'],
+      ['**a**', '*', '*'],
+      ['~~a~~', '~', '~'],
+      ['[a](/b)', '[', ')'],
+      ['[a][b]', '[', ']'],
+      ['<https://a.example>', '<', '>'],
+      ['`a`', '`', '`'],
+      ['![a](/b.png)', '!', ')'],
+    ])('is the mark of %j across a line break in the match', (element, first, last) => {
+      const definition = '\n\n[b]: /c'
+      for (const [start, indentation] of [
+        ['', ''],
+        ['', '  '],
+        ['> ', '> '],
+        ['- ', '  '],
+        ['> - ', '>   '],
+      ]) {
+        const after = `${start}BED-1 \n${indentation}${element}${definition}`
+        expect(beside(after, /BED-1\n/), after).toEqual([['', first]])
+        const before = `${start}${element} \n${indentation}BED-1${definition}`
+        expect(beside(before, /\nBED-1/), before).toEqual([[last, '']])
+      }
+    })
+
+    it('is the next match, or the text around a bare address', () => {
+      expect(beside('BED-1BED-2')).toEqual([
+        ['', 'B'],
+        ['1', ''],
+      ])
+      expect(beside('BED-1,a@b.de,BED-2')).toEqual([
+        ['', ','],
+        [',', ''],
+      ])
+      expect(beside('(BED)https://a.example', /\(BED\)/)).toEqual([['', 'h']])
+    })
+
+    it('tells a plain match from others', () => {
+      const plain: MarkdownLinkPattern = {
+        ...beds,
+        href: ([, number], { before, after }) =>
+          /^\s?$/.test(before) && /^[\s.,]?$/.test(after) ? `/beds/${number}` : null,
+      }
+      expect(html('BED-1, *BED-2* `a`BED-3 [b](/c)BED-4 BED-5*d* BED-6.', plain)).toBe(
+        `<p>${bed(1)}, <em>BED-2</em> <code>a</code>BED-3 <a href="/c">b</a>BED-4 BED-5<em>d</em> ${bed(6)}.</p>`,
+      )
+    })
+
+    it('differs from the same character in the text by the place of the match', () => {
+      const href = vi.fn(({ index }: RegExpExecArray) => (index === 0 ? null : '/a'))
+      expect(html('\\*BED-1 *BED-2*', { ...beds, href })).toBe(
+        '<p>*<a href="/a">BED-1</a> <em>BED-2</em></p>',
+      )
+      expect(href).toHaveBeenNthCalledWith(1, expect.anything(), { before: '*', after: ' ' })
+      expect(href).toHaveBeenNthCalledWith(2, expect.anything(), { before: '*', after: '*' })
+    })
+  })
+
   it('skips empty matches', () => {
     const href = vi.fn(() => '/a')
     expect(html('a b', { pattern: /x*|$/, href })).toBe('<p>a b</p>')
@@ -699,7 +829,12 @@ ${bed(2)}<br>${bed(3)}</p>`,
 
   it('merges many matches and addresses in time', () => {
     const source = 'BED-1 a@b.de '.repeat(2000)
-    expect(show(source, { linkPatterns: [beds, beds] }).querySelectorAll('a')).toHaveLength(4000)
+    const spaced: MarkdownLinkPattern = {
+      ...beds,
+      href: (_, { before, after }) => (/^ ?$/.test(before) && after === ' ' ? '/a' : null),
+    }
+    const links = show(source, { linkPatterns: [spaced, spaced] }).querySelectorAll('a')
+    expect(links).toHaveLength(4000)
   })
 
   it('follows new patterns without parsing the text again', () => {

@@ -143,9 +143,13 @@ describe('FormDialog', () => {
   })
 
   it('takes an action beside the error of any field', () => {
-    const errorAction = ({ message, value }: FormFieldError) => {
+    const errorAction = ({ message, value, onValueChange }: FormFieldError) => {
       expectTypeOf(value).toBeUnknown()
-      return <button type="button">{message}</button>
+      return (
+        <button type="button" onClick={() => onValueChange(null)}>
+          {message}
+        </button>
+      )
     }
     assertType(
       <FormDialog

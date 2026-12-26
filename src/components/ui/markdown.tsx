@@ -22,14 +22,29 @@ import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import * as React from 'react'
 import { Prose, type ProseProps } from './prose'
 
+/**
+ * What stands directly beside a match: one character, `'\n'` for a line break, or an empty text
+ * where the paragraph, heading or table cell starts or ends.
+ */
+interface MarkdownLinkContext {
+  /**
+   * The character before the match. Where `match.index` is 0, it can be a mark of the Markdown
+   * source, like the `*` of emphasis, the `)` of a link or the backtick of code.
+   */
+  before: string
+  /** The character after the match, which can be a mark too where the match ends `match.input`. */
+  after: string
+}
+
 interface MarkdownLinkPattern {
   /** Finds every match, with or without the flag `g`. The flag `y` has no effect. */
   pattern: RegExp
   /**
    * Returns the address for a match. Without one, or with one that a link in the text could not
-   * have either, the match stays text. Runs while rendering, so it must not change anything.
+   * have either, the match stays text. The context tells what stands beside the match. Runs while
+   * rendering, so it must not change anything.
    */
-  href: (match: RegExpExecArray) => string | null | undefined
+  href: (match: RegExpExecArray, context: MarkdownLinkContext) => string | null | undefined
 }
 
 interface MarkdownProps extends Omit<ProseProps, 'children' | 'dangerouslySetInnerHTML'> {
@@ -114,6 +129,8 @@ const options = {
 }
 
 interface ParsedMarkdown {
+  /** What the positions in the tree count in. */
+  source: string
   root: Root
   definitions: ReadonlyMap<string, Definition>
 }
@@ -123,6 +140,7 @@ interface Context {
   linkPatterns: readonly MarkdownLinkPattern[]
   /** How many characters the addresses of matches can still add, as a short match can add many. */
   budget: { left: number }
+  source: string
   definitions: ParsedMarkdown['definitions']
   inLink: boolean
 }
@@ -137,7 +155,7 @@ function parseMarkdown(text: string): ParsedMarkdown | string {
   const definitions = new Map<string, Definition>()
   findDefinitions(root, definitions)
   if (addedLength(root, definitions) > maxLength) return source
-  return { root, definitions }
+  return { source, root, definitions }
 }
 
 function renderMarkdown(
@@ -151,9 +169,16 @@ function renderMarkdown(
     pattern: new RegExp(pattern, `${pattern.flags.replace(/[gy]/g, '')}g`),
     href,
   }))
-  const { root, definitions } = parsed
+  const { source, root, definitions } = parsed
   const budget = { left: maxLength }
-  return renderNode(root, { images, linkPatterns, budget, definitions, inLink: false })
+  return renderNode(root, {
+    images,
+    linkPatterns,
+    budget,
+    source,
+    definitions,
+    inLink: false,
+  })
 }
 
 function findDefinitions(node: Nodes, found: Map<string, Definition>): void {
@@ -197,8 +222,6 @@ function renderNode(node: Nodes, context: Context): React.ReactNode {
       const Heading = `h${node.depth}` as const
       return <Heading>{renderChildren(node, context)}</Heading>
     }
-    case 'text':
-      return context.inLink ? node.value : renderText(node.value, context)
     case 'thematicBreak':
       return <hr />
     case 'break':
@@ -245,8 +268,42 @@ function each<Item>(
 }
 
 function renderChildren(parent: Parents, context: Context) {
-  return each<Nodes>(parent.children, (node) => renderNode(node, context))
+  return each<Nodes>(parent.children, (node, index) =>
+    node.type === 'text' && !context.inLink
+      ? renderText(node.value, findEdges(parent, index, context.source), context)
+      : renderNode(node, context),
+  )
 }
+
+/**
+ * Finds what stands beside a text: the marks are only in the source. The parser can skip spaces and
+ * the marks of a quote between a text and its neighbour, so the place of the neighbour counts.
+ */
+function findEdges(parent: Parents, index: number, source: string): MarkdownLinkContext {
+  const { [index - 1]: previous, [index]: node, [index + 1]: next } = parent.children
+  const start = previous?.position?.end ?? node?.position?.start
+  const end = next?.position?.start ?? node?.position?.end
+  const isBlock = ['paragraph', 'heading', 'tableCell'].includes(parent.type)
+  const edge = (neighbour: Nodes | undefined, mark: string) =>
+    neighbour?.type === 'break' ? '\n' : !neighbour && isBlock ? '' : mark
+  return {
+    before: edge(previous, characterBefore(source, start?.offset ?? 0)),
+    after: edge(next, characterAt(source, end?.offset ?? source.length)),
+  }
+}
+
+function characterBefore(text: string, index: number): string {
+  const isPair = (text.codePointAt(index - 2) ?? 0) > 0xffff
+  return toLineBreak(text.slice(Math.max(index - (isPair ? 2 : 1), 0), index))
+}
+
+function characterAt(text: string, index: number): string {
+  const code = text.codePointAt(index)
+  return code === undefined ? '' : toLineBreak(String.fromCodePoint(code))
+}
+
+/** The parser keeps line breaks as the source has them, also `\r\n` and `\r`. */
+const toLineBreak = (character: string) => (character === '\r' ? '\n' : character)
 
 function renderItem({ checked, children }: ListItem, loose: boolean, context: Context) {
   const isTask = typeof checked === 'boolean'
@@ -294,10 +351,10 @@ interface FoundLink {
 }
 
 /** Makes links of the bare addresses and of what the patterns find. */
-function renderText(text: string, context: Context) {
+function renderText(text: string, edges: MarkdownLinkContext, context: Context): React.ReactNode {
   let links = findAddresses(text)
   for (const pattern of context.linkPatterns)
-    links = addMatches(links, text, pattern, context.budget)
+    links = addMatches(links, text, edges, pattern, context.budget)
   if (links.length === 0) return text
   const parts: (string | Link)[] = []
   let done = 0
@@ -315,6 +372,7 @@ function renderText(text: string, context: Context) {
 function addMatches(
   links: readonly FoundLink[],
   text: string,
+  edges: MarkdownLinkContext,
   { pattern, href }: MarkdownLinkPattern,
   budget: Context['budget'],
 ): FoundLink[] {
@@ -328,7 +386,9 @@ function addMatches(
     let link = links[next]
     for (; link && link.end <= start; link = links[++next]) all.push(link)
     if (link && end > link.start) continue
-    const url = budget.left > 0 ? href(match) : undefined
+    const before = start === 0 ? edges.before : characterBefore(text, start)
+    const after = end === text.length ? edges.after : characterAt(text, end)
+    const url = budget.left > 0 ? href(match, { before, after }) : undefined
     budget.left -= url?.length ?? 0
     all.push({ start, end, url: budget.left < 0 ? undefined : url })
   }
@@ -457,4 +517,4 @@ function hasScheme(url: string, schemes: readonly string[]): boolean {
 }
 
 export { Markdown }
-export type { MarkdownLinkPattern, MarkdownProps }
+export type { MarkdownLinkContext, MarkdownLinkPattern, MarkdownProps }

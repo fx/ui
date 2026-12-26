@@ -3,12 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Board } from '../board'
 import type { LoadState } from '../resource'
 import { ResourceList } from '../resource-list'
+import { ResourceTree } from '../resource-tree'
 import { fields, type Plant, plants } from './plants'
 
 interface Props extends LoadState {
   items?: Plant[]
   outdated?: boolean
 }
+
+const rows = () => [...document.querySelectorAll('[data-slot=resource-tree-row]')]
 
 const patterns = [
   {
@@ -18,6 +21,7 @@ const patterns = [
       <ResourceList label="plants" items={items} fields={fields} {...props} />
     ),
     content: () => screen.getByRole('table'),
+    dimmable: () => [screen.getByRole('table')],
   },
   {
     name: 'Board',
@@ -26,6 +30,22 @@ const patterns = [
       <Board label="plants" items={items} fields={fields} laneField="light" {...props} />
     ),
     content: () => screen.getByRole('group', { name: 'plants' }),
+    dimmable: () => [screen.getByRole('group', { name: 'plants' })],
+  },
+  {
+    name: 'ResourceTree',
+    count: '',
+    draw: ({ items = plants, ...props }: Props) => (
+      <ResourceTree
+        label="plants"
+        items={items}
+        itemChildren={() => undefined}
+        fields={fields}
+        {...props}
+      />
+    ),
+    content: () => screen.getByRole('list', { name: 'plants' }),
+    dimmable: rows,
   },
 ]
 
@@ -35,9 +55,9 @@ const old = { loading: true, outdated: true }
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-describe.each(patterns)('$name with outdated items', ({ draw, content, count }) => {
+describe.each(patterns)('$name with outdated items', ({ draw, content, dimmable, count }) => {
   const expectSign = (dimmed: boolean, message = '') => {
-    expect(content().classList.contains('opacity-60')).toBe(dimmed)
+    for (const element of dimmable()) expect(element.classList.contains('opacity-60')).toBe(dimmed)
     expect(screen.getByRole('status').textContent?.trim()).toBe(`${message}${count}`.trim())
   }
 
@@ -130,7 +150,7 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
     pass(1000)
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
-    expect(content()).not.toHaveClass('opacity-60')
+    expect(document.querySelector('.opacity-60')).toBeNull()
   })
 
   it('has no sign for a plain reload', () => {
@@ -143,6 +163,47 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, count }) 
     pass(1000)
     expectSign(false)
   })
+})
+
+it('still says which branch of a tree loads', () => {
+  render(
+    <ResourceTree
+      label="plants"
+      items={plants}
+      itemChildren={() => ({ loading: true })}
+      fields={fields}
+      defaultOpen={plants.slice(0, 1).map(({ id }) => id)}
+      {...old}
+    />,
+  )
+  const loads = `Loading ${plants[0]?.name}`
+  expect(screen.getByRole('status')).toHaveTextContent(loads)
+  pass(300)
+  expect(screen.getByRole('status')).toHaveTextContent(`Showing earlier results ${loads}`)
+})
+
+it('leaves the error of a branch of a tree as it is', () => {
+  const [failed, none] = plants
+  render(
+    <ResourceTree
+      label="plants"
+      items={plants}
+      itemChildren={(item) =>
+        item === failed
+          ? { items: [], error: 'The bed is closed', onRetry: () => {} }
+          : { items: [] }
+      }
+      fields={fields}
+      defaultOpen={[failed, none].flatMap((plant) => plant?.id ?? [])}
+      {...old}
+    />,
+  )
+  pass(300)
+  expect(screen.getByRole('alert').closest('.opacity-60')).toBeNull()
+  for (const element of [...rows(), screen.getByText('Nothing here')]) {
+    expect(element).toHaveClass('opacity-60')
+    expect(element.parentElement?.closest('.opacity-60')).toBeNull()
+  }
 })
 
 it('dims the message that nothing matches', () => {

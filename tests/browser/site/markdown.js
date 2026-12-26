@@ -30,7 +30,15 @@ const hostile = `
 https://example.com/bare_link.
 `
 
+const beds = {
+  pattern: /BED-\d+/,
+  href: ([bed], { before, after }) =>
+    /^\s?$/.test(before) && /^[\s.,]?$/.test(after) ? `#${bed}` : null,
+}
+const bedText = 'Not *BED-1*, `a`BED-2, [b](#b)BED-3 or BED-4**c**, but\nBED-5.'
+
 createRoot(document.getElementById('root')).render([
   h('main', { key: 'hostile' }, h(Markdown, null, hostile)),
   h('aside', { key: 'images' }, h(Markdown, { images: true }, '![A leaf](/icon.svg)')),
+  h('footer', { key: 'patterns' }, h(Markdown, { linkPatterns: [beds] }, bedText)),
 ])

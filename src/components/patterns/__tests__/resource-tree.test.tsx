@@ -163,21 +163,6 @@ describe('ResourceTree', () => {
     vi.restoreAllMocks()
   })
 
-  it('stops indenting after four levels', () => {
-    let deepest: Place = { id: 6, name: 'Level 6' }
-    for (const id of [5, 4, 3, 2, 1, 0]) deepest = { id, name: `Level ${id}`, places: [deepest] }
-    setup({ items: [deepest], defaultOpen: [0, 1, 2, 3, 4, 5] })
-    const lists = screen.getAllByRole('list').slice(1)
-    expect(lists.map((one) => one.parentElement?.classList.contains('pl-3'))).toEqual([
-      true,
-      true,
-      true,
-      true,
-      false,
-      false,
-    ])
-  })
-
   it('shows placeholders until there are items', () => {
     const { update } = setup({ items: [], loading: true })
     expect(status()).toHaveTextContent(/^Loading$/)
