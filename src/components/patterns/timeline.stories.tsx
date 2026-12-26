@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { TextLink } from '@/components/ui/text-link'
 import { Textarea } from '@/components/ui/textarea'
 import { plantFields, plants } from './__tests__/story-plants'
 import { DetailView } from './detail-view'
@@ -206,6 +207,41 @@ export const LongThread: Story = {
       }
     }),
   },
+}
+
+/** Fold the replies and follow the link again: they open, and the reply takes the focus. */
+export const LinkToReply: Story = {
+  args: {
+    entries: [
+      {
+        kind: 'comment',
+        id: 1,
+        author: ada,
+        time: hoursAgo(5),
+        body: 'The first frost of the year.',
+        replies: [
+          {
+            kind: 'comment',
+            id: 1,
+            author: grace,
+            time: hoursAgo(4),
+            elementId: 'frost-1',
+            href: '#frost-1',
+            body: 'I covered the bed.',
+            highlighted: true,
+          },
+        ],
+      },
+    ],
+  },
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm">
+        Who <TextLink href="#frost-1">covered the bed</TextLink>?
+      </p>
+      <Timeline {...args} />
+    </div>
+  ),
 }
 
 /** The form stays while the notes load. */

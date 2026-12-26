@@ -551,6 +551,110 @@ test('reports a click on the time of a comment', async ({ page }) => {
   expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
 })
 
+for (const [mode, query] of [
+  ['the browser', '?answers'],
+  ['a router', '?answers=router'],
+]) {
+  test.describe(`a link to a reply, followed by ${mode}`, () => {
+    const comment = (page: Page, id: string) => page.locator(`[id="${id}"]`)
+    const link = (page: Page, id: string) =>
+      page.getByRole('link', { name: `See ${id}`, exact: true })
+    const toggle = (page: Page, count: string) => button(page, `${count} to Ada Lovelace`)
+    /** Folds all replies to the rose, from the inside, and goes back up to the links. */
+    async function fold(page: Page, depth: number) {
+      for (const count of ['1 reply', '2 replies', '3 replies'].slice(3 - depth)) {
+        await toggle(page, count).click()
+        await expect(toggle(page, count)).toHaveAttribute('aria-expanded', 'false')
+      }
+      await expect(comment(page, 'rose-1')).toBeHidden()
+      await page.evaluate(() => scrollTo(0, 0))
+    }
+    /** The comment is in view and has the focus. */
+    async function expectReached(page: Page, id: string) {
+      await expect(comment(page, id)).toBeFocused()
+      await expect(comment(page, id)).toBeInViewport({ ratio: 0.9 })
+    }
+
+    for (const [index, id] of ['rose-1', 'rose-1-1', 'rose-1-1-1'].entries()) {
+      for (const way of ['the mouse', 'Enter', 'a script']) {
+        test(`opens the replies again at depth ${index + 1} with ${way}`, async ({ page }) => {
+          const follow = async () => {
+            if (way === 'the mouse') await link(page, id).click()
+            else if (way === 'a script')
+              await link(page, id).evaluate((element: HTMLElement) => element.click())
+            else {
+              await link(page, id).focus()
+              await page.keyboard.press('Enter')
+            }
+          }
+          await page.goto(`/patterns.html${query}`)
+          await expect(comment(page, 'rose-1')).toBeHidden()
+          await follow()
+          await expectReached(page, id)
+          for (let round = 0; round < 2; round++) {
+            await fold(page, index + 1)
+            await follow()
+            await expectReached(page, id)
+          }
+          // The replies to the comment itself stay folded.
+          await expect(page.locator('[data-slot=timeline] [aria-expanded=false]')).toHaveCount(
+            2 - index,
+          )
+        })
+      }
+    }
+
+    test('opens the replies again for an encoded link', async ({ page }) => {
+      await page.goto(`/patterns.html${query}#rose-1`)
+      await expectReached(page, 'rose-1')
+      await fold(page, 1)
+      await link(page, 'rose%2D1').click()
+      await expectReached(page, 'rose-1')
+      await expect(page).toHaveURL(/#rose%2D1$/)
+    })
+
+    test('stays folded by hand while the page renders again', async ({ page }) => {
+      await page.goto(`/patterns.html${query}#rose-1-1`)
+      await expectReached(page, 'rose-1-1')
+      await fold(page, 2)
+      await toggle(page, '3 replies').focus()
+      await page.keyboard.press('r')
+      await page.keyboard.press('r')
+      await expect(page.locator('pre')).toHaveText('Renders: 2')
+      await expect(toggle(page, '3 replies')).toHaveAttribute('aria-expanded', 'false')
+      await expect(toggle(page, '3 replies')).toBeFocused()
+      await expect(comment(page, 'rose-1')).toBeHidden()
+      // It opens by hand too, and the replies in it are still folded.
+      await page.keyboard.press('Enter')
+      await expect(comment(page, 'rose-1')).toBeVisible()
+      await expect(comment(page, 'rose-1-1')).toBeHidden()
+    })
+  })
+}
+
+test('focuses a linked comment without a stop for Tab', async ({ page }) => {
+  await page.goto('/patterns.html?answers')
+  const comment = page.locator('#moss')
+  const time = (id: string) => page.locator(`#${id}`).getByRole('link')
+  await expect(comment).toHaveCSS('outline-style', 'none')
+  await time('fern').focus()
+  // Safari goes to links with Option and Tab.
+  await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(time('moss')).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(comment).toBeFocused()
+  await expect(page.getByRole('article', { name: 'Ada Lovelace' }).nth(1)).toBeFocused()
+  // Beside the ring of the highlight, not in its place.
+  await expect(comment).toHaveCSS('box-shadow', /0px 0px 0px 2px/)
+  await expect(comment).toHaveCSS('outline-style', 'solid')
+  await expect(comment).toHaveCSS('outline-width', '2px')
+  await expect(comment).toHaveCSS('outline-offset', '4px')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await expect(comment).toHaveCSS('outline-style', 'solid')
+  await expect(comment).toHaveCSS('outline-width', '3px')
+})
+
 test('shows the hidden middle of a list with the mouse and the keyboard', async ({ page }) => {
   await page.goto('/patterns.html?thread')
   const item = (id: string) => page.locator('li', { has: page.locator(`> #${id}`) })

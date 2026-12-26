@@ -38,7 +38,7 @@ The manifest names the module of the face in `web`, and in `uses` the plugins wh
       "name": "garden",
       "description": "Plants and how they grow",
       "capabilities": { "storage": true },
-      "uses": { "ui": "^2.3.0" },
+      "uses": { "ui": "^2.5.0" },
       "web": { "module": "garden/face.tsx" }
     }
   ]
@@ -351,8 +351,8 @@ export function PlantChart() {
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.3.0" },
-+      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0" },
+-      "uses": { "ui": "^2.5.0" },
++      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0" },
 ```
 
 A manifest that asks for more needs a new approval, and until then tx does not show the face:
@@ -385,8 +385,8 @@ tx marketplace approve my-garden
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0" },
-+      "uses": { "ui": "^2.3.0", "ui-charts": "^2.3.0", "ui-markdown": "^2.3.0" },
+-      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0" },
++      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0", "ui-markdown": "^2.5.0" },
 ```
 
 Approve the change again:
@@ -397,7 +397,7 @@ tx marketplace approve my-garden
 
 ## Link to a part of a page
 
-The part of an address after the `#` names an element of the page by its `id`. The page of a plant gets notes, and an address such as `/garden/plants/1#note-507` leads to one of them. The browser cannot scroll to a note that is not loaded yet, so an effect does it.
+The part of an address after the `#` names an element of the page by its `id`. The page of a plant gets notes, and an address such as `/garden/plants/1#note-507` leads to one of them. The browser cannot scroll to a note that is not loaded yet, or give it the focus, so an effect does both.
 
 `garden/notes.tsx`:
 
@@ -428,7 +428,9 @@ export function Notes({ plant }: { plant: string }) {
     if (!isLoaded) return
     // After a change of page, tx scrolls to the top, which can be later than this effect
     const frame = requestAnimationFrame(() => {
-      document.getElementById(target)?.scrollIntoView({ block: 'center' })
+      const note = document.getElementById(target)
+      note?.scrollIntoView({ block: 'center' })
+      note?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
   }, [target, isLoaded])
@@ -481,6 +483,8 @@ export function Notes({ plant }: { plant: string }) {
 The notes are in the same `Suspense` as the text above them. So they appear together with it, and a long text that arrives later cannot push them away after the scroll.
 
 The time of a note is a link to the note itself. To link to one from another page, add the fragment to what `href` returns, which takes none itself: `` <a href={`${href(['plants', '1'])}#note-507`}>Moved</a> ``.
+
+The focus lets the keyboard and a screen reader go on from the note. When a user follows the link to the same note again, the address does not change and the effect does not run. The browser itself then scrolls to the note and focuses it. If the note is a reply that the user has folded, `Timeline` opens the replies first.
 
 `hashchange` reports links within the page. When a link leads to another page of the face, tx renders the screen again, and it reads the new address. The `id` of a note is unique among the notes of all plants. `location.hash` is percent-encoded, so use only the letters a to z, digits and hyphens in the `id` of an element, or decode it.
 
@@ -567,7 +571,7 @@ The declarations are those of the installed versions. Print them again after an 
 
 More about colours is under [Colour scheme](browser-modules.md#colour-scheme).
 
-**Versions.** `^2.3.0` takes 2.3.0 and any later 2.x release, but no pre-release. To try one, name it in the range, as in `^2.4.0-rc.1`, and install that version.
+**Versions.** `^2.5.0` takes 2.5.0 and any later 2.x release, but no pre-release. To try one, name it in the range, as in `^2.6.0-rc.1`, and install that version.
 
 **Styling.** The page has no Tailwind CSS. For your own markup, use the [utility classes](utilities.md) that the stylesheet has, or add a stylesheet as above.
 
