@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { assertType, describe, it } from 'vitest'
 import {
   applyResourceView,
   Page,
   type ResourceField,
+  type ResourceFilter,
   ResourceFilters,
   ResourceList,
   type ResourceView,
+  type ResourceViewChange,
 } from '@/index'
 
 interface Plant {
@@ -30,6 +33,19 @@ describe('ResourceField', () => {
     assertType<ResourceField<Plant>>({ id: 'bed', label: 'Bed' })
     // @ts-expect-error not a property
     assertType<ResourceField<Plant>>({ id: 'colour', label: 'Colour' })
+  })
+})
+
+describe('ResourceFilter', () => {
+  it('is one of the two settings of a filter, or both', () => {
+    const filter: ResourceFilter = { single: true, search: true }
+    assertType<ResourceField<Plant>[]>([
+      { id: 'name', label: 'Name', filter },
+      { id: 'height', label: 'Height', filter: { single: true } },
+      { id: 'id', label: 'Id', filter: {} },
+    ])
+    // @ts-expect-error no such setting
+    assertType<ResourceField<Plant>>({ id: 'name', label: 'Name', filter: { multiple: true } })
   })
 })
 
@@ -67,6 +83,33 @@ describe('pattern props', () => {
   it('needs a view for the filters alone', () => {
     // @ts-expect-error no view
     assertType(<ResourceFilters label="Plants" items={plants} fields={[]} />)
+  })
+
+  it('tells onViewChange the cause, which a handler may ignore', () => {
+    function Plants() {
+      const [view, setView] = useState<ResourceView>({})
+      const props = { label: 'Plants', items: plants, fields: [], view }
+      return (
+        <>
+          <ResourceList {...props} onViewChange={setView} />
+          <ResourceFilters {...props} onViewChange={setView} />
+        </>
+      )
+    }
+    assertType(<Plants />)
+    assertType(
+      <ResourceList
+        label="Plants"
+        items={plants}
+        fields={[]}
+        onViewChange={(_, change) => {
+          assertType<ResourceViewChange>(change)
+          if (change.type === 'filter' || change.type === 'sort') assertType<string>(change.field)
+          // @ts-expect-error a search has no field
+          if (change.type === 'search') change.field
+        }}
+      />,
+    )
   })
 
   it('gives onNavigate the address and the event', () => {

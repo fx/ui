@@ -90,6 +90,54 @@ export const FixedOrder: Story = {
   },
 }
 
+/** As from a server that sorts the lanes and sends them in parts, one more plant at a time. */
+export const PartlyLoaded: Story = {
+  args: { fixedOrder: true },
+  render: (args) => {
+    const [garden, setGarden] = useState(args.items)
+    const [sizes, setSizes] = useState({ seedling: 1, growing: 1, resting: 1 })
+    const inLane = (lane: string) => garden.filter(({ status }) => status === lane)
+    const loaded = useMemo(() => {
+      const sorted = applyResourceView(garden, args.fields, {
+        sort: { field: 'name', direction: 'asc' },
+      })
+      return Object.entries(sizes).flatMap(([lane, size]) =>
+        sorted.filter(({ status }) => status === lane).slice(0, size),
+      )
+    }, [garden, sizes, args])
+    return (
+      <Board
+        {...args}
+        items={loaded}
+        laneTotal={(lane) => inLane(lane).length}
+        laneFooter={(lane) => {
+          const status = lane as Plant['status']
+          return (
+            inLane(lane).length > sizes[status] && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Show more ${status} plants`}
+                onClick={async () => {
+                  await wait()
+                  setSizes((now) => ({ ...now, [status]: now[status] + 1 }))
+                }}
+              >
+                Show more
+              </Button>
+            )
+          )
+        }}
+        onMove={async ({ id }, { lane }) => {
+          await wait()
+          const status = lane as Plant['status']
+          setGarden((now) => now.map((plant) => (plant.id === id ? { ...plant, status } : plant)))
+        }}
+      />
+    )
+  },
+}
+
 /** The plants of one bed have no menu, and cannot be dragged. */
 export const FixedCards: Story = {
   args: { canMove: ({ bed }) => bed !== 'North' },
@@ -121,6 +169,9 @@ export const ReadOnly: Story = {
 
 export const Loading: Story = { args: { items: [], loading: true } }
 
+/** The cards of an earlier view, while the next ones load. */
+export const Outdated: Story = { args: { loading: true, outdated: true } }
+
 export const Failed: Story = {
   args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
 }
@@ -135,3 +186,6 @@ export const Empty: Story = {
     ),
   },
 }
+
+/** The lanes stay, as the names of what could be there. */
+export const EmptyLanes: Story = { args: { items: [], keepLanes: true } }

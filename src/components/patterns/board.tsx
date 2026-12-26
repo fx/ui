@@ -11,11 +11,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { findCard, type Lane, type OnMove, useMoves } from './board-moves'
+import { findCard, type Lane, type LaneTotal, type OnMove, useMoves } from './board-moves'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   entriesText,
   fieldEntries,
@@ -31,6 +32,11 @@ interface BoardProps<Item extends ResourceItem>
   label: string
   /** The cards of a lane keep this order. */
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The first visible one is the title of a card. */
   fields: readonly ResourceField<Item>[]
   /** The id of a field with `options`: each one is a lane. */
@@ -53,7 +59,17 @@ interface BoardProps<Item extends ResourceItem>
    * `null`. A moved card is the last one of its lane until there are new `items`.
    */
   fixedOrder?: boolean
-  /** Shown when there are no items at all. */
+  /**
+   * How many items a lane has in all, if `items` may lack some: `'more'` if only that is
+   * known. `lane` is the value of the lane, or `''` for the items without a value. The total
+   * belongs to `items`: the board itself counts the moves that are not in them yet.
+   */
+  laneTotal?: LaneTotal
+  /** Shown below the cards of a lane, such as a "Show more" button. `lane` is as in `laneTotal`. */
+  laneFooter?: (lane: string) => React.ReactNode
+  /** Keeps the lanes when there are no items, instead of `empty`. */
+  keepLanes?: boolean
+  /** Shown when there are no items at all, and no lane has more. */
   empty?: React.ReactNode
 }
 
@@ -83,6 +99,7 @@ function getTitleField<Item>(fields: readonly ResourceField<Item>[]) {
 function Board<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   fields,
   laneField: laneFieldId,
   cardFields = [],
@@ -90,6 +107,9 @@ function Board<Item extends ResourceItem>({
   onMove,
   canMove,
   fixedOrder = false,
+  laneTotal,
+  laneFooter,
+  keepLanes = false,
   loading = false,
   error,
   onRetry,
@@ -101,11 +121,18 @@ function Board<Item extends ResourceItem>({
   ...props
 }: BoardProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const laneField = getLaneField(fields, laneFieldId)
   const titleField = getTitleField(fields)
   const titleText = (item: Item) => entriesText(titleField, fieldEntries(titleField, item))
   const rules = { onMove, canMove, fixedOrder }
-  const { lanes, findTargets, moveCard, messages } = useMoves(items, laneField, titleText, rules)
+  const { lanes, findTargets, moveCard, messages } = useMoves(
+    items,
+    laneField,
+    laneTotal,
+    titleText,
+    rules,
+  )
   const details = cardFields.flatMap(
     (id) => fields.find((field) => field.id === id && !field.hidden) ?? [],
   )
@@ -177,8 +204,12 @@ function Board<Item extends ResourceItem>({
     findTargets(landingCard.item, landingCard.lane).some(({ value }) => value === landing.lane)
   const sign = canLand ? { ...landing, before: fixedOrder ? null : landing.before } : null
 
-  const pending = loading && items.length === 0
-  const isEmpty = items.length === 0 && !loading && !hasContent(error)
+  const hasItems = items.length > 0
+  const pending = loading && !hasItems
+  const failed = !loading && !hasItems && hasContent(error)
+  const hasMore = lanes.some(({ total }) => total !== undefined)
+  const isEmpty = !hasItems && !pending && !failed && !hasMore
+  const hasLinks = itemHref && (pending || hasItems)
   const hasMenus = pending
     ? onMove
     : lanes.some((lane) => lane.items.some((item) => findTargets(item, lane).length > 0))
@@ -196,13 +227,14 @@ function Board<Item extends ResourceItem>({
       <output aria-atomic={false} className="sr-only">
         {pending && 'Loading '}
         {isEmpty && 'Empty '}
+        {message && <span key={message}>{message} </span>}
         {messages.map(({ key, text }) => (
           <span key={key}>{text} </span>
         ))}
       </output>
       <LoadError error={error} onRetry={onRetry} />
-      {isEmpty && empty}
-      {(pending || items.length > 0) && (
+      {isEmpty && !keepLanes && empty}
+      {(pending || hasItems || hasMore || keepLanes) && (
         // biome-ignore lint/a11y/useSemanticElements: a fieldset is for the controls of a form
         <div
           data-slot="board-lanes"
@@ -210,16 +242,26 @@ function Board<Item extends ResourceItem>({
           aria-label={label}
           aria-busy={loading}
           // Without controls in it, not every browser lets the keyboard scroll it.
-          tabIndex={hasMenus || itemHref ? undefined : 0}
+          tabIndex={hasMenus || hasLinks ? undefined : 0}
           // An outline, because the lanes would cover an inset ring.
-          className="flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3"
+          className={cn(
+            'flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3',
+            dimmed,
+          )}
           onDragEnd={endDrag}
         >
           {lanes.map((lane) => (
             <BoardLane
               key={lane.value}
               label={lane.label}
-              count={pending ? undefined : lane.items.length}
+              // After a failure, 0 could be false, unless the page gives a total.
+              count={
+                pending || (failed && laneTotal?.(lane.value) === undefined)
+                  ? undefined
+                  : countText(lane)
+              }
+              pending={pending}
+              footer={laneFooter?.(lane.value)}
               landsLast={!fixedOrder && sign?.lane === lane.value && !sign.before}
               landsAnywhere={fixedOrder && sign?.lane === lane.value}
               // Both: a browser takes a drop only if the last one of them agreed.
@@ -279,17 +321,34 @@ function Board<Item extends ResourceItem>({
   )
 }
 
+function countText({ items, total }: Lane<unknown>) {
+  if (total === undefined) return `${items.length}`
+  return total === 'more' ? `${items.length}+` : `${items.length} of ${total}`
+}
+
 interface BoardLaneProps extends React.ComponentPropsWithRef<'div'> {
   label: string
-  /** Undefined while the first items load. */
-  count: number | undefined
+  /** Undefined if it is not known. */
+  count: string | undefined
+  /** Whether the first items load. */
+  pending: boolean
+  footer: React.ReactNode
   /** Whether the dragged card would land at the end. */
   landsLast: boolean
   /** Whether it would land in the lane, at no place in particular. */
   landsAnywhere: boolean
 }
 
-function BoardLane({ label, count, landsLast, landsAnywhere, children, ...props }: BoardLaneProps) {
+function BoardLane({
+  label,
+  count,
+  pending,
+  footer,
+  landsLast,
+  landsAnywhere,
+  children,
+  ...props
+}: BoardLaneProps) {
   const labelId = React.useId()
   return (
     <div
@@ -302,9 +361,9 @@ function BoardLane({ label, count, landsLast, landsAnywhere, children, ...props 
         <span id={labelId} className="min-w-0 font-medium wrap-anywhere">
           {label}
         </span>
-        <span className="text-muted-foreground tabular-nums">{count}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{count}</span>
       </div>
-      {count === undefined ? (
+      {pending ? (
         <div aria-hidden="true" className="flex flex-col gap-2">
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
@@ -317,6 +376,7 @@ function BoardLane({ label, count, landsLast, landsAnywhere, children, ...props 
           {landsLast && <LandingLine className="-bottom-[5px]" />}
         </div>
       )}
+      {hasContent(footer) && <div data-slot="board-lane-footer">{footer}</div>}
       {landsAnywhere && (
         <div
           data-slot="board-landing"

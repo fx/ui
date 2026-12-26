@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { type Plant, plantFields, plants } from './__tests__/story-plants'
 import { EmptyState } from './empty-state'
-import type { ResourceView } from './resource'
+import { applyResourceView, type ResourceView, type ResourceViewChange } from './resource'
 import { ResourceList } from './resource-list'
 
 const meta: Meta<typeof ResourceList<Plant>> = {
@@ -23,6 +23,29 @@ type Story = StoryObj<typeof ResourceList<Plant>>
 export const Default: Story = {}
 
 export const Loading: Story = { args: { items: [], loading: true } }
+
+/** Sort or filter: the earlier plants are dimmed until the answer arrives. */
+export const Outdated: Story = {
+  render: (args) => {
+    const [view, setView] = useState<ResourceView>({})
+    const [answered, setAnswered] = useState(view)
+    useEffect(() => {
+      const timer = setTimeout(() => setAnswered(view), 1500)
+      return () => clearTimeout(timer)
+    }, [view])
+    return (
+      <ResourceList
+        {...args}
+        manual
+        items={applyResourceView(plants, plantFields, answered)}
+        view={view}
+        onViewChange={setView}
+        loading={view !== answered}
+        outdated={view !== answered}
+      />
+    )
+  },
+}
 
 export const Failed: Story = {
   args: { items: [], error: 'The garden did not answer.', onRetry: () => {} },
@@ -55,17 +78,27 @@ export const WithToolbar: Story = {
   },
 }
 
-/** The page holds the view, for example to keep it in the address. */
+/** The page holds the view, for example to keep it in the address, and learns what changed it. */
 export const Controlled: Story = {
   render: (args) => {
     const [view, setView] = useState<ResourceView>({
       filters: { status: ['growing'] },
       sort: { field: 'planted', direction: 'desc' },
     })
+    const [change, setChange] = useState<ResourceViewChange>()
     return (
       <div className="flex flex-col gap-4">
-        <ResourceList {...args} view={view} onViewChange={setView} />
-        <pre className="text-xs text-muted-foreground">{JSON.stringify(view, null, 2)}</pre>
+        <ResourceList
+          {...args}
+          view={view}
+          onViewChange={(next, cause) => {
+            setView(next)
+            setChange(cause)
+          }}
+        />
+        <pre className="text-xs text-muted-foreground">
+          {JSON.stringify({ view, change }, null, 2)}
+        </pre>
       </div>
     )
   },

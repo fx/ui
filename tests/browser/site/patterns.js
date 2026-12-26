@@ -16,6 +16,7 @@ import {
   PageSection,
   ResourceFilters,
   ResourceList,
+  ResourceTree,
   Textarea,
   Timeline,
   Toggle,
@@ -185,13 +186,22 @@ function ListScreen({ plants, onSave, ...props }) {
   )
 }
 
-function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
+function BoardScreen({ plants, onPlantsChange, sorted, partial, ...props }) {
   const [view, setView] = useState({})
   const [fails, setFails] = useState(false)
+  const [sizes, setSizes] = useState({ seedling: 1, growing: 1, resting: 1 })
   const shown = useMemo(() => {
     const sort = sorted ? { field: 'name', direction: 'asc' } : undefined
     return applyResourceView(plants, fields, { ...view, sort })
   }, [plants, view, sorted])
+  const inLane = (lane) => shown.filter(({ status }) => status === lane)
+  const loaded = useMemo(
+    () =>
+      Object.entries(sizes).flatMap(([lane, size]) =>
+        shown.filter(({ status }) => status === lane).slice(0, size),
+      ),
+    [shown, sizes],
+  )
   return h(
     Page,
     {
@@ -214,13 +224,28 @@ function BoardScreen({ plants, onPlantsChange, sorted, ...props }) {
     }),
     h(Board, {
       label: 'plants',
-      items: shown,
+      items: partial ? loaded : shown,
       fields,
       laneField: 'status',
       cardFields: ['spot', 'height'],
       itemHref: ({ id }) => `?plant=${id}`,
       // Sorted by name, and moss stays where it is.
       ...(sorted && { fixedOrder: true, canMove: ({ name }) => name !== 'Moss' }),
+      // The first plant of each lane, and one more with each press.
+      ...(partial && {
+        laneTotal: (lane) => inLane(lane).length,
+        laneFooter: (lane) =>
+          inLane(lane).length > sizes[lane] &&
+          h(
+            Button,
+            {
+              variant: 'ghost',
+              size: 'sm',
+              onClick: () => setSizes({ ...sizes, [lane]: sizes[lane] + 1 }),
+            },
+            `Show more ${lane}`,
+          ),
+      }),
       onMove: async (plant, { lane, before }) => {
         await new Promise((resolve) => setTimeout(resolve, 200))
         if (fails) throw new Error('The garden is locked')
@@ -333,6 +358,53 @@ function PlantScreen({ plants, plant, onSave, ...props }) {
   )
 }
 
+// Writes down what caused the last change of the view.
+function CausesScreen() {
+  const [change, setChange] = useState()
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: firstPlants,
+      fields,
+      onViewChange: (_, next) => setChange(next),
+    }),
+    h('pre', null, JSON.stringify(change)),
+  )
+}
+
+const pots = Array.from({ length: 100 }, (_, index) => ({
+  value: `${index + 1}`,
+  label: `Pot ${index + 1}`,
+}))
+
+// The filters that are not a menu with check marks. The name of the rose is too long for a button.
+function FiltersScreen({ defaultView }) {
+  return h(
+    Page,
+    { title: 'Plants' },
+    h(ResourceList, {
+      label: 'plants',
+      items: firstPlants,
+      search: false,
+      defaultView,
+      fields: [
+        { id: 'name', label: 'Name', filter: { single: true, search: true } },
+        {
+          id: 'pot',
+          label: 'Pot',
+          value: ({ id }) => id * 10,
+          options: pots,
+          filter: { search: true },
+        },
+        { id: 'status', label: 'Status', options: statuses, filter: { single: true } },
+        { ...fields[2], filter: { single: true, search: true } },
+      ],
+    }),
+  )
+}
+
 // The first new try fails too.
 function BrokenScreen() {
   const [tries, setTries] = useState(0)
@@ -396,6 +468,26 @@ function DwindlingScreen() {
       search: false,
       itemHref: ({ id }) => `?plant=${id}`,
     }),
+  )
+}
+
+// A list and a board of the same plants. Pressing "a" answers what the view asks for.
+function OutdatedScreen() {
+  const [view, setView] = useState({})
+  const [answered, setAnswered] = useState(view)
+  const shared = {
+    label: 'plants',
+    items: applyResourceView(firstPlants, fields, answered),
+    fields,
+    itemHref: ({ id }) => `?plant=${id}`,
+    loading: view !== answered,
+    outdated: view !== answered,
+  }
+  return h(
+    Page,
+    { title: 'Plants', onKeyDown: ({ key }) => key === 'a' && setAnswered(view) },
+    h(ResourceList, { ...shared, manual: true, view, onViewChange: setView }),
+    h(Board, { ...shared, laneField: 'status' }),
   )
 }
 
@@ -661,6 +753,64 @@ function DiscardScreen() {
   )
 }
 
+// The shed and the compost load when they open. Pressing "l" ends the loading: the first time with
+// an error. Pressing "c" closes everything.
+function TreeScreen() {
+  const long = 'ClimbingRose'.repeat(5)
+  const level = (id) => ({
+    id,
+    name: `Level ${id} ${long}`,
+    note: long,
+    places: id < 6 ? [level(id + 1)] : [],
+  })
+  const [open, setOpen] = useState([])
+  const [loads, setLoads] = useState({})
+  const [failed, setFailed] = useState(false)
+  const load = (id) => setLoads((all) => ({ ...all, [id]: { loading: true } }))
+  const finish = () => {
+    const found = { shed: [{ id: 'fern', name: 'Fern' }], compost: [] }
+    const end = (id) =>
+      failed ? { items: found[id] } : { error: 'The door is stuck', onRetry: () => load(id) }
+    setFailed(true)
+    setLoads((all) =>
+      Object.fromEntries(
+        Object.entries(all).map(([id, state]) => [id, state.loading ? end(id) : state]),
+      ),
+    )
+  }
+  return h(
+    Page,
+    {
+      title: 'Garden',
+      onKeyDown: ({ key }) => {
+        if (key === 'l') finish()
+        if (key === 'c') setOpen([])
+      },
+    },
+    h(ResourceTree, {
+      label: 'Garden',
+      items: [
+        { id: 'north', name: 'North', light: 'Shade', places: [level(1)] },
+        { id: 'shed', name: 'Shed', places: loads.shed ?? {} },
+        { id: 'compost', name: 'Compost', places: loads.compost ?? {} },
+        { id: 'barrel', name: 'Rain barrel', light: 'Half sun', note: 'Full' },
+      ],
+      itemChildren: ({ places }) => places,
+      fields: [
+        { id: 'name', label: 'Name' },
+        { id: 'light', label: 'Light', render: ({ light }) => light && h(Badge, null, light) },
+        { id: 'note', label: 'Note' },
+      ],
+      itemHref: ({ id }) => `?place=${id}`,
+      open,
+      onOpenChange: (next, { item, open }) => {
+        setOpen(next)
+        if (open && ['shed', 'compost'].includes(item.id) && !loads[item.id]) load(item.id)
+      },
+    }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -683,6 +833,10 @@ function Garden() {
     setAddress(href)
   }
   if (address === '?broken') return h(BrokenScreen)
+  if (address === '?causes') return h(CausesScreen)
+  if (address === '?filters') return h(FiltersScreen)
+  if (address === '?filters=chosen')
+    return h(FiltersScreen, { defaultView: { filters: { pot: ['50'], spot: ['Spot 50'] } } })
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
   if (address === '?forms') return h(FormsScreen)
@@ -696,13 +850,16 @@ function Garden() {
     })
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
+  if (address === '?outdated') return h(OutdatedScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
+  if (address === '?tree') return h(TreeScreen)
   const id = new URLSearchParams(address).get('plant')
   const plant = plants.find((candidate) => String(candidate.id) === id)
   const frame = { ref: page, tabIndex: -1, onNavigate }
-  if (address === '?board' || address === '?board=sorted') {
-    const sorted = address === '?board=sorted'
-    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, ...frame })
+  if (['?board', '?board=sorted', '?board=partial'].includes(address)) {
+    const partial = address === '?board=partial'
+    const sorted = partial || address === '?board=sorted'
+    return h(BoardScreen, { plants, onPlantsChange: setPlants, sorted, partial, ...frame })
   }
   const shared = { plants, onSave, ...frame }
   return plant ? h(PlantScreen, { plant, ...shared }) : h(ListScreen, shared)

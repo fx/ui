@@ -34,14 +34,22 @@ export {
   applyResourceView,
   type LoadState,
   type ResourceField,
+  type ResourceFilter,
   type ResourceItem,
   type ResourceKey,
   type ResourceOption,
   type ResourceValue,
   type ResourceView,
+  type ResourceViewChange,
 } from './components/patterns/resource'
 export { ResourceFilters, type ResourceFiltersProps } from './components/patterns/resource-filters'
 export { ResourceList, type ResourceListProps } from './components/patterns/resource-list'
+export {
+  ResourceTree,
+  type ResourceTreeChange,
+  type ResourceTreeChildren,
+  type ResourceTreeProps,
+} from './components/patterns/resource-tree'
 export {
   Timeline,
   type TimelineComment,

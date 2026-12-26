@@ -42,6 +42,13 @@ interface ResourceOption<Value extends string = string> {
 type ResourceKey<Item> = {
     [Key in Extract<keyof Item, string>]: Item[Key] extends ResourceValue ? Key : never;
 }[Extract<keyof Item, string>];
+/** The menu of a filter. By default it has a check mark for every value. */
+interface ResourceFilter {
+    /** Allows one value only. "Any" unsets it. */
+    single?: boolean;
+    /** Adds a search to the menu, for fields with many values. */
+    search?: boolean;
+}
 /** Describes one property of an item. The first visible field is the title of the item. */
 type ResourceField<Item> = {
     label: string;
@@ -50,7 +57,7 @@ type ResourceField<Item> = {
     /** The possible values, in the order to sort them. Their labels are shown. */
     options?: readonly ResourceOption[];
     /** Offers a filter: the `options`, or else the values that the items have. A view can filter without it. */
-    filter?: boolean;
+    filter?: boolean | ResourceFilter;
     /**
      * Default true. A function compares two items in ascending order. Empty values stay last.
      * `false` only removes the sort button: a view that names the field still sorts by it.
@@ -78,6 +85,20 @@ interface ResourceView {
         direction: 'asc' | 'desc';
     };
 }
+/** What the user did to change a `ResourceView`. `field` is the id of the field. */
+type ResourceViewChange = {
+    type: 'search';
+} | {
+    type: 'filter';
+    field: string;
+} | {
+    type: 'sort';
+    field: string;
+}
+/** "Clear", or "Clear search and filters". */
+ | {
+    type: 'clear';
+};
 interface LoadState {
     /** Shows placeholders, or keeps the data that is already there. */
     loading?: boolean;
@@ -94,12 +115,19 @@ type OnMove<Item> = (item: Item, move: {
     before: Item | null;
     from: string;
 }) => void | Promise<void>;
+/** How many items a lane has in all, or `'more'` than those that the board got. */
+type LaneTotal = (lane: string) => number | 'more' | undefined;
 
 interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
     /** Accessible name of the lanes, such as "Plants". */
     label: string;
     /** The cards of a lane keep this order. */
     items: readonly Item[];
+    /**
+     * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+     * after a moment, and this is announced.
+     */
+    outdated?: boolean;
     /** The first visible one is the title of a card. */
     fields: readonly ResourceField<Item>[];
     /** The id of a field with `options`: each one is a lane. */
@@ -122,11 +150,21 @@ interface BoardProps<Item extends ResourceItem> extends LoadState, Omit<React.Co
      * `null`. A moved card is the last one of its lane until there are new `items`.
      */
     fixedOrder?: boolean;
-    /** Shown when there are no items at all. */
+    /**
+     * How many items a lane has in all, if `items` may lack some: `'more'` if only that is
+     * known. `lane` is the value of the lane, or `''` for the items without a value. The total
+     * belongs to `items`: the board itself counts the moves that are not in them yet.
+     */
+    laneTotal?: LaneTotal;
+    /** Shown below the cards of a lane, such as a "Show more" button. `lane` is as in `laneTotal`. */
+    laneFooter?: (lane: string) => React.ReactNode;
+    /** Keeps the lanes when there are no items, instead of `empty`. */
+    keepLanes?: boolean;
+    /** Shown when there are no items at all, and no lane has more. */
     empty?: React.ReactNode;
 }
 /** Items as cards in lanes, one lane for each option of a field. */
-declare function Board<Item extends ResourceItem>({ label, items, fields, laneField: laneFieldId, cardFields, itemHref, onMove, canMove, fixedOrder, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: BoardProps<Item>): react_jsx_runtime.JSX.Element;
+declare function Board<Item extends ResourceItem>({ label, items, outdated, fields, laneField: laneFieldId, cardFields, itemHref, onMove, canMove, fixedOrder, laneTotal, laneFooter, keepLanes, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: BoardProps<Item>): react_jsx_runtime.JSX.Element;
 
 interface DetailViewProps<Item> extends LoadState, React.ComponentPropsWithRef<'div'> {
     item: Item | null | undefined;
@@ -701,7 +739,7 @@ interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> 
     items: readonly Item[];
     fields: readonly ResourceField<Item>[];
     view: ResourceView;
-    onViewChange: (view: ResourceView) => void;
+    onViewChange: (view: ResourceView, change: ResourceViewChange) => void;
     /** Default true. */
     search?: boolean;
     /** Shown after the filters. */
@@ -714,13 +752,18 @@ interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<R
     /** Accessible name of the table, such as "Plants". The search uses it too. */
     label: string;
     items: readonly Item[];
+    /**
+     * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+     * after a moment, and this is announced.
+     */
+    outdated?: boolean;
     /** The columns. The first visible one is the title of the item. */
     fields: readonly ResourceField<Item>[];
     /** Makes the title a link. */
     itemHref?: (item: Item) => string;
     view?: ResourceView;
     defaultView?: ResourceView;
-    onViewChange?: (view: ResourceView) => void;
+    onViewChange?: (view: ResourceView, change: ResourceViewChange) => void;
     /** The items are already searched, filtered and sorted, such as by a server. */
     manual?: boolean;
     /** Default true. */
@@ -731,7 +774,45 @@ interface ResourceListProps<Item extends ResourceItem> extends LoadState, Omit<R
     empty?: React.ReactNode;
 }
 /** A table of items that can be searched, filtered and sorted. */
-declare function ResourceList<Item extends ResourceItem>({ label, items, fields, itemHref, view: controlledView, defaultView, onViewChange, manual, search, toolbar, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: ResourceListProps<Item>): react_jsx_runtime.JSX.Element;
+declare function ResourceList<Item extends ResourceItem>({ label, items, outdated, fields, itemHref, view: controlledView, defaultView, onViewChange, manual, search, toolbar, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: ResourceListProps<Item>): react_jsx_runtime.JSX.Element;
+
+/**
+ * The items below an item. A list is all of them; an empty one or `undefined` is an item without
+ * children. An object is for children that load when their item opens: it always has a button, and
+ * without `items` they are not loaded yet.
+ */
+type ResourceTreeChildren<Item extends ResourceItem> = readonly Item[] | ({
+    items?: readonly Item[];
+} & LoadState) | undefined;
+/** What the user has just opened or closed. */
+interface ResourceTreeChange<Item extends ResourceItem> {
+    item: Item;
+    open: boolean;
+}
+interface ResourceTreeProps<Item extends ResourceItem> extends LoadState, Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
+    /** Accessible name of the outermost list, such as "Garden". */
+    label: string;
+    /** The outermost items. Each `id` is unique in the whole tree. */
+    items: readonly Item[];
+    /** The items below an item. Not called for items in a closed one. */
+    itemChildren: (item: Item) => ResourceTreeChildren<Item>;
+    /** The first visible one is the title of an item. The others follow it, unless they are empty. */
+    fields: readonly ResourceField<Item>[];
+    /** Makes the title a link. */
+    itemHref?: (item: Item) => string;
+    /** The ids of the open items. They can include items that are not there. */
+    open?: readonly Item['id'][];
+    defaultOpen?: readonly Item['id'][];
+    /**
+     * Called when the user opens or closes an item, such as to load what is in it. Not called for items
+     * that are open at first or that the page opens: the page starts those loads itself.
+     */
+    onOpenChange?: (open: Item['id'][], change: ResourceTreeChange<Item>) => void;
+    /** Shown when there are no items at all. */
+    empty?: React.ReactNode;
+}
+/** Items in items, in lists that fold. */
+declare function ResourceTree<Item extends ResourceItem>({ label, items, itemChildren, fields, itemHref, open: controlledOpen, defaultOpen, onOpenChange, loading, error, onRetry, empty, tabIndex, className, onFocus, onBlur, ...props }: ResourceTreeProps<Item>): react_jsx_runtime.JSX.Element;
 
 type TimelineComment = {
     kind: 'comment';
@@ -775,7 +856,7 @@ declare function Timeline({ label, entries, loading, error, onRetry, empty, tabI
 
 type AvatarTone = 'neutral' | 'inverse' | IdentityTone;
 declare const avatarVariants: (props?: ({
-    tone?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
+    tone?: "neutral" | "inverse" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     size?: "sm" | "md" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
@@ -830,8 +911,8 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null | undefined;
-    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "default" | "destructive" | "link" | "outline" | "secondary" | "ghost" | null | undefined;
+    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
@@ -2379,7 +2460,7 @@ declare function CommandBlock({ commands, label, copy, className, ...props }: Co
 
 type CommentAccent = 'neutral' | 'inverse' | IdentityTone;
 declare const commentVariants: (props?: ({
-    accent?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
+    accent?: "neutral" | "inverse" | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     highlighted?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface CommentProps extends React.HTMLAttributes<HTMLElement> {
@@ -8044,7 +8125,7 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "sm" | "base" | null | undefined;
+    size?: "base" | "sm" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -8364,5 +8445,5 @@ declare function TooltipTrigger({ className, delay, ...props }: TooltipTriggerPr
 /** Goes in `Tooltip`: the hint itself, in a few words. */
 declare function TooltipContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
 
-export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, LoadError, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, TextLink, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
-export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormDiscardLabels, FormErrors, FormField, FormFieldError, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadErrorProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceValue, ResourceView, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextLinkProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineComment, TimelineEntry, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };
+export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, LoadError, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, ResourceTree, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, TextLink, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
+export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormDiscardLabels, FormErrors, FormField, FormFieldError, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadErrorProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFilter, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceTreeChange, ResourceTreeChildren, ResourceTreeProps, ResourceValue, ResourceView, ResourceViewChange, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextLinkProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineComment, TimelineEntry, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };

@@ -7,6 +7,7 @@ import {
   Page,
   Progress,
   ResourceList,
+  ResourceTree,
   SheetContent,
   Timeline,
 } from '../dist/index.js'
@@ -53,6 +54,16 @@ const example = (
         }}
         canMove={({ status }) => status === 'growing'}
         fixedOrder
+        laneTotal={(lane) => (lane === 'growing' ? 134 : 'more')}
+        laneFooter={(lane) => <button type="button">{`More ${lane}`}</button>}
+        keepLanes
+      />
+      <ResourceTree
+        label="Garden"
+        items={[{ id: 1, name: 'North' }]}
+        itemChildren={({ id }) => (id === 1 ? { loading: true } : [])}
+        fields={[{ id: 'name', label: 'Name' }]}
+        onOpenChange={(open, { item }) => open.includes(item.id)}
       />
       <Timeline
         label="Notes"

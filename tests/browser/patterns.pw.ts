@@ -90,6 +90,162 @@ test('searches what is shown', async ({ page }) => {
   await expect(search(page)).toBeFocused()
 })
 
+test('says what caused a change, with the keyboard and the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?causes')
+  const cause = page.locator('pre')
+  await search(page).focus()
+  await page.keyboard.type('f')
+  await expect(cause).toHaveText('{"type":"search"}')
+  await button(page, 'Filter Status').click()
+  await option(page, 'Growing').click()
+  await expect(cause).toHaveText('{"type":"filter","field":"status"}')
+  await page.keyboard.press('Escape')
+  await button(page, 'Height (cm)').focus()
+  await page.keyboard.press('Enter')
+  await expect(cause).toHaveText('{"type":"sort","field":"height"}')
+  await button(page, 'Clear').click()
+  await expect(cause).toHaveText('{"type":"clear"}')
+  await page.keyboard.type('cactus')
+  await expect(cause).toHaveText('{"type":"search"}')
+  await button(page, 'Clear search and filters').focus()
+  await page.keyboard.press('Enter')
+  await expect(cause).toHaveText('{"type":"clear"}')
+})
+
+test.describe('filters of other kinds', () => {
+  const popup = (page: Page) => page.locator('[data-slot=combobox-content]')
+  const choice = (page: Page, name: string) => page.getByRole('option', { name, exact: true })
+  const radio = (page: Page, name: string) => page.getByRole('menuitemradio', { name, exact: true })
+  const highlighted = (page: Page) => page.locator('[role=option][data-highlighted]')
+
+  /** All of it, not cut off by the list that scrolls. */
+  async function expectInside(inner: Locator, outer: Locator) {
+    await expect(async () => {
+      const a = (await inner.boundingBox()) ?? expect.fail()
+      const b = (await outer.boundingBox()) ?? expect.fail()
+      expect(a.y).toBeGreaterThanOrEqual(b.y - 1)
+      expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height + 1)
+    }).toPass({ timeout: 5000 })
+  }
+
+  test.beforeEach(({ page }) => page.goto('/patterns.html?filters'))
+
+  test('allows one value, with the keyboard', async ({ page }) => {
+    await button(page, 'Filter Status').focus()
+    await page.keyboard.press('Enter')
+    await expect(radio(page, 'Any')).toBeFocused()
+    await expect(radio(page, 'Any')).toBeChecked()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(radio(page, 'Growing')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button(page, 'Filter Status: Growing')).toBeFocused()
+    await expect(names(page)).toHaveText(['Fern', 'Lavender', 'Moss'])
+
+    await page.keyboard.press('Enter')
+    await expect(radio(page, 'Growing')).toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect(button(page, 'Filter Status: Growing')).toBeFocused()
+  })
+
+  test('allows one value, with the mouse', async ({ page }) => {
+    await button(page, 'Filter Status').click()
+    await radio(page, 'Growing').click()
+    await button(page, 'Filter Status: Growing').click()
+    await radio(page, 'Seedling').click()
+    await expect(names(page)).toHaveText(['Basil'])
+    await button(page, 'Filter Status: Seedling').click()
+    await radio(page, 'Any').click()
+    await expect(button(page, 'Filter Status')).toBeFocused()
+    await expect(names(page)).toHaveCount(5)
+  })
+
+  test('searches 100 values with the keyboard in a small window', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    const field = page.getByRole('combobox', { name: 'Search Pot' })
+    await button(page, 'Filter Pot').focus()
+    await page.keyboard.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(page.getByRole('option')).toHaveCount(100)
+    const box = (await popup(page).boundingBox()) ?? expect.fail()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(360)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(500)
+
+    const list = page.getByRole('listbox', { name: 'Pot' })
+    for (let press = 0; press < 30; press++) await page.keyboard.press('ArrowDown')
+    await expect(highlighted(page)).toHaveText('Pot 30')
+    await expectInside(highlighted(page), list)
+    await expectInside(field, popup(page))
+    await expect(field).toBeInViewport({ ratio: 1 })
+
+    await page.keyboard.type('pot 5')
+    await expect(page.getByRole('option')).toHaveCount(11)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(highlighted(page)).toHaveText('Pot 50')
+    await page.keyboard.press('Enter')
+    await expect(choice(page, 'Pot 50')).toHaveAttribute('aria-selected', 'true')
+    await expect(field).toHaveValue('')
+    await page.keyboard.type('10')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(choice(page, 'Pot 10')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
+    await expect(popup(page)).toHaveCount(0)
+    await expect(button(page, 'Filter Pot (2)')).toBeFocused()
+    await expect(names(page)).toHaveText(['Fern', 'Moss'])
+  })
+
+  test('searches with the mouse for one value with a long label', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    await button(page, 'Filter Name').click()
+    await page.getByRole('combobox', { name: 'Search Name' }).fill('rose')
+    await choice(page, rose).click()
+    await expect(popup(page)).toHaveCount(0)
+    const chosen = button(page, `Filter Name: ${rose}`)
+    await expect(chosen).toBeFocused()
+    await expect(names(page)).toHaveText([rose])
+    expect((await chosen.boundingBox())?.width).toBeLessThan(260)
+
+    await chosen.click()
+    await expect(page.getByRole('option')).toHaveCount(6)
+    await page.keyboard.press('Escape')
+    // The first control is a filter with a search.
+    await button(page, 'Clear').click()
+    await expect(button(page, 'Filter Name')).toBeFocused()
+    await expect(names(page)).toHaveCount(5)
+  })
+
+  for (const field of ['Spot', 'Pot'])
+    test(`opens at the marked value on the first opening: ${field}`, async ({ page }) => {
+      await page.goto('/patterns.html?filters=chosen')
+      await page.setViewportSize({ width: 360, height: 500 })
+      await page.getByRole('button', { name: `Filter ${field}` }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('option', { selected: true })).toHaveText(`${field} 50`)
+      await expect(highlighted(page)).toHaveText(`${field} 50`)
+      await expectInside(highlighted(page), page.getByRole('listbox', { name: field }))
+      await page.keyboard.press('ArrowDown')
+      await expect(highlighted(page)).toHaveText(`${field} 51`)
+    })
+
+  test('scrolls to a value with the wheel and checks it', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 })
+    await button(page, 'Filter Pot').click()
+    await choice(page, 'Pot 20').hover()
+    await page.mouse.wheel(0, 5000)
+    await expect(choice(page, 'Pot 100')).toBeInViewport()
+    await expect(page.getByRole('combobox', { name: 'Search Pot' })).toBeInViewport({ ratio: 1 })
+    await choice(page, 'Pot 100').click()
+    await expect(choice(page, 'Pot 100')).toHaveAttribute('aria-selected', 'true')
+    await expect(button(page, 'Filter Pot (1)')).toBeVisible()
+    await expect(page.getByText('No matches')).toBeVisible()
+  })
+})
+
 test('keeps the focus on a new try until its button goes', async ({ page }) => {
   await page.goto('/patterns.html?broken')
   await button(page, 'Try again').focus()
@@ -116,6 +272,51 @@ test('keeps the focus in the list when a link or a sort button goes', async ({ p
   await expect(page.getByText('Nothing here yet')).toBeVisible()
   await expect(count(page)).toHaveText('Empty')
   await expect(list).toBeFocused()
+})
+
+test('dims outdated items in place until the next ones arrive', async ({ page }) => {
+  await page.goto('/patterns.html?outdated')
+  const table = page.getByRole('table')
+  const lanes = page.getByRole('group', { name: 'plants' })
+  const expectSign = async (opacity: string, texts: string[]) => {
+    await expect(count(page)).toHaveText(texts)
+    for (const content of [table, lanes]) await expect(content).toHaveCSS('opacity', opacity)
+  }
+  const boxes = () =>
+    page
+      .locator('main [data-slot]')
+      .evaluateAll((all) => all.map((element) => JSON.stringify(element.getBoundingClientRect())))
+  await expectSign('1', ['5', ''])
+  const before = await boxes()
+
+  const height = button(page, 'Height (cm)')
+  await height.focus()
+  await page.keyboard.press('Enter')
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await expect(page.locator('[data-slot=resource-list-toolbar]')).toHaveCSS('opacity', '1')
+  expect(await boxes()).toEqual(before)
+  await expect(height).toBeFocused()
+  await page.keyboard.press('a')
+  await expectSign('1', ['Showing current results 5', 'Showing current results'])
+  await expect(names(page)).toHaveText(['Moss', 'Basil', 'Lavender', 'Fern', rose])
+  await expect(height).toBeFocused()
+
+  // The menu opens above the dimmed table, and another filter leaves the sign as it is.
+  await height.click()
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await button(page, 'Filter Status').click()
+  await option(page, 'Growing').click()
+  await expect(option(page, 'Growing')).toBeChecked()
+  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  const link = lanes.getByRole('link', { name: 'Fern' })
+  await link.focus()
+  await page.keyboard.press('a')
+  await expectSign('1', ['Showing current results 3', 'Showing current results'])
+  await expect(names(page)).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(link).toBeFocused()
 })
 
 for (const width of [1280, 360])
@@ -307,6 +508,80 @@ test('folds replies with the keyboard', async ({ page }) => {
   await expect(button(page, '4 replies to Grace Hopper')).toBeFocused()
 })
 
+test('folds and unfolds a tree with the keyboard and the mouse', async ({ page }) => {
+  await page.goto('/patterns.html?tree')
+  const north = button(page, 'North')
+  await north.focus()
+  await page.keyboard.press('Enter')
+  await expect(north).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('list', { name: 'North' }).getByRole('listitem')).toHaveCount(1)
+  // The next stops are the title, and then the branch in this one.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'North' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: /^Level 1/ })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: /^Level 2/ })).toBeVisible()
+
+  // The page closes the branch around the focus.
+  await page.keyboard.press('c')
+  await expect(north).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-slot=resource-tree]')).toBeFocused()
+
+  const box = (await north.boundingBox()) ?? expect.fail()
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+  await page.mouse.click(box.x + 1, box.y + 1)
+  await expect(north).toHaveAttribute('aria-expanded', 'true')
+  await north.click()
+  await expect(north).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('loads a branch of a tree when it opens', async ({ page }) => {
+  await page.goto('/patterns.html?tree')
+  await button(page, 'Shed').focus()
+  await page.keyboard.press('Enter')
+  await expect(count(page)).toHaveText('Loading Shed')
+  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(2)
+
+  await page.keyboard.press('l')
+  await expect(page.getByRole('alert')).toContainText('The door is stuck')
+  await expect(count(page)).toBeEmpty()
+  await expect(button(page, 'Shed')).toBeFocused()
+  await button(page, 'Try again').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('[data-slot=resource-tree]')).toBeFocused()
+
+  await page.keyboard.press('l')
+  await expect(page.getByRole('list', { name: 'Shed' }).getByRole('link')).toHaveText(['Fern'])
+  await button(page, 'Compost').click()
+  await page.keyboard.press('l')
+  await expect(page.getByText('Nothing here', { exact: true })).toBeVisible()
+  await expect(count(page)).toHaveText('Compost is empty')
+})
+
+test('fits a deep tree in a width of 320', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/patterns.html?tree')
+  await button(page, 'North').click()
+  for (const level of [1, 2, 3, 4, 5])
+    await page.getByRole('button', { name: new RegExp(`^Level ${level}`) }).click()
+  const titles = page.getByRole('link')
+  await expect(titles).toHaveCount(10)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const rows = page.locator('[data-slot=resource-tree-row]')
+  for (const row of await rows.all())
+    expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
+  const lefts = await titles.evaluateAll((all) =>
+    all.map((one) => Math.round(one.getBoundingClientRect().left)),
+  )
+  // Four levels of indentation, and then none. The last one has no button, but its place.
+  expect(new Set(lefts.slice(0, 5)).size).toBe(5)
+  expect(lefts.slice(5, 7)).toEqual([lefts[4], lefts[4]])
+  expect(lefts[9]).toBe(lefts[0])
+})
+
 const lane = (page: Page, name: string) => page.getByRole('list', { name, exact: true })
 const card = (page: Page, name: string) =>
   page.locator('[data-slot=board-card]').filter({ has: page.getByRole('link', { name }) })
@@ -494,6 +769,49 @@ test('filters the cards of a board', async ({ page }) => {
   await dragCard(page, 'Moss', page.locator('[data-slot=board-lane]').first(), 0.8)
   await page.mouse.up()
   await expect(cards(page, 'Seedling')).toHaveText(['Moss'])
+})
+
+const laneBox = (page: Page, name: string) =>
+  page.locator('[data-slot=board-lane]').filter({ has: page.getByText(name, { exact: true }) })
+
+test('shows more cards of a lane with the keyboard', async ({ page }) => {
+  await page.goto('/patterns.html?board=partial')
+  await expect(laneBox(page, 'Growing')).toContainText('Growing1 of 3')
+  await expect(laneBox(page, 'Seedling')).toContainText('Seedling1Basil')
+  await button(page, 'Show more growing').focus()
+  await page.keyboard.press('Enter')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender'])
+  await expect(laneBox(page, 'Growing')).toContainText('Growing2 of 3')
+  await expect(button(page, 'Show more growing')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(cards(page, 'Growing')).toHaveText(['Fern', 'Lavender', 'Moss'])
+  await expect(laneBox(page, 'Growing')).toContainText('Growing3Fern')
+  // There is no more, so the button is gone.
+  await expect(page.locator('[data-slot=board-lane-footer]')).toHaveCount(0)
+  await expect(page.locator('[data-slot=board]')).toBeFocused()
+})
+
+test('takes a card on what is below the cards of a lane', async ({ page }) => {
+  await page.goto('/patterns.html?board=partial')
+  await dragCard(page, 'Basil', button(page, 'Show more growing'), 0.5)
+  await expect(landing(page)).toHaveCount(1)
+  expect(await landing(page).boundingBox()).toEqual(await laneBox(page, 'Growing').boundingBox())
+  await page.mouse.up()
+  await expect(count(page)).toHaveText('Basil moved to Growing')
+  await expect(laneBox(page, 'Seedling')).toContainText('Seedling0')
+  // The page still loads one card of the lane, and that is Basil now.
+  await expect(laneBox(page, 'Growing')).toContainText('Growing1 of 4')
+  await expect(cards(page, 'Growing')).toHaveText(['Basil'])
+  await expect(button(page, 'Move Basil')).toBeFocused()
+})
+
+test('fits a board with more to show in a width of 360', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/patterns.html?board=partial')
+  await expect(button(page, 'Show more growing')).toHaveCount(1)
+  const lane = laneBox(page, 'Growing')
+  expect(await lane.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 for (const width of [1280, 360])

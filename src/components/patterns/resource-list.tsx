@@ -15,6 +15,7 @@ import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
 import { hasContent, LoadError } from './load-error'
+import { useOutdated } from './outdated'
 import {
   applyResourceView,
   isNarrowed,
@@ -22,6 +23,7 @@ import {
   type ResourceField,
   type ResourceItem,
   type ResourceView,
+  type ResourceViewChange,
 } from './resource'
 import { clearedView, focusFilters, ResourceFilters } from './resource-filters'
 
@@ -31,13 +33,18 @@ interface ResourceListProps<Item extends ResourceItem>
   /** Accessible name of the table, such as "Plants". The search uses it too. */
   label: string
   items: readonly Item[]
+  /**
+   * The items belong to an earlier view, such as other filters. While `loading`, they are dimmed
+   * after a moment, and this is announced.
+   */
+  outdated?: boolean
   /** The columns. The first visible one is the title of the item. */
   fields: readonly ResourceField<Item>[]
   /** Makes the title a link. */
   itemHref?: (item: Item) => string
   view?: ResourceView
   defaultView?: ResourceView
-  onViewChange?: (view: ResourceView) => void
+  onViewChange?: (view: ResourceView, change: ResourceViewChange) => void
   /** The items are already searched, filtered and sorted, such as by a server. */
   manual?: boolean
   /** Default true. */
@@ -52,6 +59,7 @@ interface ResourceListProps<Item extends ResourceItem>
 function ResourceList<Item extends ResourceItem>({
   label,
   items,
+  outdated = false,
   fields,
   itemHref,
   view: controlledView,
@@ -71,11 +79,12 @@ function ResourceList<Item extends ResourceItem>({
   ...props
 }: ResourceListProps<Item>) {
   const focusHandlers = useFocusInside({ onFocus, onBlur })
+  const { dimmed, message } = useOutdated({ items, outdated, loading, error })
   const [ownView, setOwnView] = React.useState(defaultView)
   const view = controlledView ?? ownView
-  const changeView = (next: ResourceView) => {
+  const changeView = (next: ResourceView, change: ResourceViewChange) => {
     setOwnView(next)
-    onViewChange?.(next)
+    onViewChange?.(next, change)
   }
 
   const columns = fields.filter(({ hidden }) => !hidden)
@@ -97,7 +106,7 @@ function ResourceList<Item extends ResourceItem>({
   let content: React.ReactNode = null
   if (pending || shown.length > 0) {
     content = (
-      <Table aria-label={label} aria-busy={loading}>
+      <Table aria-label={label} aria-busy={loading} className={cn(dimmed)}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {columns.map((field) => (
@@ -118,14 +127,14 @@ function ResourceList<Item extends ResourceItem>({
     )
   } else if (items.length > 0 || foundNone) {
     content = (
-      <EmptyState title="No matches">
+      <EmptyState title="No matches" className={cn(dimmed)}>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={(event) => {
             focusFilters(event.currentTarget)
-            changeView(clearedView(view))
+            changeView(clearedView(view), { type: 'clear' })
           }}
         >
           Clear search and filters
@@ -171,6 +180,12 @@ function ResourceList<Item extends ResourceItem>({
         <output className="ml-auto text-sm text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
           {isEmpty && <span className="sr-only">Empty</span>}
+          {message && (
+            // Drawn anew, so that all of the text is read, not only the words that differ.
+            <span key={message} className="sr-only">
+              {message}{' '}
+            </span>
+          )}
           {showCount && (narrowed && !manual ? `${shown.length} of ${items.length}` : items.length)}
         </output>
       </div>
@@ -183,7 +198,7 @@ function ResourceList<Item extends ResourceItem>({
 interface ColumnHeadProps<Item> {
   field: ResourceField<Item>
   view: ResourceView
-  onViewChange: (view: ResourceView) => void
+  onViewChange: (view: ResourceView, change: ResourceViewChange) => void
 }
 
 function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) {
@@ -194,12 +209,11 @@ function ColumnHead<Item>({ field, view, onViewChange }: ColumnHeadProps<Item>) 
   // Ascending, then descending, then the given order again.
   const changeSort = () => {
     const { sort: _, ...rest } = view
-    if (direction === 'desc') onViewChange(rest)
-    else
-      onViewChange({
-        ...rest,
-        sort: { field: field.id, direction: direction === 'asc' ? 'desc' : 'asc' },
-      })
+    const next = { field: field.id, direction: direction === 'asc' ? 'desc' : 'asc' } as const
+    onViewChange(direction === 'desc' ? rest : { ...rest, sort: next }, {
+      type: 'sort',
+      field: field.id,
+    })
   }
 
   return (
