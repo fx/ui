@@ -219,7 +219,7 @@ it.each([
   { single: true },
   { search: true },
   { single: true, search: true },
-])('reads the items for %o only while it is open', async (filter) => {
+])('reads no items for %o while it is closed without a value', async (filter) => {
   const user = userEvent.setup()
   const value = vi.fn((plant: Plant) => plant.bed)
   function Garden() {
