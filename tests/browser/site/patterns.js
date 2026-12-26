@@ -527,6 +527,31 @@ function DwindlingScreen() {
   )
 }
 
+// A new sort drops the plants. Pressing "f" lets it fail, and "a" answers it.
+function FailingScreen() {
+  const [view, setView] = useState({})
+  const [load, setLoad] = useState({ items: firstPlants })
+  const answer = {
+    f: { items: [], error: 'The garden is closed' },
+    a: { items: applyResourceView(firstPlants, fields, view) },
+  }
+  return h(
+    Page,
+    { title: 'Plants', onKeyDown: ({ key }) => answer[key] && setLoad(answer[key]) },
+    h(ResourceList, {
+      label: 'plants',
+      fields,
+      manual: true,
+      view,
+      onViewChange: (next) => {
+        setView(next)
+        setLoad({ items: [], loading: true })
+      },
+      ...load,
+    }),
+  )
+}
+
 // A list, a board and a tree of the same plants. Pressing "a" answers what the view asks for.
 function OutdatedScreen() {
   const [view, setView] = useState({})
@@ -994,6 +1019,36 @@ function TreeScreen({ short = false }) {
   )
 }
 
+const areas = ['Garden', 'Tools', 'Harvest']
+const manyAreas = [
+  ...areas,
+  ...['Compost', 'Greenhouse', 'Orchard', 'Seed exchange', 'Weather', 'ClimbingRose'.repeat(5)],
+]
+
+// A page with every kind of link. Choosing an area changes all the rest and leaves the focus alone.
+function AreasScreen({ width, labels = areas }) {
+  const [area, setArea] = useState('Garden')
+  const link = (label) => ({ label, href: `?area=${label}` })
+  return h(
+    Page,
+    {
+      title: area,
+      width,
+      areas: labels.map((label) => ({ ...link(label), current: label === area })),
+      breadcrumbs: area === 'Garden' ? [link('Allotment')] : [],
+      navigation: ['Plants', 'Beds'].map((label) => ({
+        ...link(label),
+        current: label === 'Beds',
+      })),
+      onNavigate: (href, event) => {
+        event.preventDefault()
+        setArea(new URLSearchParams(href).get('area'))
+      },
+    },
+    h(PageSection, { key: area, title: `All of ${area}` }),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -1015,6 +1070,10 @@ function Garden() {
     event.preventDefault()
     setAddress(href)
   }
+  if (address === '?areas') return h(AreasScreen)
+  if (address === '?areas=narrow') return h(AreasScreen, { width: 'narrow' })
+  if (address === '?areas=full') return h(AreasScreen, { width: 'full' })
+  if (address === '?areas=many') return h(AreasScreen, { labels: manyAreas })
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?causes') return h(CausesScreen)
   if (address === '?filters') return h(FiltersScreen)
@@ -1038,6 +1097,7 @@ function Garden() {
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?thread') return h(ThreadScreen)
   if (address === '?outdated') return h(OutdatedScreen)
+  if (address === '?failing') return h(FailingScreen)
   if (address === '?dwindling') return h(DwindlingScreen)
   if (address === '?tree') return h(TreeScreen)
   if (address === '?tree=short') return h(TreeScreen, { short: true })

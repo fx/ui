@@ -274,6 +274,28 @@ test('keeps the focus in the list when a link or a sort button goes', async ({ p
   await expect(list).toBeFocused()
 })
 
+test('sorts again with the keyboard after loading failed', async ({ page }) => {
+  await page.goto('/patterns.html?failing')
+  const height = button(page, 'Height (cm)')
+  const head = page.getByRole('columnheader', { name: 'Height (cm)' })
+  await height.focus()
+  await page.keyboard.press('Enter')
+  await expect(count(page)).toHaveText('Loading')
+  await page.keyboard.press('f')
+  await expect(page.getByRole('alert')).toHaveText('The garden is closed')
+  await expect(page.getByRole('cell')).toHaveText(['No items loaded'])
+  await expect(head).toHaveAttribute('aria-sort', 'ascending')
+  await expect(height).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(head).toHaveAttribute('aria-sort', 'descending')
+  await expect(height).toBeFocused()
+  await page.keyboard.press('a')
+  await expect(names(page)).toHaveText([rose, 'Fern', 'Lavender', 'Basil', 'Moss'])
+  await expect(height).toBeFocused()
+})
+
 test('dims outdated items in place until the next ones arrive', async ({ page }) => {
   await page.goto('/patterns.html?outdated')
   const table = page.getByRole('table')
@@ -1666,6 +1688,79 @@ test('shows the focus on its links', async ({ page }) => {
   await expect(link).toHaveCSS('outline-style', 'solid')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fern')
+})
+
+const areas = (page: Page) => page.getByRole('navigation', { name: 'App' }).getByRole('link')
+
+test('starts the areas where the title starts', async ({ page }) => {
+  const textLeft = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getBoundingClientRect().left
+    })
+  for (const address of ['?areas', '?areas=narrow', '?areas=full']) {
+    await page.goto(`/patterns.html${address}`)
+    for (const width of [320, 1600]) {
+      await page.setViewportSize({ width, height: 600 })
+      const title = await textLeft(page.getByRole('heading', { level: 1 }))
+      const first = await textLeft(areas(page).first())
+      expect(Math.abs(first - title), `${address} at ${width}`).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
+test('wraps many areas in a width of 320', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/patterns.html?areas=many')
+  await expect(areas(page)).toHaveCount(9)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const boxes = await areas(page).evaluateAll((links) =>
+    links.map((link) => {
+      const { top, right, height } = link.getBoundingClientRect()
+      return { top, right, height }
+    }),
+  )
+  expect(new Set(boxes.map(({ top }) => top)).size).toBeGreaterThan(2)
+  for (const { right, height } of boxes) {
+    expect(right).toBeLessThanOrEqual(320 - 16)
+    expect(height).toBeGreaterThanOrEqual(24)
+  }
+})
+
+test('keeps the focus on an area while the page changes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/patterns.html?areas')
+  // Whether something around a link cuts off its ring, which is 3 pixels wide.
+  const isClipped = (link: Locator) =>
+    link.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      if (left < 3 || top < 3 || right > innerWidth - 3) return true
+      for (let box = element.parentElement; box; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX === 'visible') continue
+        const outer = box.getBoundingClientRect()
+        if (outer.left > left - 3 || outer.right < right + 3) return true
+        if (outer.top > top - 3 || outer.bottom < bottom + 3) return true
+      }
+      return false
+    })
+  const [garden, tools] = [areas(page).first(), areas(page).nth(1)]
+  await garden.focus()
+  // WebKit reaches links with Tab only if a setting says so.
+  await page.keyboard.press('Shift')
+  await expect(garden).toHaveCSS('box-shadow', /3px/)
+  expect(await isClipped(garden)).toBe(false)
+
+  await tools.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tools')
+  await expect(page.getByRole('region', { name: 'All of Tools' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0)
+  await expect(tools).toBeFocused()
+  await expect(tools).toHaveAttribute('aria-current', 'true')
+  await expect(garden).not.toHaveAttribute('aria-current')
+  await expect(tools).toHaveCSS('box-shadow', /3px/)
+  expect(await isClipped(tools)).toBe(false)
 })
 
 test('scrolls a long filter menu inside the viewport', async ({ page }) => {

@@ -714,6 +714,13 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
     /** The `h1`. */
     title: React.ReactNode;
     description?: React.ReactNode;
+    /**
+     * Links to the areas of the whole app, above everything else. `current` marks the area that the
+     * page belongs to.
+     */
+    areas?: readonly PageLink[];
+    /** Accessible name of the areas. Default "App". */
+    areasLabel?: string;
     /** The pages above this one. */
     breadcrumbs?: readonly PageLink[];
     /** Links to the views of this page, shown like tabs. */
@@ -727,7 +734,7 @@ interface PageProps extends Omit<useRender.ComponentProps<'main'>, 'title'> {
     onNavigate?: (href: string, event: React.MouseEvent<HTMLElement>) => void;
 }
 /** The frame of a screen: title, links to other pages, actions and content. */
-declare function Page({ title, description, breadcrumbs, navigation, navigationLabel, actions, width, onNavigate, onClick, className, children, render, ref, ...props }: PageProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
+declare function Page({ title, description, areas, areasLabel, breadcrumbs, navigation, navigationLabel, actions, width, onNavigate, onClick, className, children, render, ref, ...props }: PageProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 interface PageSectionProps extends Omit<React.ComponentPropsWithRef<'section'>, 'title'> {
     /** The `h2`, which also names the region. */
     title: React.ReactNode;
@@ -907,7 +914,7 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
@@ -940,7 +947,7 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "link" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
     size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
@@ -8154,7 +8161,7 @@ interface ProgressProps extends Omit<React.ComponentPropsWithRef<typeof Progress
 declare function Progress({ className, trackClassName, indicatorClassName, value, ...props }: ProgressProps): react_jsx_runtime.JSX.Element;
 
 declare const proseVariants: (props?: ({
-    size?: "sm" | "base" | null | undefined;
+    size?: "base" | "sm" | null | undefined;
     compactHeadings?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface ProseProps extends React.HTMLAttributes<HTMLDivElement> {

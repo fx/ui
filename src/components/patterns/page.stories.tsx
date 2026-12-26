@@ -61,6 +61,24 @@ export const WithNavigation: Story = {
   args: { title: 'Garden', navigation: views, children: <EmptyState title="Nothing here yet" /> },
 }
 
+/** The links to the areas of the app stay the same on every page. */
+export const WithAreas: Story = {
+  args: {
+    ...Default.args,
+    areas: [
+      { label: 'Garden', href: '#garden', current: true },
+      { label: 'Tools', href: '#tools' },
+      { label: 'Harvest', href: '#harvest' },
+    ],
+    breadcrumbs: [{ label: 'Plants', href: '#plants' }],
+    navigation: [
+      { label: 'Overview', href: '#fern', current: true },
+      { label: 'Photos', href: '#fern/photos' },
+      { label: 'History', href: '#fern/history' },
+    ],
+  },
+}
+
 /** A whole screen: the frame and a list, with a link to every plant. */
 export const ListScreen: Story = {
   args: {

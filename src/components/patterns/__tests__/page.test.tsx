@@ -60,6 +60,79 @@ describe('Page', () => {
     expect(views.getByRole('link', { name: 'Beds' })).not.toHaveAttribute('aria-current')
   })
 
+  describe('areas', () => {
+    const areas = [
+      { label: 'Garden', href: '/', current: true },
+      { label: 'Tools', href: '/tools' },
+    ]
+
+    it('draws them first and marks the current one', () => {
+      render(
+        <Page
+          title="Fern"
+          areas={areas}
+          breadcrumbs={[{ label: 'Plants', href: '/plants' }]}
+          navigation={[{ label: 'Notes', href: '/fern/notes' }]}
+        />,
+      )
+      const app = screen.getByRole('navigation', { name: 'App' })
+      expect(app).toHaveAttribute('data-slot', 'page-areas')
+      const parts = [
+        app,
+        screen.getByRole('navigation', { name: 'Breadcrumb' }),
+        screen.getByRole('heading', { level: 1 }),
+        screen.getByRole('navigation', { name: 'Views' }),
+      ]
+      expect([...screen.getByRole('main').querySelectorAll('nav, h1')]).toEqual(parts)
+      expect(within(app).getAllByRole('listitem')).toHaveLength(2)
+      const garden = within(app).getByRole('link', { name: 'Garden' })
+      expect(garden).toHaveAttribute('href', '/')
+      expect(garden).toHaveAttribute('aria-current', 'true')
+      const tools = within(app).getByRole('link', { name: 'Tools' })
+      expect(tools).toHaveAttribute('href', '/tools')
+      expect(tools).not.toHaveAttribute('aria-current')
+    })
+
+    it('takes another name', () => {
+      render(<Page title="Fern" areas={areas} areasLabel="Allotment" />)
+      expect(screen.getByRole('navigation')).toHaveAccessibleName('Allotment')
+    })
+
+    it.each([[undefined], [[]]])('draws nothing for %j', (none) => {
+      render(<Page title="Fern" {...(none && { areas: none })} areasLabel="Allotment" />)
+      expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    })
+
+    it('reports a click to onNavigate', () => {
+      const onNavigate = vi.fn((_: string, event: React.MouseEvent) => event.preventDefault())
+      render(<Page title="Fern" areas={areas} onNavigate={onNavigate} />)
+      expect(fireEvent.click(screen.getByRole('link', { name: 'Tools' }))).toBe(false)
+      expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/tools', expect.anything())
+    })
+
+    it('keeps the focus on a link when the rest of the page changes', () => {
+      const { rerender } = render(
+        <Page title="Fern" areas={areas} breadcrumbs={[{ label: 'Plants', href: '/plants' }]}>
+          <p>Water it twice a week.</p>
+        </Page>,
+      )
+      const tools = screen.getByRole('link', { name: 'Tools' })
+      tools.focus()
+      rerender(
+        <Page
+          title="Spade"
+          areas={areas.map((area) => ({ ...area, current: area.href === '/tools' }))}
+        >
+          <ul />
+        </Page>,
+      )
+      expect(screen.getByRole('link', { name: 'Tools' })).toBe(tools)
+      expect(tools).toHaveFocus()
+      expect(tools).toHaveAttribute('aria-current', 'true')
+      expect(screen.getByRole('link', { name: 'Garden' })).not.toHaveAttribute('aria-current')
+    })
+  })
+
   describe('onNavigate', () => {
     function setup(link: React.ReactNode) {
       const onNavigate = vi.fn((_: string, event: React.MouseEvent) => event.preventDefault())
