@@ -177,6 +177,15 @@ export const HalfTypedDates: Story = {
   },
 }
 
+/** Type something and press Escape. Without a change, the dialog closes at once. */
+export const ConfirmDiscard: Story = {
+  args: {
+    confirmDiscard: true,
+    fields: [...short, { name: 'notes', label: 'Notes', type: 'textarea', rows: 6 }],
+    defaultValues: { name: 'Fern' },
+  },
+}
+
 export const Failure: Story = {
   args: {
     defaultValues: { name: 'Fern' },

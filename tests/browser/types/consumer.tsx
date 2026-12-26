@@ -131,6 +131,7 @@ export const dialog = (
       { name: 'light', label: 'Light', type: 'select', options: [{ value: 'low', label: 'Low' }] },
     ]}
     defaultValues={{ light: 'low' }}
+    confirmDiscard={{ title: 'Discard the plant?' }}
     onSubmit={async ({ name, height, light }) => {
       const texts: [string, number | null, 'low' | ''] = [name, height, light]
       return texts[0] === 'Fern' ? { name: 'Taken' } : undefined

@@ -575,6 +575,45 @@ function RefusedScreen() {
   )
 }
 
+// Asks before it drops what was typed, and counts how often it has closed.
+function DiscardScreen() {
+  const [open, setOpen] = useState(false)
+  const [closed, setClosed] = useState(0)
+  return h(
+    Page,
+    { title: 'Notes' },
+    h(
+      FormDialog,
+      {
+        title: 'New note',
+        trigger: h(Button, null, 'New note'),
+        confirmDiscard: true,
+        open,
+        onOpenChange: (next) => {
+          setOpen(next)
+          if (!next) setClosed(closed + 1)
+        },
+        fields: [
+          { name: 'text', label: 'Text', type: 'textarea', rows: 12 },
+          { name: 'planted', label: 'Planted', type: 'date' },
+          { name: 'height', label: 'Height', type: 'number' },
+          { name: 'status', label: 'Status', type: 'select', options: statuses },
+          { name: 'tags', label: 'Tags', type: 'multiselect', options: tags },
+        ],
+        onSubmit: () => {},
+      },
+      h(FormDialog, {
+        title: 'New gardener',
+        trigger: h(Button, { variant: 'outline' }, 'New gardener'),
+        confirmDiscard: true,
+        fields: [{ name: 'name', label: 'Name' }],
+        onSubmit: () => {},
+      }),
+    ),
+    h('output', null, closed),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -601,6 +640,7 @@ function Garden() {
   if (address === '?times') return h(TimesScreen)
   if (address === '?forms') return h(FormsScreen)
   if (address === '?refused') return h(RefusedScreen)
+  if (address === '?discard') return h(DiscardScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)

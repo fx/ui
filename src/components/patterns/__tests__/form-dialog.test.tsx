@@ -508,6 +508,15 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
   })
 
+  it('leaves out an input in the description', async () => {
+    const description = <input aria-label="Length" />
+    const { onSubmit } = setup({ fields: [spot('input', { description })] })
+    await open()
+    stubBadInput('Not complete', 'Length')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
   it('leaves out an input that belongs to another form', async () => {
     const field: FormField = {
       name: 'spot',
@@ -889,6 +898,54 @@ describe('FormDialog errors out of sight', () => {
   })
 })
 
+describe('FormDialog with an input in a description', () => {
+  const description = <Input required name="name" aria-label="Search" data-testid="search" />
+
+  it('keeps it apart from the field and the form', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const onSubmit = vi.fn().mockResolvedValueOnce({ name: 'Taken' })
+    const { update } = setup({ onSubmit, fields: [{ name: 'name', label: 'Name', description }] })
+    await open()
+    const search = screen.getByTestId('search')
+    const note = document.querySelector('[data-slot=form-dialog-field-description]') as Element
+    expect([...note.children]).toEqual([search])
+    expect(search).toHaveAccessibleName('Search')
+    const name = textbox('Name')
+    expect(name).toHaveAttribute('aria-describedby', note.id)
+    type(name, 'Moss')
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Moss' })
+    expect(name).toBeInvalid()
+    expect(name).toHaveFocus()
+    expect(search).not.toHaveAttribute('aria-invalid')
+    // Leaves the error of the field alone.
+    type(search, 'fern')
+    expect(name).toHaveAccessibleDescription(/Taken/)
+    // Keeps what it holds when the field is drawn again.
+    update({ fields: [{ name: 'name', label: 'New name', description }] })
+    expect(screen.getByTestId('search')).toBe(search)
+    expect(search).toHaveValue('fern')
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ name: 'Moss' })
+    expect(dialog()).not.toBeInTheDocument()
+    expect(error).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+    error.mockRestore()
+    warn.mockRestore()
+  })
+
+  it('draws nothing around a text', async () => {
+    setup({ fields: [{ name: 'name', label: 'Name', description: 'As on its sign' }] })
+    await open()
+    const note = document.querySelector('[data-slot=form-dialog-field-description]') as Element
+    expect(note.outerHTML).toBe(
+      `<p id="${note.id}" data-slot="form-dialog-field-description" class="text-xs text-muted-foreground wrap-anywhere" data-focused="">As on its sign</p>`,
+    )
+    expect(textbox('Name')).toHaveAttribute('aria-describedby', note.id)
+  })
+})
+
 describe('FormDialog closing', () => {
   it('ignores a press outside, and closes with Escape', async () => {
     const onOpenChange = vi.fn()
@@ -963,6 +1020,459 @@ describe('FormDialog closing', () => {
     expect(button('Save')).toHaveAttribute('aria-busy', 'false')
     update({ open: false })
     expect(dialog()).not.toBeInTheDocument()
+  })
+})
+
+describe('FormDialog that confirms to discard', () => {
+  const question = () => screen.queryByRole('alertdialog', { name: 'Discard your changes?' })
+  const pressEscape = () =>
+    act(async () => void fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' }))
+  const defaultValues = { name: 'Fern' }
+  /** Closes the dialog where nothing asks, and keeps editing otherwise. */
+  async function asks() {
+    await click('Cancel')
+    if (!question()) return false
+    await click('Keep editing')
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+    return true
+  }
+
+  it.each([
+    ['Escape', pressEscape],
+    ['Cancel', () => click('Cancel')],
+    ['the close button', () => click('Close')],
+  ])('asks after a change, and not without one: %s', async (_, close) => {
+    const onOpenChange = vi.fn()
+    setup({ confirmDiscard: true, onOpenChange, defaultValues })
+    await open()
+    await close()
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+
+    onOpenChange.mockClear()
+    await open()
+    type(textbox('Name'), 'Moss')
+    act(() => textbox('Name').focus())
+    await close()
+    expect(question()).toBeInTheDocument()
+    await waitFor(() => expect(button('Keep editing')).toHaveFocus())
+    await click('Keep editing')
+    expect(question()).not.toBeInTheDocument()
+    expect(textbox('Name')).toHaveValue('Moss')
+    await waitFor(() => expect(textbox('Name')).toHaveFocus())
+
+    await close()
+    await waitFor(() => expect(button('Keep editing')).toHaveFocus())
+    await pressEscape()
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(() => expect(textbox('Name')).toHaveFocus())
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+
+    await close()
+    await click('Discard')
+    expect(onOpenChange).toHaveBeenCalledTimes(2)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+    await waitFor(() => expect(button('New')).toHaveFocus())
+
+    await open()
+    expect(question()).not.toBeInTheDocument()
+    expect(textbox('Name')).toHaveValue('Fern')
+    await close()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('does not ask by default', async () => {
+    setup()
+    await open()
+    type(textbox('Name'), 'Moss')
+    await pressEscape()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('takes other texts', async () => {
+    setup({
+      confirmDiscard: {
+        title: 'Throw the plant away?',
+        description: 'It was never saved.',
+        confirmLabel: 'Throw away',
+        cancelLabel: 'Go on',
+      },
+    })
+    await open()
+    type(textbox('Name'), 'Moss')
+    await pressEscape()
+    const other = screen.getByRole('alertdialog', { name: 'Throw the plant away?' })
+    expect(other).toHaveAccessibleDescription('It was never saved.')
+    await click('Go on')
+    await pressEscape()
+    await click('Throw away')
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('keeps the default of a text that is not given', async () => {
+    setup({ confirmDiscard: { confirmLabel: 'Throw away' } })
+    await open()
+    type(textbox('Name'), 'Moss')
+    await pressEscape()
+    expect(question()).toContainElement(button('Throw away'))
+    expect(question()).toContainElement(button('Keep editing'))
+  })
+
+  it('ignores a press outside', async () => {
+    setup({ confirmDiscard: true })
+    await open()
+    type(textbox('Name'), 'Moss')
+    const outside = document.querySelector('[data-slot=dialog-overlay]') as HTMLElement
+    fireEvent.pointerDown(outside)
+    fireEvent.click(outside)
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  const input = (label: string) => (value: string) => async () =>
+    type(screen.getByLabelText(label), value)
+  const pick = (control: () => HTMLElement, name: string) => async () => {
+    await userEvent.click(control())
+    await userEvent.click(await screen.findByRole('option', { name }))
+    if (control().getAttribute('aria-expanded') === 'true') await userEvent.keyboard('{Escape}')
+  }
+  const lightOf = (name: string) =>
+    pick(() => screen.getByRole('combobox', { name: 'Light' }), name)
+  const tagsOf = (name: string) => pick(() => screen.getByRole('combobox', { name: 'Tags' }), name)
+  const check = async () => void fireEvent.click(screen.getByRole('checkbox'))
+
+  it.each<[string, unknown, () => Promise<void>, () => Promise<void>]>([
+    ['name', 'Fern', input('Name')('Moss'), input('Name')('Fern')],
+    ['name', undefined, input('Name')('Moss'), input('Name')('')],
+    ['mail', undefined, input('Mail')('a@example.com'), input('Mail')('')],
+    ['planted', '2026-03-14', input('Planted')(''), input('Planted')('2026-03-14')],
+    ['watered', undefined, input('Watered')('2026-03-14T09:30'), input('Watered')('')],
+    ['notes', 'Soft', input('Notes')('Soft '), input('Notes')('Soft')],
+    ['height', 4, input('Height')('5'), input('Height')('4')],
+    ['height', null, input('Height')('0'), input('Height')('')],
+    ['light', 'low', lightOf('Full sun'), lightOf('Shade lover')],
+    ['light', undefined, lightOf('Full sun'), lightOf('None')],
+    ['tags', ['pot'], tagsOf('New this year'), tagsOf('New this year')],
+    ['tags', undefined, tagsOf('In a pot'), tagsOf('In a pot')],
+    ['edible', true, check, check],
+    ['edible', undefined, check, check],
+  ])('sees a change of %s from %o, and that it is taken back', async (name, value, change, back) => {
+    setup({
+      confirmDiscard: true,
+      fields: everyField,
+      ...(value !== undefined && { defaultValues: { [name]: value as string } }),
+    })
+    await open()
+    await change()
+    expect(await asks()).toBe(true)
+    await back()
+    expect(await asks()).toBe(false)
+  })
+
+  it.each<[unknown, unknown, unknown]>([
+    [1, 2, 1],
+    [undefined, 'Shed', ''],
+    [['pot', 'new'], ['pot'], ['pot', 'new']],
+    [['pot'], ['new'], ['pot']],
+    [undefined, [undefined], []],
+    [Array(1), ['pot'], [undefined]],
+    [['pot'], Array(1), ['pot']],
+    ['', 0, null],
+  ])('compares the value of a custom field: %o, %o, %o', async (initial, changed, same) => {
+    const spot: FormField = {
+      name: 'spot',
+      label: 'Spot',
+      type: 'custom',
+      render: ({ onValueChange }) => (
+        <>
+          <Button onClick={() => onValueChange(changed)}>Change</Button>
+          <Button onClick={() => onValueChange(same)}>Back</Button>
+        </>
+      ),
+    }
+    setup({
+      confirmDiscard: true,
+      fields: [spot],
+      ...(initial !== undefined && { defaultValues: { spot: initial as string } }),
+    })
+    await open()
+    await click('Change')
+    expect(await asks()).toBe(true)
+    await click('Back')
+    expect(await asks()).toBe(false)
+  })
+
+  it.each<[string, FormField]>([
+    ['date', { name: 'a', label: 'A', type: 'date' }],
+    [
+      'custom',
+      {
+        name: 'a',
+        label: 'A',
+        type: 'custom',
+        render: ({ id }) => <input id={id} type="date" aria-label="A" />,
+      },
+    ],
+  ])('sees a half-typed value: %s', async (_, field) => {
+    const { update } = setup({ confirmDiscard: true, fields: [field] })
+    await open()
+    const control = document.querySelector('input[type=date]') as HTMLInputElement
+    // jsdom has no half-typed values.
+    Object.defineProperty(control, 'validity', { value: { badInput: true } })
+    expect(await asks()).toBe(true)
+    update({ fields: [{ ...field, disabled: true }] })
+    expect(await asks()).toBe(false)
+  })
+
+  it.each<[string, FormField]>([
+    [
+      'half typed in a description',
+      { name: 'name', label: 'Name', description: <input type="date" data-testid="odd" /> },
+    ],
+    [
+      'a default that the browser calls bad',
+      {
+        name: 'name',
+        label: 'Name',
+        type: 'custom',
+        render: ({ value }) => (
+          <input type="email" data-testid="odd" defaultValue={String(value)} />
+        ),
+      },
+    ],
+  ])('leaves out an input that is no change: %s', async (_, field) => {
+    setup({ confirmDiscard: true, fields: [field], defaultValues })
+    await open()
+    Object.defineProperty(screen.getByTestId('odd'), 'validity', { value: { badInput: true } })
+    expect(await asks()).toBe(false)
+  })
+
+  it.each<[string, FormField, () => Promise<void>, () => void]>([
+    [
+      'text',
+      { name: 'a', label: 'A' },
+      input('A')('Moss'),
+      () => expect(screen.getByLabelText('A')).toHaveValue('Moss'),
+    ],
+    [
+      'date',
+      { name: 'a', label: 'A', type: 'date' },
+      input('A')('2026-03-14'),
+      () => expect(screen.getByLabelText('A')).toHaveValue('2026-03-14'),
+    ],
+    [
+      'select',
+      { name: 'a', label: 'A', type: 'select', options: light },
+      pick(() => screen.getByRole('combobox', { name: 'A' }), 'Full sun'),
+      () => expect(screen.getByRole('combobox', { name: 'A' })).toHaveTextContent('Full sun'),
+    ],
+    [
+      'multiselect',
+      { name: 'a', label: 'A', type: 'multiselect', options: tags },
+      pick(() => screen.getByRole('combobox', { name: 'A' }), 'In a pot'),
+      () => expect(screen.getByText('In a pot')).toBeInTheDocument(),
+    ],
+    [
+      'checkbox',
+      { name: 'a', label: 'A', type: 'checkbox' },
+      check,
+      () => expect(screen.getByRole('checkbox', { name: 'A' })).toBeChecked(),
+    ],
+  ])('keeps a change in mind while its field changes: %s', async (_, field, change, isKept) => {
+    const others = { text: 'Moss', date: '2026-03-14', select: 'high', multiselect: ['pot'] }
+    const type = (field.type ?? 'text') as keyof typeof others
+    const value = others[type] ?? true
+    const onSubmit = () => ({ a: 'Taken' })
+    const { update } = setup({ confirmDiscard: true, fields: [field], onSubmit })
+    await open()
+    await change()
+    // The new default is the very value that the user has entered.
+    update({ defaultValues: { a: value as string } })
+    isKept()
+    expect(await asks()).toBe(true)
+    update({
+      fields: [
+        { name: 'b', label: 'B' },
+        { ...field, description: 'New' },
+      ],
+    })
+    expect(await asks()).toBe(true)
+    await save()
+    isKept()
+    expect(await asks()).toBe(true)
+  })
+
+  it.each<[string, Partial<FormField>, () => Promise<void>]>([
+    ['text', {}, input('Name')('Moss')],
+    ['checkbox', { type: 'checkbox' }, check],
+    [
+      'select',
+      { type: 'select', options: light },
+      pick(() => screen.getByRole('combobox', { name: 'Name' }), 'Full sun'),
+    ],
+  ])('tells an input in a description from its field: %s', async (_, more, change) => {
+    const description = <Input data-testid="search" />
+    const field = { name: 'name', label: 'Name', description, ...more } as FormField
+    setup({ confirmDiscard: true, fields: [field], onSubmit: () => ({ name: 'Taken' }) })
+    await open()
+    await change()
+    type(screen.getByTestId('search'), 'fern')
+    type(screen.getByTestId('search'), '')
+    expect(await asks()).toBe(true)
+    await click('Cancel')
+    await click('Discard')
+    await open()
+    type(screen.getByTestId('search'), 'fern')
+    expect(await asks()).toBe(false)
+  })
+
+  it('compares with the defaults at the opening', async () => {
+    const fields = [everyField[0], everyField[8]]
+    const { update } = setup({ confirmDiscard: true, fields, defaultValues: { shade: 1 } })
+    await open()
+    update({ defaultValues: { name: 'Moss', shade: 2 } })
+    fireEvent.click(button('Shade'))
+    expect(await asks()).toBe(true)
+    update({ defaultValues: { name: 'Moss', shade: 2 }, fields: [fields[0] as FormField] })
+    type(textbox('Name'), 'Moss')
+    expect(await asks()).toBe(true)
+    type(textbox('Name'), '')
+    expect(await asks()).toBe(false)
+  })
+
+  it('leaves out fields that are disabled or gone', async () => {
+    const bed = { name: 'bed', label: 'Bed' }
+    const shade = everyField[8]
+    const { update } = setup({ confirmDiscard: true, fields: [bed, shade] })
+    await open()
+    type(textbox('Bed'), 'North')
+    expect(await asks()).toBe(true)
+    update({ fields: [{ ...bed, disabled: true }, shade] })
+    fireEvent.click(button('Shade'))
+    expect(await asks()).toBe(true)
+    update({ fields: [bed, { ...shade, disabled: true }] })
+    type(textbox('Bed'), 'North')
+    expect(await asks()).toBe(true)
+    update({ fields: [{ ...shade, disabled: true }] })
+    expect(await asks()).toBe(false)
+  })
+
+  it('does not ask after a submission, or while one is pending', async () => {
+    const { promise, resolve } = deferred<void>()
+    setup({ confirmDiscard: true, onSubmit: () => promise })
+    await open()
+    type(textbox('Name'), 'Moss')
+    await save()
+    await pressEscape()
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+    await resolve()
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('asks after a failed submission', async () => {
+    const onSubmit = vi.fn().mockResolvedValueOnce({ name: 'Taken' }).mockRejectedValueOnce('')
+    setup({ confirmDiscard: true, onSubmit })
+    await open()
+    type(textbox('Name'), 'Moss')
+    await save()
+    expect(await asks()).toBe(true)
+    expect(textbox('Name')).toHaveAccessibleDescription('Taken')
+    await save()
+    expect(await asks()).toBe(true)
+  })
+
+  it('keeps the question while a submission that began behind it is pending', async () => {
+    const { promise, resolve } = deferred<void>()
+    setup({ confirmDiscard: true, onSubmit: () => promise })
+    await open()
+    type(textbox('Name'), 'Moss')
+    await click('Cancel')
+    await act(async () => document.querySelector('form')?.requestSubmit())
+    expect(button('Discard')).toBeDisabled()
+    await resolve()
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('closes with its question when the parent closes it', async () => {
+    const onOpenChange = vi.fn()
+    const { update } = setup({ confirmDiscard: true, onOpenChange, open: true })
+    type(textbox('Name'), 'Moss')
+    update({ open: false })
+    expect(dialog()).not.toBeInTheDocument()
+    update({ open: true })
+    type(textbox('Name'), 'Moss')
+    await pressEscape()
+    expect(question()).toBeInTheDocument()
+    update({ open: false })
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
+    update({ open: true })
+    expect(question()).not.toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('closes only its question when the parent keeps it open', async () => {
+    const onOpenChange = vi.fn()
+    setup({ confirmDiscard: true, onOpenChange, open: true })
+    type(textbox('Name'), 'Moss')
+    await pressEscape()
+    await click('Discard')
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+    expect(textbox('Name')).toHaveValue('Moss')
+  })
+
+  it('drops the question when the option is switched off', async () => {
+    const { update } = setup({ confirmDiscard: true })
+    await open()
+    type(textbox('Name'), 'Moss')
+    act(() => textbox('Name').focus())
+    await pressEscape()
+    expect(question()).toBeInTheDocument()
+    update({ confirmDiscard: false })
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(() => expect(textbox('Name')).toHaveFocus())
+    update({ confirmDiscard: true })
+    expect(question()).not.toBeInTheDocument()
+    expect(await asks()).toBe(true)
+  })
+
+  it('asks only for itself inside another form', async () => {
+    const onOpenChange = vi.fn()
+    setup({
+      confirmDiscard: true,
+      onOpenChange,
+      children: (
+        <FormDialog
+          confirmDiscard
+          title="New bed"
+          cancelLabel="No bed"
+          fields={[{ name: 'bed', label: 'Bed' }]}
+          trigger={<Button>Add a bed</Button>}
+          onSubmit={() => {}}
+        />
+      ),
+    })
+    await open()
+    await click('Add a bed')
+    type(textbox('Bed'), 'South')
+    await click('No bed')
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+    await click('Discard')
+    expect(screen.queryByRole('dialog', { name: 'New bed' })).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+    // Nothing has changed in this one.
+    expect(await asks()).toBe(false)
   })
 })
 

@@ -11,6 +11,7 @@ export { EmptyState, type EmptyStateProps } from './components/patterns/empty-st
 export {
   FormDialog,
   type FormDialogProps,
+  type FormDiscardLabels,
   type FormErrors,
 } from './components/patterns/form-dialog'
 export type {
