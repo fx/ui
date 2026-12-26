@@ -489,7 +489,7 @@ The second argument of `onViewChange`, a `ResourceViewChange`, says what the use
 
 ```tsx
 import { type ResourceField, ResourceList, type ResourceView } from '@fx/ui'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface PlantListProps {
   plants: Plant[]
@@ -500,6 +500,7 @@ interface PlantListProps {
 
 function PlantList({ plants, fields, load }: PlantListProps) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <ResourceList
       label="Plants"
