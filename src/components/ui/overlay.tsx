@@ -87,7 +87,7 @@ function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegi
       ref={ref}
       tabIndex={-1}
       className={cn(
-        '-m-[3px] flex-1 overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px]',
+        '-m-[3px] flex-1 overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3',
         className,
       )}
       {...props}

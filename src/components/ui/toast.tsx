@@ -135,7 +135,7 @@ function Toasts() {
       // A touch cannot both swipe a toast and scroll the stack.
       swipeDirection={scrolls ? [] : ['up', 'down', 'right']}
       className={cn(
-        'pointer-events-auto relative flex w-full flex-wrap items-center gap-x-4 gap-y-3 border bg-background p-4 pr-10 text-foreground shadow-lg outline-none ring-ring/50 focus-visible:ring-[3px] data-[limited]:hidden',
+        'pointer-events-auto relative flex w-full flex-wrap items-center gap-x-4 gap-y-3 border bg-background p-4 pr-10 text-foreground shadow-lg outline-none ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 data-[limited]:hidden',
         'transition-all duration-300 motion-reduce:transition-none data-[ending-style]:opacity-0',
         // Enters from the edge of the screen, and leaves to there or where it was swiped.
         'max-sm:data-[starting-style]:-translate-y-full sm:data-[starting-style]:translate-x-full',
