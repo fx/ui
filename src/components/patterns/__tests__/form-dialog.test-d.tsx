@@ -1,5 +1,11 @@
 import { assertType, describe, expectTypeOf, it } from 'vitest'
-import { FormDialog, type FormErrors, type FormField, type FormValues } from '@/index'
+import {
+  FormDialog,
+  type FormErrors,
+  type FormField,
+  type FormFieldError,
+  type FormValues,
+} from '@/index'
 
 const light = [
   { value: 'low', label: 'Low' },
@@ -117,6 +123,42 @@ describe('FormDialog', () => {
     const props = { title: 'Plant', fields, onSubmit: () => {} }
     // @ts-expect-error a text, as for a date
     assertType(<FormDialog {...props} defaultValues={{ watered: new Date() }} />)
+  })
+
+  it('takes an action beside the error of any field', () => {
+    const errorAction = ({ message, value, onValueChange }: FormFieldError) => {
+      expectTypeOf(value).toBeUnknown()
+      return (
+        <button type="button" onClick={() => onValueChange(null)}>
+          {message}
+        </button>
+      )
+    }
+    assertType(
+      <FormDialog
+        title="Plant"
+        fields={[
+          { name: 'name', label: 'Name', errorAction },
+          {
+            name: 'height',
+            label: 'Height',
+            type: 'number',
+            errorAction: (error) => {
+              expectTypeOf(error).toEqualTypeOf<FormFieldError>()
+              return null
+            },
+          },
+          { name: 'spot', label: 'Spot', type: 'custom', render: ({ id }) => id, errorAction },
+        ]}
+        onSubmit={(values) => {
+          expectTypeOf(values).toEqualTypeOf<{
+            name: string
+            height: number | null
+            spot: unknown
+          }>()
+        }}
+      />,
+    )
   })
 
   it('takes errors for its own fields, sync or async', () => {

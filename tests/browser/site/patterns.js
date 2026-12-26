@@ -5,6 +5,10 @@ import {
   Board,
   Button,
   DetailView,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   EmptyState,
   FormDialog,
   Input,
@@ -457,6 +461,256 @@ function TimesScreen() {
   )
 }
 
+// Controls that can be half typed, with actions that set no value or a real one.
+function HalvesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const half = (name, label, type, next, Control) => ({
+    name,
+    label,
+    type,
+    ...(Control && { type: 'custom' }),
+    render: ({ value, onValueChange, required: _, invalid, ...control }) =>
+      h(Control, {
+        type,
+        ...control,
+        value: value ?? '',
+        onChange: (event) => onValueChange(event.target.value),
+        'aria-invalid': invalid,
+      }),
+    errorAction: ({ onValueChange }) =>
+      [null, next].map((choice) =>
+        h(
+          Button,
+          { key: choice, variant: 'outline', size: 'xs', onClick: () => onValueChange(choice) },
+          `${label}: ${choice ?? 'none'}`,
+        ),
+      ),
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      fields: [
+        half('height', 'Height', 'number', 200, 'input'),
+        half('width', 'Width', 'number', 80, Input),
+        half('planted', 'Planted', 'date', '2026-03-14', 'input'),
+        half('potted', 'Potted', 'date', '2026-04-01', Input),
+        half('watered', 'Watered', 'datetime', '2026-03-14T09:30'),
+        half('cut', 'Cut', 'date', '2026-05-02'),
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// Fields with one more input in the description and in the action.
+function AsidesScreen() {
+  const [submitted, setSubmitted] = useState()
+  const field = (name, label, render) => ({
+    name,
+    label,
+    type: render ? 'custom' : 'number',
+    render,
+    required: true,
+    description: h('input', { type: 'number', 'aria-label': `${label} in inches` }),
+    errorAction: ({ onValueChange }) => [
+      h('input', { key: 'feet', type: 'number', 'aria-label': `${label} in feet` }),
+      h(Button, { key: 'none', onClick: () => onValueChange(null) }, `No ${name}`),
+      h(Button, { key: 'some', onClick: () => onValueChange(20) }, `Usual ${name}`),
+    ],
+  })
+  return h(
+    Page,
+    { title: 'Sizes' },
+    h(FormDialog, {
+      title: 'New size',
+      trigger: h(Button, null, 'New size'),
+      fields: [
+        field('height', 'Height'),
+        field('depth', 'Depth', ({ id, value, onValueChange, ...control }) =>
+          h('input', {
+            id,
+            type: 'number',
+            'aria-labelledby': control['aria-labelledby'],
+            value: value ?? '',
+            onChange: (event) => onValueChange(event.target.value),
+          }),
+        ),
+      ],
+      onSubmit: setSubmitted,
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A dialog with a plain form.
+function BedDialog({ place, onAdd }) {
+  const [open, setOpen] = useState(false)
+  const title = `New bed: ${place}`
+  return h(
+    Dialog,
+    { open, onOpenChange: setOpen },
+    h(DialogTrigger, { render: h(Button, { variant: 'outline', size: 'xs' }, title) }),
+    h(
+      DialogContent,
+      null,
+      h(DialogTitle, null, title),
+      h(
+        'form',
+        {
+          onSubmit: (event) => {
+            event.preventDefault()
+            onAdd(new FormData(event.currentTarget).get('bed'))
+            setOpen(false)
+          },
+        },
+        h('input', { name: 'bed', 'aria-label': 'Name' }),
+        h(Button, { type: 'submit' }, 'Add'),
+      ),
+    ),
+  )
+}
+
+// A form dialog that opens other forms from several places.
+function FormsScreen() {
+  const [submitted, setSubmitted] = useState([])
+  const setPot = useRef()
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(
+      FormDialog,
+      {
+        title: 'New plant',
+        trigger: h(Button, null, 'New plant'),
+        fields: [
+          {
+            name: 'bed',
+            label: 'Bed',
+            required: true,
+            errorAction: ({ onValueChange }) =>
+              h(BedDialog, { place: 'action', onAdd: onValueChange }),
+          },
+          {
+            name: 'pot',
+            label: 'Pot',
+            type: 'custom',
+            render: ({ id, value, onValueChange }) => {
+              setPot.current = onValueChange
+              return h(
+                'div',
+                null,
+                h('input', { id, 'aria-label': 'Pot', readOnly: true, value: value ?? '' }),
+                h(BedDialog, { place: 'custom field', onAdd: onValueChange }),
+              )
+            },
+          },
+        ],
+        onSubmit: (values) => setSubmitted((all) => [...all, values]),
+      },
+      h(BedDialog, { place: 'children', onAdd: (bed) => setPot.current(bed) }),
+    ),
+    h('output', null, JSON.stringify(submitted)),
+  )
+}
+
+// A long form whose first submission is refused at every field. Each error has an action.
+function RefusedScreen() {
+  const [submitted, setSubmitted] = useState()
+  const refused = useRef(false)
+  const fix = (label, next) => ({
+    errorAction: ({ onValueChange }) =>
+      h(Button, { variant: 'outline', size: 'xs', onClick: () => onValueChange(next) }, label),
+  })
+  const fields = [
+    { name: 'name', label: 'Name', required: true, ...fix('Call it Fern', 'Fern') },
+    {
+      name: 'bed',
+      label: 'Bed',
+      type: 'custom',
+      required: true,
+      ...fix('Take bed 3', 3),
+      render: ({ id, value, onValueChange, disabled: _, required: __, invalid, ...control }) =>
+        h(
+          'div',
+          { role: 'group', ...control, 'aria-invalid': invalid, className: 'grid gap-4' },
+          Array.from({ length: 14 }, (___, index) =>
+            h(
+              Toggle,
+              {
+                key: index,
+                ...(index === 0 && { id }),
+                pressed: value === index + 1,
+                onPressedChange: () => onValueChange(index + 1),
+              },
+              `Bed ${index + 1}`,
+            ),
+          ),
+        ),
+    },
+    { name: 'height', label: 'Height', type: 'number', ...fix('Leave out the height', null) },
+    { name: 'planted', label: 'Planted', type: 'date', ...fix('Planted in March', '2026-03-14') },
+    {
+      name: 'watered',
+      label: 'Watered',
+      type: 'datetime',
+      ...fix('Watered in March', '2026-03-14T09:30'),
+    },
+    { name: 'notes', label: 'Notes', type: 'textarea', ...fix('Say it is new', 'New') },
+    {
+      name: 'status',
+      label: 'Status',
+      type: 'select',
+      options: statuses,
+      ...fix('Growing now', 'growing'),
+    },
+    {
+      name: 'tags',
+      label: 'Tags',
+      type: 'multiselect',
+      options: tags,
+      ...fix('Put it in a pot', ['pot']),
+    },
+    { name: 'edible', label: 'Edible', type: 'checkbox', ...fix('It is edible', true) },
+    {
+      name: 'gardener',
+      label: 'Gardener',
+      errorAction: ({ onValueChange }) =>
+        h(FormDialog, {
+          title: 'New gardener',
+          submitLabel: 'Add',
+          trigger: h(Button, { variant: 'outline', size: 'xs' }, 'New gardener'),
+          fields: [{ name: 'first', label: 'First name', required: true }],
+          onSubmit: ({ first }) => onValueChange(first),
+        }),
+    },
+  ]
+  return h(
+    Page,
+    { title: 'Beds' },
+    h(FormDialog, {
+      title: 'New plant',
+      trigger: h(Button, null, 'New plant'),
+      fields,
+      defaultValues: { height: 300 },
+      onSubmit: async (values) => {
+        if (!refused.current) {
+          refused.current = true
+          return Object.fromEntries(
+            fields.map(({ name }) => [name, `The garden cannot take this ${name} at the moment`]),
+          )
+        }
+        setSubmitted(values)
+        return undefined
+      },
+    }),
+    submitted && h('output', null, JSON.stringify(submitted)),
+  )
+}
+
 function Garden() {
   const [address, setAddress] = useState(location.search)
   const [plants, setPlants] = useState(firstPlants)
@@ -481,6 +735,10 @@ function Garden() {
   if (address === '?broken') return h(BrokenScreen)
   if (address === '?toolbar') return h(ToolbarScreen)
   if (address === '?times') return h(TimesScreen)
+  if (address === '?halves') return h(HalvesScreen)
+  if (address === '?asides') return h(AsidesScreen)
+  if (address === '?forms') return h(FormsScreen)
+  if (address === '?refused') return h(RefusedScreen)
   if (address === '?loading') return h(LoadingScreen)
   if (address === '?replies') return h(RepliesScreen)
   if (address === '?dwindling') return h(DwindlingScreen)

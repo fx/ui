@@ -412,6 +412,33 @@ The `render` of a `custom` field gets `id`, `value`, `onValueChange`, `disabled`
 
 For `datetime`, a text with a zone, as from `toISOString()`, is not a value: the control stays empty. Convert it to local time first.
 
+An `errorAction` stands beside the error of its field, for as long as there is one. It gets the `message`, the current `value` in the type that the field submits, and `onValueChange`:
+
+```tsx
+<FormDialog
+  title="New plant"
+  fields={[
+    {
+      name: 'height',
+      label: 'Height (cm)',
+      type: 'number',
+      errorAction: ({ onValueChange }) => (
+        <Button variant="outline" size="xs" onClick={() => onValueChange(200)}>
+          Cut it to 200 cm
+        </Button>
+      ),
+    },
+  ]}
+  onSubmit={({ height }) =>
+    height !== null && height > 200 ? { height: 'Too tall for the shed' } : undefined
+  }
+/>
+```
+
+`onValueChange` works for every type of field. It sets the value, checks the field again and moves the focus to the control. The browser does not check `minLength` and `maxLength` for this value, as for a default value. An action that does something else, such as opening a dialog, keeps the focus. A `Button` does not submit the form; a plain `<button>` needs `type="button"`. A screen reader reads only the message as the description of the control, so give the button a text that is clear without it.
+
+After a failed submission the first field with an error gets the focus, and the dialog scrolls to the error and its action.
+
 **Loading and errors.** `ResourceList`, `DetailView`, `Timeline` and `Board` take `loading`, `error`, `onRetry` and `empty`. Data that is already there stays visible during a reload and after a failed one. `EmptyState` stands in for content that is not there, with a `title`, a `description` and actions as its children.
 
 `LoadError` is the error alert of these patterns. Use it for a section of your own that loads by itself. It draws nothing if `error` is `undefined`, `null`, a boolean or an empty text; an empty list still draws the alert:

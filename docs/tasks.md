@@ -46,3 +46,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Show details of an event and replies that fold in a timeline.
 - [x] Take a date and time in a form dialog, and say at a field that its value is only half typed.
 - [x] Let a page turn patterns in Markdown text into links.
+- [x] Offer an action beside the error of a form field, and scroll to the error of the field that gets the focus.

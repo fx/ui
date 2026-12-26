@@ -140,6 +140,8 @@ function FormDialog<const Fields extends readonly FormField[]>({
   }
 
   function handleSubmitCapture(event: React.FormEvent) {
+    // React also passes on the event of a form in a dialog that this one opens.
+    if (event.target !== event.currentTarget) return
     if (open && !submission.current) {
       // A field with an error from the last try would stop this one.
       flushSync(() => setOutcome(noErrors))
@@ -210,6 +212,15 @@ function FormDialog<const Fields extends readonly FormField[]>({
   )
 }
 
+/** The browser only scrolls to the control that takes the focus. Its error can be far below. */
+function revealError(form: HTMLElement | null) {
+  const { activeElement } = (form?.getRootNode() ?? {}) as Partial<Document | ShadowRoot>
+  activeElement
+    ?.closest('[data-slot=form-dialog-field]')
+    ?.querySelector('[data-slot^=form-dialog-field-error]')
+    ?.scrollIntoView?.({ block: 'nearest' })
+}
+
 interface FormDialogFormProps {
   fields: readonly FormField[]
   defaultValues: Readonly<Record<string, unknown>> | undefined
@@ -235,10 +246,31 @@ function FormDialogForm({
       ? customValues[field.name]
       : initialValue(field, defaults)
 
+  const root = React.useRef<HTMLDivElement>(null)
+  const [submissions, setSubmissions] = React.useState(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a submission has failed
+  React.useEffect(() => {
+    // `Form` shows the errors and moves the focus in another render, right after this one. WebKit
+    // scrolls to the focus even later, from a timer.
+    queueMicrotask(() => setTimeout(() => revealError(root.current)))
+  }, [errors, submissions])
+
   return (
-    // React passes the event on to a form around the dialog, which would submit that one too.
-    <div data-slot="form-dialog-form" className="min-w-0" onSubmit={(e) => e.stopPropagation()}>
+    <div ref={root} data-slot="form-dialog-form" className="min-w-0">
       <Form
+        render={(props) => (
+          <form
+            {...props}
+            onSubmit={(event) => {
+              // React passes the event on to a form around the dialog, which would submit that one
+              // too. In the same way, that of a form in a dialog that this one opens arrives here.
+              event.stopPropagation()
+              if (event.target !== event.currentTarget) return
+              props.onSubmit?.(event)
+              setSubmissions((count) => count + 1)
+            }}
+          />
+        )}
         className="grid grid-cols-1 gap-4"
         errors={errors}
         onSubmitCapture={onSubmitCapture}

@@ -17,6 +17,7 @@ export type {
   FormControl,
   FormDefaultValues,
   FormField,
+  FormFieldError,
   FormValue,
   FormValues,
 } from './components/patterns/form-fields'

@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ChangeEvent, type ReactNode, StrictMode, useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { FormDialog, type FormDialogProps } from '../form-dialog'
-import type { FormField } from '../form-fields'
+import type { FormField, FormFieldError } from '../form-fields'
 
 const light = [
   { value: 'low', label: 'Shade lover' },
@@ -50,6 +51,8 @@ async function open() {
 // Also lets a promise of onSubmit settle.
 const click = (name: string) => act(async () => void fireEvent.click(button(name)))
 const save = () => click('Save')
+// Actions beside errors appear a moment after the errors.
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
 function deferred<Value>() {
   let resolve: (value: Value) => void = () => {}
@@ -432,7 +435,7 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(fieldErrors()).toHaveLength(1)
     complete()
     type(textbox('Spot'), 'a:7')
-    expect(textbox('Spot')).toBeValid()
+    expect(textbox('Spot')).not.toHaveAttribute('aria-invalid', 'true')
     expect(textbox('Spot')).toHaveAccessibleDescription('Row and place')
     await save()
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
@@ -472,6 +475,35 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(onSubmit).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['a plain', 'input' as const],
+    ['a Base UI', Input],
+  ])('empties %s control when an action sets no value', async (_, Control) => {
+    const errorAction = ({ onValueChange }: FormFieldError) => (
+      <Button onClick={() => onValueChange(null)}>No spot</Button>
+    )
+    const { onSubmit } = setup({ fields: [spot(Control, { errorAction })] })
+    await open()
+    const clear = stubBadInput('Not complete')
+    const input = textbox('Spot')
+    const value = Object.getOwnPropertyDescriptor(input, 'value')
+    Object.defineProperty(input, 'value', {
+      ...value,
+      set(next) {
+        clear()
+        value?.set?.call(input, next)
+      },
+    })
+    await save()
+    await settle()
+    await click('No spot')
+    expect(input).toBeValid()
+    expect(input).toHaveAccessibleDescription('Row and place')
+    expect(fieldErrors()).toHaveLength(0)
+    await save()
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: null })
+  })
+
   it('leaves out a disabled field', async () => {
     const { onSubmit } = setup({ fields: [spot('input', { disabled: true })] })
     await open()
@@ -491,10 +523,19 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     expect(textbox('Spot')).toHaveAccessibleDescription(/^Row and place \w/)
     expect(fieldErrors()).toHaveLength(1)
     type(textbox('Spot'), 'a:7')
-    expect(textbox('Spot')).toBeValid()
+    expect(textbox('Spot')).not.toHaveAttribute('aria-invalid', 'true')
     expect(textbox('Spot')).toHaveAccessibleDescription('Row and place')
     await save()
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'a:7' })
+  })
+
+  it('leaves out an input in the description', async () => {
+    const description = <input aria-label="Length" />
+    const { onSubmit } = setup({ fields: [spot('input', { description })] })
+    await open()
+    stubBadInput('Not complete', 'Length')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
   })
 
   it('leaves out an input that belongs to another form', async () => {
@@ -621,6 +662,410 @@ describe('FormDialog controls that stop the submission in a custom field', () =>
     type(textbox('Spot'), 'seven')
     await save()
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ spot: 'seven' })
+  })
+})
+
+describe('FormDialog actions beside an error', () => {
+  const action = vi.fn<(error: FormFieldError) => void>()
+  /** Refuses the first submission. The action sets the value `next`. */
+  async function refuse(field: FormField, next?: unknown, defaultValue?: unknown) {
+    action.mockClear()
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ a: 'Wrong' })
+    const errorAction = (error: FormFieldError) => {
+      action(error)
+      return <Button onClick={() => error.onValueChange(next)}>Fix</Button>
+    }
+    setup({
+      onSubmit,
+      fields: [{ ...field, errorAction }],
+      ...(defaultValue !== undefined && { defaultValues: { a: defaultValue as string } }),
+    })
+    await open()
+    await save()
+    await settle()
+    return onSubmit
+  }
+  const custom: FormField = {
+    name: 'a',
+    label: 'A',
+    type: 'custom',
+    render: ({ id, value, onValueChange, ...control }) => (
+      <input
+        id={id}
+        aria-label="A"
+        aria-describedby={control['aria-describedby']}
+        value={String(value ?? '')}
+        onChange={(event) => onValueChange(event.target.value)}
+      />
+    ),
+  }
+  // Not the hidden inputs
+  const control = () =>
+    screen
+      .getAllByLabelText('A')
+      .find((element) => !element.closest('[aria-hidden]')) as HTMLElement
+
+  it.each<[FormField['type'], unknown, unknown, Partial<FormField>?]>([
+    [undefined, 'Fern', ''],
+    ['email', 'fern@example.com', 'moss@example.com'],
+    ['date', '2026-03-14', ''],
+    ['datetime', '2026-03-14T09:30', '2020-01-01T00:00'],
+    ['textarea', 'By the pond', ''],
+    ['number', 4, null],
+    ['number', null, 300],
+    ['select', 'high', '', { options: light }],
+    ['select', '', 'low', { options: light }],
+    ['multiselect', ['pot', 'new'], [], { options: tags }],
+    ['multiselect', [], ['pot'], { options: tags }],
+    ['checkbox', true, false],
+    ['checkbox', false, true],
+    ['custom', 'Pond', 'Shed', custom],
+  ])('sets the value of the field: %s, %o', async (type, next, before, more) => {
+    const field = { name: 'a', label: 'A', ...(type && { type }), ...more } as FormField
+    const onSubmit = await refuse(field, next, before)
+    expect(control()).toHaveAccessibleDescription('Wrong')
+    expect(action).toHaveBeenLastCalledWith({
+      message: 'Wrong',
+      value: before,
+      onValueChange: expect.any(Function),
+    })
+    act(() => button('Fix').focus())
+    await click('Fix')
+    expect(control()).toHaveFocus()
+    expect(control()).toBeValid()
+    expect(control()).not.toHaveAccessibleDescription()
+    expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: next })
+  })
+
+  it('sets a value that is the same or is not allowed like one that the user enters', async () => {
+    const onSubmit = await refuse({ name: 'a', label: 'A', type: 'number', max: 200 }, 300, 100)
+    await click('Fix')
+    expect(control()).toHaveValue(300)
+    expect(control()).toBeInvalid()
+    expect(control()).not.toHaveAccessibleDescription('Wrong')
+    await click('Fix')
+    expect(control()).toBeInvalid()
+    expect(control()).toHaveFocus()
+    type(control(), '20')
+    expect(control()).toBeValid()
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: 20 })
+  })
+
+  it('takes further input after the action', async () => {
+    const onSubmit = await refuse(
+      { name: 'a', label: 'A', type: 'multiselect', options: tags },
+      ['pot'],
+      [],
+    )
+    await click('Fix')
+    await userEvent.click(control())
+    await userEvent.click(await screen.findByRole('option', { name: 'New this year' }))
+    await userEvent.keyboard('{Escape}')
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: ['pot', 'new'] })
+  })
+
+  it('is there only while the field shows an error', async () => {
+    const onSubmit = await refuse({ name: 'a', label: 'A', required: true }, 'Fern')
+    // A message of the browser
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(action.mock.lastCall?.[0].message).toBe(
+      document.querySelector('[data-slot=form-dialog-field-error]')?.textContent,
+    )
+    expect(textbox('A')).toHaveAccessibleDescription(action.mock.lastCall?.[0].message)
+    type(textbox('A'), 'Moss')
+    expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+    await save()
+    expect(textbox('A')).toHaveAccessibleDescription('Wrong')
+    await settle()
+    await click('Fix')
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ a: 'Fern' })
+  })
+
+  it('stands beside the error of a control in a custom field', async () => {
+    const onSubmit = await refuse(
+      {
+        ...custom,
+        render: ({ id, value, onValueChange, ...control }) => (
+          <Input
+            id={id}
+            type="url"
+            aria-label="A"
+            aria-describedby={control['aria-describedby']}
+            value={String(value ?? '')}
+            onValueChange={(next) => onValueChange(next)}
+          />
+        ),
+      } as FormField,
+      'a:7',
+      'seven',
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(action.mock.lastCall?.[0]).toMatchObject({ message: /\w/, value: 'seven' })
+    await click('Fix')
+    expect(control()).toHaveFocus()
+    expect(control()).not.toHaveAccessibleDescription()
+    expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
+  })
+
+  it('can be a form dialog itself', async () => {
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ bed: 'Full' })
+    const addBed = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ name: 'Taken' })
+    setup({
+      onSubmit,
+      defaultValues: { bed: 'North' },
+      fields: [
+        {
+          name: 'bed',
+          label: 'Bed',
+          errorAction: ({ onValueChange }) => (
+            <FormDialog
+              title="New bed"
+              submitLabel="Add"
+              fields={[{ name: 'name', label: 'Name' }]}
+              trigger={<Button>New bed</Button>}
+              onSubmit={async (values) => {
+                const errors = await addBed(values)
+                if (errors) return errors
+                onValueChange(values.name)
+                return undefined
+              }}
+            />
+          ),
+        },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    await click('New bed')
+    type(textbox('Name'), 'South')
+    await click('Add')
+    // The errors of the two forms do not touch each other.
+    expect(textbox('Name')).toHaveAccessibleDescription('Taken')
+    await click('Add')
+    await settle()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'New bed' })).not.toBeInTheDocument()
+    expect(textbox('Bed')).toHaveValue('South')
+    expect(textbox('Bed')).toHaveFocus()
+    await save()
+    expect(onSubmit).toHaveBeenLastCalledWith({ bed: 'South' })
+  })
+
+  it('leaves the focus alone when it does something else', async () => {
+    const help = vi.fn()
+    setup({
+      onSubmit: () => ({ name: 'Taken' }),
+      defaultValues: { name: 'Fern' },
+      fields: [
+        { name: 'name', label: 'Name', errorAction: () => <Button onClick={help}>Help</Button> },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    act(() => button('Help').focus())
+    await click('Help')
+    expect(help).toHaveBeenCalledOnce()
+    expect(button('Help')).toHaveFocus()
+  })
+})
+
+describe('FormDialog with another form in a dialog', () => {
+  const add = vi.fn()
+  beforeEach(() => void add.mockClear())
+
+  /** A dialog with a form that is no `FormDialog`. */
+  function BedDialog({ onAdd = add }: { onAdd?: (bed: string) => void }) {
+    const [open, setOpen] = useState(false)
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger render={<Button>New bed</Button>} />
+        <DialogContent>
+          <DialogTitle>New bed</DialogTitle>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              onAdd(String(new FormData(event.currentTarget).get('bed')))
+              setOpen(false)
+            }}
+          >
+            <input name="bed" aria-label="New name" />
+            <Button type="submit">Add</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+  async function addBed() {
+    await click('New bed')
+    type(textbox('New name'), 'South')
+    await click('Add')
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'New bed' })).not.toBeInTheDocument()
+  }
+
+  it('takes a value from it in an action, and is only submitted by its own button', async () => {
+    const onSubmit = vi.fn<NonNullable<Props['onSubmit']>>().mockResolvedValueOnce({ bed: 'Full' })
+    setup({
+      onSubmit,
+      defaultValues: { bed: 'North' },
+      fields: [
+        {
+          name: 'bed',
+          label: 'Bed',
+          errorAction: ({ onValueChange }) => <BedDialog onAdd={onValueChange} />,
+        },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    await addBed()
+    expect(dialog()).toBeInTheDocument()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(textbox('Bed')).toHaveValue('South')
+    expect(textbox('Bed')).toHaveFocus()
+    await save()
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onSubmit).toHaveBeenLastCalledWith({ bed: 'South' })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  const name: FormField = { name: 'name', label: 'Name' }
+  it.each<[string, Props]>([
+    ['the children', { fields: [name], children: <BedDialog /> }],
+    ['a description', { fields: [{ ...name, description: <BedDialog /> }] }],
+    [
+      'a custom field',
+      {
+        fields: [name, { name: 'bed', label: 'Bed', type: 'custom', render: () => <BedDialog /> }],
+      },
+    ],
+  ])('is not submitted or checked by a form in %s', async (_, props) => {
+    const { onSubmit } = setup({
+      ...props,
+      fields: [...(props.fields ?? []), { name: 'spot', label: 'Spot', required: true }],
+      defaultValues: { name: 'Fern' },
+    })
+    await open()
+    await addBed()
+    expect(add).toHaveBeenCalledExactlyOnceWith('South')
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(dialog()).toBeInTheDocument()
+    expect(textbox('Spot')).not.toHaveAttribute('aria-invalid', 'true')
+    type(textbox('Spot'), 'Pond')
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('stays apart from the forms in a form dialog that it opens', async () => {
+    const addGarden = vi.fn()
+    const { onSubmit } = setup({
+      defaultValues: { name: 'Fern' },
+      children: (
+        <FormDialog
+          title="New garden"
+          submitLabel="Create"
+          fields={[{ name: 'garden', label: 'Garden' }]}
+          trigger={<Button>New garden</Button>}
+          onSubmit={addGarden}
+        >
+          <BedDialog />
+        </FormDialog>
+      ),
+    })
+    const garden = () => screen.queryByRole('dialog', { name: 'New garden' })
+    await open()
+    await click('New garden')
+    await addBed()
+    expect(add).toHaveBeenCalledExactlyOnceWith('South')
+    expect(addGarden).not.toHaveBeenCalled()
+    expect(garden()).toBeInTheDocument()
+    await click('Create')
+    expect(addGarden).toHaveBeenCalledOnce()
+    expect(garden()).not.toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(dialog()).toBeInTheDocument()
+    await save()
+    expect(onSubmit).toHaveBeenCalledOnce()
+    expect(dialog()).not.toBeInTheDocument()
+  })
+})
+
+describe('FormDialog errors out of sight', () => {
+  const scrolled: [Element, Element | null, unknown][] = []
+  beforeEach(() => {
+    scrolled.length = 0
+    // jsdom has none.
+    Element.prototype.scrollIntoView = function (this: Element, options) {
+      scrolled.push([this, document.activeElement, options])
+    }
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it.each([
+    ['of the browser', {}],
+    ['that is returned', { defaultValues: { name: 'Fern', bed: 'North' } }],
+  ])('scrolls to the first error %s, after the focus has moved', async (_, props) => {
+    const errorAction = () => <Button>Help</Button>
+    setup({
+      onSubmit: async () => ({ name: 'Taken', bed: 'Full' }),
+      fields: [
+        { name: 'spot', label: 'Spot' },
+        { name: 'name', label: 'Name', required: true, errorAction },
+        { name: 'bed', label: 'Bed', required: true },
+      ],
+      ...props,
+    })
+    await open()
+    await settle()
+    // Nothing to see yet
+    expect(scrolled).toEqual([])
+    await save()
+    await settle()
+    const [element, focused, options] = scrolled.at(-1) ?? []
+    expect(element).toContainElement(button('Help'))
+    expect(element).toHaveTextContent(/^\w.*Help$/)
+    expect(focused).toBe(textbox('Name'))
+    expect(options).toEqual({ block: 'nearest' })
+
+    scrolled.length = 0
+    act(() => textbox('Bed').focus())
+    act(() => textbox('Name').focus())
+    await settle()
+    expect(scrolled).toEqual([])
+  })
+
+  it('scrolls to the error of a control in a custom field', async () => {
+    setup({
+      defaultValues: { spot: 'seven' },
+      fields: [
+        {
+          name: 'spot',
+          label: 'Spot',
+          type: 'custom',
+          render: ({ id, value }) => (
+            <Input id={id} aria-label="Spot" type="url" defaultValue={String(value)} />
+          ),
+        },
+      ],
+    })
+    await open()
+    await save()
+    await settle()
+    const [element, focused] = scrolled.at(-1) ?? []
+    expect(element).toHaveAttribute('data-slot', 'form-dialog-field-error')
+    expect(focused).toBe(textbox('Spot'))
   })
 })
 
