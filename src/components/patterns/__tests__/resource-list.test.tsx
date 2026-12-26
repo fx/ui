@@ -390,6 +390,46 @@ describe('ResourceList', () => {
       expect(onRetry).toHaveBeenCalledExactlyOnceWith()
     })
 
+    it('keeps a sort button and its focus while loading fails and starts again', () => {
+      const { onViewChange, update } = setup({ manual: true })
+      const height = button('Height')
+      const expectKept = () => {
+        expect(height).toBeInTheDocument()
+        expect(height).toHaveFocus()
+      }
+      height.focus()
+      fireEvent.click(height)
+      update({ items: [], loading: true })
+      expectKept()
+      update({ items: [], error: 'The garden is closed' })
+      expectKept()
+      fireEvent.click(height)
+      expect(onViewChange).toHaveBeenLastCalledWith(
+        { sort: { field: 'height', direction: 'desc' } },
+        { type: 'sort', field: 'height' },
+      )
+      update({ items: [], error: 'The garden is closed', loading: true })
+      expectKept()
+      update({})
+      expectKept()
+      expect(names()).toHaveLength(4)
+    })
+
+    it('shows the columns below the error when the first load fails', () => {
+      const { update } = setup({ items: [], loading: true })
+      update({ error: 'The garden is closed', loading: false })
+      const table = screen.getByRole('table', { name: 'Plants' })
+      expect(table).toHaveAttribute('aria-busy', 'false')
+      expect(within(table).getAllByRole('columnheader')).toHaveLength(7)
+      expect(within(table).getAllByRole('row')).toHaveLength(2)
+      const cell = within(table).getByRole('cell', { name: 'No items loaded' })
+      expect(cell).toHaveAttribute('colspan', '7')
+      expect(document.querySelector('[data-slot=skeleton]')).not.toBeInTheDocument()
+      const alert = screen.getByRole('alert')
+      expect(alert).toHaveTextContent('The garden is closed')
+      expect(alert.compareDocumentPosition(table)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
     it('gives the toolbar space only when there is something to see in it', () => {
       const bar = () => document.querySelector('[data-slot=resource-list-toolbar]')
       const { update } = setup({ items: [], search: false })
@@ -427,12 +467,14 @@ describe('ResourceList', () => {
       expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
       update({ error: false })
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
     })
 
     it.each(['', true])('takes %j for no error', (error) => {
       setup({ items: [], error })
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
       expect(screen.getByRole('status')).toHaveTextContent(/^Empty$/)
     })

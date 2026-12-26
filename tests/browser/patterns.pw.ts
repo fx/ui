@@ -274,6 +274,28 @@ test('keeps the focus in the list when a link or a sort button goes', async ({ p
   await expect(list).toBeFocused()
 })
 
+test('sorts again with the keyboard after loading failed', async ({ page }) => {
+  await page.goto('/patterns.html?failing')
+  const height = button(page, 'Height (cm)')
+  const head = page.getByRole('columnheader', { name: 'Height (cm)' })
+  await height.focus()
+  await page.keyboard.press('Enter')
+  await expect(count(page)).toHaveText('Loading')
+  await page.keyboard.press('f')
+  await expect(page.getByRole('alert')).toHaveText('The garden is closed')
+  await expect(page.getByRole('cell')).toHaveText(['No items loaded'])
+  await expect(head).toHaveAttribute('aria-sort', 'ascending')
+  await expect(height).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(head).toHaveAttribute('aria-sort', 'descending')
+  await expect(height).toBeFocused()
+  await page.keyboard.press('a')
+  await expect(names(page)).toHaveText([rose, 'Fern', 'Lavender', 'Basil', 'Moss'])
+  await expect(height).toBeFocused()
+})
+
 test('dims outdated items in place until the next ones arrive', async ({ page }) => {
   await page.goto('/patterns.html?outdated')
   const table = page.getByRole('table')
