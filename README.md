@@ -492,6 +492,25 @@ It knows CommonMark and GitHub's tables, task lists, strikethrough and bare link
   - 100 levels of nesting of any kind, where a list has two
   - 100,000 characters added by references such as `[text][name]`, where each adds the address and the title of its definition, and an image without a text adds the address twice
 
+`linkPatterns` makes links of other things that the text mentions. Each entry has a `pattern` and a function `href` that returns the address for a match:
+
+```tsx
+import { Markdown, type MarkdownLinkPattern } from '@fx/ui/markdown'
+
+const linkPatterns: MarkdownLinkPattern[] = [
+  { pattern: /\bBED-(\d+)\b/, href: ([, number]) => `/beds/${number}` },
+  { pattern: /@([\p{L}\d]+)/u, href: ([, name = '']) => `/gardeners/${encodeURIComponent(name)}` },
+]
+
+<Markdown linkPatterns={linkPatterns}>{note.text}</Markdown>
+```
+
+- Nothing changes in code, links, bare addresses and the texts of images, or in text shown as it is because of the limits above. Where two matches overlap, the one of the earlier pattern counts.
+- If `href` returns nothing, an empty text or an address that a link may not go to, the match stays text. So do empty matches, those of only spaces, and all further ones once the addresses for a text have more than 100,000 characters together.
+- A pattern sees one piece of text at a time, so a match cannot go across emphasis, code or a link. `^` and `$` are the ends of such a piece.
+- `href` runs while rendering, so it must not change anything. Encode what you put into an address with `encodeURIComponent`, as others wrote it.
+- The limits above do not cover your patterns: an expression that is slow on some texts blocks the page.
+
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
 ### Combobox

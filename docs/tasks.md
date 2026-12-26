@@ -45,3 +45,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Export the error alert of the patterns, write times in the future as "in 3d", and add a link for running text.
 - [x] Show details of an event and replies that fold in a timeline.
 - [x] Take a date and time in a form dialog, and say at a field that its value is only half typed.
+- [x] Let a page turn patterns in Markdown text into links.
