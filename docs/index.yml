@@ -46,9 +46,20 @@ specs:
     path: specs/styling/
     description: Token overrides, host roles and light and dark mode selection
     status: active
+  - name: themes
+    path: specs/themes/
+    description: Proposed visual themes and independent colour modes
+    status: active
   - name: threads
     path: specs/threads/
     description: Author identity, clipping, folding and linked replies
     status: active
 
-changes: []
+changes:
+  - id: "0001"
+    name: ui-themes
+    path: changes/0001-ui-themes.md
+    description: Ship both visual themes through the package and browser modules
+    spec: themes
+    status: draft
+    depends_on: []
