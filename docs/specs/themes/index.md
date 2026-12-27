@@ -112,9 +112,13 @@ surface. At 200% text zoom a long heading wraps clear of its actions.
 ### Density and grouping
 
 Both themes SHOULD use 13px text on an 18px line, 28px single-line controls and
-rows, and 12px panel insets at default text size. These are compact defaults.
-Explicit sizes, text enlargement and wrapping take priority. On coarse pointers
-default buttons, fields and list choices MUST offer at least 40px of target height.
+rows, and 12px panel insets at default text size. On fine pointers the nominal
+outer heights for buttons, toggles and single-line fields (including triggers)
+are 24px for `xs`, 28px for `sm` and default, and 32px for `lg` where offered.
+Icon buttons are square at the corresponding size. On coarse pointers all built-in
+sizes of these controls and all list choices MUST offer at least 40px of target
+height, including compact variants. Allow growth for wrapping and text enlargement.
+Caller CSS sizing overrides take precedence over library sizing in both cases.
 
 Library chrome uses solid surfaces, tracks, placeholders and hover states without
 decorative shadows or gradients. Disabled dimming and modal scrims remain possible.
@@ -124,7 +128,7 @@ Clamped content retains a visible indication that more is available.
 
 #### Scenario: Touch and keyboard
 
-**GIVEN** a compact table with a disclosure and filter, **WHEN** viewed with a
+**GIVEN** a compact table with a disclosure and an `xs` combobox filter, **WHEN** viewed with a
 coarse pointer, **THEN** the filter and list choices grow to touch height.
 **WHEN** the disclosure opens from the keyboard, **THEN** its indicator turns and
 the content expands in place without clipping enlarged text.
