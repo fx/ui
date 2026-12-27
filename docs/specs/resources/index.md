@@ -52,7 +52,7 @@ Lists, trees, details, boards and timelines MUST retain supplied content during 
 
 #### Scenario: Retry an empty list
 
-**GIVEN** a failed first request and a retry handler, **WHEN** the user activates Retry, **THEN** the handler runs without submitting a surrounding form and sorting remains available.
+**GIVEN** a sortable list with a failed first request and a retry handler, **WHEN** the user activates “Try again”, **THEN** the handler runs without submitting a surrounding form and sorting remains available.
 
 ### Earlier results
 
