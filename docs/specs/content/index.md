@@ -41,7 +41,18 @@ Prose MUST use the surrounding text colour. Text links underline their content. 
 
 ### Copy feedback
 
-Copy actions MUST send the exact payload to a supplied copy function or the browser clipboard and distinguish success from failure. A thrown error or rejected promise produces failure feedback.
+Copy actions MUST send the exact payload to the supplied copy function when present.
+If it throws or rejects, the action fails without trying the browser clipboard.
+Otherwise, when no function is supplied, an unavailable or rejected browser write
+leads to a selection-based copy attempt. For a current request the final result
+determines the temporary label, “Copied” or “Copy failed”. Superseded browser
+requests cannot start a fallback or publish stale feedback.
+
+#### Scenario: Browser fallback succeeds
+
+**GIVEN** no custom function and a current copy request, **WHEN** the browser
+rejects the write but copying the selection succeeds, **THEN** the button
+reports “Copied”.
 
 #### Scenario: Custom copy fails
 
