@@ -8,9 +8,10 @@ overlays, composed patterns, charts and Markdown.
 
 ## Background
 
-Version 2.6.0 ships one set of [design tokens](../../tokens.md) with light and dark
-values. The package and browser modules already have different ways to choose the
-mode. The theme adds a choice of surface treatment, geometry and emphasis to both.
+The [shipped styling contract](../styling/index.md) describes the current
+palette. This proposal adds a choice of surface treatment, geometry and emphasis
+to both distributions. It also extends the [badge variants](../content/index.md#feedback)
+and changes the default [list alignment](../controls/index.md#select-and-combobox).
 
 ## Requirements
 
@@ -39,21 +40,10 @@ removes the attribute or sets `unknown`, **THEN** the dark frame returns.
 
 ### Mode and host overrides
 
-Each theme MUST follow the existing mode and override contracts.
-
-| Distribution | Mode selection |
-| --- | --- |
-| Package | Light by default, dark on and inside any `.dark` element. The host sets matching native `color-scheme`. |
-| Browser modules | Effective `color-scheme` where drawn, light by default. A class alone has no effect in browsers supporting `light-dark()`. |
-| Browser modules without `light-dark()` | Light unless in a `.dark` scope. Browser canvas variables have no effect. |
-
-The [browser rules](../../browser-modules.md#colour-scheme) for nested schemes,
-inherited text and portal placement still apply. Later consumer token overrides
-on `:root` or `.dark` win over library defaults, including explicit theme selections.
-Otherwise [host roles](../../tokens.md#host-theme) supply mapped values, with the
-chosen theme and mode filling gaps. Browser canvas overrides take precedence over
-role fallback for page colours. Fixed host colours stay fixed. The host is responsible
-for pairing overrides across modes, including the surfaces behind its text.
+Both themes MUST preserve the [mode and host contracts](../styling/index.md#package-mode)
+when selected explicitly or by default. Theme selection cannot increase the
+specificity required for a consumer token override. The host remains responsible
+for pairing its own text and surface colours in each mode.
 
 #### Scenario: Follow the host
 

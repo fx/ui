@@ -22,7 +22,8 @@ including when the host supplies text and line colours.
 
 ### Testing Requirements
 
-Follow the [testing pattern](../../CLAUDE.md#testing-pattern),
+Follow the [verification contract](../specs/architecture/index.md#verification),
+the [testing pattern](../../CLAUDE.md#testing-pattern),
 [story requirements](../../CLAUDE.md#stories-pattern) and [CI jobs](../../.github/workflows/ci.yml).
 
 - Component tests MUST use Vitest and Testing Library and cover applicable variants, slots, class merging, refs, disabled states and interactions.
@@ -93,4 +94,4 @@ in each PR.
   - [ ] Update placement and indicators in `dropdown-menu.tsx`, `select.tsx` and `combobox.tsx`. Test explicit Select positioning, icon triggers, submenus, keyboard selection, long labels, RTL, collisions and popover separation.
   - [ ] Add independent controls to `.storybook/preview.ts` and exercise affected stories in all four combinations, including long titles, disabled and invalid states, all control sizes on fine and coarse pointers, caller sizing overrides, zoom and reduced motion.
   - [ ] Cover package cascade and browser output in `src/styles/__tests__/` and `src/browser/__tests__/`. Extend `tests/browser/` colour, focus, overlay, combobox and pattern tests for the spec scenarios. Replace assertions tied to shadow rings with checks of visible focus, preserving forced-colour and strict CSP coverage.
-  - [ ] Update `README.md`, `docs/browser-modules.md`, `CLAUDE.md` and the spec's implementation status. Show first paint, switching and migration for both distributions. Regenerate utilities if affected, `llms.txt` and the browser size record. Verify the packaged CSS and browser stylesheet against the same fixtures.
+  - [ ] Update `README.md`, `docs/browser-modules.md`, `CLAUDE.md` and the implementation status in the theme spec. Reconcile the styling, content and control specs with the shipped changes and update the shadow and radius guidance in `.github/copilot-instructions.md`. Show first paint, switching and migration for both distributions. Regenerate utilities if affected, `llms.txt` and the browser size record. Verify the packaged CSS and browser stylesheet against the same fixtures.
