@@ -224,7 +224,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock, TextBlock |
 | **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
@@ -294,6 +294,21 @@ const fields: ResourceField<Plant>[] = [
   { id: 'name', label: 'Name', filter: { search: true } },
 ]
 ```
+
+In a `ResourceList` the title takes the spare width and wraps, and the other columns are as wide as their content. Two settings, which the other patterns ignore, change this. `longText` cuts a long text to one line with `'cut'`, or wraps it with `'wrap'`. `width: 'content'` keeps a column to its content: the spare width goes to the first visible column without it, and if all have it, the columns share it.
+
+Outside the column with the spare width, a text that is cut or wraps is at most `12rem` wide. To give a long text more room, let its column have the spare width: set `width: 'content'` on the visible columns before it.
+
+```tsx
+const fields: ResourceField<Plant>[] = [
+  { id: 'id', label: 'Id', width: 'content' },
+  // Takes the spare width.
+  { id: 'name', label: 'Name', longText: 'wrap' },
+  { id: 'bed', label: 'Bed', longText: 'cut', value: (plant) => plant.bed?.name },
+]
+```
+
+Screen readers get all of a cut text. For everyone else show it elsewhere, such as on the page of the item, or use `'wrap'`. What `render` returns must be able to wrap or be cut. Use `'cut'` for text or a single link, and give a link of your own `className="block truncate"`. On narrow screens the table still scrolls sideways.
 
 **Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
 
@@ -829,7 +844,15 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 
 ### Copy buttons
 
-`CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+`CopyButton` and `TextBlock` copy their `text`, and `CommandBlock` its `commands`, to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+
+Use `CommandBlock` for commands, and `TextBlock` for other preformatted text, such as JSON or logs. `TextBlock` shows the text exactly as given, without syntax colours:
+
+```tsx
+<TextBlock label="Plant" text={JSON.stringify(plant, null, 2)} style={{ maxHeight: '20rem' }} />
+```
+
+Set a maximum height with `style` or a class, as above. Text that does not fit scrolls in both directions, also with the keyboard. The height includes the label: `6rem` is enough for a label of one line, and a longer label needs more. With room for the label and the button, both stay in view.
 
 ### Links in text
 

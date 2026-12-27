@@ -42,6 +42,7 @@ import {
   Slider,
   Switch,
   Textarea,
+  TextBlock,
   Thread,
   ThreadExpander,
   ThreadItem,
@@ -146,6 +147,13 @@ function Page() {
     'main',
     { className: 'flex w-3xl flex-col items-start gap-6 p-6' },
     h(ResourceList, plants),
+    h(ResourceList, {
+      ...plants,
+      label: 'cut plants',
+      search: false,
+      items: [{ id: 1, name: 'Climbing rose '.repeat(40) }],
+      fields: [{ id: 'name', label: 'Plant', longText: 'cut' }],
+    }),
     h(Board, { ...plants, laneField: 'status' }),
     h(ResourceTree, { ...plants, itemChildren: () => undefined }),
     h(Badge, { render: h('a', { href: '#badge' }) }, 'Badge'),
@@ -161,6 +169,11 @@ function Page() {
     ),
     h(Input, { 'aria-label': 'Input' }),
     h(Textarea, { 'aria-label': 'Textarea' }),
+    h(TextBlock, {
+      label: 'Log',
+      text: 'Watered\n'.repeat(20),
+      style: { height: 120, width: 256 },
+    }),
     h(
       Select,
       null,

@@ -68,6 +68,13 @@ type ResourceField<Item> = {
     /** Not shown, only for search, sort and filter. */
     hidden?: boolean;
     align?: 'start' | 'end';
+    /** Only for `ResourceList`: cuts a long text to one line, or wraps it. By default only the title wraps. */
+    longText?: 'cut' | 'wrap';
+    /**
+     * Only for `ResourceList`: the column is as wide as its content. The spare width goes to the first
+     * visible column without this.
+     */
+    width?: 'content';
 } & ({
     id: ResourceKey<Item>;
     value?: (item: Item) => ResourceValue;
@@ -920,7 +927,7 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
@@ -953,8 +960,8 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null | undefined;
-    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
+    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**
@@ -8342,6 +8349,20 @@ interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaptionElement
 /** Goes first in `Table`: its title, by default drawn below it. */
 declare function TableCaption({ className, ref, ...props }: TableCaptionProps): react_jsx_runtime.JSX.Element;
 
+type TextBlockProps = Omit<React.ComponentProps<'div'>, 'children' | 'dangerouslySetInnerHTML'> & {
+    text: string;
+    label?: string;
+    /** Copies the text instead of the browser's clipboard, as in `CopyButton`. */
+    copy?: CopyButtonProps['copy'];
+};
+/**
+ * Preformatted text exactly as given, such as JSON or a log, with a button beside it that copies
+ * all of it. Long lines scroll. Set a maximum height with `style` or a class: the text then scrolls
+ * under the label. The height includes the label: `6rem` is enough for a label of one line, and a
+ * longer label needs more.
+ */
+declare function TextBlock({ text, label, copy, className, ...props }: TextBlockProps): react_jsx_runtime.JSX.Element;
+
 type TextLinkProps = useRender.ComponentProps<'a'>;
 /**
  * A link in running text, underlined and in the colour of the text around it. Pass `render` to use
@@ -8487,5 +8508,5 @@ declare function TooltipTrigger({ className, delay, ...props }: TooltipTriggerPr
 /** Goes in `Tooltip`: the hint itself, in a few words. */
 declare function TooltipContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof TooltipPopup>): react_jsx_runtime.JSX.Element;
 
-export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, LoadError, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, ResourceTree, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, TextLink, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
-export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormDiscardLabels, FormErrors, FormField, FormFieldError, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadErrorProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFilter, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceTreeChange, ResourceTreeChildren, ResourceTreeProps, ResourceValue, ResourceView, ResourceViewChange, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextLinkProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineComment, TimelineEntry, TimelineFold, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };
+export { Alert, AlertDescription, AlertTitle, Avatar, Badge, Board, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ClampedContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Combobox, ComboboxChip, ComboboxChips, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxSearch, ComboboxSeparator, CommandBlock, Comment, CommentAction, CommentAuthor, CommentBody, CommentFooter, CommentHeader, CommentMeta, ConfirmDialog, CopyButton, DateRangeFields, DetailView, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, EmptyState, FormDialog, Input, Label, LoadError, Page, PageSection, Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger, Progress, Prose, ResourceFilters, ResourceList, ResourceTree, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Skeleton, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, TextBlock, TextLink, Textarea, Thread, ThreadExpander, ThreadItem, Timeline, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, alertVariants, applyResourceView, avatarVariants, badgeVariants, buttonVariants, cn, commentVariants, formatFullTime, formatRelativeTime, identityIndex, proseVariants, switchVariants, toast, toggleVariants, useCollapsedRange };
+export type { AlertDescriptionProps, AlertProps, AlertTitleProps, AvatarProps, AvatarTone, BadgeProps, BoardProps, ButtonProps, CardActionProps, CardContentProps, CardDescriptionProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CheckboxProps, ClampedContentProps, CollapsedRange, CollapsibleContentProps, CollapsibleProps, CollapsibleTriggerProps, ComboboxChipProps, ComboboxChipsProps, ComboboxContentProps, ComboboxInputProps, ComboboxItemProps, ComboboxProps, ComboboxSearchProps, ComboboxSize, ComboboxVariant, CommandBlockProps, CommentAccent, CommentActionProps, CommentAuthorProps, CommentBodyProps, CommentFooterProps, CommentHeaderProps, CommentMetaProps, CommentProps, ConfirmDialogProps, CopyButtonProps, DateRangeFieldsProps, DateRangeValue, DetailViewProps, DialogContentProps, DialogFooterProps, DialogTriggerProps, DropdownMenuItemProps, DropdownMenuSubTriggerProps, DropdownMenuTriggerProps, EmptyStateProps, FormControl, FormDefaultValues, FormDialogProps, FormDiscardLabels, FormErrors, FormField, FormFieldError, FormValue, FormValues, IdentityTone, InputProps, LabelProps, LoadErrorProps, LoadState, PageLink, PageProps, PageSectionProps, PopoverTriggerProps, ProgressProps, ProseProps, ResourceField, ResourceFilter, ResourceFiltersProps, ResourceItem, ResourceKey, ResourceListProps, ResourceOption, ResourceTreeChange, ResourceTreeChildren, ResourceTreeProps, ResourceValue, ResourceView, ResourceViewChange, SelectContentProps, SelectItemProps, SelectTriggerProps, SeparatorProps, SheetContentProps, SheetTriggerProps, SkeletonProps, SliderProps, SwitchProps, TableBodyProps, TableCaptionProps, TableCellProps, TableFooterProps, TableHeadProps, TableHeaderProps, TableProps, TableRowProps, TextBlockProps, TextLinkProps, TextareaProps, ThreadExpanderProps, ThreadItemProps, ThreadProps, TimelineComment, TimelineEntry, TimelineFold, TimelineProps, ToastOptions, ToasterProps, ToggleGroupItemProps, ToggleGroupProps, ToggleProps, TooltipProps, TooltipProviderProps, TooltipTriggerProps, UseCollapsedRangeOptions };

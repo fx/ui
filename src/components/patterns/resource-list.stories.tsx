@@ -22,6 +22,25 @@ type Story = StoryObj<typeof ResourceList<Plant>>
 
 export const Default: Story = {}
 
+const longName = plants.map(({ name }) => name).join(', then ')
+const longNames = plants.map((plant) =>
+  plant.id === 2 ? { ...plant, name: `${longName}, ${longName}`, bed: longName } : plant,
+)
+const longFields = (longText: 'cut' | 'wrap') =>
+  plantFields.map((field) =>
+    field.id === 'name' || field.id === 'bed' ? { ...field, longText } : field,
+  )
+
+/** Long texts end with "…", and every column stays in view. */
+export const LongTextCut: Story = { args: { items: longNames, fields: longFields('cut') } }
+
+export const LongTextWrapped: Story = { args: { items: longNames, fields: longFields('wrap') } }
+
+/** The ids keep to their content, and the names take the spare width. */
+export const ShortIds: Story = {
+  args: { fields: [{ id: 'id', label: 'Id', width: 'content' }, ...plantFields] },
+}
+
 export const Loading: Story = { args: { items: [], loading: true } }
 
 /** Sort or filter: the earlier plants are dimmed until the answer arrives. */

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/fx/ui/compare/ui-v2.5.0...ui-v2.6.0) (2026-12-27)
+
+
+### Features
+
+* add a block for preformatted text ([#93](https://github.com/fx/ui/issues/93)) ([cef8646](https://github.com/fx/ui/commit/cef8646f9291172844b9be271b305c3acc6b8e4a))
+* **resource-list:** cut or wrap long text and keep columns to content ([#91](https://github.com/fx/ui/issues/91)) ([b33d7fa](https://github.com/fx/ui/commit/b33d7fa2d6e1d3b9b09f513446f005f707183775))
+
 ## [2.5.0](https://github.com/fx/ui/compare/ui-v2.4.2...ui-v2.5.0) (2026-12-26)
 
 

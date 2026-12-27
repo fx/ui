@@ -5,6 +5,8 @@ import {
   type CommandBlockProps,
   CopyButton,
   type CopyButtonProps,
+  TextBlock,
+  type TextBlockProps,
   Toggle,
   ToggleGroup,
   ToggleGroupItem,
@@ -18,18 +20,29 @@ describe('control props', () => {
   it('accepts a copy function', () => {
     assertType(<CopyButton text="hello" copy={(text) => console.log(text)} />)
     assertType(<CommandBlock commands={['echo hello']} copy={async () => {}} />)
+    assertType(<TextBlock text="hello" copy={async () => {}} />)
     // @ts-expect-error the function takes the text
     assertType(<CopyButton text="hello" copy={(text: number) => text} />)
   })
   it('owns the content of each control', () => {
     assertType(<CommandBlock commands={['echo hello']} className="custom" />)
+    assertType(<TextBlock text="hello" label="Greeting" className="custom" />)
     // @ts-expect-error CopyButton owns its icon
     assertType(<CopyButton text="hello">Other content</CopyButton>)
     // @ts-expect-error CommandBlock renders its commands as children
     assertType(<CommandBlock commands={['echo hello']}>Other content</CommandBlock>)
+    // @ts-expect-error TextBlock renders its text as a child
+    assertType(<TextBlock text="hello">Other content</TextBlock>)
+    // @ts-expect-error TextBlock needs its text
+    assertType(<TextBlock />)
     assertType<CommandBlockProps>({
       commands: [],
       // @ts-expect-error CommandBlock renders its commands as children
+      dangerouslySetInnerHTML: { __html: 'Other content' },
+    })
+    assertType<TextBlockProps>({
+      text: 'hello',
+      // @ts-expect-error TextBlock renders its text as a child
       dangerouslySetInnerHTML: { __html: 'Other content' },
     })
     assertType<CopyButtonProps>({

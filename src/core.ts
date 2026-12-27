@@ -251,6 +251,7 @@ export {
   TableRow,
   type TableRowProps,
 } from './components/ui/table'
+export { TextBlock, type TextBlockProps } from './components/ui/text-block'
 export { TextLink, type TextLinkProps } from './components/ui/text-link'
 export { Textarea, type TextareaProps } from './components/ui/textarea'
 export {

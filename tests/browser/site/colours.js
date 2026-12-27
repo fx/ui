@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
+  TextBlock,
   Toggle,
 } from '@fx/ui'
 import { createElement as h } from 'react'
@@ -60,6 +61,7 @@ function Samples() {
     h(Textarea, { 'aria-label': 'Notes' }),
     h(Toggle, { variant: 'outline' }, 'Outline toggle'),
     h(CommandBlock, { commands: ['make all'] }),
+    h(TextBlock, { text: 'Fern' }),
     h(Combobox, { items: ['red', 'blue'] }, h(ComboboxInput, { 'aria-label': 'Paint' })),
     h(
       Combobox,

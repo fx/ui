@@ -45,6 +45,13 @@ type ResourceField<Item> = {
   /** Not shown, only for search, sort and filter. */
   hidden?: boolean
   align?: 'start' | 'end'
+  /** Only for `ResourceList`: cuts a long text to one line, or wraps it. By default only the title wraps. */
+  longText?: 'cut' | 'wrap'
+  /**
+   * Only for `ResourceList`: the column is as wide as its content. The spare width goes to the first
+   * visible column without this.
+   */
+  width?: 'content'
 } & (
   | { id: ResourceKey<Item>; value?: (item: Item) => ResourceValue }
   | { id: string; value: (item: Item) => ResourceValue }
