@@ -18,7 +18,7 @@ mode. The theme adds a choice of surface treatment, geometry and emphasis to bot
 
 The library MUST use the exact value of `data-fx-theme` on `<html>` in both distributions.
 The only names are `webtui` (default) and `flat`. Missing, empty or unrecognised values
-including `panels` resolve to `webtui`. A descendant attribute has no effect.
+such as `unknown` resolve to `webtui`. A descendant attribute has no effect.
 
 | Root attribute | Light | Dark |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ for a fixed choice at first paint.
 **GIVEN** a dark page with no attribute and a focused field in an open dialog,
 **WHEN** the host sets `data-fx-theme="flat"`, **THEN** the frame becomes a filled
 surface in dark mode and the field retains its value and caret. **WHEN** the host
-removes the attribute or sets `panels`, **THEN** the dark frame returns.
+removes the attribute or sets `unknown`, **THEN** the dark frame returns.
 
 ### Mode and host overrides
 
@@ -43,7 +43,7 @@ Each theme MUST follow the existing mode and override contracts.
 
 | Distribution | Mode selection |
 | --- | --- |
-| Package | Light by default, dark with `.dark` on the root. The host sets matching native `color-scheme`. |
+| Package | Light by default, dark on and inside any `.dark` element. The host sets matching native `color-scheme`. |
 | Browser modules | Effective `color-scheme` where drawn, light by default. A class alone has no effect in browsers supporting `light-dark()`. |
 | Browser modules without `light-dark()` | Light unless in a `.dark` scope. Browser canvas variables have no effect. |
 
@@ -61,6 +61,10 @@ for pairing overrides across modes, including the surfaces behind its text.
 adds `.dark` or the browser host changes the page scheme to dark, **THEN** both
 overrides survive while unbound colours switch. Removing the overrides reveals the
 flat dark defaults.
+
+**GIVEN** a light flat package page, **WHEN** a section gets `.dark`, **THEN**
+the section uses flat dark values, its siblings stay flat light and a dialog
+portalled to the light body uses flat light.
 
 **GIVEN** a modern browser page in light webtui with a dark subsection, **WHEN** a
 control there opens a menu in the light body, **THEN** the control uses dark tokens
@@ -84,6 +88,19 @@ The built-in styles MUST distinguish the themes by structure as well as colour.
 Webtui keeps ordinary chrome monochrome. Semantic states, identities and data
 visualisations retain their own colours. A title that cannot fit on a frame moves
 into the normal flow. Descriptions, icons, actions and accessible names remain intact.
+
+Webtui inverse bars MUST use a dedicated fill and foreground pair. Where the
+foreground can be derived, a host's `--tx-cursor` supplies the bar and the more
+legible of black and white supplies its ink. Otherwise keep the built-in pair.
+Text, shortcuts, icons, checks and destructive labels on the bar use that ink
+in place of ordinary host text roles. Preserve meaning through labels or marks.
+
+#### Scenario: Highlight a host-styled row
+
+**GIVEN** dark webtui with host cursor and content both set to `#d4d4d4` and
+support for derived ink, **WHEN** a destructive option is highlighted, **THEN**
+its label and shortcut turn black on the light bar. Moving away restores the
+ordinary roles.
 
 #### Scenario: Compare the same page
 
@@ -117,8 +134,9 @@ the content expands in place without clipping enlarged text.
 By default, a text trigger and its menu, popper select or combobox list MUST
 align at logical start, match widths and share one outer edge without a gap or
 double seam when they fit. The joined edge follows the actual opening side.
-Explicit positioning, item alignment, viewport fit and readable choices take
-priority. An icon trigger, submenu or shifted list can open independently with a
+Select's explicit side, alignment and item-aligned placement take precedence
+over the joined default. Viewport fit and readable choices take priority for
+every list. An icon trigger, submenu or shifted list can open independently with a
 complete outline. Popovers remain separate.
 
 Multi-select options MUST show both empty and checked boxes while keeping one
@@ -162,11 +180,21 @@ Badges and alerts MUST support the same `success`, `warning`, `info` and
 names remain valid. Status meaning survives loss of colour through supplied
 labels or icons. Destructive actions retain legible text on their fill.
 
+Outside inverse bars, success, warning and destructive status text follows
+`--tx-positive`, `--tx-caution` and `--tx-danger` respectively. No host role
+denotes information, so info text keeps its theme value. Status surfaces remain
+theme colours. Hosts supplying text check it against the documented surface
+in each mode and override the surface token too if needed to reach 4.5:1.
+
 Chart defaults MUST supply five series colours for each mode, preserve explicit
 series overrides and keep labels, legends and tooltips readable. Hosts use labels,
 markers or patterns where colour alone would identify a series.
 
 #### Scenario: Inspect status and data
+
+**GIVEN** a host supplying only `--tx-positive`, **WHEN** rendering all four
+statuses, **THEN** only success text takes the host colour and the theme still
+supplies all four surfaces.
 
 **GIVEN** a warning badge, matching alert and chart with one custom series,
 **WHEN** changing mode, **THEN** the warning pair follows the new palette, the

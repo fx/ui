@@ -15,8 +15,8 @@ The [theme spec](../specs/themes/index.md) defines the planned consumer contract
 
 The current token model varies colour by mode, while components also set geometry,
 shadows and some status colours directly. A palette swap alone cannot represent
-both designs. The dark mockups provide useful examples of hierarchy but leave
-light mode, overrides and interaction edge cases unresolved.
+both designs. Each design needs its own hierarchy across light and dark surfaces,
+including when the host supplies text and line colours.
 
 ## Requirements
 
@@ -49,8 +49,8 @@ Do not expose a partially styled theme between steps.
   Use semantic slots or explicit component state for structural differences.
   Global utility rewrites would restyle unrelated host content. Runtime stylesheet
   injection would break the browser build's content security policy.
-- Separate field fill from the host-mapped input line. In the dark flat mockup
-  the field and its border are both `#262b30` on a `#1c2024` panel, about 1.15:1.
+- Separate field fill from the host-mapped input line. A field and border
+  both set to `#262b30` on a `#1c2024` panel yield only 1.15:1.
   Tune pairs on actual surfaces before accepting them. Preserve the derived
   foreground for a host danger fill. Give tinted status text and backgrounds
   independent roles so the same colour need not serve as both text and fill.
@@ -65,7 +65,7 @@ Do not expose a partially styled theme between steps.
   | flat dark | #14171a | #1c2024 | #22272b | #282d32 | #e3e6e8 | #8fc7dc |
 
 - Use actual placement for list edges and actual option state for check marks.
-  Preview-specific positioning flags, inferred button sizes, generated checkboxes
+  Global positioning flags, inferred button sizes, generated checkboxes
   with no accessible state and global focus suppression cannot establish those
   behaviours. Keep one interactive element per option.
 - The default changes appearance and spacing for existing consumers. Document
@@ -75,7 +75,7 @@ Do not expose a partially styled theme between steps.
 ### Non-goals
 
 No theme picker or storage in the library, nested theme scopes, new runtime
-dependency, alternate historical skins, demo application or changes to text cells.
+dependency, demo application or changes to text cells.
 
 ## Tasks
 
@@ -85,12 +85,12 @@ in each PR.
 
 - [ ] 1. Prepare palette data and rendering tests.
   - [ ] Extend `src/tokens/tokens.ts` and `src/tokens/render.ts` for complete role sets, radii, focus, fills, tracks, status pairs, identities and chart colours. Keep existing public output until integration.
-  - [ ] Extend `src/tokens/__tests__/tokens.test.ts` with role parity, host fallback and contrast checks across the matrix. Include muted text on highlighted surfaces, essential edges, inverted descendants and destructive foreground derivation.
+  - [ ] Extend `src/tokens/__tests__/tokens.test.ts` with role parity, host fallback and contrast checks across the matrix. Include muted text on highlighted surfaces, essential edges, host cursor and inverse ink (including fallback), status role mappings and destructive foreground derivation. Record the rationale for each host mapping in the token data.
 - [ ] 2. Integrate styles and release both themes together after task 1.
-  - [ ] Wire `scripts/generate-tokens.ts`, `src/styles/globals.css` and `src/browser/index.css`. Audit dark utilities, nested schemes and fallback output. Regenerate both token stylesheets and `docs/tokens.md` with `bun run tokens`.
+  - [ ] Wire `scripts/generate-tokens.ts`, `src/styles/globals.css` and `src/browser/index.css`. Audit dark utilities, nested package dark scopes, nested browser schemes and fallback output. Regenerate both token stylesheets and `docs/tokens.md` with `bun run tokens`.
   - [ ] Apply the visual and density rules throughout `src/components/ui/` and `src/components/patterns/`, including framed titles, disclosure, tables, code, comments, board, controls, focus and overlays. Check prose, Markdown, chart marks, labels and tooltips on each surface.
   - [ ] Add typed status variants in `badge.tsx`, replace fixed hues in `alert.tsx`, and audit `toast.tsx` and pattern messages. Verify variants and caller overrides in colocated tests.
-  - [ ] Update placement and indicators in `dropdown-menu.tsx`, `select.tsx` and `combobox.tsx`. Test explicit positioning, icon triggers, submenus, keyboard selection, long labels, RTL, collisions and popover separation.
+  - [ ] Update placement and indicators in `dropdown-menu.tsx`, `select.tsx` and `combobox.tsx`. Test explicit Select positioning, icon triggers, submenus, keyboard selection, long labels, RTL, collisions and popover separation.
   - [ ] Add independent controls to `.storybook/preview.ts` and exercise affected stories in all four combinations, including long titles, disabled and invalid states, touch, zoom and reduced motion.
   - [ ] Cover package cascade and browser output in `src/styles/__tests__/` and `src/browser/__tests__/`. Extend `tests/browser/` colour, focus, overlay, combobox and pattern tests for the spec scenarios. Replace assertions tied to shadow rings with checks of visible focus, preserving forced-colour and strict CSP coverage.
   - [ ] Update `README.md`, `docs/browser-modules.md`, `CLAUDE.md` and the spec's implementation status. Show first paint, switching and migration for both distributions. Regenerate utilities if affected, `llms.txt` and the browser size record. Verify the packaged CSS and browser stylesheet against the same fixtures.
