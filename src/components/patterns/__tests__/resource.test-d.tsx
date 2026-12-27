@@ -36,6 +36,20 @@ describe('ResourceField', () => {
   })
 })
 
+describe('ResourceField settings of a list', () => {
+  it('cuts or wraps a long text, and keeps a column to its content', () => {
+    assertType<ResourceField<Plant>[]>([
+      { id: 'id', label: 'Id', width: 'content' },
+      { id: 'name', label: 'Name', longText: 'cut' },
+      { id: 'height', label: 'Height', longText: 'wrap', width: 'content' },
+    ])
+    // @ts-expect-error no such setting
+    assertType<ResourceField<Plant>>({ id: 'name', label: 'Name', longText: 'scroll' })
+    // @ts-expect-error not a size
+    assertType<ResourceField<Plant>>({ id: 'name', label: 'Name', width: 200 })
+  })
+})
+
 describe('ResourceFilter', () => {
   it('is one of the two settings of a filter, or both', () => {
     const filter: ResourceFilter = { single: true, search: true }
