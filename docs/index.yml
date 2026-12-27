@@ -2,16 +2,53 @@
 # Auto-updated by /spec-writer and /project-management skills
 
 specs:
-  # - name: <spec-name>
-  #   path: specs/<spec-name>/
-  #   description: <one-line description>
-  #   status: active | deprecated
+  - name: architecture
+    path: specs/architecture/
+    description: Package boundaries, browser assets and release tags
+    status: active
+  - name: boards
+    path: specs/boards/
+    description: Lane membership, movement and pending saves
+    status: active
+  - name: cells
+    path: specs/cells/
+    description: Terminal layout, result limits, search and Markdown
+    status: active
+  - name: charts
+    path: specs/charts/
+    description: Series configuration, tooltip formatting and legends
+    status: active
+  - name: content
+    path: specs/content/
+    description: Layout, feedback, prose, copying and formatting helpers
+    status: active
+  - name: controls
+    path: specs/controls/
+    description: Input values, keyboard interaction and controlled state
+    status: active
+  - name: forms
+    path: specs/forms/
+    description: Typed editing, validation, submission and discard confirmation
+    status: active
+  - name: markdown
+    path: specs/markdown/
+    description: Untrusted text, link recognition, image loading and limits
+    status: active
+  - name: overlays
+    path: specs/overlays/
+    description: Popup focus, dismissal, positioning and toast delivery
+    status: active
+  - name: resources
+    path: specs/resources/
+    description: Pages, field values, list views, trees and load states
+    status: active
+  - name: styling
+    path: specs/styling/
+    description: Token overrides, host roles and light and dark mode selection
+    status: active
+  - name: threads
+    path: specs/threads/
+    description: Author identity, clipping, folding and linked replies
+    status: active
 
-changes:
-  # - id: "NNNN"
-  #   name: <change-name>
-  #   path: changes/NNNN-<change-name>.md
-  #   description: <one-line description>
-  #   spec: <spec-name>
-  #   status: draft | in-progress | complete
-  #   depends_on: []
+changes: []
