@@ -802,7 +802,15 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 
 ## Copy buttons
 
-`CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+`CopyButton` and `TextBlock` copy their `text`, and `CommandBlock` its `commands`, to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+
+Use `CommandBlock` for commands, and `TextBlock` for other preformatted text, such as JSON or logs. `TextBlock` shows the text exactly as given, without syntax colours:
+
+```tsx
+<TextBlock label="Plant" text={JSON.stringify(plant, null, 2)} style={{ maxHeight: '20rem' }} />
+```
+
+Set a maximum height with `style` or a class, as above. Text that does not fit scrolls in both directions, also with the keyboard. The height includes the label: `6rem` is enough for a label of one line, and a longer label needs more. With room for the label and the button, both stay in view.
 
 ## Links in text
 
@@ -2488,6 +2496,18 @@ Extends `<td>`.
 Goes first in `Table`: its title, by default drawn below it.
 
 Extends `<caption>`.
+
+## TextBlock
+
+### TextBlock, TextBlockProps
+
+Preformatted text exactly as given, such as JSON or a log, with a button beside it that copies all of it. Long lines scroll. Set a maximum height with `style` or a class: the text then scrolls under the label. The height includes the label: `6rem` is enough for a label of one line, and a longer label needs more.
+
+Extends `<div>`, without `children`, `dangerouslySetInnerHTML`.
+
+- `text: string`
+- `label?: string`
+- `copy?: CopyButtonProps['copy']` Copies the text instead of the browser's clipboard, as in `CopyButton`.
 
 ## TextLink
 

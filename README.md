@@ -224,7 +224,7 @@ A [tx](https://github.com/fx/tx) plugin draws its screen in cells of text. The p
 
 | Category | Components |
 |---|---|
-| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock |
+| **Foundation** | Button, Badge, Input, Textarea, Label, Skeleton, Separator, Avatar, Prose, TextLink, CopyButton, CommandBlock, TextBlock |
 | **Form** | Checkbox, Switch, Select, Combobox, Slider, Toggle, ToggleGroup, Progress, DateRangeFields |
 | **Container** | Card, Alert, Table, Collapsible, ClampedContent, Comment |
 | **Overlay** | Dialog, ConfirmDialog, Sheet, Popover, Tooltip, DropdownMenu |
@@ -844,7 +844,15 @@ The value of a `ToggleGroup` is always an array. One item can be pressed at a ti
 
 ### Copy buttons
 
-`CopyButton` copies its `text` and `CommandBlock` its `commands` to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+`CopyButton` and `TextBlock` copy their `text`, and `CommandBlock` its `commands`, to the clipboard. Pass `copy`, a function that takes the text, to copy in another way. The button shows a failure when the function throws or its promise rejects.
+
+Use `CommandBlock` for commands, and `TextBlock` for other preformatted text, such as JSON or logs. `TextBlock` shows the text exactly as given, without syntax colours:
+
+```tsx
+<TextBlock label="Plant" text={JSON.stringify(plant, null, 2)} style={{ maxHeight: '20rem' }} />
+```
+
+Set a maximum height with `style` or a class, as above. Text that does not fit scrolls in both directions, also with the keyboard. The height includes the label: `6rem` is enough for a label of one line, and a longer label needs more. With room for the label and the button, both stay in view.
 
 ### Links in text
 

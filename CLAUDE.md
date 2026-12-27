@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`@fx/ui` — React component library. 37 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
+`@fx/ui` — React component library. 38 components built on Base UI primitives, and larger patterns made of them, with Tailwind CSS v4 and neutral greyscale oklch theming.
 
 ## IMPORTANT: Public Repository Rules
 
@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (2882 tests across 84 suites)
+bun run test             # Run all tests (2895 tests across 85 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -77,7 +77,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 
 Every exported component and helper function has a JSDoc description for its users (the `…Variants` functions need none). Keep notes for maintainers out of these descriptions.
 
-**19 components use Base UI primitives**, 18 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+**19 components use Base UI primitives**, 19 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
 
 **`Markdown`** renders the parser's syntax tree to React elements. It finds bare links itself, in the texts of the tree, because the parser's extension for them is slow on hostile text. The matches of `linkPatterns` are found there too. It never makes HTML, and it checks every address against a list of allowed schemes. Its root is a `Prose` and keeps `data-slot="prose"`, which the styles need.
 
