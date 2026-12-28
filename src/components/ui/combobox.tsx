@@ -100,7 +100,7 @@ const searchVariants = cva(
 
 const searchInputVariants = cva(
   // Not as wide as browsers make a field, which could be wider than the trigger.
-  'w-0 min-w-32 grow bg-transparent outline-none placeholder:text-muted-foreground',
+  'w-32 min-w-0 grow bg-transparent outline-none placeholder:text-muted-foreground',
   {
     variants: {
       size: {

@@ -76,6 +76,8 @@
     --warning-surface: var(--bar);
     --info-surface: var(--bar);
     --selection-mark: var(--bar-ink);
+    /* The middle between a light and a dark tone, as fill and thumb can be either on any bar. */
+    --track: oklch(0.545 0 0);
   }
 }
 

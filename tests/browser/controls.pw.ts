@@ -302,16 +302,21 @@ async function switchToPackageStyles(page: Page) {
   await addCss(page, css)
 }
 
+/** Opens the page with the package styles, as the browser stylesheet has no classes for bars. */
+async function openWithBars(page: Page, theme: string, mode: 'light' | 'dark') {
+  await open(page, { theme })
+  await switchToPackageStyles(page)
+  await addCss(page, '* { transition: none !important }')
+  await page.evaluate(
+    (dark) => document.documentElement.classList.toggle('dark', dark),
+    mode === 'dark',
+  )
+}
+
 for (const theme of themeNames) {
   for (const mode of ['light', 'dark'] as const) {
     test(`tells an invalid button apart on a bar in ${theme} ${mode}`, async ({ page }) => {
-      await open(page, { theme })
-      await switchToPackageStyles(page)
-      await addCss(page, '* { transition: none !important }')
-      await page.evaluate(
-        (dark) => document.documentElement.classList.toggle('dark', dark),
-        mode === 'dark',
-      )
+      await openWithBars(page, theme, mode)
       for (const bar of ['bar-highlight', 'bar-selected']) {
         const looks = await page.locator(`[data-bar=${bar}] > *`).evaluateAll((buttons) =>
           buttons.map((button) => {
@@ -332,13 +337,49 @@ for (const theme of themeNames) {
         // The edge can have the colour of the fill or of the bar, so the line has to show on the fill.
         for (const { kind, line, fill } of looks.filter((_, index) => index % 2)) {
           if (kind === 'ghost' || kind === 'link') continue
-          const [first, second] = [await luminance(page, `${line}`), await luminance(page, fill)]
+          if (!line) throw new Error(`No line in the invalid ${kind} button on ${bar}`)
+          const [first, second] = [await luminance(page, line), await luminance(page, fill)]
           expect(contrastRatio(first, second), `${kind} on ${bar}`).toBeGreaterThanOrEqual(3)
         }
       }
     })
   }
 }
+
+for (const theme of themeNames)
+  for (const mode of ['light', 'dark'] as const)
+    test(`tells the filled part from the rest on a bar in ${theme} ${mode}`, async ({ page }) => {
+      await openWithBars(page, theme, mode)
+      for (const bar of ['bar-highlight', 'bar-selected']) {
+        const row = page.locator(`[data-track-bar=${bar}]`)
+        const painted = async (selector: string, property: 'backgroundColor' | 'borderTopColor') =>
+          luminance(
+            page,
+            await row
+              .locator(selector)
+              .evaluate((node, name) => getComputedStyle(node)[name], property),
+          )
+        const behind = await luminance(
+          page,
+          await row.evaluate((node) => getComputedStyle(node).backgroundColor),
+        )
+        for (const [track, fill] of [
+          ['[data-slot=progress-track]', '[data-slot=progress-track] > *'],
+          ['[data-slot=slider-track]', '[data-slot=slider-track] > :not(input):first-child'],
+          ['[role=switch]', '[role=switch] > *'],
+        ] as const) {
+          const unfilled = await painted(track, 'backgroundColor')
+          const filled = await painted(fill, 'backgroundColor')
+          expect(contrastRatio(filled, unfilled), `${fill} on ${bar}`).toBeGreaterThanOrEqual(3)
+          // The bars of flat are pale tones, where the edge of the track shows it.
+          const shown = await painted(
+            track,
+            theme === 'flat' ? 'borderTopColor' : 'backgroundColor',
+          )
+          expect(contrastRatio(shown, behind), `${track} on ${bar}`).toBeGreaterThanOrEqual(3)
+        }
+      }
+    })
 
 test('follows a muted colour that a section sets', async ({ page }) => {
   await open(page, { css: 'main { --muted-foreground: #123456 }' })
