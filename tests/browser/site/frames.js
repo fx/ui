@@ -127,7 +127,7 @@ function Garden() {
     h(TestCard, { name: 'clear', title: 'Fern', className: 'bg-transparent' }),
     h(TestCard, { name: 'cut', title: 'Fern', className: 'overflow-hidden' }),
     h('div', { className: 'overflow-auto' }, h(TestCard, { name: 'scrolled', title: 'Fern' })),
-    h(TestCard, { name: 'borderless', title: 'Fern', className: 'border-t-0' }),
+    h(TestCard, { name: 'borderless', title: 'Fern', className: 'border-0' }),
     h(
       Card,
       { 'data-testid': 'second' },

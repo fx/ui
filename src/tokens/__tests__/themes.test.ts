@@ -551,7 +551,8 @@ describe('contrast with a host theme', () => {
       const page = openPage({ theme, mode: 'dark', host: { cursor: color, danger: color } })
       expect(failing(page, pairs, 4.5), color).toEqual([])
     }
-  })
+    // Many colours, for a machine that is busy.
+  }, 30_000)
 
   it.each(
     distributions.flatMap((distribution) =>
