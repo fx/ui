@@ -64,17 +64,18 @@ const bar = (description: string, flat: Values): ThemeToken =>
         dark: grey(0.87),
         role: 'cursor',
         needsInk: true,
-        edgeOn: ['background', 'card', 'popover', 'muted', 'field'],
+        edgeOn: FILLS,
         reason: BAR,
       },
       flat,
     },
   )
 
+/** Text, icons and edges alike: `ring` and `input` can have the colour of the bar itself. */
 const barText = (description: string, fill: string, flat: Values & { reason: string }) =>
   token(
     description,
-    { on: [fill], reason: flat.reason },
+    { on: [fill], edgeOn: [fill], reason: flat.reason },
     {
       webtui: { light: grey(0.985), dark: grey(0.18), legibleOn: fill, reason: BAR_TEXT },
       flat,
@@ -196,7 +197,11 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     },
     {
       webtui: { light: grey(0.244), dark: grey(0.87) },
-      flat: { light: color(0.451, 0.0912, 233.7), dark: color(0.798, 0.065, 223.2) },
+      flat: {
+        light: color(0.451, 0.0912, 233.7),
+        dark: color(0.798, 0.065, 223.2),
+        edgeOn: [...FILLS, 'track', ...BARS],
+      },
     },
   ),
   'primary-foreground': token(
@@ -302,12 +307,16 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     light: color(0.926, 0.013, 236.6),
     dark: color(0.358, 0.017, 241.4),
   }),
-  'highlight-foreground': barText('Text on `highlight`.', 'highlight', {
-    light: color(0.253, 0.023, 238),
-    dark: color(0.923, 0.004, 236.5),
-    role: 'content',
-    reason: 'Ordinary text on a tone.',
-  }),
+  'highlight-foreground': barText(
+    'Text, control edges and focus indicator on `highlight`.',
+    'highlight',
+    {
+      light: color(0.253, 0.023, 238),
+      dark: color(0.923, 0.004, 236.5),
+      role: 'content',
+      reason: 'Ordinary text on a tone.',
+    },
+  ),
   'highlight-muted': barText('Secondary text and shortcuts on `highlight`.', 'highlight', {
     light: color(0.469, 0.027, 238.2),
     dark: color(0.742, 0.016, 241.9),
@@ -324,12 +333,16 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     light: color(0.914, 0.024, 227.7),
     dark: color(0.355, 0.042, 228.6),
   }),
-  'selected-foreground': barText('Text on `selected`.', 'selected', {
-    light: color(0.341, 0.065, 235.3),
-    dark: color(0.927, 0.026, 224.2),
-    role: 'content',
-    reason: 'Ordinary text on a tone.',
-  }),
+  'selected-foreground': barText(
+    'Text, control edges and focus indicator on `selected`.',
+    'selected',
+    {
+      light: color(0.341, 0.065, 235.3),
+      dark: color(0.927, 0.026, 224.2),
+      role: 'content',
+      reason: 'Ordinary text on a tone.',
+    },
+  ),
   'selected-muted': barText('Secondary text on `selected`.', 'selected', {
     light: color(0.469, 0.027, 238.2),
     dark: color(0.742, 0.016, 241.9),
@@ -359,7 +372,7 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     },
   ),
   destructive: status(
-    'Errors and destructive actions, as text and as a fill.',
+    'Errors and destructive actions, as text, as a fill and as the edge of an invalid control.',
     'destructive-surface',
     {
       role: 'danger',
@@ -367,8 +380,16 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
         'Content whose state is bad. When the host gives `danger` no hue, errors look like ordinary text; that is its choice and is not compensated.',
     },
     {
-      webtui: { light: color(0.462, 0.175, 26.6), dark: color(0.725, 0.137, 23.7) },
-      flat: { light: color(0.471, 0.169, 27), dark: color(0.776, 0.109, 24) },
+      webtui: {
+        light: color(0.462, 0.175, 26.6),
+        dark: color(0.725, 0.137, 23.7),
+        edgeOn: [...FILLS, 'track'],
+      },
+      flat: {
+        light: color(0.471, 0.169, 27),
+        dark: color(0.776, 0.109, 24),
+        edgeOn: [...FILLS, 'track', ...BARS],
+      },
     },
   ),
   'destructive-foreground': token(
@@ -446,11 +467,16 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     },
   ),
   'popover-border': token(
-    'The edge around menus, dialogs and other floating surfaces.',
-    { role: 'chrome', reason: 'The edge a surface draws around its content.' },
+    'The edge around menus, dialogs and other floating surfaces. Often their only outline.',
+    {
+      edgeOn: [...GROUNDS, 'field'],
+      role: 'chrome',
+      reason: 'The edge a surface draws around its content.',
+    },
     {
       webtui: { light: grey(0.244), dark: grey(0.77) },
-      flat: { light: color(0.748, 0.025, 236.1), dark: color(0.44, 0.018, 242.1) },
+      // The same as `input`, so that a list and its trigger share one line.
+      flat: { light: color(0.554, 0.029, 232.1), dark: color(0.634, 0.018, 239.3) },
     },
   ),
   input: token(
@@ -470,14 +496,14 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     },
   ),
   ring: token(
-    'Focus indicator.',
-    { edgeOn: FILLS, role: 'cursor', reason: 'Marks where the keyboard is.' },
+    'Focus indicator. Inside `highlight` or `selected`, the text colour of the bar takes its place.',
+    { edgeOn: [...FILLS, 'track'], role: 'cursor', reason: 'Marks where the keyboard is.' },
     {
       webtui: { light: grey(0.244), dark: grey(0.87) },
       flat: {
         light: color(0.451, 0.0912, 233.7),
         dark: color(0.798, 0.065, 223.2),
-        edgeOn: [...FILLS, ...BARS],
+        edgeOn: [...FILLS, 'track', ...BARS],
       },
     },
   ),

@@ -80,8 +80,8 @@ function bars(palettes: readonly Colors[]): Map<string, HostRole> {
 }
 
 /**
- * Black or white, whichever reads on the role's colour, and opaque also when that is not. While the role is unset
- * the variable is invalid, so a `var()` naming it uses its fallback.
+ * Black or white, whichever reads on the role's colour, and opaque also when that is not.
+ * While the role is unset the variable is invalid, so a `var()` naming it uses its fallback.
  */
 export function legibleRules(palettes: readonly Colors[]): string[] {
   return [
@@ -92,7 +92,10 @@ export function legibleRules(palettes: readonly Colors[]): string[] {
     ...[...inks(palettes)].flatMap(([name, role]) => [
       `    ${name}: color(`,
       `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${WHITE_IF_DARK})`,
-      `        ${WHITE_IF_DARK} calc(1.089 * ${WHITE_IF_DARK}) / 1`,
+      // Broken over lines the way Biome does, so that lint accepts the file.
+      `        ${WHITE_IF_DARK}`,
+      `        calc(1.089 * ${WHITE_IF_DARK}) /`,
+      '      1',
       '    );',
     ]),
     '  }',

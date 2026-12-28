@@ -30,15 +30,15 @@ This page describes the package stylesheet, where the `dark` class selects the d
 | `--field-foreground` | Text on `field`, and the thumb on `track`. |
 | `--track` | The unfilled part of a switch, slider or progress bar. |
 | `--highlight` | The highlighted option of a list. |
-| `--highlight-foreground` | Text on `highlight`. |
+| `--highlight-foreground` | Text, control edges and focus indicator on `highlight`. |
 | `--highlight-muted` | Secondary text and shortcuts on `highlight`. |
 | `--highlight-destructive` | Destructive labels on `highlight`. |
 | `--selected` | The current page, active tab, pressed toggle or selected row. |
-| `--selected-foreground` | Text on `selected`. |
+| `--selected-foreground` | Text, control edges and focus indicator on `selected`. |
 | `--selected-muted` | Secondary text on `selected`. |
 | `--selected-destructive` | Destructive labels on `selected`. |
 | `--selection-mark` | The mark beside a selected or current item. Clear where the bar already shows it. |
-| `--destructive` | Errors and destructive actions, as text and as a fill. |
+| `--destructive` | Errors and destructive actions, as text, as a fill and as the edge of an invalid control. |
 | `--destructive-foreground` | Text on `destructive`. |
 | `--destructive-surface` | Behind `destructive` text in badges and messages. |
 | `--success` | Text for a good state. |
@@ -49,9 +49,9 @@ This page describes the package stylesheet, where the `dark` class selects the d
 | `--info-surface` | Behind `info` text in badges and messages. |
 | `--border` | Dividers. Decorative, so it can be faint. |
 | `--frame` | The edge around panels. Decorative, and clear where the fill sets a panel apart. |
-| `--popover-border` | The edge around menus, dialogs and other floating surfaces. |
+| `--popover-border` | The edge around menus, dialogs and other floating surfaces. Often their only outline. |
 | `--input` | The edge of form controls. On an inverse bar, use the text colour of the bar instead. |
-| `--ring` | Focus indicator. |
+| `--ring` | Focus indicator. Inside `highlight` or `selected`, the text colour of the bar takes its place. |
 | `--chart-1` | First chart series. |
 | `--chart-2` | Second chart series. |
 | `--chart-3` | Third chart series. |
@@ -187,7 +187,7 @@ The values below apply when the host sets no `--tx-*` variable. "Host role" is t
 | `--info-surface` | `oklch(0.933 0.024 244.1)` | `oklch(0.312 0.046 246.2)` | none | A surface; every host role names text or lines. |
 | `--border` | `oklch(0.889 0.013 236.6)` | `oklch(0.352 0.014 244)` | `chrome` | Lines between parts of a surface. |
 | `--frame` | `transparent` | `transparent` | none | Not drawn: the fill sets panels apart, and a host colour would bring the edge back. |
-| `--popover-border` | `oklch(0.748 0.025 236.1)` | `oklch(0.44 0.018 242.1)` | `chrome` | The edge a surface draws around its content. |
+| `--popover-border` | `oklch(0.554 0.029 232.1)` | `oklch(0.634 0.018 239.3)` | `chrome` | The edge a surface draws around its content. |
 | `--input` | `oklch(0.554 0.029 232.1)` | `oklch(0.634 0.018 239.3)` | `chrome` | The frame of a control. Its fill is `field`, which stays apart from this line. |
 | `--ring` | `oklch(0.451 0.0912 233.7)` | `oklch(0.798 0.065 223.2)` | `cursor` | Marks where the keyboard is. |
 | `--chart-1` | `oklch(0.449 0.121 254.5)` | `oklch(0.592 0.137 249)` | none | Tells data series apart, which no role means. |

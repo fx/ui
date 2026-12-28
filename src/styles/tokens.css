@@ -115,7 +115,7 @@
   --info-surface: oklch(0.933 0.024 244.1);
   --border: var(--tx-chrome, oklch(0.889 0.013 236.6));
   --frame: oklch(0 0 0 / 0%);
-  --popover-border: var(--tx-chrome, oklch(0.748 0.025 236.1));
+  --popover-border: var(--tx-chrome, oklch(0.554 0.029 232.1));
   --input: var(--tx-chrome, oklch(0.554 0.029 232.1));
   --ring: var(--tx-cursor, oklch(0.451 0.0912 233.7));
   --chart-1: oklch(0.449 0.121 254.5);
@@ -248,7 +248,7 @@
   --info-surface: oklch(0.312 0.046 246.2);
   --border: var(--tx-chrome, oklch(0.352 0.014 244));
   --frame: oklch(0 0 0 / 0%);
-  --popover-border: var(--tx-chrome, oklch(0.44 0.018 242.1));
+  --popover-border: var(--tx-chrome, oklch(0.634 0.018 239.3));
   --input: var(--tx-chrome, oklch(0.634 0.018 239.3));
   --ring: var(--tx-cursor, oklch(0.798 0.065 223.2));
   --chart-1: oklch(0.592 0.137 249);
