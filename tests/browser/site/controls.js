@@ -148,6 +148,16 @@ const onBars = (bar) =>
     ),
   )
 
+/** What has an unfilled part, on the bars. */
+const tracksOnBars = (bar) =>
+  h(
+    'div',
+    { key: bar, 'data-track-bar': bar, className: `flex gap-4 p-6 ${bar}` },
+    h(Progress, { 'aria-label': 'Progress', value: 40, className: 'w-32' }),
+    h(Slider, { 'aria-label': 'Slider', defaultValue: [40], className: 'w-32' }),
+    h(Switch, { 'aria-label': 'Switch' }),
+  )
+
 function Badges() {
   const both = h(Fragment, null, icon, 'Watered')
   return h(
@@ -205,6 +215,7 @@ function Page() {
     h(Validity),
     h(Badges),
     ['bar-highlight', 'bar-selected'].map(onBars),
+    ['bar-highlight', 'bar-selected'].map(tracksOnBars),
     h(Notice, { id: 'plain-alert' }),
     h(Notice, { variant: 'warning', id: 'alert' }),
     h(Notice, { variant: 'warning', id: 'own-colour', description: { className: 'text-info' } }),
