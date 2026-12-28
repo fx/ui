@@ -8,6 +8,7 @@ import {
   SelectLabel,
   SelectScrollDownButton,
   SelectScrollUpButton,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from './select'
@@ -183,5 +184,78 @@ export const WithScrollButtons: Story = {
         <SelectScrollDownButton />
       </SelectContent>
     </Select>
+  ),
+}
+
+/** Trigger and list share one frame. */
+export const Open: Story = {
+  render: () => (
+    <Select defaultOpen defaultValue="banana">
+      <SelectTrigger className="w-48" aria-label="Fruit">
+        <SelectValue>{(value: string) => value}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          <SelectLabel>Fruits</SelectLabel>
+          <SelectItem value="apple">Apple</SelectItem>
+          <SelectItem value="banana">Banana</SelectItem>
+          <SelectItem value="cherry" disabled>
+            Cherry
+          </SelectItem>
+        </SelectGroup>
+        <SelectSeparator />
+        <SelectItem value="other">Something else</SelectItem>
+      </SelectContent>
+    </Select>
+  ),
+}
+
+/** Each option has a box, empty or checked. */
+export const OpenMultiple: Story = {
+  render: () => (
+    <Select defaultOpen multiple defaultValue={['apple', 'cherry']}>
+      <SelectTrigger className="w-48" size="sm" aria-label="Fruits">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="apple">Apple</SelectItem>
+        <SelectItem value="banana">Banana</SelectItem>
+        <SelectItem value="cherry">Cherry</SelectItem>
+      </SelectContent>
+    </Select>
+  ),
+}
+
+/** Long labels make the list wider than its trigger, and then wrap. */
+export const OpenLongLabels: Story = {
+  render: () => (
+    <Select defaultOpen>
+      <SelectTrigger className="w-32" aria-label="Place">
+        <SelectValue placeholder="Choose a place in the house" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="balcony">Balcony</SelectItem>
+        <SelectItem value="shelf">
+          The shelf in the corner of the kitchen, next to the window that opens to the garden
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  ),
+}
+
+/** A placement of the caller comes first. The list then stands apart, with a complete outline. */
+export const OpenPlaced: Story = {
+  render: () => (
+    <div className="flex justify-center">
+      <Select defaultOpen>
+        <SelectTrigger className="w-32" aria-label="Fruit">
+          <SelectValue placeholder="Fruit" />
+        </SelectTrigger>
+        <SelectContent side="bottom" align="center" className="w-56">
+          <SelectItem value="apple">Apple</SelectItem>
+          <SelectItem value="banana">Banana</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   ),
 }

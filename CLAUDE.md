@@ -77,7 +77,7 @@ Every component follows the same structure (see `button.tsx` as reference):
 
 Every exported component and helper function has a JSDoc description for its users (the `…Variants` functions need none). Keep notes for maintainers out of these descriptions.
 
-**19 components use Base UI primitives**, 19 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported.
+**19 components use Base UI primitives**, 19 use plain HTML elements. `render` is the only way to swap the rendered element; plain components that need it use Base UI's `useRender` hook (see `badge.tsx`). Check the existing component to see which pattern applies. `overlay.tsx` is not a component: it holds the portal classes, scrolling and close button that the popups share, and is not exported. `list.tsx` holds what menus, selects and comboboxes share in the same way: the look of options and the frame that joins a list with its trigger.
 
 **`Markdown`** renders the parser's syntax tree to React elements. It finds bare links itself, in the texts of the tree, because the parser's extension for them is slow on hostile text. The matches of `linkPatterns` are found there too. It never makes HTML, and it checks every address against a list of allowed schemes. Its root is a `Prose` and keeps `data-slot="prose"`, which the styles need.
 

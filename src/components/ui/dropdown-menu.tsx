@@ -1,9 +1,22 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Check, ChevronRight, Circle } from 'lucide-react'
+import { ChevronRight, Circle } from 'lucide-react'
 import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
+import {
+  joinedTrigger,
+  listFade,
+  listLabel,
+  listPopup,
+  listPositioner,
+  listSeparator,
+  OptionBox,
+  option,
+  optionSizes,
+  useJoinedList,
+} from './list'
 import { portalClasses } from './overlay'
 
 // DropdownMenu Root
@@ -20,30 +33,29 @@ function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps) 
   return (
     <BaseMenu.Trigger
       data-slot="dropdown-menu-trigger"
-      className={mergeClassName(className)}
+      className={mergeClassName(className, joinedTrigger)}
       {...props}
     />
   )
 }
 
 // DropdownMenuContent (Portal + Positioner + Popup)
-/** Goes in `DropdownMenu`: the popup with the items. */
+/**
+ * Goes in `DropdownMenu`: the popup with the items. At a trigger with text the two share one frame,
+ * as long as there is room for it. At an icon the popup stands apart.
+ */
 function DropdownMenuContent({
   className,
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
+  const joinedList = useJoinedList({ icon: true })
   return (
     <BaseMenu.Portal className={portalClasses}>
-      <BaseMenu.Positioner>
+      <BaseMenu.Positioner align="start" className={listPositioner} {...joinedList}>
         <BaseMenu.Popup
           data-slot="dropdown-menu-content"
-          className={mergeClassName(
-            className,
-            'z-[60] min-w-[8rem] overflow-hidden border bg-popover p-1 text-popover-foreground transition-all duration-200 motion-reduce:transition-none',
-            'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
-            'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-          )}
+          className={mergeClassName(className, listPopup, listFade)}
           {...props}
         >
           {children}
@@ -80,32 +92,29 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
-      className={cn('px-2 py-1.5 text-sm font-semibold', inset && 'pl-8', className)}
+      className={cn(listLabel, inset && 'ps-8', className)}
       {...props}
     />
   )
 }
 
-const dropdownMenuItemVariants = cva(
-  'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-  {
-    variants: {
-      variant: {
-        default: '',
-        destructive:
-          'text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive',
-      },
-      inset: {
-        true: 'pl-8',
-        false: '',
-      },
+const dropdownMenuItemVariants = cva([option, optionSizes.default], {
+  variants: {
+    variant: {
+      default: '',
+      // The bar gives the colour a value that is readable on it.
+      destructive: 'text-destructive data-[highlighted]:text-destructive',
     },
-    defaultVariants: {
-      variant: 'default',
-      inset: false,
+    inset: {
+      true: 'ps-8',
+      false: '',
     },
   },
-)
+  defaultVariants: {
+    variant: 'default',
+    inset: false,
+  },
+})
 
 // DropdownMenuItem
 interface DropdownMenuItemProps
@@ -134,18 +143,11 @@ function DropdownMenuCheckboxItem({
   return (
     <BaseMenu.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      className={mergeClassName(
-        className,
-        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      )}
+      className={mergeClassName(className, option, optionSizes.default)}
       {...(checked !== undefined ? { checked } : {})}
       {...props}
     >
-      <span className="absolute left-2 flex size-3.5 items-center justify-center">
-        <BaseMenu.CheckboxItemIndicator>
-          <Check className="size-4" />
-        </BaseMenu.CheckboxItemIndicator>
-      </span>
+      <OptionBox />
       {children}
     </BaseMenu.CheckboxItem>
   )
@@ -176,13 +178,10 @@ function DropdownMenuRadioItem({
   return (
     <BaseMenu.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={mergeClassName(
-        className,
-        'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      )}
+      className={mergeClassName(className, option, optionSizes.default)}
       {...props}
     >
-      <span className="absolute left-2 flex size-3.5 items-center justify-center">
+      <span className="flex size-4 shrink-0 items-center justify-center">
         <BaseMenu.RadioItemIndicator>
           <Circle className="size-2 fill-current" />
         </BaseMenu.RadioItemIndicator>
@@ -201,7 +200,7 @@ function DropdownMenuSeparator({
   return (
     <BaseMenu.Separator
       data-slot="dropdown-menu-separator"
-      className={mergeClassName(className, '-mx-1 my-1 h-px bg-border')}
+      className={mergeClassName(className, listSeparator)}
       {...props}
     />
   )
@@ -213,7 +212,10 @@ function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTML
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn('ml-auto text-xs tracking-widest text-muted-foreground', className)}
+      className={cn(
+        'ms-auto shrink-0 text-ui-sm whitespace-nowrap text-muted-foreground',
+        className,
+      )}
       {...props}
     />
   )
@@ -241,18 +243,22 @@ function DropdownMenuSubTrigger({
   children,
   ...props
 }: DropdownMenuSubTriggerProps) {
+  // Base UI places the submenu and reads the arrow keys by this, not by the direction of the page.
+  const direction = useDirection()
   return (
     <BaseMenu.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
       className={mergeClassName(
         className,
-        'flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-        inset && 'pl-8',
+        option,
+        optionSizes.default,
+        'not-data-highlighted:data-[popup-open]:bg-accent not-data-highlighted:data-[popup-open]:text-accent-foreground',
+        inset && 'ps-8',
       )}
       {...props}
     >
       {children}
-      <ChevronRight className="ml-auto" />
+      <ChevronRight className={cn('ms-auto', direction === 'rtl' && 'rotate-180')} />
     </BaseMenu.SubmenuTrigger>
   )
 }
@@ -269,15 +275,11 @@ function DropdownMenuSubContent({
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
   return (
     <BaseMenu.Portal className={portalClasses}>
-      <BaseMenu.Positioner>
+      {/* The frame lies on that of the menu, and the first item on the line of its trigger. */}
+      <BaseMenu.Positioner sideOffset={4} alignOffset={-5}>
         <BaseMenu.Popup
           data-slot="dropdown-menu-sub-content"
-          className={mergeClassName(
-            className,
-            'z-[60] min-w-[8rem] overflow-hidden border bg-popover p-1 text-popover-foreground shadow-lg transition-all duration-200 motion-reduce:transition-none',
-            'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
-            'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
-          )}
+          className={mergeClassName(className, listPopup, listFade, 'min-w-[8rem]')}
           {...props}
         >
           {children}

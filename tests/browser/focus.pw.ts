@@ -106,6 +106,7 @@ const controls: Control[] = [
   tabStop('dropdown combobox', (page) => combobox(page, 'Dropdown')),
   {
     name: 'remove button of a chip',
+    inset: true,
     shows: removeApple,
     // The keyboard goes to the chip. Only assistive technology goes on to the button in it.
     reach: async (page) => {
@@ -286,6 +287,10 @@ const outlined: Record<string, 'edge' | 'around'> = {
   slider: 'around',
   input: 'edge',
   textarea: 'edge',
+  select: 'edge',
+  combobox: 'edge',
+  'dropdown combobox': 'edge',
+  'remove button of a chip': 'around',
 }
 
 for (const theme of themeNames) {
