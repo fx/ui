@@ -127,6 +127,7 @@
     "react": "^19",
     "react-dom": "^19",
     "recharts": "^3.7",
+    "recharts-newest": "npm:recharts@3.11.3",
     "rollup": "4.59.0",
     "rollup-plugin-dts": "^6.5.1",
     "storybook": "10.2.13",

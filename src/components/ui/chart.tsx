@@ -111,16 +111,19 @@ function LabelList({ className, ...props }: LabelListProps) {
   // Content of the page draws itself, and may use the colour of the series.
   if (props.fill !== undefined || props.content !== undefined)
     return <RechartsLabelList className={className} {...props} />
+  const { style, ...rest } = props
   return (
     <RechartsLabelList
       fill="var(--foreground)"
       className={cn(
         'fill-foreground',
-        props.stroke === undefined &&
+        rest.stroke === undefined &&
           'stroke-background [stroke-width:3px] [stroke-linejoin:round] [paint-order:stroke]',
         className,
       )}
-      {...props}
+      {...rest}
+      // Recharts from 3.11 on writes the `fill` here too, where it would win over the classes.
+      style={{ fill: '', ...style }}
     />
   )
 }

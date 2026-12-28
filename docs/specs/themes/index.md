@@ -198,7 +198,8 @@ in each mode and override the surface token too if needed to reach 4.5:1.
 Chart defaults MUST supply five series colours for each mode, preserve explicit
 series overrides and keep labels, legends and tooltips readable. An axis, grid line,
 label, dot, bar background, tooltip cursor or pie edge in exactly the default colour
-of Recharts counts as one without a colour.
+of Recharts counts as one without a colour. A chart text without a colour MUST
+have that of the theme with every supported version of Recharts.
 Hosts use labels, markers or patterns where colour alone would identify a series.
 
 #### Scenario: Inspect status and data
@@ -218,3 +219,4 @@ with their new surfaces.
 | --- | --- | --- |
 | 2026-12-27 | Proposed document themes and independent colour modes | [0001](../../changes/0001-ui-themes.md) |
 | 2026-12-28 | Shipped both themes, and corrected what the implementation does otherwise | [0001](../../changes/0001-ui-themes.md) |
+| 2026-12-28 | Required the theme's colour for chart texts with every supported version of Recharts | — |
