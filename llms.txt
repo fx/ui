@@ -2033,7 +2033,7 @@ Goes last in `DialogContent`, for the buttons.
 
 Extends `<div>`, without `ref`.
 
-- `showCloseButton?: boolean = false`
+- `showCloseButton?: boolean = false` Draws the button in the corner of the dialog. For a `DialogContent` with none of its own.
 
 ### DialogTitle
 
@@ -2385,7 +2385,7 @@ When the content is taller than the sheet, the content itself takes the initial 
 
 Extends Base UI `Dialog.Popup`.
 
-- `flush?: boolean = false` Removes the padding and the gap, for content that reaches the edges.
+- `flush?: boolean = false` Removes the padding and the gap, for content that reaches the edges. A `SheetHeader` or `SheetTitle` at the start stays clear of the close button. Other content has to keep the corner free itself, or set `showCloseButton` to `false`.
 - `showCloseButton?: boolean = true`
 - `side?: 'top' | 'bottom' | 'left' | 'right' = 'right'`
 
