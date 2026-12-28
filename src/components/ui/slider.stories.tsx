@@ -67,6 +67,17 @@ export const Disabled: Story = {
   args: { disabled: true },
 }
 
+/** The red edge of a value that is not accepted, also with the outline of the focus. */
+export const Invalid: Story = {
+  render: () => (
+    <div className="flex w-72 flex-col gap-4">
+      <Slider aria-invalid aria-label="Focused" defaultValue={40} />
+      <Slider aria-invalid aria-label="Invalid" defaultValue={60} />
+    </div>
+  ),
+  play: ({ canvasElement }) => canvasElement.querySelector<HTMLElement>('input')?.focus(),
+}
+
 export const Extremes: Story = {
   render: () => (
     <div className="flex w-72 flex-col gap-4">

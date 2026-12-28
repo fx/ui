@@ -3,19 +3,17 @@ import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const alertVariants = cva(
-  // An icon stands in the first line of text.
-  'relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border p-3 text-ui has-[>svg]:grid-cols-[1rem_1fr] has-[>svg]:gap-x-2 [&>svg]:my-[0.0625rem] [&>svg]:size-4 [&>svg]:text-current',
+  // An icon stands in the first line of text. `:where()` lets the classes of the icon itself win.
+  'relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border p-3 text-ui has-[>svg]:grid-cols-[1rem_1fr] has-[>svg]:gap-x-2 [:where(&>svg)]:my-[0.0625rem] [:where(&>svg)]:size-4',
   {
     variants: {
       variant: {
         default: 'border-frame bg-card text-card-foreground',
         destructive:
-          'border-frame bg-destructive-surface text-destructive *:data-[slot=alert-description]:text-destructive',
-        success:
-          'border-frame bg-success-surface text-success *:data-[slot=alert-description]:text-success',
-        warning:
-          'border-frame bg-warning-surface text-warning *:data-[slot=alert-description]:text-warning',
-        info: 'border-frame bg-info-surface text-info *:data-[slot=alert-description]:text-info',
+          'border-frame bg-destructive-surface text-destructive [--alert-secondary:currentColor]',
+        success: 'border-frame bg-success-surface text-success [--alert-secondary:currentColor]',
+        warning: 'border-frame bg-warning-surface text-warning [--alert-secondary:currentColor]',
+        info: 'border-frame bg-info-surface text-info [--alert-secondary:currentColor]',
       },
     },
     defaultVariants: {
@@ -72,7 +70,10 @@ function AlertDescription({ className, ref, ...props }: AlertDescriptionProps) {
     <div
       ref={ref}
       data-slot="alert-description"
-      className={cn('col-start-2 min-w-0 text-ui text-muted-foreground', className)}
+      className={cn(
+        'col-start-2 min-w-0 text-ui text-[color:var(--alert-secondary,var(--muted-foreground))]',
+        className,
+      )}
       {...props}
     />
   )
