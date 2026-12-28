@@ -1,4 +1,15 @@
-/** The two visual themes, as data. Every colour has a value for each theme in light and in dark. */
+/**
+ * The two visual themes, as data. Every colour has a value for each theme in light and in dark.
+ *
+ * Each `--tx-*` value is one concrete, opaque sRGB colour. `currentColor` and colours outside sRGB
+ * are not supported: `currentColor` resolves differently for a fill and for the text derived from
+ * it, and a colour outside sRGB is painted differently than it was measured.
+ *
+ * A translucent value loses its opacity where text is derived from it, in browsers that can derive
+ * it: in the bars that take `cursor`, and in `destructive`, which is one token and so is opaque as
+ * text and as a line too. Any other token that takes a role as text or as a line keeps the opacity,
+ * and its contrast is then up to the host.
+ */
 
 import type { ColorToken, Oklch } from './tokens'
 
@@ -63,6 +74,7 @@ const bar = (description: string, flat: Values): ThemeToken =>
         light: grey(0.244),
         dark: grey(0.87),
         role: 'cursor',
+        opaque: true,
         needsInk: true,
         edgeOn: FILLS,
         reason: BAR,
@@ -85,7 +97,7 @@ const barText = (description: string, fill: string, flat: Values & { reason: str
 const status = (
   description: string,
   surface: string,
-  host: Pick<ThemeColor, 'role' | 'reason'>,
+  host: Pick<ThemeColor, 'role' | 'opaque' | 'reason'>,
   { webtui, flat }: Record<ThemeName, Values>,
 ): ThemeToken =>
   token(
@@ -376,6 +388,7 @@ const ownTokens: Readonly<Record<string, ThemeToken>> = {
     'destructive-surface',
     {
       role: 'danger',
+      opaque: true,
       reason:
         'Content whose state is bad. When the host gives `danger` no hue, errors look like ordinary text; that is its choice and is not compensated.',
     },

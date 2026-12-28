@@ -32,7 +32,10 @@
     --selected-muted: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
     --selected-destructive: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
     --selection-mark: oklch(0 0 0 / 0%);
-    --destructive: var(--tx-danger, light-dark(oklch(0.462 0.175 26.6), oklch(0.725 0.137 23.7)));
+    --destructive: var(
+      --bar-tx-danger,
+      var(--tx-danger, light-dark(oklch(0.462 0.175 26.6), oklch(0.725 0.137 23.7)))
+    );
     --destructive-foreground: var(--on-tx-danger, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
     --destructive-surface: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --success: var(--tx-positive, light-dark(oklch(0.443 0.107 149), oklch(0.759 0.102 153.1)));
@@ -140,7 +143,10 @@
       light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24))
     );
     --selection-mark: light-dark(oklch(0.451 0.0912 233.7), oklch(0.798 0.065 223.2));
-    --destructive: var(--tx-danger, light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24)));
+    --destructive: var(
+      --bar-tx-danger,
+      var(--tx-danger, light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24)))
+    );
     --destructive-foreground: var(
       --on-tx-danger,
       light-dark(oklch(1 0 0), oklch(0.203 0.008 248.2))
@@ -251,6 +257,7 @@
     --field-muted: inherit;
     --field-destructive: inherit;
     --bar-tx-cursor: inherit;
+    --bar-tx-danger: inherit;
     --on-tx-cursor: inherit;
     --on-tx-danger: inherit;
   }

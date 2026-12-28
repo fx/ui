@@ -93,6 +93,9 @@ function openPage({
 }
 type Page = ReturnType<typeof openPage>
 
+/** The same colour as another one, without its opacity. */
+const OPAQUE = /^color\(from (.+) xyz-d65 x y z \/ 1\)$/
+
 /** The opacity of a host colour, or of the text derived from one, which has its own or the same. */
 function opacity(value = ''): number {
   const own = value.match(/ \/ ([\d.]+)\)$/)
@@ -108,6 +111,8 @@ function luminance(value: string | undefined): number | undefined {
   if (value.startsWith('#')) return hexLuminance(value)
   const y = value.match(/^color\(xyz-d65 [\d.]+ ([\d.]+) /)
   if (y) return Number(y[1])
+  const fill = value.match(OPAQUE)
+  if (fill) return luminance(fill[1])
   const channels = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)( \/ 0%)?\)$/)
   if (channels) {
     const [l = 0, c = 0, h = 0] = channels.slice(1, 4).map(Number)
@@ -121,9 +126,9 @@ function luminance(value: string | undefined): number | undefined {
       `^color\\(from (.+) xyz-d65 ${scaled('0\\.9505')} ${step} ${scaled('1\\.089')}(?: / 1)?\\)$`,
     ),
   )
-  const fill = ink && luminance(ink[1])
-  if (!ink || fill === undefined) throw new Error(`Cannot read the colour ${value}`)
-  const on = ink.slice(2).map((limit) => (fill < Number(limit) ? 1 : 0))
+  const below = ink && luminance(ink[1])
+  if (!ink || below === undefined) throw new Error(`Cannot read the colour ${value}`)
+  const on = ink.slice(2).map((limit) => (below < Number(limit) ? 1 : 0))
   if (new Set(on).size !== 1) throw new Error(`Neither black nor white: ${value}`)
   return on[0]
 }
@@ -194,6 +199,7 @@ describe('theme data', () => {
         legibleOn,
         needsInk,
         sameAs,
+        opaque,
       } = token(theme, name)
       expect(description, name).not.toBe('')
       expect(reason, name).not.toBe('')
@@ -203,7 +209,11 @@ describe('theme data', () => {
         expect(on, name).toEqual([legibleOn])
         expect(token(theme, legibleOn).role, name).toBeDefined()
       }
-      if (needsInk) expect(role, name).toBeDefined()
+      if (opaque) expect(role, name).toBeDefined()
+      if (needsInk) expect(opaque, name).toBe(true)
+      // Text is derived only from a fill that is as opaque as the text takes it to be.
+      const derived = names.some((other) => token(theme, other).legibleOn === name)
+      expect(opaque ?? false, name).toBe(derived)
       if (sameAs !== undefined) {
         const { light, dark, role: sourceRole } = token(theme, sameAs)
         expect(token(theme, name), name).toMatchObject({ light, dark })
@@ -358,13 +368,23 @@ const hostInks: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
   flat: { danger: ['destructive-foreground'] },
 }
 
+/** The fills among them that text is derived from. They leave out the opacity of the host's colour. */
+const hostFills: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
+  webtui: { cursor: bars, danger: ['destructive', 'field-destructive'] },
+  flat: { danger: ['destructive', 'field-destructive'] },
+}
+
 describe.each(distributions)('host theme (%s)', (distribution) => {
   it.each(combinations)('gives each role to its tokens only, in %s %s', (theme, mode) => {
     for (const role of roles) {
       const page = openPage({ theme, mode, distribution, host: { [role]: '#123456' } })
-      const taking = names.filter((name) => page.value(name) === '#123456')
+      const opaque = names.filter((name) => OPAQUE.test(page.value(name) ?? ''))
+      const taking = names.filter((name) => page.value(name) === '#123456').concat(opaque)
       expect(taking.sort(), role).toEqual([...(hostTokens[theme][role] ?? [])].sort())
-      const derived = names.filter((name) => page.value(name)?.startsWith('color('))
+      const derived = names.filter(
+        (name) => page.value(name)?.startsWith('color(') && !opaque.includes(name),
+      )
+      expect(opaque.sort(), role).toEqual([...(hostFills[theme][role] ?? [])].sort())
       expect(derived.sort(), role).toEqual([...(hostInks[theme][role] ?? [])].sort())
       for (const name of derived) expect(luminance(page.value(name)), name).toBe(1)
       for (const name of names)
@@ -380,7 +400,7 @@ describe.each(distributions)('host theme (%s)', (distribution) => {
       theme,
       mode,
       distribution,
-      host: { cursor: '#808080', danger: '#808080' },
+      host: { cursor: '#80808080', danger: '#80808080' },
       browser: { relativeColors: false },
     })
     for (const bar of bars)
@@ -388,7 +408,8 @@ describe.each(distributions)('host theme (%s)', (distribution) => {
         if (token(theme, name).role !== 'danger')
           expect(page.value(name), name).toBe(own(theme, mode, name))
     expect(page.value('destructive-foreground')).toBe(own(theme, mode, 'destructive-foreground'))
-    expect(page.value('ring')).toBe('#808080')
+    expect(page.value('destructive')).toBe('#80808080')
+    expect(page.value('ring')).toBe('#80808080')
   })
 
   it('takes no role for the status surfaces, tracks, charts and identities', () => {
@@ -410,9 +431,25 @@ describe('host theme on a dark section', () => {
     return page
   }
 
+  /** The variables behind the tokens, from the stylesheet itself. */
+  const derivedNames = [
+    ...new Set(
+      [...stylesheets.package.matchAll(/--((?:bar|on)-tx-\w+):/g)].map(([, name = '']) => name),
+    ),
+  ]
+
+  it('derives a fill and a text colour for each role below text', () => {
+    expect(derivedNames.sort()).toEqual([
+      'bar-tx-cursor',
+      'bar-tx-danger',
+      'on-tx-cursor',
+      'on-tx-danger',
+    ])
+  })
+
   it('applies there in the package', () => {
     const page = open('package')
-    expect(page.value('highlight', page.text)).toBe('#123456')
+    expect(page.value('highlight', page.text)).toBe('color(from #123456 xyz-d65 x y z / 1)')
     expect(luminance(page.value('highlight-muted', page.text))).toBe(1)
     expect(luminance(page.value('destructive-foreground', page.text))).toBe(1)
     expect(page.value('highlight', page.body)).toBe(own('webtui', 'light', 'highlight'))
@@ -420,7 +457,7 @@ describe('host theme on a dark section', () => {
 
   it('has no effect in the browser build, not even on what is derived', () => {
     const page = open('browser')
-    for (const name of [...names, 'bar-tx-cursor', 'on-tx-cursor', 'on-tx-danger'])
+    for (const name of [...names, ...derivedNames])
       expect(page.value(name, page.text), name).toBe(page.value(name))
   })
 })
@@ -513,16 +550,27 @@ describe('contrast with a host theme', () => {
     }
   })
 
-  it.each(themeNames)('derives opaque text in %s from a translucent host colour', (theme) => {
-    const derived = names.filter((name) => token(theme, name).legibleOn)
-    for (const color of ['#12345680', '#d4d4d400', 'color(xyz-d65 0.1 0.1 0.1 / 0.5)']) {
-      const page = openPage({ theme, host: { cursor: color, danger: color } })
-      expect(opacity(color)).toBeLessThan(1)
-      for (const name of derived) {
-        expect(page.value(name), name).toContain(color)
-        expect(opacity(page.value(name)), `${name} on ${color}`).toBe(1)
+  it.each(
+    distributions.flatMap((distribution) =>
+      combinations.map((combination) => [distribution, ...combination] as const),
+    ),
+  )('paints an opaque fill below derived text: %s, %s in %s', (distribution, theme, mode) => {
+    const pairs = names.flatMap((name) => {
+      const fill = token(theme, name).legibleOn
+      return fill ? [[name, fill] as const] : []
+    })
+    expect(pairs).toHaveLength(theme === 'webtui' ? 7 : 1)
+    for (const base of ['#d4d4d4', '#123456', '#000000', '#ffffff', '#fb5c3d'])
+      for (const alpha of ['00', '01', '1a', '80', 'fe']) {
+        const color = base + alpha
+        const host = { cursor: color, danger: color }
+        const page = openPage({ theme, mode, distribution, host })
+        for (const name of pairs.flat()) {
+          expect(page.value(name), name).toContain(color)
+          expect(opacity(page.value(name)), `${name} with ${color}`).toBe(1)
+        }
+        expect(failing(page, pairs, 4.5), color).toEqual([])
       }
-    }
   })
 
   it.each([
@@ -542,9 +590,9 @@ describe('contrast with a host theme', () => {
   it('turns the text on a light host bar black', () => {
     const host = { cursor: '#d4d4d4', content: '#d4d4d4', muted: '#8a8a8a', danger: '#fb5c3d' }
     const page = openPage({ mode: 'dark', host })
-    expect(page.value('highlight')).toBe('#d4d4d4')
+    expect(page.value('highlight')).toBe('color(from #d4d4d4 xyz-d65 x y z / 1)')
     for (const ink of inks) expect(luminance(page.value(`highlight-${ink}`)), ink).toBe(0)
-    expect(page.value('destructive')).toBe('#fb5c3d')
+    expect(page.value('destructive')).toBe('color(from #fb5c3d xyz-d65 x y z / 1)')
   })
 
   it.each(themeNames)("keeps text of %s readable with tx's default colours", (theme) => {

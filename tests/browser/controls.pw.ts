@@ -151,16 +151,25 @@ for (const theme of themeNames) {
   }
 }
 
-test('takes the bar of webtui from the host, with black or white on it', async ({
-  page,
-  browserName,
-}) => {
+/** Red, green, blue and opacity of a colour as the browser paints it. */
+const pixel = (page: Page, color: string) =>
+  page.evaluate((value) => {
+    const context = document.createElement('canvas').getContext('2d')
+    if (!context) throw new Error('No canvas')
+    context.fillStyle = value
+    context.fillRect(0, 0, 1, 1)
+    return [...context.getImageData(0, 0, 1, 1).data]
+  }, color)
+
+test('takes the bar of webtui from the host, with black or white on it', async ({ page }) => {
   await open(page, {
     mode: 'dark',
-    css: ':root { --tx-cursor: #d4d4d4; --tx-content: #d4d4d4; --tx-danger: #fb5c3d }',
+    css: ':root { --tx-cursor: #d4d4d480; --tx-content: #d4d4d4; --tx-danger: #fb5c3d }',
   })
   const bar = page.locator('#bar')
-  await expect(bar).toHaveCSS('background-color', 'rgb(212, 212, 212)')
+  // Written in another colour space than the host's value, so compared as pixels.
+  const fill = await bar.evaluate((node) => getComputedStyle(node).backgroundColor)
+  expect(await pixel(page, fill)).toEqual([212, 212, 212, 255])
   const found = await textContrasts(bar)
   const onBar = found.filter(({ text }) => ['Secondary', 'Bad', 'success', 'Fern'].includes(text))
   expect(onBar.map(({ color }) => color)).toEqual(['#000000', '#000000', '#000000', '#000000'])
@@ -172,13 +181,7 @@ test('takes the bar of webtui from the host, with black or white on it', async (
   await link.focus()
   await expect(link).toHaveCSS('outline-style', 'solid')
   const outline = await link.evaluate((node) => getComputedStyle(node).outlineColor)
-  expect(outline, browserName).not.toBe('rgb(212, 212, 212)')
-  expect(
-    outline
-      .match(/[\d.]+/g)
-      ?.map(Number)
-      .slice(-3),
-  ).toEqual([0, 0, 0])
+  expect(await pixel(page, outline)).toEqual([0, 0, 0, 255])
 })
 
 test('marks a pressed toggle in forced colours, which remove the bar', async ({ page }) => {

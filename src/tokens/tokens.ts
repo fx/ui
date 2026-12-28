@@ -50,8 +50,14 @@ export interface ColorToken {
    */
   readonly legibleOn?: string
   /**
-   * Takes the host's colour only where the browser can derive the text on it, because no
-   * fixed text colour reads on every host colour. Only together with `role`.
+   * A fill that text is derived from: paints the host's colour without its opacity, so that the
+   * text is on the colour it was chosen for. Browsers that cannot derive text take the colour as
+   * it is. Only together with `role`.
+   */
+  readonly opaque?: true
+  /**
+   * An `opaque` fill that takes the host's colour only where the browser can derive the text on
+   * it, because no fixed text colour reads on every host colour.
    */
   readonly needsInk?: true
   /**

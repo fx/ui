@@ -27,7 +27,7 @@
   --selected-muted: var(--on-tx-cursor, oklch(0.985 0 0));
   --selected-destructive: var(--on-tx-cursor, oklch(0.985 0 0));
   --selection-mark: oklch(0 0 0 / 0%);
-  --destructive: var(--tx-danger, oklch(0.462 0.175 26.6));
+  --destructive: var(--bar-tx-danger, var(--tx-danger, oklch(0.462 0.175 26.6)));
   --destructive-foreground: var(--on-tx-danger, oklch(0.985 0 0));
   --destructive-surface: oklch(0.985 0 0);
   --success: var(--tx-positive, oklch(0.443 0.107 149));
@@ -104,7 +104,7 @@
   --selected-muted: var(--tx-muted, oklch(0.469 0.027 238.2));
   --selected-destructive: var(--tx-danger, oklch(0.471 0.169 27));
   --selection-mark: oklch(0.451 0.0912 233.7);
-  --destructive: var(--tx-danger, oklch(0.471 0.169 27));
+  --destructive: var(--bar-tx-danger, var(--tx-danger, oklch(0.471 0.169 27)));
   --destructive-foreground: var(--on-tx-danger, oklch(1 0 0));
   --destructive-surface: oklch(0.937 0.025 23.6);
   --success: var(--tx-positive, oklch(0.436 0.096 152.3));
@@ -171,7 +171,7 @@
   --selected-muted: var(--on-tx-cursor, oklch(0.18 0 0));
   --selected-destructive: var(--on-tx-cursor, oklch(0.18 0 0));
   --selection-mark: oklch(0 0 0 / 0%);
-  --destructive: var(--tx-danger, oklch(0.725 0.137 23.7));
+  --destructive: var(--bar-tx-danger, var(--tx-danger, oklch(0.725 0.137 23.7)));
   --destructive-foreground: var(--on-tx-danger, oklch(0.18 0 0));
   --destructive-surface: oklch(0.18 0 0);
   --success: var(--tx-positive, oklch(0.759 0.102 153.1));
@@ -237,7 +237,7 @@
   --selected-muted: var(--tx-muted, oklch(0.742 0.016 241.9));
   --selected-destructive: var(--tx-danger, oklch(0.776 0.109 24));
   --selection-mark: oklch(0.798 0.065 223.2);
-  --destructive: var(--tx-danger, oklch(0.776 0.109 24));
+  --destructive: var(--bar-tx-danger, var(--tx-danger, oklch(0.776 0.109 24)));
   --destructive-foreground: var(--on-tx-danger, oklch(0.203 0.008 248.2));
   --destructive-surface: oklch(0.295 0.044 15.7);
   --success: var(--tx-positive, oklch(0.786 0.093 153.1));
@@ -291,7 +291,8 @@
 @supports (color: color(from red xyz-d65 x y z)) {
   :root,
   .dark {
-    --bar-tx-cursor: var(--tx-cursor);
+    --bar-tx-cursor: color(from var(--tx-cursor) xyz-d65 x y z / 1);
+    --bar-tx-danger: color(from var(--tx-danger) xyz-d65 x y z / 1);
     --on-tx-cursor: color(
       from var(--tx-cursor) xyz-d65 calc(0.9505 * clamp(0, (0.1791288 - y) * infinity, 1))
         clamp(0, (0.1791288 - y) * infinity, 1)

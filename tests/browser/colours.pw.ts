@@ -45,6 +45,9 @@ function computed(page: Page, color: string): Promise<string> {
   }, color)
 }
 
+/** The host's colour as a fill below derived text paints it. */
+const opaque = (color: string) => `color(from ${color} xyz-d65 x y z / 1)`
+
 async function expectColour(element: Locator, property: string, color: string) {
   await expect(element).toHaveCSS(property, await computed(element.page(), color))
 }
@@ -282,7 +285,7 @@ test("takes the page's own background and text colours", async ({ page }) => {
   await expectColour(page.locator('body'), 'color', '#ffeedd')
   await expectColour(card, 'background-color', token('card', 'dark'))
   await expectColour(card, 'color', '#abcdef')
-  await expectColour(button(main, 'Delete'), 'background-color', '#800000')
+  await expectColour(button(main, 'Delete'), 'background-color', opaque('#800000'))
   await expectColour(await openDialog(page), 'background-color', '#102030')
 })
 
