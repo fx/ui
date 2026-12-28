@@ -98,7 +98,7 @@ for (const { theme, mode } of combinations) {
 
   test(`keeps prose readable on every surface in ${theme} ${mode}`, async ({ page }) => {
     await open(page, theme, mode)
-    for (const id of ['page', 'card', 'inset', 'popover', 'bar']) {
+    for (const id of ['page', 'card', 'inset', 'popover', 'bar', 'outdated', 'muted']) {
       const prose = page.locator(`#${id} [data-slot=prose]`)
       await expectReadable(prose, 15)
       // One of the two shows where a code block is.
@@ -178,6 +178,60 @@ test('keeps the colour that a page gives a series when the mode changes', async 
   await setLook(page, 'flat', 'dark')
   expect(await fills()).toEqual(await expected('dark'))
 })
+
+for (const { theme, mode } of combinations)
+  test(`draws polar charts and data labels in ${theme} ${mode}`, async ({ page }) => {
+    await open(page, theme, mode)
+    const own = 'rgb(200, 0, 100)'
+    const axis = '.recharts-polar-angle-axis'
+    const angles = page.locator(`#radar :is(${axis}-line, ${axis}-tick-line)`)
+    await expect(angles).toHaveCount(4)
+    for (const line of await angles.all())
+      expect(await paintContrast(line, 'stroke')).toBeGreaterThanOrEqual(3)
+    expect(
+      await paintContrast(page.locator('#radar .recharts-polar-radius-axis-line'), 'stroke'),
+    ).toBeGreaterThanOrEqual(3)
+    const texts = page.locator('#radar svg text, #pie svg text')
+    await expect(texts.filter({ hasText: 'North' })).toBeVisible()
+    await expect(page.locator('#pie svg text')).toHaveText(['4', '6', '5'])
+    for (const text of await texts.all())
+      expect(await paintContrast(text, 'fill')).toBeGreaterThanOrEqual(4.5)
+
+    const ownLines = page.locator(`#own-radar :is(${axis}-line, ${axis}-tick-line)`)
+    await expect(ownLines).toHaveCount(4)
+    for (const line of await ownLines.all()) await expect(line).toHaveCSS('stroke', own)
+    const ownTexts = page.locator('#own-radar svg text, #own-pie svg text')
+    await expect(ownTexts).toHaveCount(6)
+    for (const text of await ownTexts.all()) await expect(text).toHaveCSS('fill', own)
+
+    const muted = await token(page, 'muted', theme, mode)
+    const tracks = page.locator('#radial .recharts-radial-bar-background-sector')
+    await expect(tracks).toHaveCount(6)
+    for (const [index, track] of (await tracks.all()).entries())
+      await expect(track).toHaveCSS('fill', index < 3 ? muted : own)
+    const backgrounds = page.locator('#labels .recharts-bar-background-rectangle')
+    await expect(backgrounds).toHaveCount(3)
+    for (const track of await backgrounds.all()) await expect(track).toHaveCSS('fill', muted)
+    await expect(page.locator('#labels .recharts-tooltip-cursor')).toHaveCSS('fill', own)
+
+    // An edge in the colour of the page makes a label readable on its bar too.
+    const lists = page.locator('#labels .recharts-label-list')
+    await expect(lists).toHaveCount(3)
+    for (const index of [0, 1]) {
+      await expect(lists.nth(index).locator('text')).toHaveText(['4', '6', '5'])
+      for (const label of await lists.nth(index).locator('text').all()) {
+        await expect(label).toHaveCSS('fill', await token(page, 'foreground', theme, mode))
+        await expect(label).toHaveCSS('stroke', await token(page, 'background', theme, mode))
+        await expect(label).toHaveCSS('stroke-width', '3px')
+        await expect(label).toHaveCSS('paint-order', /^stroke/)
+      }
+    }
+    await expect(lists.nth(1).locator('.own-label')).toHaveCount(3)
+    for (const label of await lists.nth(2).locator('text').all()) {
+      await expect(label).toHaveCSS('fill', own)
+      await expect(label).toHaveCSS('stroke', 'none')
+    }
+  })
 
 test('leaves data in the default colours of Recharts as it is', async ({ page }) => {
   await open(page, 'flat', 'dark')
@@ -329,13 +383,31 @@ test.describe('with a coarse pointer', () => {
     await open(page)
     const trigger = page.getByRole('button', { name: 'Fern', exact: true })
     await expect(trigger).toHaveCSS('height', '40px')
-    await expect(page.getByRole('button', { name: 'Plain trigger' })).toHaveCSS('height', '40px')
-    const own = await page.getByRole('button', { name: 'Own height' }).boundingBox()
-    expect(own?.height).toBeLessThan(24)
+    const height = async (element: Locator) => (await element.boundingBox())?.height
+    for (const name of ['Plain trigger', 'Link trigger']) {
+      expect(await height(page.getByRole('button', { name }))).toBeGreaterThanOrEqual(40)
+      expect(await height(page.getByRole('button', { name }))).toBeLessThan(41)
+    }
+    // The height of a page wins, and below the padding it needs less of that too.
+    const sizes = `.own-tall { height: 60px } .own-low { height: 20px; padding-block: 0 }
+      #ids th:nth-child(1) button { height: 60px }
+      #ids th:nth-child(2) button { height: 20px; padding-block: 0 }`
+    const style = () =>
+      page.evaluate((css) => {
+        const sheet = new CSSStyleSheet()
+        sheet.replaceSync(css)
+        document.adoptedStyleSheets = [sheet]
+      }, sizes)
+    await style()
+    await expect(page.getByRole('button', { name: 'Tall trigger' })).toHaveCSS('height', '60px')
+    await expect(page.getByRole('button', { name: 'Low trigger' })).toHaveCSS('height', '20px')
     await page.goto('/resource-list.html')
     const sort = page.locator('#ids thead button').first()
     await expect(sort).toBeVisible()
-    expect((await sort.boundingBox())?.height).toBeGreaterThanOrEqual(40)
+    expect(await height(sort)).toBe(40)
+    await style()
+    await expect(sort).toHaveCSS('height', '60px')
+    await expect(page.locator('#ids thead button').nth(1)).toHaveCSS('height', '20px')
   })
 })
 

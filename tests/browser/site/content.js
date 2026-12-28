@@ -31,7 +31,17 @@ import {
   ChartLegend,
   ChartTooltip,
   ComposedChart,
+  LabelList,
   Line,
+  Pie,
+  PieChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  RadialBar,
+  RadialBarChart,
   XAxis,
   YAxis,
 } from '@fx/ui/charts'
@@ -178,11 +188,103 @@ const same = h(
   ),
 )
 
+const beds = [
+  { bed: 'North', plants: 4, dry: 2 },
+  { bed: 'South', plants: 6, dry: 3 },
+  { bed: 'Shed', plants: 5, dry: 1 },
+]
+const drawing = (id, content) =>
+  h(
+    ChartContainer,
+    { id, className: 'h-64 w-96', config: { plants: { color: 'var(--chart-1)' } } },
+    content,
+  )
+const still = { isAnimationActive: false }
+
+const more = [
+  drawing(
+    'radar',
+    h(
+      RadarChart,
+      { data: beds },
+      h(PolarGrid),
+      h(PolarAngleAxis, { dataKey: 'bed' }),
+      h(PolarRadiusAxis),
+      h(Radar, { dataKey: 'plants', fill: 'var(--color-plants)', fillOpacity: 0.2, ...still }),
+    ),
+  ),
+  drawing(
+    'own-radar',
+    h(
+      RadarChart,
+      { data: beds },
+      h(PolarAngleAxis, { dataKey: 'bed', stroke: 'rgb(200, 0, 100)' }),
+      h(Radar, { dataKey: 'plants', ...still }),
+    ),
+  ),
+  drawing(
+    'radial',
+    h(
+      RadialBarChart,
+      { data: beds, innerRadius: 20, outerRadius: 110 },
+      h(RadialBar, { dataKey: 'plants', background: true, ...still }),
+      h(RadialBar, { dataKey: 'dry', background: { fill: 'rgb(200, 0, 100)' }, ...still }),
+    ),
+  ),
+  drawing(
+    'pie',
+    h(
+      PieChart,
+      null,
+      h(Pie, { data: beds, dataKey: 'plants', outerRadius: 60, label: true, ...still }),
+    ),
+  ),
+  drawing(
+    'own-pie',
+    h(
+      PieChart,
+      null,
+      h(Pie, {
+        data: beds,
+        dataKey: 'plants',
+        outerRadius: 60,
+        label: { fill: 'rgb(200, 0, 100)' },
+        ...still,
+      }),
+    ),
+  ),
+  drawing(
+    'labels',
+    h(
+      BarChart,
+      { data: beds },
+      h(
+        Bar,
+        { dataKey: 'plants', fill: 'var(--color-plants)', background: true, ...still },
+        h(LabelList, { position: 'inside' }),
+        h(LabelList, { position: 'top', className: 'own-label' }),
+        h(LabelList, { position: 'insideBottom', fill: 'rgb(200, 0, 100)' }),
+      ),
+      h(ChartTooltip, { defaultIndex: 0, cursor: { fill: 'rgb(200, 0, 100)' } }),
+    ),
+  ),
+]
+
 const triggers = h(
   'div',
   { id: 'triggers' },
   h(Collapsible, null, h(CollapsibleTrigger, null, 'Plain trigger')),
-  h(Collapsible, null, h(CollapsibleTrigger, { className: 'min-h-0' }, 'Own height')),
+  h(Collapsible, null, h(CollapsibleTrigger, { className: 'own-low' }, 'Low trigger')),
+  h(Collapsible, null, h(CollapsibleTrigger, { className: 'own-tall' }, 'Tall trigger')),
+  h(
+    Collapsible,
+    null,
+    h(
+      CollapsibleTrigger,
+      { nativeButton: false, render: h('a', { href: '#fern' }) },
+      'Link trigger',
+    ),
+  ),
   h(Collapsible, null, h(CollapsibleTrigger, null, icon, 'With icon')),
   h(Collapsible, null, h(CollapsibleTrigger, { indicator: true }, icon, 'Both icons')),
   h(Collapsible, null, h(CollapsibleTrigger, { indicator: false }, 'No indicator')),
@@ -202,6 +304,7 @@ const page = h(
   compact,
   chart,
   same,
+  ...more.map((chart) => h('div', { key: chart.props.id }, chart)),
   triggers,
   comment,
   h(CommandBlock, { id: 'command', label: 'Quick Start', commands: ['make all'] }),
@@ -213,6 +316,21 @@ const page = h(
   ),
   ...Object.entries(surfaces).map(([id, className]) =>
     h('section', { key: id, id, className: `p-4 ${className}` }, h(Markdown, { size: 'sm' }, text)),
+  ),
+  // As an earlier view in a lane, and in muted text.
+  h(
+    'section',
+    { id: 'outdated', className: 'dimmed' },
+    h(
+      'div',
+      { className: 'bg-inset text-inset-foreground p-4' },
+      h(Markdown, { size: 'sm' }, text),
+    ),
+  ),
+  h(
+    'section',
+    { id: 'muted', className: 'text-muted-foreground' },
+    h(Markdown, { size: 'sm' }, text),
   ),
   // A pressed toggle has the bar of everything that is selected.
   h(
