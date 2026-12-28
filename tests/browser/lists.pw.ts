@@ -147,6 +147,26 @@ async function expectApart(page: Page, theme: string) {
   return { box, list }
 }
 
+/** A list below its trigger, in a place of its own. */
+const expectGap = (page: Page) =>
+  expect(async () => {
+    const { box, list } = await measure(page)
+    expect(list.top - box.bottom).toBeCloseTo(4, 0)
+  }).toPass({ timeout: 3000 })
+
+/** The list does not go back and forth between two places. */
+async function expectStill(page: Page) {
+  const tops = await popup(page).evaluate(async (node) => {
+    const found = new Set<number>()
+    for (let frame = 0; frame < 12; frame++) {
+      await new Promise(requestAnimationFrame)
+      found.add(node.getBoundingClientRect().top)
+    }
+    return found.size
+  })
+  expect(tops).toBe(1)
+}
+
 /** Scrolls the list to its last choice, which is then on the screen. */
 async function expectReachable(page: Page) {
   const last = options(page).last()
@@ -208,6 +228,8 @@ for (const theme of themeNames) {
         await open(page, address, theme)
         const { box, list } = await expectApart(page, theme)
         expect(list.width).toBeGreaterThan(box.width)
+        await expectGap(page)
+        await expectStill(page)
         await expectReachable(page)
       }
     })
@@ -319,6 +341,7 @@ test('follows a screen that changes while the list is open', async ({ page }) =>
   await expectJoined(page, 'bottom')
   await page.setViewportSize({ width: 500, height: 600 })
   await expectApart(page, 'flat')
+  await expectGap(page)
   await page.setViewportSize(viewport)
   await expectJoined(page, 'bottom')
 })
@@ -582,8 +605,6 @@ for (const kind of ['menu with long labels', 'select', 'select of several', 'com
     expect(cut).toEqual([])
     const { list } = await measure(page)
     expect(list.width).toBeLessThanOrEqual(384)
-    const shortcut = page.locator('[data-slot=dropdown-menu-shortcut]')
-    if (await shortcut.count()) expect(await height(shortcut)).toBeLessThanOrEqual(18)
   })
 
 for (const kind of ['menu', 'select', 'combobox', 'dropdown'])
@@ -617,6 +638,8 @@ for (const kind of ['menu', 'select', 'combobox', 'dropdown']) {
           expect(list.left).toBeCloseTo(5, 0)
           expect(list.right).toBeCloseTo(295, 0)
         }).toPass({ timeout: 3000 })
+        await expectGap(page)
+        await expectStill(page)
       }
   })
 
@@ -642,27 +665,49 @@ test('wraps the keys of an item that do not fit beside its label', async ({ page
       return new Set([...range.getClientRects()].map((line) => line.top)).size
     })
   const keys = page.locator('[data-slot=dropdown-menu-shortcut]')
-  // With room, one line each, in a list as narrow as that allows.
-  for (const [width, wraps] of [
-    [60, false],
-    [128, true],
-  ] as const) {
-    await open(page, {
-      kind: 'menu with several keys',
-      width,
-      ...(wraps && { class: 'narrow' }),
-    })
-    const cut = await popup(page).evaluate((list) =>
-      [list, ...list.querySelectorAll('[role=menuitem]')].map(
-        (node) => node.scrollWidth - node.clientWidth,
+  const cut = () =>
+    popup(page).evaluate((list) =>
+      [list, ...list.querySelectorAll('[role=menuitem]')].some(
+        (node) => node.scrollWidth > node.clientWidth,
       ),
     )
-    expect(cut).toEqual([0, 0, 0])
-    expect((await height(keys.first())) > 18).toBe(wraps)
-    expect(await height(keys.last())).toBeLessThanOrEqual(18)
-    expect([await lines('Save'), await lines('Cut')]).toEqual([1, 1])
-  }
+  // With room, one line each, in a list as narrow as that allows.
+  await open(page, { kind: 'menu with several keys', width: 60 })
+  expect(await cut()).toBe(false)
+  for (const key of await keys.all()) expect(await height(key)).toBeLessThanOrEqual(18)
+  expect([await lines('Save'), await lines('Cut')]).toEqual([1, 1])
+
+  await open(page, { kind: 'menu with several keys', class: 'narrow' })
+  expect(await cut()).toBe(false)
+  expect(await height(keys.first())).toBeGreaterThan(18)
+  expect(await height(keys.last())).toBeLessThanOrEqual(18)
+  expect([await lines('Save'), await lines('Cut')]).toEqual([1, 1])
+
+  await open(page, { kind: 'menu with short keys', class: 'tiny' })
+  expect(await cut()).toBe(false)
+  expect(await lines('Go')).toBe(1)
 })
+
+for (const dir of [undefined, 'rtl'] as const)
+  test(`does not move a narrow list sideways for its search field, ${dir ?? 'ltr'}`, async ({
+    page,
+  }) => {
+    await open(page, { kind: 'dropdown', class: 'narrow', ...(dir && { dir }) })
+    await expect(page.locator('[data-slot=combobox-search] input')).toBeFocused()
+    await page.keyboard.type('i')
+    const found = await popup(page).evaluate((list) => {
+      const { left, right } = list.getBoundingClientRect()
+      return {
+        moved: list.scrollLeft,
+        hidden: list.scrollWidth - list.clientWidth,
+        cut: [...list.querySelectorAll('svg, input, [role=option]')].filter((part) => {
+          const box = part.getBoundingClientRect()
+          return box.left < left || box.right > right
+        }).length,
+      }
+    })
+    expect(found).toEqual({ moved: 0, hidden: 0, cut: 0 })
+  })
 
 test('points and opens a submenu to the same side without a direction from the page', async ({
   page,

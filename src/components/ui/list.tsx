@@ -102,21 +102,31 @@ function isNarrower(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLEl
   return popup.offsetWidth < Math.min(trigger.offsetWidth, positioner.offsetWidth) - 1
 }
 
-/** The side of the trigger that the list is on, if the two have the same start edge there. */
-function joinedSide(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLElement) {
+/**
+ * Whether the list is above or below the trigger with the same start edge. The distance between the
+ * two does not count, as it depends on the answer.
+ */
+function isAligned(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLElement): boolean {
   const { side } = positioner.dataset
-  if (side !== 'top' && side !== 'bottom') return undefined
+  if (side !== 'top' && side !== 'bottom') return false
   const anchor = trigger.getBoundingClientRect()
   // Not the box of the popup itself, which a transition may scale.
-  const box = positioner.getBoundingClientRect()
-  const left = box.left + popup.offsetLeft
+  const left = positioner.getBoundingClientRect().left + popup.offsetLeft
   const shift =
     getComputedStyle(positioner).direction === 'rtl'
       ? left + popup.offsetWidth - anchor.right
       : left - anchor.left
-  const gap = side === 'bottom' ? box.top - anchor.bottom : anchor.top - box.bottom
   // Base UI rounds to whole pixels.
-  return Math.abs(shift) <= 1 && gap <= 0 && gap >= -2 ? side : undefined
+  return Math.abs(shift) <= 1
+}
+
+/** The side of the trigger that the list touches. */
+function touchedSide(positioner: HTMLElement, trigger: HTMLElement) {
+  const { side } = positioner.dataset
+  const anchor = trigger.getBoundingClientRect()
+  const box = positioner.getBoundingClientRect()
+  const gap = side === 'bottom' ? box.top - anchor.bottom : anchor.top - box.bottom
+  return gap <= 0 && gap >= -2 ? side : undefined
 }
 
 /** A joined list lies on the edge of the trigger, so that there is one line between them. */
@@ -201,10 +211,12 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
         }
         // A closing list keeps its look while it fades.
         if (!trigger || !popup) return
-        const joining = joins(positioner)
+        // Until Base UI has a place for the list, it is transparent in a corner of the screen.
+        const placed = positioner.style.opacity !== '0'
+        const joining = joins(positioner) && (!placed || isAligned(positioner, popup, trigger))
         // Base UI computes the place again when the number changes.
         setKnownOffset(offsetFor(joining))
-        const side = joining ? joinedSide(positioner, popup, trigger) : undefined
+        const side = joining ? touchedSide(positioner, trigger) : undefined
         for (const part of [trigger, popup]) {
           if (side) part.dataset.joined = side
           else delete part.dataset.joined

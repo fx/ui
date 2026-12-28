@@ -54,7 +54,7 @@ document.documentElement.dir = query.get('dir') ?? 'ltr'
 
 // Widths that the page chose, for the popup.
 const sheet = new CSSStyleSheet()
-sheet.replaceSync('.narrow { width: 128px } .wide { width: 384px }')
+sheet.replaceSync('.tiny { width: 65px } .narrow { width: 128px } .wide { width: 384px }')
 document.adoptedStyleSheets = [sheet]
 
 const width = { width: '100%' }
@@ -165,6 +165,12 @@ const kinds = {
       { trigger: textTrigger('outline') },
       h(DropdownMenuItem, null, 'Save', h(DropdownMenuShortcut, null, 'Ctrl K, Ctrl Shift S')),
       h(DropdownMenuItem, null, icon, 'Cut', h(DropdownMenuShortcut, null, 'Ctrl X')),
+    ),
+  'menu with short keys': () =>
+    h(
+      Menu,
+      { trigger: textTrigger('outline') },
+      h(DropdownMenuItem, null, 'Go', h(DropdownMenuShortcut, null, 'A B C D')),
     ),
   'menu with every item': () =>
     h(
