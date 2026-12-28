@@ -196,6 +196,15 @@ export const ReadOnly: Story = {
   render: ({ onMove: _, ...args }) => <Board {...args} />,
 }
 
+/** With nothing in the cards to focus, the board takes the focus itself, so that the keys scroll it. */
+export const WithoutControls: Story = {
+  render: ({ onMove: _, itemHref: __, ...args }) => (
+    <div className="max-w-md">
+      <Board {...args} />
+    </div>
+  ),
+}
+
 export const Loading: Story = { args: { items: [], loading: true } }
 
 /** The cards of an earlier view, while the next ones load. */
