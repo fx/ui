@@ -163,8 +163,11 @@
 @media (pointer: coarse) {
   @layer components {
     :where([data-slot="collapsible-trigger"]) {
-      min-height: var(--control-md);
-      align-content: center;
+      padding-block: calc((var(--control-md) - 1.125rem) / 2);
+    }
+    /* The padding of an inline box takes no space, and would lie over the lines around it. */
+    :where(a, span):where([data-slot="collapsible-trigger"]) {
+      display: inline-block;
     }
   }
 }

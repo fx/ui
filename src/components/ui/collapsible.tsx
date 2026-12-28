@@ -24,7 +24,8 @@ interface CollapsibleTriggerProps
 /**
  * Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when
  * it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`:
- * turn that icon instead, such as with `in-data-panel-open:rotate-180`.
+ * turn that icon instead, such as with `in-data-panel-open:rotate-180`. The content goes in the
+ * trigger, not in the `render` element: children of that element would replace it and the chevron.
  */
 function CollapsibleTrigger({ className, children, indicator, ...props }: CollapsibleTriggerProps) {
   return (
