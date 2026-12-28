@@ -51,7 +51,7 @@ function Slider<Value extends number | readonly number[] = number>({
       data-slot="slider"
       className={mergeClassName(
         className,
-        'relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50 data-[orientation=vertical]:h-48 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
+        'group/slider relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50 data-[orientation=vertical]:h-48 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
       )}
     >
       <BaseSlider.Control
@@ -60,7 +60,7 @@ function Slider<Value extends number | readonly number[] = number>({
       >
         <BaseSlider.Track
           data-slot="slider-track"
-          className="relative h-2 w-full overflow-hidden rounded-sm border border-input bg-track data-[orientation=vertical]:h-full data-[orientation=vertical]:w-2"
+          className="relative h-2 w-full overflow-hidden rounded-sm border border-input bg-track group-aria-invalid/slider:border-field-destructive data-[orientation=vertical]:h-full data-[orientation=vertical]:w-2 forced-colors:group-aria-invalid/slider:border-dashed"
         >
           <BaseSlider.Indicator
             data-slot="slider-range"

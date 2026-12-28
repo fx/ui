@@ -1,3 +1,4 @@
+import { Field } from '@base-ui/react/field'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef, useState } from 'react'
@@ -502,5 +503,15 @@ describe('Slider', () => {
       await act(async () => root?.unmount())
       container.remove()
     }
+  })
+
+  it('is invalid with the field around it', () => {
+    render(
+      <Field.Root invalid>
+        <Slider aria-label="Water" />
+      </Field.Root>,
+    )
+    // The classes for `aria-invalid` draw it.
+    expect(document.querySelector('[data-slot=slider]')).toHaveAttribute('aria-invalid', 'true')
   })
 })

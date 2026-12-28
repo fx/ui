@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 const switchVariants = cva(
   [
     'peer relative inline-flex shrink-0 cursor-pointer items-center rounded-sm border border-input bg-track p-0.5 transition-colors data-[checked]:border-primary data-[checked]:bg-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+    'aria-invalid:border-field-destructive aria-invalid:data-[checked]:border-field-destructive forced-colors:aria-invalid:border-dashed',
     actionFocus,
   ],
   {

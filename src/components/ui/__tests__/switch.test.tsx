@@ -1,3 +1,4 @@
+import { Field } from '@base-ui/react/field'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
@@ -132,5 +133,15 @@ describe('Switch', () => {
     const ref = createRef<HTMLElement>()
     render(<Switch aria-label="test" ref={ref} />)
     expect(ref.current).toBeInstanceOf(HTMLElement)
+  })
+
+  it('is invalid with the field around it', () => {
+    render(
+      <Field.Root invalid>
+        <Switch aria-label="Water" />
+      </Field.Root>,
+    )
+    // The classes for `aria-invalid` draw it.
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true')
   })
 })
