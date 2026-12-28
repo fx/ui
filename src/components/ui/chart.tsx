@@ -1,5 +1,13 @@
 import * as React from 'react'
-import { Legend, type LegendProps, ResponsiveContainer, Tooltip, type TooltipProps } from 'recharts'
+import type * as recharts from 'recharts'
+import {
+  Legend,
+  type LegendProps,
+  LabelList as RechartsLabelList,
+  ResponsiveContainer,
+  Tooltip,
+  type TooltipProps,
+} from 'recharts'
 import { cn } from '@/lib/utils'
 
 // Chart config type
@@ -34,8 +42,9 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
- * `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot or pie edge whose
- * colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
+ * `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot, track, cursor or
+ * pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets
+ * that of the theme.
  */
 function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps) {
   const id = React.useId()
@@ -58,18 +67,23 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
           '[&_.recharts-polar-angle-axis-tick-value[fill="#808080"]]:fill-muted-foreground',
           '[&_.recharts-polar-radius-axis-tick-value[fill="#ccc"]]:fill-muted-foreground',
           '[&_.recharts-label[fill="#808080"]]:fill-muted-foreground',
+          '[&_.recharts-pie-label-text[fill="#808080"]]:fill-muted-foreground',
           '[&_.recharts-cartesian-axis-line[stroke="#666"]]:stroke-input',
           '[&_.recharts-cartesian-axis-tick-line[stroke="#666"]]:stroke-input',
           '[&_.recharts-polar-radius-axis-line[stroke="#ccc"]]:stroke-input',
+          // Recharts gives these no colour, so that they would not be drawn.
+          '[&_.recharts-polar-angle-axis-line:not([stroke])]:stroke-input',
+          '[&_.recharts-polar-angle-axis-tick-line:not([stroke])]:stroke-input',
           '[&_.recharts-line-dot[fill="#fff"]]:fill-background',
           '[&_.recharts-reference-dot-dot[fill="#fff"]]:fill-background',
           '[&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-border',
-          '[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border',
+          '[&_.recharts-curve.recharts-tooltip-cursor[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-active-dot_.recharts-dot[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-layer]:outline-none',
           '[&_.recharts-polar-grid_[stroke="#ccc"]]:stroke-border',
-          '[&_.recharts-radial-bar-background-sector]:fill-muted',
-          '[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted',
+          '[&_.recharts-radial-bar-background-sector[fill="#eee"]]:fill-muted',
+          '[&_.recharts-bar-background-rectangle[fill="#eee"]]:fill-muted',
+          '[&_.recharts-rectangle.recharts-tooltip-cursor[fill="#ccc"]]:fill-muted',
           '[&_.recharts-reference-line_[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-pie-sector_.recharts-sector[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-sector]:outline-none',
@@ -82,6 +96,32 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
         <ResponsiveContainer initialDimension={UNMEASURED}>{children}</ResponsiveContainer>
       </div>
     </ChartContext.Provider>
+  )
+}
+
+// LabelList
+interface LabelListProps extends recharts.LabelListProps {}
+
+/**
+ * The Recharts `LabelList` with another default: without a `fill` the labels have the text colour of
+ * the theme and an edge in the colour of the page, so that they are readable on a bar and beside it.
+ * The `label` of a series takes the colour of the series instead, so give that one a `fill`.
+ */
+function LabelList({ className, ...props }: LabelListProps) {
+  // Content of the page draws itself, and may use the colour of the series.
+  if (props.fill !== undefined || props.content !== undefined)
+    return <RechartsLabelList className={className} {...props} />
+  return (
+    <RechartsLabelList
+      fill="var(--foreground)"
+      className={cn(
+        'fill-foreground',
+        props.stroke === undefined &&
+          'stroke-background [stroke-width:3px] [stroke-linejoin:round] [paint-order:stroke]',
+        className,
+      )}
+      {...props}
+    />
   )
 }
 
@@ -287,6 +327,7 @@ function ChartLegendContent({
 }
 
 export {
+  LabelList,
   ChartContext,
   ChartContainer,
   ChartTooltip,
@@ -295,6 +336,7 @@ export {
   ChartLegendContent,
 }
 export type {
+  LabelListProps,
   ChartContainerProps,
   ChartTooltipProps,
   ChartTooltipContentProps,

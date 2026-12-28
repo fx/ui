@@ -254,7 +254,7 @@ function ColumnHead<Item>({ field, isSpare, view, onViewChange }: ColumnHeadProp
           type="button"
           onClick={changeSort}
           className={cn(
-            'flex min-h-(--control-md) w-full cursor-pointer items-center gap-1 px-2 transition-colors hover:bg-accent hover:text-accent-foreground',
+            'flex w-full cursor-pointer items-center gap-1 px-2 py-[calc((var(--control-md)-1.125rem)/2)] transition-colors hover:bg-accent hover:text-accent-foreground',
             // Inset, because the table clips what is outside of it.
             insetFocus,
             alignEnd && 'flex-row-reverse',

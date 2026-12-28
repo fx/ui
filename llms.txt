@@ -1802,7 +1802,7 @@ Base UI props: `defaultOpen?: boolean`, `disabled?: boolean`, `onOpenChange?: (o
 
 ### CollapsibleTrigger, CollapsibleTriggerProps
 
-Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`: turn that icon instead, such as with `in-data-panel-open:rotate-180`.
+Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`: turn that icon instead, such as with `in-data-panel-open:rotate-180`. The content goes in the trigger, not in the `render` element: children of that element would replace it and the chevron.
 
 Extends Base UI `Collapsible.Trigger`.
 
@@ -2797,13 +2797,13 @@ Extends Base UI `Tooltip.Popup`.
 
 Re-exported from `recharts`, which documents them.
 
-### Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis
+### Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis
 
 ## Chart
 
 ### ChartContainer, ChartContainerProps
 
-Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot or pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
+Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot, track, cursor or pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
 
 Extends `<div>`, without `ref`.
 
@@ -2821,6 +2821,12 @@ interface ChartConfig {
   }
 }
 ```
+
+### LabelList, LabelListProps
+
+The Recharts `LabelList` with another default: without a `fill` the labels have the text colour of the theme and an edge in the colour of the page, so that they are readable on a bar and beside it. The `label` of a series takes the colour of the series instead, so give that one a `fill`.
+
+Extends `LabelList` of recharts, with the props of `recharts.LabelListProps`.
 
 ### ChartTooltip, ChartTooltipProps
 
