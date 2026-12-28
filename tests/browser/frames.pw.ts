@@ -72,7 +72,7 @@ test('sets short titles into their frames, whatever the padding, surface and dir
 })
 
 test('puts a title inside that cannot stand on its frame', async ({ page }) => {
-  for (const name of ['clear', 'cut', 'scrolled', 'borderless', 'second']) {
+  for (const name of ['clear', 'cut', 'scrolled', 'borderless', 'second', 'ellipsis', 'header']) {
     await expectInside(page.getByTestId(name))
   }
 })
@@ -81,37 +81,41 @@ test('covers the line behind the title with the colour of the panel', async ({
   page,
   browserName,
 }) => {
-  for (const name of ['short', 'tone', 'surface']) {
+  for (const name of ['short', 'tone', 'surface', 'dark']) {
     const title = titleOf(page.getByTestId(name))
     await title.scrollIntoViewIfNeeded()
     await expectOnFrame(page.getByTestId(name))
-    const cover = await title.evaluate((node) => getComputedStyle(node, '::before').backgroundColor)
+    const cover = await title.evaluate((node) => getComputedStyle(node).backgroundColor)
     await expect(page.getByTestId(name)).toHaveCSS('background-color', cover)
     // The pictures of WebKit need an inline style, which the policy of the page refuses.
     if (browserName === 'webkit') continue
     const at = await box(title)
     const row = async (x: number) => {
-      // The line, and the first pixels of the panel below it.
+      // What is above the line, the line itself, and the panel below it.
       const picture = await page.screenshot({
-        clip: { x: Math.round(x), y: Math.round(at.y + at.height / 2), width: 2, height: 8 },
+        clip: { x: Math.round(x), y: Math.round(at.y + at.height / 2) - 4, width: 2, height: 12 },
       })
       return page.evaluate(async (source) => {
         const image = await createImageBitmap(
           new Blob([Uint8Array.from(atob(source), (part) => part.charCodeAt(0))]),
         )
-        const canvas = new OffscreenCanvas(2, 8)
+        const canvas = new OffscreenCanvas(2, 12)
         const context = canvas.getContext('2d')
         context?.drawImage(image, 0, 0)
-        const pixels = context?.getImageData(0, 0, 2, 8).data ?? new Uint8ClampedArray()
+        const pixels = context?.getImageData(0, 0, 2, 12).data ?? new Uint8ClampedArray()
         const pixel = (y: number) => [...pixels.slice(y * 8, y * 8 + 3)].join()
-        return { line: pixel(0), panel: pixel(6) }
+        return { above: pixel(0), line: pixel(4), panel: pixel(10) }
       }, picture.toString('base64'))
     }
     const beside = await row(at.right + 20)
     expect(beside.line, name).not.toBe(beside.panel)
     // Between the end of the text and the line.
     const behind = await row(at.right - 3)
-    expect(behind.line, name).toBe(beside.panel)
+    expect(behind, name).toEqual({
+      above: beside.panel,
+      line: beside.panel,
+      panel: beside.panel,
+    })
   }
 })
 
@@ -140,13 +144,13 @@ test('does not go back and forth at any width', async ({ page }) => {
       const observer = new MutationObserver((records) => {
         for (const { target } of records) seen.push((target as Element).textContent ?? '')
       })
-      observer.observe(document.body, { subtree: true, attributeFilter: ['data-in-flow'] })
+      observer.observe(document.body, { subtree: true, attributeFilter: ['data-on-frame'] })
       for (let frame = 0; frame < 6; frame++) await new Promise(requestAnimationFrame)
       observer.disconnect()
       return seen
     })
     expect(changes, `at ${width}`).toEqual([])
-    const flow = (await titleOf(card).getAttribute('data-in-flow')) !== null
+    const flow = (await titleOf(card).getAttribute('data-on-frame')) === null
     states.add(flow ? 'flow' : 'frame')
     if (flow) await expectInside(card)
     else await expectOnFrame(card)
@@ -320,4 +324,232 @@ for (const theme of ['webtui', 'flat']) {
     expect(outer.bottom - inner.bottom).toBeGreaterThanOrEqual(5)
     expect(inner.y - (await box(error)).bottom).toBeGreaterThanOrEqual(5)
   })
+}
+
+test('follows a sheet that changes its side, and keeps every row reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  const sheet = await openWindow(page, 'Beds')
+  await button(sheet, 'More rows').click()
+  await button(sheet, 'bottom').click()
+  await sheet.evaluate((element) =>
+    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+  )
+  await expectInside(sheet)
+  const last = sheet.getByText('Row 60')
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await button(sheet, 'Fewer rows').click()
+  await expectOnFrame(sheet)
+  await button(sheet, 'right').click()
+  await expectInside(sheet)
+  expect((await box(titleOf(sheet))).y).toBeGreaterThan(5)
+})
+
+test('leaves titles inside and lets windows scroll without measurements', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'ResizeObserver'))
+  await page.reload()
+  await page.setViewportSize({ width: 800, height: 500 })
+  await expectInside(page.getByTestId('short'))
+  const dialog = await openWindow(page, 'Rename')
+  await button(dialog, 'More rows').click()
+  await expectInside(dialog)
+  await dialog.getByText('Row 60').scrollIntoViewIfNeeded()
+  await expect(dialog.getByText('Row 60')).toBeInViewport({ ratio: 1 })
+})
+
+test('has titles on their frames when they first appear', async ({ page }) => {
+  const first = await page.evaluate(async () => {
+    const more = [...document.querySelectorAll('button')].find(
+      ({ textContent }) => textContent === '10 cards',
+    )
+    more?.click()
+    await new Promise(requestAnimationFrame)
+    return document.querySelectorAll('[data-testid=many] [data-on-frame]').length
+  })
+  expect(first).toBe(10)
+})
+
+test('measures again when only the look of the frame changes', async ({ page }) => {
+  const card = page.getByTestId('short')
+  await expectOnFrame(card)
+  await card.evaluate((element) => {
+    element.style.backgroundColor = 'transparent'
+  })
+  await expectInside(card)
+  await card.evaluate((element) => element.style.removeProperty('background-color'))
+  await expectOnFrame(card)
+  await card.evaluate((element) => element.classList.add('bg-transparent'))
+  await expectInside(card)
+})
+
+test('separates each level of nested panels in flat', async ({ page }) => {
+  await setTheme(page, 'flat')
+  const look = (name: string) =>
+    page.getByTestId(name).evaluate((element) => {
+      const { backgroundColor, borderTopColor } = getComputedStyle(element)
+      return { fill: backgroundColor, edge: !/\/ 0\)|, 0\)$/.test(borderTopColor) }
+    })
+  const [first, second, third, fourth] = [
+    await look('first'),
+    await look('level-2'),
+    await look('level-3'),
+    await look('level-4'),
+  ]
+  expect(first.edge).toBe(false)
+  expect(second.edge).toBe(false)
+  expect(second.fill).not.toBe(first.fill)
+  expect(third).toEqual({ fill: second.fill, edge: true })
+  expect(fourth).toEqual(third)
+})
+
+test('lays out the page a fixed number of times for any number of titles', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium counts its layouts.')
+  const session = await page.context().newCDPSession(page)
+  await session.send('Performance.enable')
+  const layouts = async () => {
+    const { metrics } = await session.send('Performance.getMetrics')
+    return metrics.find(({ name }) => name === 'LayoutCount')?.value ?? expect.fail()
+  }
+  const many = page.getByTestId('many')
+  const counts: number[] = []
+  for (const count of [10, 200]) {
+    await button(page, `${count} cards`).click()
+    await measured(page)
+    const before = await layouts()
+    // Puts every title into the flow.
+    await many.evaluate((element) => {
+      element.style.width = '180px'
+    })
+    await measured(page)
+    await expect(many.locator('[data-on-frame]')).toHaveCount(0)
+    await many.evaluate((element) => element.style.removeProperty('width'))
+    await measured(page)
+    await expect(many.locator('[data-on-frame]')).toHaveCount(count)
+    counts.push((await layouts()) - before)
+  }
+  const [few, all] = counts
+  expect(all).toBeLessThanOrEqual((few ?? 0) + 4)
+  expect(all).toBeLessThan(40)
+})
+
+/** What the close button of a popup covers: texts, line by line, and fields. */
+const underClose = async (popup: Locator, close: Locator) =>
+  close.evaluate(
+    (button, root) => {
+      const target = button.getBoundingClientRect()
+      const hits: string[] = []
+      const check = (rects: Iterable<DOMRect>, name: string) => {
+        for (const rect of rects) {
+          const width = Math.min(rect.right, target.right) - Math.max(rect.left, target.left)
+          const height = Math.min(rect.bottom, target.bottom) - Math.max(rect.top, target.top)
+          if (width > 0.5 && height > 0.5) hits.push(name)
+        }
+      }
+      const texts = document.createTreeWalker(root as Element, NodeFilter.SHOW_TEXT)
+      while (texts.nextNode()) {
+        if (button.contains(texts.currentNode)) continue
+        const range = document.createRange()
+        range.selectNodeContents(texts.currentNode)
+        check(range.getClientRects(), texts.currentNode.textContent ?? '')
+      }
+      for (const field of (root as Element).querySelectorAll('input')) {
+        check([field.getBoundingClientRect()], 'field')
+      }
+      return hits
+    },
+    await popup.elementHandle(),
+  )
+
+for (const pointer of ['fine', 'coarse']) {
+  for (const direction of ['ltr', 'rtl']) {
+    test(`keeps text clear of the close button for a ${pointer} pointer in ${direction}`, async ({
+      browser,
+      browserName,
+    }) => {
+      const coarse = pointer === 'coarse'
+      test.skip(coarse && browserName === 'firefox', 'Firefox cannot emulate a coarse pointer.')
+      const context = await browser.newContext({
+        viewport: { width: 360, height: 300 },
+        reducedMotion: 'reduce',
+        ...(coarse && { isMobile: true, hasTouch: true }),
+      })
+      const page = await context.newPage()
+      await page.goto('/frames.html')
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      if (coarse) {
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+      }
+      const size = coarse ? 40 : 24
+      const expectClear = async (popup: Locator, name: string) => {
+        const close = button(popup, 'Close')
+        const [target, outer] = [await box(close), await box(popup)]
+        expect(target.width, name).toBeCloseTo(size, 0)
+        const inset = direction === 'ltr' ? outer.right - target.right : target.x - outer.x
+        expect(inset, name).toBeLessThan(10)
+        expect(outer.bottom - target.bottom, name).toBeGreaterThan(5)
+        expect(await underClose(popup, close), name).toEqual([])
+        // A low window scrolls, and does not squeeze its header.
+        for (const header of await popup.locator('[data-frame-header]').all()) {
+          expect(await header.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0)
+        }
+        return target
+      }
+      for (const theme of ['webtui', 'flat']) {
+        await setTheme(page, theme)
+        for (const name of [
+          'Long dialog',
+          'Short dialog',
+          'Long right sheet',
+          'Long bottom sheet',
+          'Short sheet',
+        ]) {
+          const popup = await openWindow(page, name)
+          await measured(page)
+          await expectClear(popup, `${name} in ${theme}`)
+          await page.keyboard.press('Escape')
+          await expect(popup).toHaveCount(0)
+        }
+        for (const name of ['Long toast', 'Short toast']) {
+          await button(page, name).click()
+          const popup = page.locator('[data-slot=toast]')
+          await expect(popup).toBeVisible()
+          await measured(page)
+          await expectClear(popup, `${name} in ${theme}`)
+          await button(popup, 'Close').click()
+          await expect(popup).toHaveCount(0)
+        }
+      }
+      // The room stays while the button is away.
+      const form = await openWindow(page, 'Long form')
+      const lines = async (popup: Locator) => {
+        const { width, height } = await box(titleOf(popup))
+        return { width, height }
+      }
+      await expectClear(form, 'Long form')
+      const before = await lines(form)
+      await form.locator('button[type=submit]').click()
+      await expect(button(form, 'Close')).toHaveCount(0)
+      expect(await lines(form)).toEqual(before)
+
+      await page.goto('/frames.html')
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      await button(page, 'Long question').click()
+      const question = page.getByRole('alertdialog')
+      await expect(question).toBeVisible()
+      await measured(page)
+      await expectClear(question, 'Long question')
+      const asked = await lines(question)
+      await question.locator('[data-slot=confirm-dialog-confirm]').click()
+      await expect(button(question, 'Close')).toHaveCount(0)
+      expect(await lines(question)).toEqual(asked)
+      await context.close()
+    })
+  }
 }
