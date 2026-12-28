@@ -161,19 +161,33 @@
 
 /*
  * Titles in frames, for the attributes of `framed-title.ts`. A utility of the caller wins over all of it.
- * Webtui sets a title into the top line of its frame when nothing stands before it. It leaves the
- * title in the flow when `data-in-flow` says that it does not fit there.
+ * A title is in the flow, and only webtui sets one with `data-on-frame` into the top line of its frame.
  */
 @layer components {
   :where([data-frame-body]) {
     overflow-y: auto;
   }
-  /* Keeps the title and the text below it clear of the close button in the corner. */
-  :where(
-      :has(> [data-slot$="-close"]) > [data-frame-body] > [data-frame-title],
-      :has(> [data-slot$="-close"]) > [data-frame-body] > [data-frame-header] > *
-    ) {
-    padding-inline-end: 1.75rem;
+  /*
+   * The square that a close button takes in the corner: its size, 0.5rem to the edges and 0.5rem to
+   * the text. The title and the text below it end before it, and what follows them starts below it.
+   */
+  :where([data-closable]) {
+    --close-room: calc(var(--control-xs) + 1rem);
+    > :where([data-frame-body]) {
+      > :where([data-frame-title]),
+      > :where([data-frame-header]) > :where(*) {
+        padding-inline-end: calc(var(--close-room) - 0.75rem);
+      }
+      /* A minimum height would let a low window squeeze these. */
+      > :where([data-frame-title]:not([data-on-frame])),
+      > :where([data-frame-header]) > :where(:last-child:not([data-on-frame])) {
+        padding-bottom: max(0px, calc(var(--close-room) - 2rem - 1lh));
+      }
+      > :where([data-on-frame]),
+      > :where([data-frame-header]) > :where([data-on-frame]:only-child) {
+        --title-room: calc(var(--close-room) - 2rem);
+      }
+    }
   }
   :where([data-slot="card-action"]) {
     grid-row: 1 / span 2;
@@ -184,10 +198,17 @@
     }
   }
 
-  /* Without a line around it, a panel in a panel needs another tone. */
-  :where(:root[data-fx-theme="flat"] :is([data-frame], [data-slot="sheet-content"]) > *) {
+  /*
+   * Without a line around it, a panel in a panel needs another tone. It is `--muted` also where a host
+   * sets `--card`, which has only one tone for all panels. Such a host can set `--muted` too.
+   */
+  :where(:root[data-fx-theme="flat"] [data-frame] > *) {
     --card: var(--muted);
     --card-foreground: var(--foreground);
+  }
+  /* There is no third tone, so a panel inside that one gets a line. `--border` is too faint on `--muted`. */
+  :where(:root[data-fx-theme="flat"] [data-frame] [data-frame] > *) {
+    --frame: color-mix(in oklab, currentColor 25%, transparent);
   }
   :where([data-slot="empty-state"]) {
     border-color: var(--frame);
@@ -199,73 +220,40 @@
   }
 
   :where(:root:not([data-fx-theme="flat"])) {
-    :where(
-        [data-frame],
-        [data-frame] > [data-frame-body],
-        [data-frame] > [data-frame-header]:first-child,
-        [data-frame] > [data-frame-header]:first-child > [data-frame-header]:first-child,
-        [data-frame] > [data-frame-body] > [data-frame-header]:first-child
-      )
-      > :where([data-frame-title]:first-child:not([data-in-flow])) {
-      position: relative;
-      isolation: isolate;
+    :where([data-on-frame]) {
       width: fit-content;
       margin-inline: -0.25rem;
       padding-inline: 0.25rem;
       /* Up by the padding, the line and half of the text. In all, a single line takes no height. */
       margin-top: calc(-0.75rem - 1px - 0.5lh - var(--title-shift, 0px));
-      margin-bottom: calc(0.75rem + 1px - 0.5lh + var(--title-shift, 0px));
+      margin-bottom: calc(0.75rem + 1px - 0.5lh + var(--title-shift, 0px) + var(--title-room, 0px));
+      /* Covers the line, and what is around the panel: only the colour of the panel suits the text. */
       background-color: inherit;
-      background-clip: text;
-      /* Covers the line from below, so that the upper half of the text is on what is around a panel. */
-      &::before {
-        content: "";
-        position: absolute;
-        inset: var(--title-cover) 0 0;
-        z-index: -1;
-        background-color: inherit;
-      }
     }
-    :where([data-frame-header]:has([data-frame-title]:first-child:not([data-in-flow]))) {
+    :where([data-frame-header], [data-frame-body]):where(:has([data-on-frame])) {
       background-color: inherit;
     }
     /* On the frame, the title is not beside the actions. */
-    :where([data-frame-header]) > :where([data-frame-header], [data-frame-title]) {
+    :where([data-frame-header]) > :where([data-on-frame], :has(> [data-on-frame])) {
       align-self: flex-start;
     }
-    :where([data-frame-header]) > :where([data-in-flow]) {
-      align-self: auto;
-    }
-    :where([data-frame]) {
-      --title-cover: 50%;
-    }
-    /* Around a window there can be anything, also another text. */
-    :where([data-frame-body]) {
-      --title-cover: 0;
-      background-color: inherit;
-    }
     /* Nothing scrolls while the title is on the frame. */
-    :where(
-        [data-frame]
-          > [data-frame-body]:has(
-            > [data-frame-title]:first-child:not([data-in-flow]),
-            > [data-frame-header]:first-child > [data-frame-title]:first-child:not([data-in-flow])
-          )
-      ) {
+    :where([data-frame-body]:has(> [data-on-frame], > [data-frame-header] > [data-on-frame])) {
       overflow: visible;
     }
     /* Room for a title that is above its frame, inside another frame. */
-    :where([data-frame] * + [data-frame]:has([data-frame-title]:first-child:not([data-in-flow]))) {
+    :where([data-frame] * + [data-frame]:has([data-on-frame])) {
       margin-top: 0.375rem;
     }
     /* The gap after a title without a text below it, less the room that the title does not take. */
     :where(
-        :is([data-frame], [data-frame-body])
-          > [data-frame-header]:not(.border-b):has(
-            [data-frame-title]:first-child:not([data-in-flow])
-          ):not(:has(:not([data-frame-header], [data-frame-title], [data-frame-title] *))),
-        [data-frame] > [data-frame-title]:first-child:not([data-in-flow]),
-        [data-frame] > [data-frame-body] > [data-frame-title]:first-child:not([data-in-flow])
+        :is([data-frame], :not([data-closable]) > [data-frame-body])
+          > :is(
+            [data-on-frame],
+            [data-frame-header]:not(.border-b):has([data-on-frame]):not(
+                :has(:not([data-frame-header], [data-on-frame], [data-on-frame] *))
+              )
+          )
       )
       + * {
       margin-top: -0.5rem;

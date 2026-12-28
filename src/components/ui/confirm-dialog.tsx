@@ -3,9 +3,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
-import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from './button'
-import { OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
+import { closable, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 const confirmDialogVariants = cva(
   [
@@ -93,6 +92,8 @@ function ConfirmDialog({
           {...props}
           data-slot="confirm-dialog"
           {...frame}
+          // Also while the button is gone, because it comes back when nothing is pending.
+          {...(showCloseButton && closable)}
           aria-describedby={describedBy}
           initialFocus={region.initialFocus}
           className={mergeClassName(className, confirmDialogVariants({ size }))}
@@ -106,8 +107,7 @@ function ConfirmDialog({
             <div
               data-slot="confirm-dialog-header"
               {...frameHeader}
-              // The close button comes back when nothing is pending, so its room stays.
-              className={cn('flex min-w-0 flex-col gap-1', showCloseButton && pending && 'pr-7')}
+              className="flex min-w-0 flex-col gap-1"
             >
               <ConfirmDialogTitle>{title}</ConfirmDialogTitle>
               {description != null && (

@@ -110,7 +110,10 @@ function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegi
   )
 }
 
-/** Icon button in the top right corner of the popup. Opaque, because content scrolls beneath it. */
+/** For a popup with a close button in its corner: `globals.css` keeps the content clear of it. */
+const closable = { 'data-closable': '' }
+
+/** Icon button in the top corner of the popup, at the end of the line. Opaque, because content scrolls beneath it. */
 function OverlayCloseButton(props: { 'data-slot': string }) {
   return (
     <BaseDialog.Close
@@ -127,6 +130,7 @@ function OverlayCloseButton(props: { 'data-slot': string }) {
 }
 
 export {
+  closable,
   inheritedLayout,
   OverlayCloseButton,
   popupArrow,

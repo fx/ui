@@ -4,7 +4,13 @@ import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
-import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
+import {
+  closable,
+  inheritedLayout,
+  OverlayCloseButton,
+  ScrollRegion,
+  useScrollRegion,
+} from './overlay'
 
 // Sheet Root
 /**
@@ -89,8 +95,8 @@ function SheetContent({
       />
       <BaseDialog.Popup
         data-slot="sheet-content"
-        // Only this side has a frame above its title.
-        {...(side === 'bottom' && frame)}
+        {...frame}
+        {...(showCloseButton && closable)}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,

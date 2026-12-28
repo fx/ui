@@ -115,7 +115,14 @@ export const Surfaces: Story = {
             <CardContent>Without a header</CardContent>
           </Card>
           <Card>
-            <CardContent>Without a title</CardContent>
+            <CardContent>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Moss</CardTitle>
+                </CardHeader>
+                <CardContent>Three levels deep</CardContent>
+              </Card>
+            </CardContent>
           </Card>
         </CardContent>
       </Card>

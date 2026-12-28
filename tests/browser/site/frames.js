@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -29,20 +30,22 @@ import {
   TableBody,
   TableCell,
   TableRow,
+  Toaster,
+  toast,
 } from '@fx/ui'
 import { createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const long = 'Every plant that has to come into the greenhouse before the first frost of the year'
 
-function TestCard({ title, name, action, children, header, ...props }) {
+function TestCard({ title, name, action, children, header, titleClass, ...props }) {
   return h(
     Card,
     { 'data-testid': name, ...props },
     h(
       CardHeader,
       header,
-      h(CardTitle, null, title),
+      h(CardTitle, { className: titleClass }, title),
       action && h(CardAction, null, h(Button, { size: 'xs' }, action)),
     ),
     h(CardContent, null, children ?? 'Water it twice a week.'),
@@ -66,6 +69,114 @@ function Rows() {
     h(Button, { key: 'more', onClick: () => setCount(60) }, 'More rows'),
     h(Button, { key: 'fewer', onClick: () => setCount(1) }, 'Fewer rows'),
     ...Array.from({ length: count }, (_, index) => h('p', { key: index }, `Row ${index + 1}`)),
+  ]
+}
+
+/** Changes its side while it is open. */
+function Moving() {
+  const [side, setSide] = useState('right')
+  return h(
+    Sheet,
+    null,
+    h(SheetTrigger, { render: h(Button) }, 'Beds'),
+    h(
+      SheetContent,
+      { side },
+      h(SheetTitle, null, 'Beds'),
+      ...['right', 'bottom'].map((next) =>
+        h(Button, { key: next, onClick: () => setSide(next) }, next),
+      ),
+      h(Rows),
+    ),
+  )
+}
+
+/** Windows with text up to the close button, also while it is away. */
+function Closable() {
+  const [asking, setAsking] = useState(false)
+  const [pending, setPending] = useState(false)
+  return [
+    h(
+      Dialog,
+      { key: 'dialog' },
+      h(DialogTrigger, { render: h(Button) }, 'Long dialog'),
+      h(
+        DialogContent,
+        null,
+        h(DialogHeader, null, h(DialogTitle, null, long), h(DialogDescription, null, long)),
+        h(Input, { 'aria-label': 'Name' }),
+      ),
+    ),
+    h(
+      Dialog,
+      { key: 'short' },
+      h(DialogTrigger, { render: h(Button) }, 'Short dialog'),
+      h(
+        DialogContent,
+        null,
+        h(DialogHeader, null, h(DialogTitle, null, 'Name')),
+        h(Input, { 'aria-label': 'Name' }),
+      ),
+    ),
+    ...['right', 'bottom'].map((side) =>
+      h(
+        Sheet,
+        { key: side },
+        h(SheetTrigger, { render: h(Button) }, `Long ${side} sheet`),
+        h(SheetContent, { side }, h(SheetTitle, null, long), h('p', null, long)),
+      ),
+    ),
+    h(
+      Sheet,
+      { key: 'sheet' },
+      h(SheetTrigger, { render: h(Button) }, 'Short sheet'),
+      h(SheetContent, { side: 'bottom' }, h(SheetTitle, null, 'Name'), h('p', null, long)),
+    ),
+    h(Button, { key: 'ask', onClick: () => setAsking(true) }, 'Long question'),
+    h(ConfirmDialog, {
+      key: 'confirmation',
+      open: asking,
+      onOpenChange: setAsking,
+      onConfirm: () => setPending(true),
+      showCloseButton: true,
+      pending,
+      title: long,
+      description: long,
+    }),
+    h(FormDialog, {
+      key: 'form',
+      title: long,
+      description: long,
+      trigger: h(Button, null, 'Long form'),
+      fields: [{ name: 'name', label: 'Name' }],
+      onSubmit: () => new Promise(() => {}),
+    }),
+    h(
+      Button,
+      { key: 'toast', onClick: () => toast({ title: long, description: long, timeout: 0 }) },
+      'Long toast',
+    ),
+    h(
+      Button,
+      { key: 'brief', onClick: () => toast({ title: 'Saved', timeout: 0 }) },
+      'Short toast',
+    ),
+  ]
+}
+
+function Many() {
+  const [count, setCount] = useState(0)
+  return [
+    ...[10, 200].map((next) =>
+      h(Button, { key: next, onClick: () => setCount(next) }, `${next} cards`),
+    ),
+    h(
+      'div',
+      { key: 'cards', 'data-testid': 'many' },
+      Array.from({ length: count }, (_, index) =>
+        h(TestCard, { key: index, title: 'A title for some of the width', action: 'Move' }),
+      ),
+    ),
   ]
 }
 
@@ -96,6 +207,8 @@ function Windows() {
       h(SheetTrigger, { render: h(Button) }, 'Care'),
       h(SheetContent, { side: 'bottom' }, h(SheetTitle, null, 'Care'), h('p', null, 'Water it.')),
     ),
+    h(Moving),
+    h(Closable),
     h(FormDialog, {
       title: 'New plant',
       trigger: h(Button, null, 'New plant'),
@@ -142,10 +255,26 @@ function Garden() {
     h(TestCard, { name: 'bare', title: 'Fern', className: 'py-0', header: { className: 'p-4' } }),
     h(TestCard, { name: 'tone', title: 'Fern', className: 'bg-muted' }),
     h('div', { dir: 'rtl' }, h(TestCard, { name: 'rtl', title: 'Fern' })),
+    h(TestCard, { name: 'dark', title: 'Fern', style: { colorScheme: 'dark' } }),
+    h(
+      TestCard,
+      { name: 'first', title: 'First' },
+      h(
+        TestCard,
+        { name: 'level-2', title: 'Second' },
+        h(
+          TestCard,
+          { name: 'level-3', title: 'Third' },
+          h(TestCard, { name: 'level-4', title: '4' }),
+        ),
+      ),
+    ),
     // The title cannot cover the line, or something cuts it off.
     h(TestCard, { name: 'clear', title: 'Fern', className: 'bg-transparent' }),
     h(TestCard, { name: 'cut', title: 'Fern', className: 'overflow-hidden' }),
     h('div', { className: 'overflow-auto' }, h(TestCard, { name: 'scrolled', title: 'Fern' })),
+    h(TestCard, { name: 'ellipsis', title: long.repeat(3), titleClass: 'truncate' }),
+    h(TestCard, { name: 'header', title: 'Fern', header: { className: 'overflow-hidden' } }),
     h(TestCard, { name: 'borderless', title: 'Fern', className: 'border-0' }),
     h(
       Card,
@@ -154,6 +283,8 @@ function Garden() {
       h(CardHeader, null, h(CardTitle, null, 'Fern')),
       h(CardDescription, null, 'After the picture'),
     ),
+    h(Many),
+    h(Toaster),
   )
 }
 
