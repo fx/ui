@@ -71,6 +71,22 @@ describe('globals.css', () => {
     expect(css).toContain('var(--destructive) 90%')
   })
 
+  it('outlines a highlighted option in flat, and only there', async () => {
+    const compiler = await compile('@import "./src/styles/globals.css";', {
+      base: join(here, '../../..'),
+      onDependency() {},
+    })
+    const css = compiler.build(['bar-highlight', 'bar-selected'])
+    expect(css.match(/outline: .+ solid .+;/g)).toEqual(['outline: 1px solid var(--ring);'])
+    const outline = css.indexOf('outline: 1px solid')
+    expect(css.lastIndexOf('.bar-highlight {', outline)).toBeGreaterThan(
+      css.lastIndexOf('.bar-selected {', outline),
+    )
+    const block = ruleBlock(css, ':where(:root[data-fx-theme="flat"]) &')
+    expect(block).toContain('outline: 1px solid var(--ring);')
+    expect(block).toContain('outline-offset: -1px;')
+  })
+
   it('derives every Prose colour from the text colour around it', () => {
     const block = ruleBlock(globalsCss, '[data-slot="prose"]')
     const colors = [...block.matchAll(/--tw-prose-([\w-]+): (.+);/g)].map((match) => match.slice(1))
