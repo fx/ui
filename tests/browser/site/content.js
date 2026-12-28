@@ -4,7 +4,10 @@ import {
   AlertDescription,
   AlertTitle,
   Badge,
+  Board,
   Button,
+  Card,
+  CardContent,
   Checkbox,
   ClampedContent,
   Collapsible,
@@ -286,6 +289,37 @@ const more = [
   ),
 ]
 
+const board = (id, last, props) =>
+  h(Board, {
+    id,
+    label: id,
+    items: [
+      { id: 1, name: 'Fern', bed: 'north' },
+      { id: 2, name: 'Moss', bed: 'north' },
+      { id: 3, name: 'Basil', bed: 'south' },
+    ],
+    fields: [
+      { id: 'name', label: 'Name' },
+      {
+        id: 'bed',
+        label: 'Bed',
+        options: [
+          { value: 'north', label: 'North' },
+          { value: 'south', label: 'South' },
+          { value: 'shed', label: last },
+        ],
+      },
+    ],
+    laneField: 'bed',
+    ...props,
+  })
+const wide = 'Behind the shed, between the compost and the rain barrel'
+const boards = [
+  board('lanes', wide, { fixedOrder: true, onMove: async () => {} }),
+  h(Card, { key: 'card' }, h(CardContent, null, board('nested-lanes', 'Shed'))),
+  board('pending-lanes', 'Shed', { items: [], loading: true }),
+]
+
 const triggers = h(
   'div',
   { id: 'triggers' },
@@ -322,6 +356,7 @@ const page = h(
   same,
   statuses,
   ...more.map((chart) => h('div', { key: chart.props.id }, chart)),
+  ...boards.map((content, index) => h('div', { key: `board-${index}` }, content)),
   triggers,
   comment,
   h(CommandBlock, { id: 'command', label: 'Quick Start', commands: ['make all'] }),

@@ -82,7 +82,8 @@ off, if a clamp hides lines of it, and if the panel has no opaque fill or the he
 has a colour of its own. A sheet has its title on the frame only at
 the bottom of the screen. Descriptions, icons, actions and accessible names remain
 intact. In flat, a panel in a panel has another tone, and one inside that a quiet
-edge, as there is no third tone.
+edge, as there is no third tone. A lane of a board keeps its own tone there, on which its
+cards show. In webtui, its count is on the frame together with its title.
 
 Webtui inverse bars MUST use a dedicated fill and foreground pair. Where the
 foreground can be derived, a host's `--tx-cursor` supplies the bar and the more

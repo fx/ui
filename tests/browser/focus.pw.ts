@@ -87,6 +87,7 @@ const controls: Control[] = [
     page.getByRole('table', { name: 'cut plants' }).getByRole('link'),
   ),
   tabStop('link of a board', (page) => slot(page, 'board').getByRole('link')),
+  tabStop('lanes of a board', (page) => page.getByRole('group', { name: 'still plants' }), true),
   tabStop('link of a tree', (page) => slot(page, 'resource-tree').getByRole('link')),
   tabStop('badge', (page) => page.getByRole('link', { name: 'Badge' })),
   tabStop('toggle', (page) => button(page, 'Toggle')),
@@ -243,7 +244,7 @@ const indicators = (element: Locator) =>
 for (const control of controls) {
   test(`shows the focus in forced colours: ${control.name}`, async ({ page, browserName }) => {
     // Tall enough for all of the page, but not for the content of the popups.
-    await page.setViewportSize({ width: 1000, height: 1800 })
+    await page.setViewportSize({ width: 1000, height: 2000 })
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await page.goto('/focus.html')
     await control.reach(page)
@@ -283,6 +284,7 @@ const outlined: Record<string, 'edge' | 'around'> = {
   'link of a list': 'around',
   'cut link of a list': 'around',
   'link of a board': 'around',
+  'lanes of a board': 'around',
   'link of a tree': 'around',
   'expander of a thread': 'around',
   'text block': 'around',
@@ -311,7 +313,7 @@ for (const theme of themeNames) {
         page,
         browserName,
       }) => {
-        await page.setViewportSize({ width: 1000, height: 1800 })
+        await page.setViewportSize({ width: 1000, height: 2000 })
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/focus.html')
         await page.evaluate(
