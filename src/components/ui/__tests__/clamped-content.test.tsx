@@ -91,7 +91,9 @@ describe('ClampedContent', () => {
     expect(viewport?.className).toContain('motion-reduce:transition-none')
     const fade = root.querySelector<HTMLElement>('[data-slot=clamped-content-fade]')
     expect(fade).toHaveAttribute('aria-hidden', 'true')
-    expect(fade?.style.backgroundImage).toContain('var(--card)')
+    expect(fade?.style.backgroundColor).toBe('var(--card)')
+    expect(fade?.style.backgroundImage).toBe('')
+    expect(fade).toHaveClass('border-t', 'border-dashed')
   })
 
   it('honours a custom threshold, max height and fade colour', () => {
@@ -102,8 +104,8 @@ describe('ClampedContent', () => {
       root.querySelector<HTMLElement>('[data-slot=clamped-content-viewport]')?.style.maxHeight,
     ).toBe('12rem')
     expect(
-      root.querySelector<HTMLElement>('[data-slot=clamped-content-fade]')?.style.backgroundImage,
-    ).toContain('red')
+      root.querySelector<HTMLElement>('[data-slot=clamped-content-fade]')?.style.backgroundColor,
+    ).toBe('red')
   })
 
   it('wires the toggle to the content with aria attributes', async () => {
