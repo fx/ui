@@ -8,8 +8,7 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'own-surface border-frame [--alert-secondary:initial] bg-card text-card-foreground',
+        default: 'border-frame bg-card text-card-foreground',
         destructive:
           'border-frame bg-destructive-surface text-destructive [--alert-secondary:currentColor]',
         success: 'border-frame bg-success-surface text-success [--alert-secondary:currentColor]',

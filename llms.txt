@@ -3352,7 +3352,6 @@ The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the
 - `bar-highlight` The bar behind a highlighted option of a list.
 - `bar-selected` The bar behind what is selected: the current page, an active tab, a pressed toggle, a row.
 - `bar` What `bar-highlight` and `bar-selected` share; use those.
-- `own-surface` For what paints a surface of its own, such as `bg-card`: inside a bar, what is on it takes its colours from outside the bar again.
 - `mark-start` The mark of what is selected or current, at its start edge.
 - `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
 - `dimmed` What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity.

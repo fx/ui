@@ -19,7 +19,6 @@ import { Fragment, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const icon = h('svg', { viewBox: '0 0 1 1' })
-const statuses = ['success', 'warning', 'info', 'destructive']
 const sizes = ['xs', 'sm', 'default', 'lg']
 
 function Sizes() {
@@ -61,8 +60,7 @@ function Bar() {
       h(Button, { key: variant, variant }, variant),
     ),
     h(TextLink, { href: '#fern' }, 'Fern'),
-    h(Notice, { id: 'alert-on-bar' }),
-    h('div', { id: 'section', className: 'dark' }, h(Notice, { id: 'alert-in-section' })),
+    h(Toggle, { defaultPressed: true }, 'Nested'),
   )
 }
 
@@ -71,18 +69,7 @@ function Notice({ description, ...props }) {
     Alert,
     { role: 'note', ...props },
     h(AlertTitle, null, 'Title'),
-    h(
-      AlertDescription,
-      description,
-      h('p', null, 'Description'),
-      h(TextLink, { href: '#frost' }, 'Frost'),
-      h(Button, { variant: 'link' }, 'Cover'),
-      h(Button, { variant: 'ghost' }, 'Later'),
-      h(Button, { variant: 'outline' }, 'Never'),
-      h(Button, null, 'Now'),
-      statuses.map((variant) => h(Badge, { key: variant, variant }, variant)),
-      h(Badge, { variant: 'outline' }, 'North bed'),
-    ),
+    h(AlertDescription, description, 'Description'),
   )
 }
 
@@ -140,6 +127,27 @@ function Validity() {
   )
 }
 
+/** Buttons of each kind on the bars, valid and invalid. */
+const onBars = (bar) =>
+  h(
+    'div',
+    { key: bar, 'data-bar': bar, className: `flex gap-4 p-6 ${bar}` },
+    ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'].flatMap((variant) =>
+      [undefined, true].map((invalid) =>
+        h(
+          Button,
+          {
+            key: `${variant}${invalid}`,
+            variant,
+            'aria-invalid': invalid,
+            'data-variant': variant,
+          },
+          variant,
+        ),
+      ),
+    ),
+  )
+
 function Badges() {
   const both = h(Fragment, null, icon, 'Watered')
   return h(
@@ -196,6 +204,7 @@ function Page() {
     h(Types),
     h(Validity),
     h(Badges),
+    ['bar-highlight', 'bar-selected'].map(onBars),
     h(Notice, { id: 'plain-alert' }),
     h(Notice, { variant: 'warning', id: 'alert' }),
     h(Notice, { variant: 'warning', id: 'own-colour', description: { className: 'text-info' } }),
