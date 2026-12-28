@@ -209,11 +209,15 @@ function DropdownMenuSeparator({
 // DropdownMenuShortcut
 /** Goes last in an item, to show its keys. It does not listen for them. */
 function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
+  const { children } = props
+  const short = typeof children === 'string' && children.length <= 8
   return (
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        'ms-auto shrink-0 text-ui-sm whitespace-nowrap text-muted-foreground',
+        'ms-auto text-end text-ui-sm text-muted-foreground',
+        // Several keys wrap between two of them before the label has to.
+        short ? 'shrink-0 whitespace-nowrap' : 'shrink-[9999] wrap-break-word',
         className,
       )}
       {...props}

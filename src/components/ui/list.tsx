@@ -11,10 +11,11 @@ export const joinedTrigger =
   'data-joined:border-ring data-[joined=bottom]:rounded-b-none data-[joined=top]:rounded-t-none'
 
 /**
- * For the positioner: the list is at least as wide as its trigger. The popup fills it, unless the
+ * For the positioner: the list is at least as wide as its trigger, if the screen is. The popup fills it, unless the
  * caller sets a width. `useJoinedList` sets `--list-width`, which follows `--anchor-width`.
  */
-export const listPositioner = 'min-w-(--list-width,var(--anchor-width))'
+export const listPositioner =
+  'min-w-[min(var(--available-width),var(--list-width,var(--anchor-width)))]'
 
 /**
  * For the popup. A long label makes the list wider than its trigger, up to 24rem, before it wraps:
@@ -118,6 +119,9 @@ function joinedSide(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLEl
   return Math.abs(shift) <= 1 && gap <= 0 && gap >= -2 ? side : undefined
 }
 
+/** A joined list lies on the edge of the trigger, so that there is one line between them. */
+const offsetFor = (joining: boolean) => (joining ? -1 : 4)
+
 interface JoinedListOptions {
   /** False for a placement that the caller chose. */
   joined?: boolean
@@ -134,6 +138,7 @@ interface JoinedListOptions {
  */
 export function useJoinedList({ joined = true, icon = false }: JoinedListOptions = {}) {
   const positionerRef = React.useRef<HTMLElement>(null)
+  const [knownOffset, setKnownOffset] = React.useState<number>()
 
   const joins = React.useCallback(
     (positioner: HTMLElement | null) => {
@@ -196,7 +201,10 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
         }
         // A closing list keeps its look while it fades.
         if (!trigger || !popup) return
-        const side = joins(positioner) ? joinedSide(positioner, popup, trigger) : undefined
+        const joining = joins(positioner)
+        // Base UI computes the place again when the number changes.
+        setKnownOffset(offsetFor(joining))
+        const side = joining ? joinedSide(positioner, popup, trigger) : undefined
         for (const part of [trigger, popup]) {
           if (side) part.dataset.joined = side
           else delete part.dataset.joined
@@ -223,8 +231,8 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
     [joins],
   )
 
-  /** A joined list lies on the edge of the trigger, so that there is one line between them. */
-  const sideOffset = () => (joins(positionerRef.current) ? -1 : 4)
+  // The first place of an opening list comes before there is a number.
+  const sideOffset = knownOffset ?? (() => offsetFor(joins(positionerRef.current)))
 
   return { ref, sideOffset }
 }

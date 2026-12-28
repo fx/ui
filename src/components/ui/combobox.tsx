@@ -168,7 +168,10 @@ interface ComboboxInputProps
     React.ComponentPropsWithRef<typeof BaseCombobox.Input>,
     'children' | 'className' | 'ref'
   > {
-  /** Goes to the box around the input. The popup of the default variant is as wide as the box. */
+  /**
+   * Goes to the box around the input. The popup is at least as wide as the box and wider for long
+   * options, as far as the screen allows.
+   */
   className?: string
   /** Drawn in the box before the input: `ComboboxChips`, for example. */
   children?: React.ReactNode

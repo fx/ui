@@ -37,10 +37,22 @@ async function visit(page: Page, { kind, ...rest }: Address, theme = 'webtui', m
   )
 }
 
+/** Waits until every open popup is in its place, and nothing scales or fades. */
+const settled = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      !document.querySelector('[data-starting-style], [data-ending-style]') &&
+      document.getAnimations().every(({ playState }) => playState !== 'running') &&
+      [...document.querySelectorAll<HTMLElement>('[data-open][data-side]')].every(
+        (part) => part.style.opacity !== '0',
+      ),
+  )
+
 async function open(page: Page, address: Address, theme?: string, mode?: string) {
   await visit(page, address, theme, mode)
   await trigger(page).click()
   await expect(popup(page)).toBeVisible()
+  await settled(page)
 }
 
 interface Part {
@@ -58,7 +70,8 @@ interface Part {
 }
 
 /** The box that the list belongs to, and the list, at the same moment. */
-function measure(page: Page): Promise<{ box: Part; list: Part }> {
+async function measure(page: Page): Promise<{ box: Part; list: Part }> {
+  await settled(page)
   return page.evaluate(() => {
     const read = (element: Element | null | undefined) => {
       if (!(element instanceof HTMLElement)) throw new Error('Not on the page')
@@ -239,6 +252,7 @@ for (const theme of themeNames) {
     const flat = theme === 'flat' ? '4px' : '0px'
     for (const corner of ['top-left', 'top-right', 'bottom-right', 'bottom-left'])
       await expect(submenu).toHaveCSS(`border-${corner}-radius`, flat)
+    await settled(page)
     const [menu, sub] = [await popup(page).boundingBox(), await submenu.boundingBox()]
     if (!menu || !sub) throw new Error('Not visible')
     // One line between the two.
@@ -586,6 +600,70 @@ for (const kind of ['menu', 'select', 'combobox', 'dropdown'])
     }
   })
 
+for (const kind of ['menu', 'select', 'combobox', 'dropdown']) {
+  test(`keeps the list of a trigger wider than the screen on the screen: ${kind}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 300, height: 600 })
+    for (const [left, dir] of [
+      [0, undefined],
+      [-10, undefined],
+      [-10, 'rtl'],
+    ] as const)
+      for (const items of ['short', 'long'] as const) {
+        await open(page, { kind, items, left, width: 310, ...(dir && { dir }) })
+        await expect(async () => {
+          const { list } = await measure(page)
+          expect(list.left).toBeCloseTo(5, 0)
+          expect(list.right).toBeCloseTo(295, 0)
+        }).toPass({ timeout: 3000 })
+      }
+  })
+
+  test(`moves a list that the page makes narrower while it is open: ${kind}`, async ({ page }) => {
+    await open(page, { kind }, 'flat')
+    await expectJoined(page, 'bottom')
+    await popup(page).evaluate((node) => node.classList.add('narrow'))
+    await expect(async () => {
+      const { box, list } = await expectApart(page, 'flat')
+      expect(list.top - box.bottom).toBeCloseTo(4, 0)
+    }).toPass({ timeout: 3000 })
+    await popup(page).evaluate((node) => node.classList.remove('narrow'))
+    await expectJoined(page, 'bottom')
+  })
+}
+
+test('wraps the keys of an item that do not fit beside its label', async ({ page }) => {
+  const lines = (text: string) =>
+    page.getByRole('menuitem', { name: text }).evaluate((item) => {
+      const label = [...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)
+      const range = document.createRange()
+      if (label) range.selectNode(label)
+      return new Set([...range.getClientRects()].map((line) => line.top)).size
+    })
+  const keys = page.locator('[data-slot=dropdown-menu-shortcut]')
+  // With room, one line each, in a list as narrow as that allows.
+  for (const [width, wraps] of [
+    [60, false],
+    [128, true],
+  ] as const) {
+    await open(page, {
+      kind: 'menu with several keys',
+      width,
+      ...(wraps && { class: 'narrow' }),
+    })
+    const cut = await popup(page).evaluate((list) =>
+      [list, ...list.querySelectorAll('[role=menuitem]')].map(
+        (node) => node.scrollWidth - node.clientWidth,
+      ),
+    )
+    expect(cut).toEqual([0, 0, 0])
+    expect((await height(keys.first())) > 18).toBe(wraps)
+    expect(await height(keys.last())).toBeLessThanOrEqual(18)
+    expect([await lines('Save'), await lines('Cut')]).toEqual([1, 1])
+  }
+})
+
 test('points and opens a submenu to the same side without a direction from the page', async ({
   page,
 }) => {
@@ -595,6 +673,7 @@ test('points and opens a submenu to the same side without a direction from the p
   await page.keyboard.press('ArrowRight')
   const submenu = page.locator('[data-slot=dropdown-menu-sub-content]')
   await expect(submenu).toHaveAttribute('data-side', 'inline-end')
+  await settled(page)
   const [menu, sub] = [await popup(page).boundingBox(), await submenu.boundingBox()]
   expect(sub?.x).toBeGreaterThan(menu?.x ?? 0)
   await expect(page.locator('[data-slot=dropdown-menu-sub-trigger] svg')).toHaveCSS(
