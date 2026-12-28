@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { closable } from '@/components/ui/overlay'
 import { cn } from '@/lib/utils'
 import {
   type FormDefaultValues,
@@ -203,11 +204,12 @@ function FormDialog<const Fields extends readonly FormField[]>({
           '[&>[data-slot=dialog-body]:has([data-slot=form-dialog-field-error-row]_[data-slot=form-dialog-field-error])]:scroll-pb-[min(8rem,calc(100%-2.75rem))]',
         )}
         showCloseButton={!pending}
+        // The button comes back when nothing is pending, so its room stays.
+        {...closable}
         // The first field, also when the form is taller than the dialog.
         initialFocus
       >
-        {/* The close button comes back when nothing is pending, so its room stays. */}
-        <DialogHeader data-slot="form-dialog-header" className={cn(pending && 'pr-7')}>
+        <DialogHeader data-slot="form-dialog-header">
           <DialogTitle data-slot="form-dialog-title" className="wrap-anywhere">
             {title}
           </DialogTitle>

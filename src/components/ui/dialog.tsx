@@ -3,7 +3,13 @@ import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
-import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
+import {
+  closable,
+  inheritedLayout,
+  OverlayCloseButton,
+  ScrollRegion,
+  useScrollRegion,
+} from './overlay'
 
 // Dialog Root
 /** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
@@ -64,6 +70,7 @@ function DialogContent({
       <BaseDialog.Popup
         data-slot="dialog-content"
         {...frame}
+        {...(showCloseButton && closable)}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,

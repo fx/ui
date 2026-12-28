@@ -4,6 +4,7 @@ import * as React from 'react'
 import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
+import { closable } from './overlay'
 
 interface ToastOptions {
   /** Identifies the toast. A toast that is open under the same id is replaced in place. */
@@ -132,11 +133,12 @@ function Toasts() {
     <BaseToast.Root
       key={item.id}
       data-slot="toast"
+      {...closable}
       toast={item}
       // A touch cannot both swipe a toast and scroll the stack.
       swipeDirection={scrolls ? [] : ['up', 'down', 'right']}
       className={cn(
-        'pointer-events-auto relative flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-popover-border bg-popover p-3 pr-10 text-ui text-popover-foreground data-[limited]:hidden',
+        'pointer-events-auto relative flex min-h-(--close-room) w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-popover-border bg-popover p-3 pe-(--close-room) text-ui text-popover-foreground data-[limited]:hidden',
         actionFocus,
         'transition-all duration-300 motion-reduce:transition-none data-[ending-style]:opacity-0',
         // Enters from the edge of the screen, and leaves to there or where it was swiped.
@@ -169,7 +171,7 @@ function Toasts() {
         aria-hidden={undefined}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
-          'absolute top-2 right-2 text-muted-foreground',
+          'absolute end-2 top-2 text-muted-foreground',
         )}
       >
         <X className="size-4" />
