@@ -286,6 +286,10 @@ const outlined: Record<string, 'edge' | 'around'> = {
   slider: 'around',
   input: 'edge',
   textarea: 'edge',
+  toast: 'around',
+  'body of the dialog': 'around',
+  'body of the confirm': 'around',
+  'body of the sheet': 'around',
 }
 
 for (const theme of themeNames) {
@@ -306,7 +310,8 @@ for (const theme of themeNames) {
           [theme, mode] as const,
         )
         const element = control.shows(page)
-        const before = await element.boundingBox()
+        // What a button opens is not there yet.
+        const before = (await element.count()) > 0 && (await element.boundingBox())
         await control.reach(page)
         const ring = await page.evaluate(() => {
           const probe = document.createElement('span')
@@ -321,7 +326,7 @@ for (const theme of themeNames) {
           await expect(element).toHaveCSS('border-top-color', ring)
           await expect(element).toHaveCSS('outline-offset', '0px')
         }
-        expect(await element.boundingBox()).toEqual(before)
+        if (before) expect(await element.boundingBox()).toEqual(before)
         // The pictures of WebKit need an inline style, which the policy of the page refuses.
         if (browserName !== 'webkit') await expectDrawn(page, control)
       })

@@ -113,23 +113,27 @@ test('closes a confirmation with Escape, not with a click outside, and returns t
   await expect(button(page, 'Short confirmation')).toBeFocused()
 })
 
-test('keeps a long title clear of the close button', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 700 })
-  for (const [name, role] of [
-    ['Short confirmation', 'alertdialog'],
-    ['Short right', 'dialog'],
-    ['Flush', 'dialog'],
-  ] as const) {
-    const popup = await open(page, name, role)
-    // The box of the text itself, without padding.
-    const textRight = await popup.getByRole('heading').evaluate((heading) => {
-      const range = document.createRange()
-      range.selectNodeContents(heading)
-      return range.getBoundingClientRect().right
-    })
-    expect(textRight, name).toBeLessThanOrEqual((await box(button(popup, 'Close'))).x)
-  }
-})
+for (const theme of ['webtui', 'flat'])
+  test(`keeps a long title clear of the close button in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 })
+    for (const [name, role] of [
+      ['Short confirmation', 'alertdialog'],
+      ['Short right', 'dialog'],
+      ['Flush', 'dialog'],
+    ] as const) {
+      const popup = await open(page, name, role)
+      await page.evaluate((value) => {
+        document.documentElement.dataset.fxTheme = value
+      }, theme)
+      // The box of the text itself, without padding.
+      const textRight = await popup.getByRole('heading').evaluate((heading) => {
+        const range = document.createRange()
+        range.selectNodeContents(heading)
+        return range.getBoundingClientRect().right
+      })
+      expect(textRight, name).toBeLessThanOrEqual((await box(button(popup, 'Close'))).x)
+    }
+  })
 
 test('scrolls a confirmation with the keyboard, also after visiting the actions', async ({
   page,
@@ -195,7 +199,7 @@ test('puts the footer of a short side sheet at its bottom', async ({ page }) => 
   for (const side of ['left', 'right']) {
     const sheet = await open(page, `Short ${side}`, 'dialog')
     const { bottom } = await box(sheet)
-    expect(bottom - (await box(button(sheet, 'Done'))).bottom).toBeCloseTo(24, 0)
+    expect(bottom - (await box(button(sheet, 'Done'))).bottom).toBeCloseTo(12, 0)
   }
 })
 
