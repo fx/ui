@@ -93,7 +93,7 @@ describe('globals.css', () => {
     expect(colors).toHaveLength(18)
     for (const [name, value] of colors)
       expect(value, name).toMatch(
-        /^(currentColor|color-mix\(in oklab, currentColor \d+%, transparent\))$/,
+        /^(currentColor|color-mix\(in oklab, currentColor (\d+%|var\(--prose-muted, 80%\)), transparent\))$/,
       )
   })
 

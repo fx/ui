@@ -112,6 +112,7 @@
   --foreground: var(--muted-foreground);
   --card-foreground: var(--muted-foreground);
   --inset-foreground: var(--muted-foreground);
+  --prose-muted: 100%;
 }
 
 /*
@@ -204,6 +205,13 @@
   }
 }
 
+/* Prose in text that is muted already does not mute any of it again. */
+@layer components {
+  :where([class~="text-muted-foreground"]) {
+    --prose-muted: 100%;
+  }
+}
+
 /*
  * Prose takes every colour from the text around it, so that it fits any surface. The border of a quote
  * is mixed from its muted text, so it needs a higher share to look like the other lines. A code block
@@ -213,15 +221,15 @@
   --prose-frame: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-body: currentColor;
   --tw-prose-headings: currentColor;
-  --tw-prose-lead: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-lead: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-links: currentColor;
   --tw-prose-bold: currentColor;
-  --tw-prose-counters: color-mix(in oklab, currentColor 80%, transparent);
-  --tw-prose-bullets: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-counters: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
+  --tw-prose-bullets: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-hr: color-mix(in oklab, currentColor 25%, transparent);
-  --tw-prose-quotes: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-quotes: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-quote-borders: color-mix(in oklab, currentColor 50%, transparent);
-  --tw-prose-captions: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-captions: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-kbd: currentColor;
   --tw-prose-kbd-shadows: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-code: currentColor;
