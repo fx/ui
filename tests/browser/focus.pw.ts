@@ -207,8 +207,8 @@ async function changedEdges(page: Page, pictures: Buffer[]) {
 async function expectDrawn(page: Page, { shows, inset }: Control) {
   const box = await shows(page).boundingBox()
   if (!box) throw new Error('The control is not visible')
-  const { offset } = await outline(shows(page))
-  const reach = inset ? 0 : 3 + Number.parseInt(offset, 10)
+  const { offset, width } = await outline(shows(page))
+  const reach = inset ? 0 : Number.parseInt(width, 10) + Number.parseInt(offset, 10)
   const x = Math.floor(box.x - reach)
   const y = Math.floor(box.y - reach)
   const clip = {
@@ -279,6 +279,13 @@ test('leaves the outlines of a page alone', async ({ page }) => {
 
 /** The controls that show the focus with an outline in the ring colour, and which kind it is. */
 const outlined: Record<string, 'edge' | 'around'> = {
+  'sort button of a list': 'around',
+  'link of a list': 'around',
+  'cut link of a list': 'around',
+  'link of a board': 'around',
+  'link of a tree': 'around',
+  'expander of a thread': 'around',
+  'text block': 'around',
   badge: 'around',
   toggle: 'around',
   'toggle of a group': 'around',

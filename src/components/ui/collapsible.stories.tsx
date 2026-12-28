@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { ChevronRight } from 'lucide-react'
 import { Button } from './button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 
@@ -10,15 +11,40 @@ const meta: Meta<typeof Collapsible> = {
 export default meta
 type Story = StoryObj<typeof Collapsible>
 
-export const Default: Story = {
-  render: () => (
-    <Collapsible className="w-80">
+export const Default = {
+  render: (args) => (
+    <Collapsible {...args} className="w-80">
       <CollapsibleTrigger render={<Button variant="outline" className="w-full justify-between" />}>
         Toggle content
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-2 rounded-md border p-4">
-        <p className="text-sm">This is the collapsible content.</p>
+      <CollapsibleContent>
+        <p className="p-3">This is the collapsible content.</p>
       </CollapsibleContent>
+    </Collapsible>
+  ),
+} satisfies Story
+
+export const Open: Story = { args: { defaultOpen: true }, render: Default.render }
+
+/** An icon in the trigger takes the place of the chevron, so it has to turn itself. */
+export const OwnIndicator: Story = {
+  render: (args) => (
+    <Collapsible {...args}>
+      <CollapsibleTrigger render={<Button variant="ghost" />}>
+        <ChevronRight className="transition-transform in-data-panel-open:rotate-90 motion-reduce:transition-none" />
+        Toggle content
+      </CollapsibleTrigger>
+      <CollapsibleContent className="ps-3">Content</CollapsibleContent>
+    </Collapsible>
+  ),
+}
+
+/** Without a style of its own, the trigger is plain text with a chevron. */
+export const PlainTrigger: Story = {
+  render: (args) => (
+    <Collapsible {...args}>
+      <CollapsibleTrigger>Toggle content</CollapsibleTrigger>
+      <CollapsibleContent>Content</CollapsibleContent>
     </Collapsible>
   ),
 }

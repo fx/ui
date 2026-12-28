@@ -552,8 +552,33 @@ const kept = (name: string, description: string, use: Partial<ThemeColor>): Them
   return { description, webtui: values(source.webtui), flat: values(source.flat) }
 }
 
+/** A token that keeps the value of a different one in each theme. */
+const setIn = (
+  description: string,
+  sources: Record<ThemeName, string>,
+  use: Partial<ThemeColor>,
+): ThemeToken => {
+  const { webtui, flat } = sources
+  const reason = 'What webtui draws on the ground of a panel, flat gives a tone of its own.'
+  return {
+    description,
+    webtui: kept(webtui, description, { ...use, reason }).webtui,
+    flat: kept(flat, description, { ...use, reason }).flat,
+  }
+}
+
 export const themeTokens: Readonly<Record<string, ThemeToken>> = {
   ...ownTokens,
+  inset: setIn(
+    'Parts set into a page or a panel: code blocks, board lanes, the heads of tables and comments.',
+    { webtui: 'card', flat: 'muted' },
+    {},
+  ),
+  'inset-foreground': setIn(
+    'Text on `inset`.',
+    { webtui: 'card-foreground', flat: 'foreground' },
+    { on: ['inset'] },
+  ),
   'field-muted': kept('muted-foreground', 'Placeholders on `field`.', { on: ['field'] }),
   'field-destructive': kept('destructive', 'The edge of an invalid field.', { edgeOn: ['field'] }),
 }

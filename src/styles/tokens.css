@@ -62,6 +62,8 @@
   --identity-7-foreground: oklch(0.985 0 0);
   --identity-8: oklch(0.52 0.13 345);
   --identity-8-foreground: oklch(0.985 0 0);
+  --inset: var(--card);
+  --inset-foreground: var(--card-foreground);
   --field-muted: var(--muted-foreground);
   --field-destructive: var(--destructive);
   --radius: 0rem;
@@ -139,6 +141,8 @@
   --identity-7-foreground: oklch(0.985 0 0);
   --identity-8: oklch(0.52 0.13 345);
   --identity-8-foreground: oklch(0.985 0 0);
+  --inset: var(--muted);
+  --inset-foreground: var(--foreground);
   --field-muted: var(--muted-foreground);
   --field-destructive: var(--destructive);
   --radius: 0.25rem;
@@ -206,6 +210,8 @@
   --identity-7-foreground: oklch(0.18 0 0);
   --identity-8: oklch(0.78 0.11 345);
   --identity-8-foreground: oklch(0.18 0 0);
+  --inset: var(--card);
+  --inset-foreground: var(--card-foreground);
   --field-muted: var(--muted-foreground);
   --field-destructive: var(--destructive);
 }
@@ -272,6 +278,8 @@
   --identity-7-foreground: oklch(0.18 0 0);
   --identity-8: oklch(0.78 0.11 345);
   --identity-8-foreground: oklch(0.18 0 0);
+  --inset: var(--muted);
+  --inset-foreground: var(--foreground);
   --field-muted: var(--muted-foreground);
   --field-destructive: var(--destructive);
 }
@@ -390,6 +398,8 @@
   --color-identity-7-foreground: var(--identity-7-foreground);
   --color-identity-8: var(--identity-8);
   --color-identity-8-foreground: var(--identity-8-foreground);
+  --color-inset: var(--inset);
+  --color-inset-foreground: var(--inset-foreground);
   --color-field-muted: var(--field-muted);
   --color-field-destructive: var(--field-destructive);
   --radius-sm: calc(var(--radius) * 0.75);

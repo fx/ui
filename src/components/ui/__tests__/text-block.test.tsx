@@ -49,7 +49,7 @@ describe('TextBlock', () => {
     const block = screen.getByTestId('block')
     expect(ref.current).toBe(block)
     expect(block).toHaveAttribute('data-slot', 'text-block')
-    expect(block).toHaveClass('border-0', 'max-h-80', 'bg-card')
+    expect(block).toHaveClass('border-0', 'max-h-80', 'bg-inset')
     expect(block).not.toHaveClass('border')
     expect(block).toHaveStyle({ maxHeight: '20rem' })
   })

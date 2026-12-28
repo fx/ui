@@ -1695,7 +1695,7 @@ Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disable
 
 ### ClampedContent, ClampedContentProps
 
-Clips tall content to a maximum height with a fade and a Show more / Show less toggle. Content that only slightly exceeds the limit is shown in full.
+Clips tall content to a maximum height with a dashed cut and a Show more / Show less toggle. Content that only slightly exceeds the limit is shown in full.
 
 Extends `<div>`.
 
@@ -1706,7 +1706,7 @@ Extends `<div>`.
 - `onExpandedChange?: (expanded: boolean) => void`
 - `moreLabel?: React.ReactNode = 'Show more'`
 - `lessLabel?: React.ReactNode = 'Show less'`
-- `fadeFrom?: string = 'var(--card)'` CSS colour the bottom fade blends into; match the surface behind the content.
+- `fadeFrom?: string = 'var(--card)'` CSS colour of the strip over the cut at the bottom; match the surface behind the content.
 
 ## Collapsible
 
@@ -1720,7 +1720,7 @@ Base UI props: `defaultOpen?: boolean`, `disabled?: boolean`, `onOpenChange?: (o
 
 ### CollapsibleTrigger, CollapsibleTriggerProps
 
-Goes in `Collapsible`: the button that opens and closes it.
+Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron: turn that icon instead, such as with `in-data-panel-open:rotate-180`.
 
 Extends Base UI `Collapsible.Trigger`.
 
@@ -2475,7 +2475,7 @@ Extends `<tfoot>`.
 
 ### TableRow, TableRowProps
 
-Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`.
+Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With `aria-selected` or `data-state="selected"` it is drawn as selected.
 
 Extends `<tr>`.
 
@@ -3355,6 +3355,7 @@ The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the
 - `own-surface` For what paints a surface of its own, such as `bg-card`: inside a bar, what is on it takes its colours from outside the bar again.
 - `mark-start` The mark of what is selected or current, at its start edge.
 - `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
+- `dimmed` What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity.
 - `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.
 
 # Design tokens
@@ -3424,6 +3425,8 @@ Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, 
 - `--identity-7-foreground` Text on `identity-7`.
 - `--identity-8` Pink accent for a person or other identity.
 - `--identity-8-foreground` Text on `identity-8`.
+- `--inset` Parts set into a page or a panel: code blocks, board lanes, the heads of tables and comments.
+- `--inset-foreground` Text on `inset`.
 - `--field-muted` Placeholders on `field`.
 - `--field-destructive` The edge of an invalid field.
 

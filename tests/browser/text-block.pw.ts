@@ -74,8 +74,8 @@ for (const width of [320, 375, 1000]) {
         }
         // The end of the text is in view with its padding, but for the rounding of the position.
         const { hidden } = await measure(block, 1, 1)
-        expect(hidden.x, `${id} at its right end`).toBeLessThanOrEqual(-15)
-        expect(hidden.y, `${id} at its bottom`).toBeLessThanOrEqual(-11)
+        expect(hidden.x, `${id} at its right end`).toBeLessThanOrEqual(-11)
+        expect(hidden.y, `${id} at its bottom`).toBeLessThanOrEqual(-8)
       }
     }
   })

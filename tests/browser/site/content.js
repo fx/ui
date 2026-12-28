@@ -1,0 +1,177 @@
+// Tables, disclosure, prose and charts, to look at in each theme and mode.
+import {
+  Badge,
+  Button,
+  Checkbox,
+  ClampedContent,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  CommandBlock,
+  Comment,
+  CommentAuthor,
+  CommentBody,
+  CommentHeader,
+  CommentMeta,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TextLink,
+  Toggle,
+} from '@fx/ui'
+import {
+  Bar,
+  BarChart,
+  ChartContainer,
+  ChartLegend,
+  ChartTooltip,
+  XAxis,
+  YAxis,
+} from '@fx/ui/charts'
+import { Markdown } from '@fx/ui/markdown'
+import { createElement as h } from 'react'
+import { createRoot } from 'react-dom/client'
+
+const icon = h('svg', { viewBox: '0 0 1 1', className: 'size-4', stroke: 'currentColor' })
+
+const row = (name, props) =>
+  h(
+    TableRow,
+    { id: name, ...props },
+    h(TableCell, null, h(Checkbox, { 'aria-label': `Choose ${name}`, defaultChecked: true })),
+    h(TableCell, null, h(TextLink, { href: '#plant' }, name)),
+    h(TableCell, { className: 'text-muted-foreground' }, 'North bed'),
+    h(TableCell, null, h(Badge, { variant: 'warning' }, 'Dry')),
+    h(TableCell, null, h(Button, { variant: 'ghost', size: 'icon-xs', 'aria-label': name }, icon)),
+  )
+
+const selection = h(
+  Table,
+  { 'aria-label': 'Selection' },
+  h(TableHeader, null, h(TableRow, null, h(TableHead, { colSpan: 5 }, 'Plants'))),
+  h(
+    TableBody,
+    null,
+    row('plain'),
+    row('state', { 'data-state': 'selected' }),
+    row('aria', { 'aria-selected': true }),
+    row('own', { 'data-state': 'selected', className: 'own-row' }),
+  ),
+)
+
+const compact = h(
+  Table,
+  { 'aria-label': 'Compact' },
+  h(
+    TableBody,
+    null,
+    h(
+      TableRow,
+      null,
+      h(
+        TableCell,
+        { className: 'whitespace-normal' },
+        h(
+          Collapsible,
+          null,
+          h(CollapsibleTrigger, { render: h(Button, { variant: 'ghost', size: 'xs' }) }, 'Fern'),
+          h(CollapsibleContent, null, h('p', null, 'Water it every other day. '.repeat(8))),
+        ),
+      ),
+    ),
+    h(TableRow, { id: 'next' }, h(TableCell, null, 'Moss')),
+  ),
+)
+
+const text = `# Fern
+
+Keep it **moist**, see [the list](#list), run \`make rain\`.
+
+- [x] Move it
+- Repot it
+  1. Take a pot
+
+| Month | Water |
+| --- | --: |
+| July | 400 ml |
+
+> It grew from a cutting.
+>
+> - Quoted
+
+\`\`\`
+garden list
+\`\`\`
+
+---
+`
+
+const surfaces = {
+  page: 'bg-background text-foreground',
+  card: 'bg-card text-card-foreground',
+  inset: 'bg-inset text-inset-foreground',
+  popover: 'bg-popover text-popover-foreground',
+}
+
+const chart = h(
+  ChartContainer,
+  {
+    id: 'chart',
+    className: 'h-64 w-96',
+    config: {
+      north: { label: 'North', color: 'var(--chart-1)' },
+      south: { label: 'South', color: 'var(--chart-2)' },
+      east: { label: 'East', color: 'var(--chart-3)' },
+      west: { label: 'West', color: 'var(--chart-4)' },
+      shed: { label: 'Shed', color: 'var(--chart-5)' },
+      own: { label: 'Own', color: 'rgb(200, 0, 100)' },
+    },
+  },
+  h(
+    BarChart,
+    { data: [{ month: 'July', north: 4, south: 5, east: 6, west: 7, shed: 8, own: 9 }] },
+    h(XAxis, { dataKey: 'month' }),
+    h(YAxis),
+    h(ChartTooltip, { defaultIndex: 0 }),
+    h(ChartLegend),
+    ['north', 'south', 'east', 'west', 'shed', 'own'].map((key) =>
+      h(Bar, { key, dataKey: key, fill: `var(--color-${key})`, isAnimationActive: false }),
+    ),
+  ),
+)
+
+const comment = h(
+  Comment,
+  { id: 'comment', accent: 3 },
+  h(CommentHeader, null, h(CommentAuthor, { name: 'Ada' }), h(CommentMeta, null, '2d ago')),
+  h(CommentBody, null, 'The lower leaves turn yellow.'),
+)
+
+const page = h(
+  'main',
+  { className: 'flex flex-col gap-6 p-6' },
+  selection,
+  compact,
+  chart,
+  comment,
+  h(CommandBlock, { id: 'command', label: 'Quick Start', commands: ['make all'] }),
+  h(
+    ClampedContent,
+    { id: 'clamped', maxHeight: '4rem' },
+    h('p', null, 'Water it every other day. '.repeat(60)),
+  ),
+  ...Object.entries(surfaces).map(([id, className]) =>
+    h('section', { key: id, id, className: `p-4 ${className}` }, h(Markdown, { size: 'sm' }, text)),
+  ),
+  // A pressed toggle has the bar of everything that is selected.
+  h(
+    Toggle,
+    { id: 'bar', defaultPressed: true, nativeButton: false, render: h('div'), className: 'p-4' },
+    h(Markdown, { size: 'sm', className: 'w-full' }, text),
+  ),
+)
+
+createRoot(document.getElementById('root')).render(page)

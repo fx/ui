@@ -73,6 +73,8 @@ This page describes the package stylesheet, where the `dark` class selects the d
 | `--identity-7-foreground` | Text on `identity-7`. |
 | `--identity-8` | Pink accent for a person or other identity. |
 | `--identity-8-foreground` | Text on `identity-8`. |
+| `--inset` | Parts set into a page or a panel: code blocks, board lanes, the heads of tables and comments. |
+| `--inset-foreground` | Text on `inset`. |
 | `--field-muted` | Placeholders on `field`. |
 | `--field-destructive` | The edge of an invalid field. |
 
@@ -143,6 +145,8 @@ The values below apply when the host sets no `--tx-*` variable. "Host role" is t
 | `--identity-7-foreground` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | none | Follows `identity-7`, which takes no role. |
 | `--identity-8` | `oklch(0.52 0.13 345)` | `oklch(0.78 0.11 345)` | none | Tells people apart, which no role means. |
 | `--identity-8-foreground` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | none | Follows `identity-8`, which takes no role. |
+| `--inset` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | as `--card` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
+| `--inset-foreground` | `oklch(0.244 0 0)` | `oklch(0.87 0 0)` | as `--card-foreground` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
 | `--field-muted` | `oklch(0.475 0 0)` | `oklch(0.686 0 0)` | as `--muted-foreground` | The value of `muted-foreground`, which an inverse bar replaces by its own text colour. |
 | `--field-destructive` | `oklch(0.462 0.175 26.6)` | `oklch(0.725 0.137 23.7)` | as `--destructive` | The value of `destructive`, which an inverse bar replaces by its own text colour. |
 
@@ -211,6 +215,8 @@ The values below apply when the host sets no `--tx-*` variable. "Host role" is t
 | `--identity-7-foreground` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | none | Follows `identity-7`, which takes no role. |
 | `--identity-8` | `oklch(0.52 0.13 345)` | `oklch(0.78 0.11 345)` | none | Tells people apart, which no role means. |
 | `--identity-8-foreground` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | none | Follows `identity-8`, which takes no role. |
+| `--inset` | `oklch(0.936 0.009 232.4)` | `oklch(0.269 0.01 242.1)` | as `--muted` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
+| `--inset-foreground` | `oklch(0.253 0.023 238)` | `oklch(0.923 0.004 236.5)` | as `--foreground` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
 | `--field-muted` | `oklch(0.469 0.027 238.2)` | `oklch(0.742 0.016 241.9)` | as `--muted-foreground` | The value of `muted-foreground`, which an inverse bar replaces by its own text colour. |
 | `--field-destructive` | `oklch(0.471 0.169 27)` | `oklch(0.776 0.109 24)` | as `--destructive` | The value of `destructive`, which an inverse bar replaces by its own text colour. |
 
@@ -264,7 +270,7 @@ An application drawn inside a host can take its text and line colours from the h
 | Variable | Meaning | Tokens |
 | --- | --- | --- |
 | `--tx-chrome` | What a surface draws around its content: frame edges, dividers, titles. | `--border`, `--frame` (webtui), `--popover-border`, `--input` |
-| `--tx-content` | A surface's own text. | `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--field-foreground`, `--highlight-foreground` (flat), `--selected-foreground` (flat) |
+| `--tx-content` | A surface's own text. | `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--field-foreground`, `--highlight-foreground` (flat), `--selected-foreground` (flat), `--inset-foreground` |
 | `--tx-cursor` | The bar marking the active row. The variable holds the colour of the bar. | `--highlight` (webtui), `--selected` (webtui), `--ring` |
 | `--tx-marker` | A glyph that annotates a row rather than belonging to it. | None. Icons here take the colour of the text beside them; no token is only for glyphs. |
 | `--tx-muted` | Content de-emphasized relative to `content`. | `--muted-foreground`, `--highlight-muted` (flat), `--selected-muted` (flat), `--field-muted` |

@@ -301,43 +301,56 @@ test('dims outdated items in place until the next ones arrive', async ({ page })
   const table = page.getByRole('table')
   const lanes = page.getByRole('group', { name: 'plants' })
   const row = page.locator('[data-slot=resource-tree-row]').last()
-  const expectSign = async (opacity: string, texts: string[]) => {
+  const paint = (element: Locator) => element.evaluate((node) => getComputedStyle(node).color)
+  const [plain, muted] = [await paint(page.locator('body')), await paint(count(page).first())]
+  expect(muted).not.toBe(plain)
+  // The rows get a muted text, and stay readable.
+  const expectSign = async (dimmed: boolean, texts: string[]) => {
     await expect(count(page)).toHaveText([...texts, texts.at(-1) ?? ''])
-    for (const content of [table, lanes, row]) await expect(content).toHaveCSS('opacity', opacity)
+    for (const content of [
+      table,
+      table.getByRole('link').first(),
+      lanes,
+      card(page, 'Moss'),
+      row,
+    ]) {
+      await expect(content).toHaveCSS('color', dimmed ? muted : plain)
+      await expect(content).toHaveCSS('opacity', '1')
+    }
   }
   const boxes = () =>
     page
       .locator('main [data-slot]')
       .evaluateAll((all) => all.map((element) => JSON.stringify(element.getBoundingClientRect())))
-  await expectSign('1', ['5', ''])
+  await expectSign(false, ['5', ''])
   const before = await boxes()
 
   const height = button(page, 'Height (cm)')
   await height.focus()
   await page.keyboard.press('Enter')
-  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
-  await expect(page.locator('[data-slot=resource-list-toolbar]')).toHaveCSS('opacity', '1')
+  await expectSign(true, ['Showing earlier results 5', 'Showing earlier results'])
+  await expect(page.locator('[data-slot=resource-list-toolbar]')).toHaveCSS('color', plain)
   expect(await boxes()).toEqual(before)
   await expect(height).toBeFocused()
   await page.keyboard.press('a')
-  await expectSign('1', ['Showing current results 5', 'Showing current results'])
+  await expectSign(false, ['Showing current results 5', 'Showing current results'])
   await expect(names(page)).toHaveText(['Moss', 'Basil', 'Lavender', 'Fern', rose])
   await expect(height).toBeFocused()
 
   // The menu opens above the dimmed table, and another filter leaves the sign as it is.
   await height.click()
-  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await expectSign(true, ['Showing earlier results 5', 'Showing earlier results'])
   await button(page, 'Filter Status').click()
   await option(page, 'Growing').click()
   await expect(option(page, 'Growing')).toBeChecked()
-  await expectSign('0.6', ['Showing earlier results 5', 'Showing earlier results'])
+  await expectSign(true, ['Showing earlier results 5', 'Showing earlier results'])
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
 
   const link = lanes.getByRole('link', { name: 'Fern' })
   await link.focus()
   await page.keyboard.press('a')
-  await expectSign('1', ['Showing current results 3', 'Showing current results'])
+  await expectSign(false, ['Showing current results 3', 'Showing current results'])
   await expect(names(page)).toHaveText(['Fern', 'Lavender', 'Moss'])
   await expect(link).toBeFocused()
 })
@@ -658,12 +671,10 @@ test('focuses a linked comment without a stop for Tab', async ({ page }) => {
 test('shows the hidden middle of a list with the mouse and the keyboard', async ({ page }) => {
   await page.goto('/patterns.html?thread')
   const item = (id: string) => page.locator('li', { has: page.locator(`> #${id}`) })
-  const ring = (id: string) => item(id).evaluate((element) => getComputedStyle(element).boxShadow)
   const entries = button(page, 'Show 9 more entries')
   await entries.click()
   await expect(entries).toHaveCount(0)
   await expect(item('note-2')).toBeFocused()
-  expect(await ring('note-2')).not.toContain('3px')
   await expect(item('note-2')).toHaveCSS('outline-style', 'none')
 
   const replies = page.locator('#note-12-1').locator('xpath=../..').getByRole('button')
@@ -673,17 +684,16 @@ test('shows the hidden middle of a list with the mouse and the keyboard', async 
   const before = await top()
   await page.keyboard.press('Enter')
   await expect(item('note-12-2')).toBeFocused()
-  await expect.poll(() => ring('note-12-2')).toContain('3px')
+  await expect(item('note-12-2')).toHaveCSS('outline', /solid 1px|1px solid/)
   expect(await top()).toBe(before)
-  // Forced colours remove the ring.
   await page.emulateMedia({ forcedColors: 'active' })
   expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
-  await expect(item('note-12-2')).toHaveCSS('outline', /solid 1px|1px solid/)
+  await expect(item('note-12-2')).toHaveCSS('outline', /solid 3px|3px solid/)
   // The next stop is in the first reply that was hidden.
   await page.keyboard.press('Tab')
   const link = page.locator('#note-12-2').getByRole('link')
   await expect(link).toBeFocused()
-  await expect(link).toHaveCSS('outline', /solid 1px|1px solid/)
+  await expect(link).toHaveCSS('outline', /solid 3px|3px solid/)
 })
 
 test('fits a folded thread in a width of 360', async ({ page }) => {

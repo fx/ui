@@ -67,13 +67,13 @@ describe('TableHeader', () => {
     expect(screen.getByTestId('header')).toHaveAttribute('data-slot', 'table-header')
   })
 
-  it('has bg-muted/50 class', () => {
+  it('has the inset surface and its text colour', () => {
     render(
       <table>
         <TableHeader data-testid="header" />
       </table>,
     )
-    expect(screen.getByTestId('header').className).toContain('bg-muted/50')
+    expect(screen.getByTestId('header')).toHaveClass('bg-inset', 'text-inset-foreground')
   })
 
   it('forwards ref', () => {
@@ -126,13 +126,13 @@ describe('TableFooter', () => {
     expect(screen.getByTestId('footer')).toHaveAttribute('data-slot', 'table-footer')
   })
 
-  it('has bg-muted/50 class', () => {
+  it('has the inset surface and its text colour', () => {
     render(
       <table>
         <TableFooter data-testid="footer" />
       </table>,
     )
-    expect(screen.getByTestId('footer').className).toContain('bg-muted/50')
+    expect(screen.getByTestId('footer')).toHaveClass('bg-inset', 'text-inset-foreground')
   })
 })
 
@@ -167,7 +167,54 @@ describe('TableRow', () => {
         </tbody>
       </table>,
     )
-    expect(screen.getByTestId('row').className).toContain('hover:bg-muted/50')
+    expect(screen.getByTestId('row')).toHaveClass('hover:bg-accent')
+  })
+
+  it('draws a selected row as a bar, with a mark on its first cell', () => {
+    render(
+      <table>
+        <tbody>
+          <TableRow data-testid="row" data-state="selected" />
+        </tbody>
+      </table>,
+    )
+    for (const state of ['aria-selected', 'data-[state=selected]'])
+      expect(screen.getByTestId('row')).toHaveClass(
+        `${state}:bar-selected`,
+        `${state}:[&>:first-child]:mark-start`,
+      )
+  })
+
+  it('separates rows and not columns', () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow data-testid="row">
+            <TableHead scope="row">Fern</TableHead>
+            <TableCell>Shade</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    expect(screen.getByTestId('row')).toHaveClass('border-b')
+    for (const cell of screen.getByTestId('row').children)
+      expect(cell.className).not.toContain('border')
+  })
+
+  it('lets the classes of the caller replace its own', () => {
+    render(
+      <table>
+        <tbody>
+          <TableRow data-testid="row" className="hover:bg-transparent">
+            <TableCell className="h-auto p-4 text-ui-sm">Fern</TableCell>
+          </TableRow>
+        </tbody>
+      </table>,
+    )
+    expect(screen.getByTestId('row')).not.toHaveClass('hover:bg-accent')
+    const cell = screen.getByRole('cell')
+    expect(cell).toHaveClass('h-auto', 'p-4')
+    for (const own of ['h-7', 'px-2', 'py-1']) expect(cell).not.toHaveClass(own)
   })
 })
 
@@ -198,7 +245,7 @@ describe('TableHead', () => {
     expect(screen.getByTestId('head')).toHaveAttribute('data-slot', 'table-head')
   })
 
-  it('has text-foreground class', () => {
+  it('is emphasized and as high as a row', () => {
     render(
       <table>
         <thead>
@@ -208,7 +255,7 @@ describe('TableHead', () => {
         </thead>
       </table>,
     )
-    expect(screen.getByTestId('head').className).toContain('text-foreground')
+    expect(screen.getByTestId('head')).toHaveClass('h-7', 'font-medium')
   })
 
   it('has text-left alignment', () => {

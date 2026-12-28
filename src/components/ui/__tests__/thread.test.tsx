@@ -74,6 +74,7 @@ describe('ThreadExpander', () => {
     expect(button).toHaveAttribute('data-slot', 'thread-expander')
     expect(button.className).toContain('w-full')
     expect(button.className).toContain('border-dashed')
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(button.className).toContain('text-muted-foreground')
   })
 
