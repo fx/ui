@@ -513,7 +513,7 @@ const underClose = async (popup: Locator, close: Locator) =>
         range.selectNodeContents(texts.currentNode)
         check(range.getClientRects(), texts.currentNode.textContent ?? '')
       }
-      for (const field of (root as Element).querySelectorAll('input')) {
+      for (const field of (root as Element).querySelectorAll('input:not([type=hidden])')) {
         // With its outline.
         const { left, top, width, height } = field.getBoundingClientRect()
         check([new DOMRect(left - 3, top - 3, width + 6, height + 6)], 'field')
@@ -524,8 +524,13 @@ const underClose = async (popup: Locator, close: Locator) =>
   )
 
 for (const pointer of ['fine', 'coarse']) {
-  for (const direction of ['ltr', 'rtl']) {
-    test(`keeps text clear of the close button for a ${pointer} pointer in ${direction}`, async ({
+  for (const [direction, theme] of [
+    ['ltr', 'webtui'],
+    ['ltr', 'flat'],
+    ['rtl', 'webtui'],
+    ['rtl', 'flat'],
+  ] as const) {
+    test(`keeps text clear of the close button for a ${pointer} pointer in ${direction} in ${theme}`, async ({
       browser,
       browserName,
     }) => {
@@ -559,39 +564,41 @@ for (const pointer of ['fine', 'coarse']) {
         }
         return target
       }
-      for (const theme of ['webtui', 'flat']) {
-        await setTheme(page, theme)
-        for (const name of [
-          'Long dialog',
-          'Short dialog',
-          'Described dialog',
-          'Untitled dialog',
-          'Hidden title dialog',
-          'Long right sheet',
-          'Long bottom sheet',
-          'Short sheet',
-          'Footer dialog',
-          'Flush right sheet',
-          'Flush bottom sheet',
-          'Flush right padded',
-          'Flush bottom padded',
-          'Flush title sheet',
-        ]) {
-          const popup = await openWindow(page, name)
-          await measured(page)
-          await expectClear(popup, `${name} in ${theme}`)
-          await page.keyboard.press('Escape')
-          await expect(popup).toHaveCount(0)
-        }
-        for (const name of ['Long toast', 'Short toast']) {
-          await button(page, name).click()
-          const popup = page.locator('[data-slot=toast]')
-          await expect(popup).toBeVisible()
-          await measured(page)
-          await expectClear(popup, `${name} in ${theme}`)
-          await button(popup, 'Close').click()
-          await expect(popup).toHaveCount(0)
-        }
+      await setTheme(page, theme)
+      for (const name of [
+        'Long dialog',
+        'Short dialog',
+        'Described dialog',
+        'Untitled dialog',
+        'Hidden title dialog',
+        'Long right sheet',
+        'Long bottom sheet',
+        'Short sheet',
+        'Footer dialog',
+        'Flush right sheet',
+        'Flush bottom sheet',
+        'Flush right padded',
+        'Flush bottom padded',
+        'Flush title sheet',
+      ]) {
+        const popup = await openWindow(page, name)
+        await measured(page)
+        await expectClear(popup, `${name} in ${theme}`)
+        // Content scrolls beneath it, so it has the opaque colour of the popup.
+        const colour = await popup.evaluate((node) => getComputedStyle(node).backgroundColor)
+        expect(colour, name).not.toMatch(/^(rgba|transparent)|\//)
+        await expect(button(popup, 'Close'), name).toHaveCSS('background-color', colour)
+        await page.keyboard.press('Escape')
+        await expect(popup).toHaveCount(0)
+      }
+      for (const name of ['Long toast', 'Short toast']) {
+        await button(page, name).click()
+        const popup = page.locator('[data-slot=toast]')
+        await expect(popup).toBeVisible()
+        await measured(page)
+        await expectClear(popup, `${name} in ${theme}`)
+        await button(popup, 'Close').click()
+        await expect(popup).toHaveCount(0)
       }
       // The room stays while the button is away.
       const form = await openWindow(page, 'Long form')
@@ -606,6 +613,7 @@ for (const pointer of ['fine', 'coarse']) {
       expect(await lines(form)).toEqual(before)
 
       await page.goto('/frames.html')
+      await setTheme(page, theme)
       await page.evaluate((dir) => {
         document.documentElement.dir = dir
       }, direction)

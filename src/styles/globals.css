@@ -174,18 +174,27 @@
    * The square that a close button takes in the corner: its size, 0.5rem to the edges and 0.5rem to
    * the text. The title and the text below it end before it, and what follows them starts below it.
    * So does a description that comes first. Anything else that comes first starts below the button.
+   * What is hidden does not count.
    */
   :where([data-closable], [data-frame]:has(> [data-frame-body] [data-closable])) {
     --close-room: calc(var(--control-xs) + 1rem);
     > :where([data-frame-body]) {
       > :where([data-frame-title]),
-      > :where([data-slot$="-description"]:nth-child(1 of :not(.sr-only))),
+      > :where(
+          [data-slot$="-description"]:nth-child(
+              1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])
+            )
+        ),
       > :where([data-frame-header]) > :where(*) {
         padding-inline-end: calc(var(--close-room) - 0.75rem);
       }
       /* A minimum height would let a low window squeeze these. */
       > :where([data-frame-title]:not([data-on-frame])),
-      > :where([data-slot$="-description"]:nth-child(1 of :not(.sr-only))),
+      > :where(
+          [data-slot$="-description"]:nth-child(
+              1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])
+            )
+        ),
       > :where([data-frame-header]) > :where(:last-child:not([data-on-frame])) {
         padding-bottom: max(0px, calc(var(--close-room) - 1.5rem - 1lh));
       }
@@ -197,7 +206,7 @@
     &:where(:not([data-closable="flush"]))
       > :where([data-frame-body])
       > :where(
-        :nth-child(1 of :not(.sr-only)):not(
+        :nth-child(1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])):not(
             [data-frame-title],
             [data-frame-header],
             [data-slot$="-description"]

@@ -123,7 +123,7 @@ function DialogFooter({
       {...props}
     >
       {children}
-      {showCloseButton && <OverlayCloseButton data-slot="dialog-close" />}
+      {showCloseButton && <OverlayCloseButton data-slot="dialog-close" className="bg-popover" />}
     </div>
   )
 }

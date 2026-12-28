@@ -114,12 +114,20 @@ function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegi
 const closable = { 'data-closable': '' }
 
 /** Icon button in the top corner of the popup, at the end of the line. Opaque, because content scrolls beneath it. */
-function OverlayCloseButton(props: { 'data-slot': string }) {
+function OverlayCloseButton({
+  className,
+  ...props
+}: {
+  'data-slot': string
+  /** Has to set the background where the parent is not the popup. */
+  className?: string
+}) {
   return (
     <BaseDialog.Close
       className={cn(
         buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
         'absolute end-2 top-2 bg-inherit text-muted-foreground',
+        className,
       )}
       {...props}
     >

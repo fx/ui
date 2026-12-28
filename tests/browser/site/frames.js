@@ -112,7 +112,13 @@ function Closable() {
     ...Object.entries({
       'Described dialog': [h(DialogDescription, { key: 'text' }, 'A new name.')],
       'Untitled dialog': [],
-      'Hidden title dialog': [h(DialogTitle, { key: 'title', className: 'sr-only' }, 'Name')],
+      // Nothing before the field is visible.
+      'Hidden title dialog': [
+        h('input', { key: 'id', type: 'hidden', name: 'id' }),
+        h('p', { key: 'attribute', hidden: true }, 'Later'),
+        h('p', { key: 'class', className: 'hidden' }, 'Later'),
+        h(DialogTitle, { key: 'title', className: 'sr-only' }, 'Name'),
+      ],
     }).map(([name, start]) =>
       h(
         Dialog,
