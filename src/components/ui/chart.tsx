@@ -51,9 +51,13 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
         data-slot="chart"
         data-chart={id}
         className={cn(
-          'flex aspect-video justify-center text-xs',
-          '[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground',
-          '[&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-border/50',
+          'flex aspect-video justify-center text-ui-sm',
+          // The colours that Recharts itself gives texts, axes and dots. Those of the page stay.
+          '[&_text[fill="#666"]]:fill-muted-foreground',
+          '[&_text[fill="#808080"]]:fill-muted-foreground',
+          '[&_[stroke="#666"]]:stroke-input',
+          '[&_.recharts-dot[fill="#fff"]]:fill-background',
+          '[&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border',
           '[&_.recharts-dot[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-layer]:outline-none',
@@ -63,7 +67,7 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
           '[&_.recharts-reference-line_[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-sector[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-sector]:outline-none',
-          '[&_.recharts-surface]:outline-none',
+          '[&_.recharts-surface]:outline-ring [&_.recharts-surface]:focus-visible:outline-1 [&_.recharts-surface]:forced-colors:focus-visible:outline-3',
           className,
         )}
         style={{ ...colorVars, ...style }}
@@ -151,16 +155,16 @@ function ChartTooltipContent({
     <div
       data-slot="chart-tooltip-content"
       className={cn(
-        'grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs text-foreground shadow-xl',
+        'grid min-w-[8rem] items-start gap-1 rounded-lg border border-popover-border bg-popover px-2.5 py-1.5 text-ui-sm text-popover-foreground',
         className,
       )}
     >
       {!hideLabel && displayLabel != null && <div className="font-medium">{displayLabel}</div>}
-      <div className="grid gap-1.5">
+      <div className="grid gap-0.5">
         {payload.map((item, index) => {
           const key = String(nameKey ? item.payload?.[nameKey] : item.name || item.dataKey)
           const itemConfig = config[key] || config[String(item.dataKey)]
-          const indicatorColor = item.color || item.fill || 'var(--color-foreground)'
+          const indicatorColor = item.color || item.fill || 'currentColor'
 
           return (
             <div
@@ -174,9 +178,9 @@ function ChartTooltipContent({
                   {!hideIndicator && (
                     <div
                       className={cn(
-                        'shrink-0 rounded-[2px] border-(--indicator-color) bg-(--indicator-color)',
+                        'shrink-0 rounded-sm border-(--indicator-color) bg-(--indicator-color)',
                         {
-                          'h-2.5 w-2.5': indicator === 'dot',
+                          'size-2.5 self-center': indicator === 'dot',
                           'w-1': indicator === 'line',
                           'w-0 border-[1.5px] border-dashed bg-transparent': indicator === 'dashed',
                         },
@@ -184,12 +188,12 @@ function ChartTooltipContent({
                       style={{ '--indicator-color': indicatorColor } as React.CSSProperties}
                     />
                   )}
-                  <div className="flex flex-1 justify-between gap-2 leading-none">
+                  <div className="flex flex-1 justify-between gap-4">
                     <div className="grid gap-1.5">
                       <span className="text-muted-foreground">{itemConfig?.label || key}</span>
                     </div>
                     {item.value !== undefined && (
-                      <span className="font-mono font-medium tabular-nums text-foreground">
+                      <span className="font-mono font-medium tabular-nums">
                         {item.value.toLocaleString()}
                       </span>
                     )}
@@ -247,7 +251,7 @@ function ChartLegendContent({
   return (
     <div
       data-slot="chart-legend-content"
-      className={cn('flex flex-wrap items-center justify-center gap-4', className)}
+      className={cn('flex flex-wrap items-center justify-center gap-x-4 gap-y-1', className)}
     >
       {payload.map((item, index) => {
         const key = String(nameKey ? item.dataKey : item.value)
@@ -263,7 +267,7 @@ function ChartLegendContent({
             ) : (
               !hideIcon && (
                 <div
-                  className="size-2 shrink-0 rounded-[2px]"
+                  className="size-2.5 shrink-0 rounded-sm"
                   style={{ backgroundColor: item.color }}
                 />
               )
