@@ -1255,7 +1255,7 @@ interface PageLink {
 
 ### PageSection, PageSectionProps
 
-A titled part of a page.
+A titled part of a page, in a panel of its own. An `EmptyState` right in it has no other frame. In the theme webtui a short title stands in the top line of the frame.
 
 Extends `<section>`.
 
@@ -1641,7 +1641,7 @@ Base UI props: `focusableWhenDisabled?: boolean`, `nativeButton?: boolean`
 
 ### Card, CardProps
 
-A box for content that belongs together. Its parts are all optional.
+A box for content that belongs together. Its parts are all optional. In the theme webtui a short title stands in the top line of the frame.
 
 Extends `<div>`.
 

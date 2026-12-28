@@ -290,7 +290,7 @@ const parts: Record<string, Part> = {
         <DialogContent className={className} />
       </Dialog>
     ),
-    keeps: 'bg-background',
+    keeps: 'bg-popover',
     replaces: ['max-w-lg', 'max-w-xl'],
   },
   DialogTitle: {
@@ -356,7 +356,7 @@ const parts: Record<string, Part> = {
         className={className}
       />
     ),
-    keeps: 'bg-background',
+    keeps: 'bg-popover',
     replaces: ['max-w-lg', 'max-w-xl'],
   },
   DropdownMenuTrigger: {

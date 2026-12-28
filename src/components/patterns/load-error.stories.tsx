@@ -40,7 +40,7 @@ function WeatherSection() {
         }}
       />
       {!failed && (
-        <p ref={weather} tabIndex={-1} className="text-sm">
+        <p ref={weather} tabIndex={-1}>
           Light rain until noon
         </p>
       )}

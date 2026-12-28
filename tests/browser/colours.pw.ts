@@ -201,7 +201,7 @@ for (const { theme, name, css, dark = false, system = 'light', mode } of themeNa
     await expect(dateField(main)).toHaveCSS('color-scheme', rootScheme)
 
     const dialog = await openDialog(page)
-    await expectSurface(dialog, 'background', 'foreground', mode, theme)
+    await expectSurface(dialog, 'popover', 'popover-foreground', mode, theme)
     await expectSurface(await openSelect(dialog), 'popover', 'popover-foreground', mode, theme)
   })
 }
@@ -253,7 +253,9 @@ test("takes the page's own background and text colours", async ({ page }) => {
   await expectColour(card, 'background-color', token('card', 'dark'))
   await expectColour(card, 'color', '#abcdef')
   await expectColour(button(main, 'Delete'), 'background-color', opaque('#800000'))
-  await expectColour(await openDialog(page), 'background-color', '#102030')
+  const dialog = await openDialog(page)
+  await expectColour(dialog, 'background-color', token('popover', 'dark'))
+  await expectColour(dialog, 'color', '#abcdef')
 })
 
 test('takes the content colour for page text without a foreground colour', async ({ page }) => {
@@ -447,7 +449,7 @@ test('switches the theme and the mode of a page in use', async ({ page }) => {
     await setLight(mode === 'light')
     const expected = theme === 'flat' ? 'flat' : 'webtui'
     await expectSurface(popup, 'popover', 'popover-foreground', mode, expected)
-    await expectSurface(dialog, 'background', 'foreground', mode, expected)
+    await expectSurface(dialog, 'popover', 'popover-foreground', mode, expected)
   }
   await page.keyboard.press('Escape')
   await expect(popup).toBeHidden()

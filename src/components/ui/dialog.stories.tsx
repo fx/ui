@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
+import { Card, CardContent, CardHeader, CardTitle } from './card'
 import {
   Dialog,
   DialogClose,
@@ -10,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog'
+import { Input } from './input'
 
 const meta: Meta<typeof Dialog> = {
   parameters: {
@@ -83,6 +85,49 @@ export const FooterWithCloseButton: Story = {
         <DialogFooter showCloseButton>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+}
+
+export const OpenWithField: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger render={<Button />}>Open Dialog</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Rename the plant</DialogTitle>
+          <DialogDescription>The old name stays in its notes.</DialogDescription>
+        </DialogHeader>
+        <Input aria-label="Name" defaultValue="Fern" />
+        <Input aria-label="Bed" defaultValue="Moon" aria-invalid />
+        <Input aria-label="Shed" defaultValue="Old shed" disabled />
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <Button>Rename</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+}
+
+/** The title does not fit on the frame, so it is above the content. */
+export const OpenWithLongTitle: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger render={<Button />}>Open Dialog</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            Move every plant that cannot stand the frost from the garden into the greenhouse?
+          </DialogTitle>
+        </DialogHeader>
+        <Card>
+          <CardHeader>
+            <CardTitle>Plants</CardTitle>
+          </CardHeader>
+          <CardContent>Lemon tree, oleander and fig</CardContent>
+        </Card>
       </DialogContent>
     </Dialog>
   ),

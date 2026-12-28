@@ -1760,7 +1760,7 @@ describe('FormDialog with an input in a description', () => {
     await open()
     const note = document.querySelector('[data-slot=form-dialog-field-description]') as Element
     expect(note.outerHTML).toBe(
-      `<p id="${note.id}" data-slot="form-dialog-field-description" class="text-xs text-muted-foreground wrap-anywhere" data-focused="">As on its sign</p>`,
+      `<p id="${note.id}" data-slot="form-dialog-field-description" class="text-ui-sm text-muted-foreground wrap-anywhere" data-focused="">As on its sign</p>`,
     )
     expect(textbox('Name')).toHaveAttribute('aria-describedby', note.id)
   })
