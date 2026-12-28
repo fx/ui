@@ -255,9 +255,13 @@ function DropdownTrigger({
         {(value: unknown) => {
           const values = Array.isArray(value) ? value : value == null ? [] : [value]
           return values.length > 0 ? (
-            <span className="truncate">{values.map(extractLabel).join(', ')}</span>
+            <span data-slot="combobox-value" className="truncate">
+              {values.map(extractLabel).join(', ')}
+            </span>
           ) : (
-            <span className="truncate text-field-muted">{placeholder}</span>
+            <span data-slot="combobox-value" className="truncate text-field-muted">
+              {placeholder}
+            </span>
           )
         }}
       </BaseCombobox.Value>

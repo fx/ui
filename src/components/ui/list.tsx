@@ -88,6 +88,19 @@ function showsText(element: HTMLElement): boolean {
   return false
 }
 
+/**
+ * Whether the trigger is an icon, whose list stands apart. Missing text alone does not tell: a text
+ * field, or the part that shows the value, joins its list also while it is empty. A value that is
+ * out of the flow is for screen readers only.
+ */
+function isIcon(trigger: HTMLElement): boolean {
+  if (showsText(trigger)) return false
+  const parts = trigger.querySelectorAll(
+    'input, [data-slot=select-value], [data-slot=combobox-value]',
+  )
+  return [...parts].every((part) => getComputedStyle(part).position === 'absolute')
+}
+
 /** The popup in its positioner, where Base UI can put guards for the focus before it. */
 function findPopup(positioner: HTMLElement): HTMLElement | undefined {
   const popup = positioner.querySelector(':scope > :not([data-base-ui-focus-guard])')
@@ -135,8 +148,6 @@ const offsetFor = (joining: boolean) => (joining ? -1 : 4)
 interface JoinedListOptions {
   /** False for a placement that the caller chose. */
   joined?: boolean
-  /** The trigger can be an icon, whose list stands apart. */
-  icon?: boolean
 }
 
 /**
@@ -146,7 +157,7 @@ interface JoinedListOptions {
  * Takes the place of `ref` and `sideOffset` of the positioner, and marks trigger and popup with
  * `data-joined`.
  */
-export function useJoinedList({ joined = true, icon = false }: JoinedListOptions = {}) {
+export function useJoinedList({ joined = true }: JoinedListOptions = {}) {
   const positionerRef = React.useRef<HTMLElement>(null)
   const [knownOffset, setKnownOffset] = React.useState<number>()
 
@@ -156,9 +167,9 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
       if (!joined || !positioner || !trigger) return joined
       const popup = findPopup(positioner)
       if (popup && isNarrower(positioner, popup, trigger)) return false
-      return !icon || showsText(trigger)
+      return !isIcon(trigger)
     },
-    [joined, icon],
+    [joined],
   )
 
   const ref = React.useCallback(

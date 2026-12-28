@@ -187,6 +187,8 @@ const joinedKinds = [
   'dropdown',
   'small dropdown',
   'dropdown of several',
+  'select without a value',
+  'dropdown without a value',
 ]
 
 for (const theme of themeNames) {
@@ -253,8 +255,14 @@ for (const theme of themeNames) {
     })
   }
 
-  for (const kind of ['icon', 'icon with a hidden text']) {
-    test(`opens a menu apart from an ${kind} in ${theme}`, async ({ page }) => {
+  for (const kind of [
+    'icon',
+    'icon with a hidden text',
+    'icon select',
+    'icon select with a hidden value',
+    'icon dropdown',
+  ]) {
+    test(`opens a list apart from an ${kind} in ${theme}`, async ({ page }) => {
       await open(page, { kind }, theme)
       const { box, list } = await expectApart(page, theme)
       expect(list.top - box.bottom).toBeCloseTo(4, 0)
