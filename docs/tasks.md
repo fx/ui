@@ -68,3 +68,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Open the replies around a linked comment when its link is followed again, and let the comment take the focus.
 - [x] Let a column of a list cut or wrap long text, and keep to its content.
 - [x] Add a block for preformatted text, such as JSON or a log, that scrolls beside its copy button.
+- [x] Keep the texts of charts in the colours of the theme with Recharts 3.11 and later.

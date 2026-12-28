@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/fx/ui/compare/ui-v3.0.0...ui-v3.0.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **chart:** keep theme colours of texts with Recharts 3.11 ([#99](https://github.com/fx/ui/issues/99)) ([8d192fb](https://github.com/fx/ui/commit/8d192fb7ba9a5c3c5c7f08f6210e2f2f60f2e069))
+
 ## [3.0.0](https://github.com/fx/ui/compare/ui-v2.6.0...ui-v3.0.0) (2026-12-28)
 
 

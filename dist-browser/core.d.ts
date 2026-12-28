@@ -930,7 +930,7 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | "success" | "warning" | "info" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "success" | "warning" | "info" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
@@ -963,8 +963,8 @@ declare namespace Button$1 {
 }
 
 declare const buttonVariants: (props?: ({
-    variant?: "default" | "outline" | "link" | "destructive" | "secondary" | "ghost" | null | undefined;
-    size?: "default" | "sm" | "lg" | "xs" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null | undefined;
+    size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg" | null | undefined;
 } & ClassProp) | undefined) => string;
 type ButtonProps = React.ComponentPropsWithRef<typeof Button$1> & VariantProps<typeof buttonVariants>;
 /**

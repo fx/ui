@@ -12,6 +12,7 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  LabelList,
 } from '../chart'
 
 const testConfig: ChartConfig = {
@@ -212,6 +213,23 @@ describe('ChartLegendContent', () => {
       </ChartContext.Provider>,
     )
     expect(container.querySelector('[data-slot="chart-legend-content"]')).toBeTruthy()
+  })
+})
+
+describe('LabelList', () => {
+  const styleOf = (props: React.ComponentProps<typeof LabelList>) => LabelList(props).props.style
+
+  it('lets classes decide the colour, as Recharts from 3.11 on writes one into the style', () => {
+    expect(styleOf({})).toEqual({ fill: '' })
+    expect(styleOf({ style: { fontSize: 8 } })).toEqual({ fill: '', fontSize: 8 })
+    expect(styleOf({ style: { fill: 'red' } })).toEqual({ fill: 'red' })
+  })
+
+  it('passes the style on unchanged beside a fill or content of the page', () => {
+    const style = { fontSize: 8 }
+    expect(styleOf({ fill: 'red', style })).toBe(style)
+    expect(styleOf({ content: () => null, style })).toBe(style)
+    expect(styleOf({ fill: 'red' })).toBeUndefined()
   })
 })
 

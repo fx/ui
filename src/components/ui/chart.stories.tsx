@@ -110,7 +110,10 @@ export const FiveSeries: Story = {
   ),
 }
 
-/** Labels without a colour of their own are readable on a bar and above it. */
+/**
+ * Labels without a colour of their own are readable on a bar and above it. A class can give them
+ * another colour, as above the first bars.
+ */
 export const DataLabels: Story = {
   render: () => (
     <ChartContainer config={config} className="h-64 w-full">
@@ -118,6 +121,7 @@ export const DataLabels: Story = {
         <XAxis dataKey="month" />
         <Bar dataKey="desktop" fill="var(--color-desktop)" background isAnimationActive={false}>
           <LabelList position="inside" />
+          <LabelList position="top" className="fill-success" />
         </Bar>
         <Bar dataKey="mobile" fill="var(--color-mobile)" isAnimationActive={false}>
           <LabelList position="top" />

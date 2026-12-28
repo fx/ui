@@ -48,6 +48,7 @@ import {
   RadarChart,
   RadialBar,
   RadialBarChart,
+  ReferenceLine,
   XAxis,
   YAxis,
 } from '@fx/ui/charts'
@@ -285,6 +286,44 @@ const more = [
         h(LabelList, { position: 'insideBottom', fill: 'rgb(200, 0, 100)' }),
       ),
       h(ChartTooltip, { defaultIndex: 0, cursor: { fill: 'rgb(200, 0, 100)' } }),
+    ),
+  ),
+  drawing(
+    'texts',
+    h(
+      BarChart,
+      { data: beds },
+      h(XAxis, { dataKey: 'bed', height: 50, label: 'Beds' }),
+      h(ReferenceLine, { y: 3, label: 'Enough' }),
+      h(Bar, { dataKey: 'plants', label: true, ...still }),
+      h(
+        Bar,
+        { dataKey: 'dry', fill: 'var(--color-plants)', ...still },
+        h(LabelList, { position: 'top', className: 'own-fill' }),
+      ),
+    ),
+  ),
+  // The ways in which a page gives a text its colour.
+  drawing(
+    'own-texts',
+    h(
+      BarChart,
+      { data: beds },
+      [
+        { tick: { className: 'by-fill', fill: 'rgb(200, 0, 100)' } },
+        { tick: { className: 'by-style', style: { fill: 'rgb(200, 0, 100)' } } },
+        {
+          tick: {
+            className: 'by-property',
+            style: { '--axis-fill': 'rgb(102, 102, 102)', fill: 'rgb(200, 0, 100)' },
+          },
+        },
+        { tick: { className: 'by-stroke' }, stroke: 'rgb(200, 0, 100)' },
+        { tick: { className: 'by-rule' } },
+        { tick: { className: 'by-class fill-primary!' } },
+        { tick: false, label: { className: 'by-label', value: 'Beds', fill: 'rgb(200, 0, 100)' } },
+      ].map((props, index) => h(XAxis, { key: index, xAxisId: index, dataKey: 'bed', ...props })),
+      h(Bar, { dataKey: 'plants', xAxisId: 0, ...still }),
     ),
   ),
 ]
