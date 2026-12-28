@@ -9,7 +9,7 @@ const ExamplePage = lazy(() => import('./example-pages'))
 const ManualPage = lazy(() => import('./manual-page'))
 const SearchResults = lazy(() => import('./search-results'))
 
-const pathname = `${location.pathname.replace(/\/+$/, '')}/`
+const pathname = `${location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '')}/`
 const activeExample = examples.find(({ path }) => path === pathname)
 const activeManual = manual.find(({ path }) => path === pathname)
 

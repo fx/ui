@@ -10,6 +10,7 @@ bunx --no-install vite --config docs/site/vite.config.ts
 Check and build the static artifact.
 
 ```sh
+bunx --no-install biome check docs/site
 bunx --no-install tsc -p docs/site/tsconfig.json
 bunx --no-install vite build --config docs/site/vite.config.ts
 bunx --no-install vite preview --config docs/site/vite.config.ts
