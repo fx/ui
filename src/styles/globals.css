@@ -176,6 +176,10 @@
     --card: var(--muted);
     --card-foreground: var(--foreground);
   }
+  /* There is no third tone, so a panel inside that one gets a line. `--border` is too faint on `--muted`. */
+  :where(:root[data-fx-theme="flat"] [data-frame] [data-frame] > *) {
+    --frame: color-mix(in oklab, currentColor 25%, transparent);
+  }
   :where([data-slot="empty-state"]) {
     border-color: var(--frame);
     background-color: var(--card);
