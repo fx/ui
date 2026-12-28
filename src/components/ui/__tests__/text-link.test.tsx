@@ -18,9 +18,9 @@ describe('TextLink', () => {
     expect(link()).toHaveClass('underline')
   })
 
-  it('keeps an outline for the focus, as forced colours remove the ring', () => {
+  it('shows the focus with an outline, which forced colours keep', () => {
     render(<TextLink href="/plants/fern">Fern</TextLink>)
-    expect(link()).toHaveClass('focus-visible:ring-[3px]', 'focus-visible:outline-1')
+    expect(link()).toHaveClass('outline-ring', 'focus-visible:outline-1')
     expect(link()).not.toHaveClass('outline-none')
   })
 

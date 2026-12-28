@@ -739,7 +739,7 @@ interface PolarLabelListEntry extends LabelListEntry {
     parentViewBox?: PolarViewBoxRequired;
     clockWise?: boolean;
 }
-interface LabelListProps extends ZIndexable {
+interface LabelListProps$1 extends ZIndexable {
     /**
      * Unique identifier of this component.
      * Used as an HTML attribute `id`.
@@ -818,7 +818,7 @@ interface LabelListProps extends ZIndexable {
  * LabelList props do not allow refs because the same props are reused in multiple elements so we don't have a good single place to ref to.
  */
 type SvgTextProps = PropsWithoutRef<SVGProps<SVGTextElement>>;
-type Props$j = Omit<SvgTextProps, 'children'> & LabelListProps;
+type Props$j = Omit<SvgTextProps, 'children'> & LabelListProps$1;
 /**
  * This is the type accepted for the `label` prop on various graphical items.
  * It accepts:
@@ -836,13 +836,6 @@ type Props$j = Omit<SvgTextProps, 'children'> & LabelListProps;
  * @inline
  */
 type ImplicitLabelListType = boolean | LabelContentType | Props$j;
-/**
- * @consumes LabelListContext
- */
-declare function LabelList({ valueAccessor, ...restProps }: Props$j): React.JSX.Element | null;
-declare namespace LabelList {
-    var displayName: string;
-}
 
 type ContentType$1 = ReactElement | ((props: Props$i) => ReactNode);
 type HorizontalAlignmentType = 'center' | 'left' | 'right';
@@ -5405,9 +5398,19 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 /**
  * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
- * `color` in it becomes a CSS variable, `--color-<key>`.
+ * `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot, track, cursor or
+ * pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets
+ * that of the theme.
  */
 declare function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps): react_jsx_runtime.JSX.Element;
+interface LabelListProps extends Props$j {
+}
+/**
+ * The Recharts `LabelList` with another default: without a `fill` the labels have the text colour of
+ * the theme and an edge in the colour of the page, so that they are readable on a bar and beside it.
+ * The `label` of a series takes the colour of the series instead, so give that one a `fill`.
+ */
+declare function LabelList({ className, ...props }: LabelListProps): react_jsx_runtime.JSX.Element;
 interface ChartTooltipProps extends TooltipProps<string | number, string> {
 }
 /**
@@ -5466,4 +5469,4 @@ interface ChartLegendContentProps {
 declare function ChartLegendContent({ className, payload, nameKey, hideIcon, }: ChartLegendContentProps): react_jsx_runtime.JSX.Element | null;
 
 export { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, ComposedChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis };
-export type { ChartConfig, ChartContainerProps, ChartLegendContentProps, ChartLegendProps, ChartTooltipContentProps, ChartTooltipPayload, ChartTooltipProps };
+export type { ChartConfig, ChartContainerProps, ChartLegendContentProps, ChartLegendProps, ChartTooltipContentProps, ChartTooltipPayload, ChartTooltipProps, LabelListProps };

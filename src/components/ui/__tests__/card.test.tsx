@@ -37,10 +37,11 @@ describe('Card', () => {
     expect(ref.current).toBeInstanceOf(HTMLDivElement)
   })
 
-  it('has border class', () => {
+  it('has a square frame or a filled panel, by the tokens of the theme', () => {
     render(<Card data-testid="card">Content</Card>)
     const el = screen.getByTestId('card')
-    expect(el.className).toContain('border')
+    expect(el).toHaveClass('border', 'border-frame', 'bg-card', 'rounded-lg')
+    expect(el.className).not.toContain('shadow')
   })
 })
 
@@ -131,7 +132,7 @@ describe('CardContent', () => {
 
   it('has horizontal padding', () => {
     render(<CardContent data-testid="content">Body</CardContent>)
-    expect(screen.getByTestId('content').className).toContain('px-6')
+    expect(screen.getByTestId('content').className).toContain('px-3')
   })
 })
 

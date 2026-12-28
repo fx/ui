@@ -1,8 +1,10 @@
 import { Toast as BaseToast } from '@base-ui/react/toast'
 import { X } from 'lucide-react'
 import * as React from 'react'
+import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
+import { closable } from './overlay'
 
 interface ToastOptions {
   /** Identifies the toast. A toast that is open under the same id is replaced in place. */
@@ -131,11 +133,13 @@ function Toasts() {
     <BaseToast.Root
       key={item.id}
       data-slot="toast"
+      {...closable}
       toast={item}
       // A touch cannot both swipe a toast and scroll the stack.
       swipeDirection={scrolls ? [] : ['up', 'down', 'right']}
       className={cn(
-        'pointer-events-auto relative flex w-full flex-wrap items-center gap-x-4 gap-y-3 border bg-background p-4 pr-10 text-foreground shadow-lg outline-none ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 data-[limited]:hidden',
+        'pointer-events-auto relative flex min-h-(--close-room) w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-popover-border bg-popover p-3 pe-(--close-room) text-ui text-popover-foreground data-[limited]:hidden',
+        actionFocus,
         'transition-all duration-300 motion-reduce:transition-none data-[ending-style]:opacity-0',
         // Enters from the edge of the screen, and leaves to there or where it was swiped.
         'max-sm:data-[starting-style]:-translate-y-full sm:data-[starting-style]:translate-x-full',
@@ -149,16 +153,16 @@ function Toasts() {
       {/* The action moves to its own line when it leaves less than 10rem for the text. */}
       <div
         data-slot="toast-content"
-        className="flex min-w-0 grow basis-40 flex-col gap-1 wrap-break-word"
+        className="flex min-w-0 grow basis-40 flex-col gap-0.5 wrap-break-word"
       >
-        <BaseToast.Title data-slot="toast-title" className="text-sm font-semibold" />
-        <BaseToast.Description data-slot="toast-description" className="text-sm opacity-90" />
+        <BaseToast.Title data-slot="toast-title" className="font-semibold" />
+        <BaseToast.Description data-slot="toast-description" className="text-muted-foreground" />
       </div>
       <BaseToast.Action
         data-slot="toast-action"
         className={cn(
           buttonVariants({ variant: 'outline', size: 'xs' }),
-          'h-auto min-h-6 max-w-full shrink-0 py-0.5 whitespace-normal wrap-anywhere',
+          'max-w-full shrink-0 whitespace-normal wrap-anywhere',
         )}
       />
       {/* Always visible, so unlike Base UI's default it is never hidden from screen readers. */}
@@ -167,7 +171,7 @@ function Toasts() {
         aria-hidden={undefined}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
-          'absolute top-2 right-2 text-muted-foreground',
+          'absolute end-2 top-2 text-muted-foreground',
         )}
       >
         <X className="size-4" />

@@ -21,27 +21,17 @@ describe('Alert', () => {
 
   it('applies default variant', () => {
     render(<Alert>Default</Alert>)
-    expect(screen.getByRole('alert').className).toContain('bg-card')
+    expect(screen.getByRole('alert')).toHaveClass('border-frame', 'bg-card')
   })
 
-  it('applies destructive variant', () => {
-    render(<Alert variant="destructive">Error</Alert>)
-    expect(screen.getByRole('alert').className).toContain('text-destructive')
-  })
-
-  it('applies success variant', () => {
-    render(<Alert variant="success">Success</Alert>)
-    expect(screen.getByRole('alert').className).toContain('text-emerald-600')
-  })
-
-  it('applies warning variant', () => {
-    render(<Alert variant="warning">Warning</Alert>)
-    expect(screen.getByRole('alert').className).toContain('text-amber-600')
-  })
-
-  it('applies info variant', () => {
-    render(<Alert variant="info">Info</Alert>)
-    expect(screen.getByRole('alert').className).toContain('text-blue-600')
+  it.each([
+    'destructive',
+    'success',
+    'warning',
+    'info',
+  ] as const)('draws %s with a surface and a text of its own', (variant) => {
+    render(<Alert variant={variant}>Message</Alert>)
+    expect(screen.getByRole('alert')).toHaveClass(`bg-${variant}-surface`, `text-${variant}`)
   })
 
   it('merges custom className', () => {
@@ -65,6 +55,11 @@ describe('AlertTitle', () => {
   it('has data-slot attribute', () => {
     render(<AlertTitle data-testid="title">Title</AlertTitle>)
     expect(screen.getByTestId('title')).toHaveAttribute('data-slot', 'alert-title')
+  })
+
+  it('shows all of a long title', () => {
+    render(<AlertTitle>Title</AlertTitle>)
+    expect(screen.getByText('Title').className).not.toMatch(/line-clamp|truncate/)
   })
 
   it('has font-medium class', () => {
@@ -92,7 +87,7 @@ describe('AlertDescription', () => {
 
   it('has muted foreground text', () => {
     render(<AlertDescription data-testid="desc">Description</AlertDescription>)
-    expect(screen.getByTestId('desc').className).toContain('text-muted-foreground')
+    expect(screen.getByTestId('desc').className).toContain('var(--muted-foreground)')
   })
 
   it('forwards ref', () => {

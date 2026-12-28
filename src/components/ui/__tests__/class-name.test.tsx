@@ -168,7 +168,7 @@ const parts: Record<string, Part> = {
     slot: 'input',
     ui: (className) => <Input className={className} />,
     keeps: 'w-full',
-    replaces: ['h-9', 'h-7'],
+    replaces: ['px-2', 'px-7'],
   },
   Checkbox: {
     slot: 'checkbox',
@@ -233,7 +233,7 @@ const parts: Record<string, Part> = {
       </Tooltip>
     ),
     keeps: 'bg-primary',
-    replaces: ['px-3', 'px-7'],
+    replaces: ['px-2', 'px-7'],
   },
   PopoverTrigger: {
     slot: 'popover-trigger',
@@ -257,13 +257,13 @@ const parts: Record<string, Part> = {
     slot: 'popover-title',
     ui: (className) => inPopover(<PopoverTitle className={className} />),
     keeps: 'font-semibold',
-    replaces: ['leading-none', 'leading-7'],
+    replaces: ['text-ui', 'text-lg'],
   },
   PopoverDescription: {
     slot: 'popover-description',
     ui: (className) => inPopover(<PopoverDescription className={className} />),
     keeps: 'text-muted-foreground',
-    replaces: ['text-sm', 'text-lg'],
+    replaces: ['text-ui', 'text-lg'],
   },
   DialogTrigger: {
     slot: 'dialog-trigger',
@@ -290,7 +290,7 @@ const parts: Record<string, Part> = {
         <DialogContent className={className} />
       </Dialog>
     ),
-    keeps: 'bg-background',
+    keeps: 'bg-popover',
     replaces: ['max-w-lg', 'max-w-xl'],
   },
   DialogTitle: {
@@ -356,7 +356,7 @@ const parts: Record<string, Part> = {
         className={className}
       />
     ),
-    keeps: 'bg-background',
+    keeps: 'bg-popover',
     replaces: ['max-w-lg', 'max-w-xl'],
   },
   DropdownMenuTrigger: {
@@ -391,7 +391,7 @@ const parts: Record<string, Part> = {
     slot: 'dropdown-menu-checkbox-item',
     ui: (className) => inMenu(<DropdownMenuCheckboxItem className={className} />),
     keeps: 'flex',
-    replaces: ['pl-8', 'pl-7'],
+    replaces: ['px-2', 'px-7'],
   },
   DropdownMenuRadioGroup: {
     slot: 'dropdown-menu-radio-group',
@@ -406,7 +406,7 @@ const parts: Record<string, Part> = {
         </DropdownMenuRadioGroup>,
       ),
     keeps: 'flex',
-    replaces: ['pl-8', 'pl-7'],
+    replaces: ['px-2', 'px-7'],
   },
   DropdownMenuSeparator: {
     slot: 'dropdown-menu-separator',
@@ -456,8 +456,8 @@ const parts: Record<string, Part> = {
         </SelectTrigger>
       </Select>
     ),
-    keeps: 'data-[placeholder]:text-muted-foreground',
-    replaces: ['text-foreground', 'text-primary'],
+    keeps: 'data-[placeholder]:text-field-muted',
+    replaces: ['text-field-foreground', 'text-primary'],
   },
   SelectContent: {
     slot: 'select-content',
@@ -474,7 +474,7 @@ const parts: Record<string, Part> = {
     slot: 'select-item',
     ui: (className) => inSelect(<SelectItem value="fern" className={className} />),
     keeps: 'flex',
-    replaces: ['pl-2', 'pl-7'],
+    replaces: ['px-2', 'px-7'],
   },
   SelectGroup: {
     slot: 'select-group',
@@ -547,7 +547,7 @@ const parts: Record<string, Part> = {
         </ComboboxList>,
       ),
     keeps: 'flex',
-    replaces: ['pl-2', 'pl-7'],
+    replaces: ['px-2', 'px-7'],
   },
   ComboboxGroup: {
     slot: 'combobox-group',
@@ -584,7 +584,7 @@ const parts: Record<string, Part> = {
       </Combobox>
     ),
     keeps: 'inline-flex',
-    replaces: ['px-2', 'px-7'],
+    replaces: ['px-1.5', 'px-7'],
   },
 }
 

@@ -14,7 +14,7 @@ function EmptyState({ title, description, children, className, ...props }: Empty
     <div
       data-slot="empty-state"
       className={cn(
-        'flex flex-col items-center gap-1 border px-4 py-10 text-center text-sm wrap-anywhere',
+        'flex flex-col items-center gap-1 rounded-lg border px-3 py-8 text-center text-ui wrap-anywhere',
         className,
       )}
       {...props}
@@ -30,7 +30,7 @@ function EmptyState({ title, description, children, className, ...props }: Empty
       {children != null && (
         <div
           data-slot="empty-state-actions"
-          className="mt-3 flex flex-wrap justify-center gap-2 empty:hidden"
+          className="mt-2 flex flex-wrap justify-center gap-2 empty:hidden"
         >
           {children}
         </div>

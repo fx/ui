@@ -28,12 +28,15 @@ function Progress({
     >
       <BaseProgress.Track
         data-slot="progress-track"
-        className={cn('relative h-2 w-full overflow-hidden bg-primary/20', trackClassName)}
+        className={cn(
+          'relative h-2 w-full overflow-hidden rounded-sm border border-input bg-track',
+          trackClassName,
+        )}
       >
         <BaseProgress.Indicator
           data-slot="progress-indicator"
           className={cn(
-            'h-full bg-primary transition-[width] duration-300 ease-in-out',
+            'h-full bg-primary transition-[width] duration-300 ease-in-out motion-reduce:transition-none forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none',
             indicatorClassName,
           )}
           style={{ width: `${clampedValue}%` }}

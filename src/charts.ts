@@ -7,7 +7,6 @@ export {
   CartesianGrid,
   Cell,
   ComposedChart,
-  LabelList,
   Line,
   LineChart,
   Pie,
@@ -38,4 +37,6 @@ export {
   type ChartTooltipContentProps,
   type ChartTooltipPayload,
   type ChartTooltipProps,
+  LabelList,
+  type LabelListProps,
 } from './components/ui/chart'

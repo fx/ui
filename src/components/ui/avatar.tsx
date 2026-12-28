@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils'
 type AvatarTone = 'neutral' | 'inverse' | IdentityTone
 
 const avatarVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center overflow-hidden font-semibold uppercase leading-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-sm font-semibold uppercase leading-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       tone: {
-        neutral: 'bg-muted text-muted-foreground',
-        inverse: 'bg-foreground text-background',
+        neutral: 'bg-secondary text-secondary-foreground',
+        inverse: 'bg-primary text-primary-foreground',
         1: 'bg-identity-1 text-identity-1-foreground',
         2: 'bg-identity-2 text-identity-2-foreground',
         3: 'bg-identity-3 text-identity-3-foreground',
@@ -22,8 +22,8 @@ const avatarVariants = cva(
         8: 'bg-identity-8 text-identity-8-foreground',
       },
       size: {
-        sm: 'size-5 text-[0.625rem] [&_svg]:size-3',
-        md: 'size-7 text-xs [&_svg]:size-4',
+        sm: 'size-5 text-[0.625rem] [:where(&_svg)]:size-3',
+        md: 'size-7 text-xs [:where(&_svg)]:size-4',
       },
     },
     defaultVariants: {

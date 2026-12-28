@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Button } from '../button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../collapsible'
 
 describe('Collapsible', () => {
@@ -96,6 +97,55 @@ describe('CollapsibleTrigger', () => {
       </Collapsible>,
     )
     expect(screen.getByRole('button')).toHaveAttribute('data-slot', 'collapsible-trigger')
+  })
+})
+
+describe('CollapsibleTrigger indicator', () => {
+  const indicators = () => document.querySelectorAll('[data-slot=collapsible-indicator]')
+
+  it('shows the direction after the content, without a name of its own', () => {
+    render(
+      <Collapsible>
+        <CollapsibleTrigger className="ps-2">Toggle</CollapsibleTrigger>
+      </Collapsible>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Toggle' })
+    expect(indicators()).toHaveLength(1)
+    expect(trigger.lastElementChild).toBe(indicators()[0])
+    expect(indicators()[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(indicators()[0]).toHaveClass('in-data-panel-open:rotate-180')
+    expect(trigger).toHaveClass('ps-2', 'cursor-pointer')
+  })
+
+  it('follows `indicator` when it is set, else whether there is another icon', () => {
+    const trigger = (indicator?: { indicator: boolean }) => (
+      <Collapsible>
+        <CollapsibleTrigger {...indicator}>
+          <svg aria-hidden="true" /> Toggle
+        </CollapsibleTrigger>
+      </Collapsible>
+    )
+    const { rerender } = render(trigger())
+    const hidden = /collapsible-indicator\]\]:hidden/
+    expect(indicators()).toHaveLength(1)
+    expect(screen.getByRole('button').className).toMatch(hidden)
+    rerender(trigger({ indicator: true }))
+    expect(indicators()).toHaveLength(1)
+    expect(screen.getByRole('button').className).not.toMatch(hidden)
+    rerender(trigger({ indicator: false }))
+    expect(indicators()).toHaveLength(0)
+    expect(screen.getByRole('button')).not.toHaveAttribute('indicator')
+  })
+
+  it('stays in the element that `render` gives', () => {
+    render(
+      <Collapsible>
+        <CollapsibleTrigger render={<Button variant="outline" />}>Toggle</CollapsibleTrigger>
+      </Collapsible>,
+    )
+    expect(screen.getByRole('button', { name: 'Toggle' })).toContainElement(
+      indicators()[0] as SVGElement,
+    )
   })
 })
 

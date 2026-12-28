@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
 
 const slot = (page: Page, name: string) => page.locator(`[data-slot=${name}]`)
@@ -86,6 +87,7 @@ const controls: Control[] = [
     page.getByRole('table', { name: 'cut plants' }).getByRole('link'),
   ),
   tabStop('link of a board', (page) => slot(page, 'board').getByRole('link')),
+  tabStop('lanes of a board', (page) => page.getByRole('group', { name: 'still plants' }), true),
   tabStop('link of a tree', (page) => slot(page, 'resource-tree').getByRole('link')),
   tabStop('badge', (page) => page.getByRole('link', { name: 'Badge' })),
   tabStop('toggle', (page) => button(page, 'Toggle')),
@@ -105,6 +107,7 @@ const controls: Control[] = [
   tabStop('dropdown combobox', (page) => combobox(page, 'Dropdown')),
   {
     name: 'remove button of a chip',
+    inset: true,
     shows: removeApple,
     // The keyboard goes to the chip. Only assistive technology goes on to the button in it.
     reach: async (page) => {
@@ -205,8 +208,8 @@ async function changedEdges(page: Page, pictures: Buffer[]) {
 async function expectDrawn(page: Page, { shows, inset }: Control) {
   const box = await shows(page).boundingBox()
   if (!box) throw new Error('The control is not visible')
-  const { offset } = await outline(shows(page))
-  const reach = inset ? 0 : 3 + Number.parseInt(offset, 10)
+  const { offset, width } = await outline(shows(page))
+  const reach = inset ? 0 : Number.parseInt(width, 10) + Number.parseInt(offset, 10)
   const x = Math.floor(box.x - reach)
   const y = Math.floor(box.y - reach)
   const clip = {
@@ -226,10 +229,22 @@ async function expectDrawn(page: Page, { shows, inset }: Control) {
     expect(changed, `${edge} edge`).toBeGreaterThan(0.5)
 }
 
+/** How the element shows its focus outside forced colours: by an outline, a ring or a fill. */
+const indicators = (element: Locator) =>
+  element.evaluate((node) => {
+    const { outlineStyle, outlineWidth, boxShadow, backgroundColor } = getComputedStyle(node)
+    const clear = /^(rgba\(0, 0, 0, 0\)|transparent)$/
+    return [
+      outlineStyle !== 'none' && Number.parseFloat(outlineWidth) > 0 && 'outline',
+      /0px 0px 0px [1-9]/.test(boxShadow) && 'ring',
+      node.hasAttribute('data-highlighted') && !clear.test(backgroundColor) && 'fill',
+    ].filter(Boolean)
+  })
+
 for (const control of controls) {
   test(`shows the focus in forced colours: ${control.name}`, async ({ page, browserName }) => {
     // Tall enough for all of the page, but not for the content of the popups.
-    await page.setViewportSize({ width: 1000, height: 1400 })
+    await page.setViewportSize({ width: 1000, height: 2000 })
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await page.goto('/focus.html')
     await control.reach(page)
@@ -238,17 +253,16 @@ for (const control of controls) {
       .toMatchObject({
         style: 'solid',
         width: '3px',
-        // Chromium adds 1px at links.
-        offset: control.inset ? '-3px' : expect.stringMatching(/^[01]px$/),
+        // Up to 2px from an action. Chromium adds 1px at links.
+        offset: control.inset ? '-3px' : expect.stringMatching(/^[0-3]px$/),
       })
     // Only Chromium draws with forced colours here.
     if (browserName === 'chromium') await expectDrawn(page, control)
 
-    // Outside forced colours, the ring or the background is enough.
     await page.emulateMedia({ forcedColors: 'none' })
     await page.goto('/focus.html')
     await control.reach(page)
-    await expect(control.shows(page)).toHaveCSS('outline-style', 'none')
+    await expect.poll(() => indicators(control.shows(page))).not.toEqual([])
   })
 }
 
@@ -263,3 +277,73 @@ test('leaves the outlines of a page alone', async ({ page }) => {
   await expect(box).toHaveCSS('outline-style', 'solid')
   await expect(box).toHaveCSS('outline-width', '2px')
 })
+
+/** The controls that show the focus with an outline in the ring colour, and which kind it is. */
+const outlined: Record<string, 'edge' | 'around'> = {
+  'sort button of a list': 'around',
+  'link of a list': 'around',
+  'cut link of a list': 'around',
+  'link of a board': 'around',
+  'lanes of a board': 'around',
+  'link of a tree': 'around',
+  'expander of a thread': 'around',
+  'text block': 'around',
+  badge: 'around',
+  toggle: 'around',
+  'toggle of a group': 'around',
+  checkbox: 'around',
+  switch: 'around',
+  slider: 'around',
+  input: 'edge',
+  textarea: 'edge',
+  select: 'edge',
+  combobox: 'edge',
+  'dropdown combobox': 'edge',
+  'remove button of a chip': 'around',
+  toast: 'around',
+  'body of the dialog': 'around',
+  'body of the confirm': 'around',
+  'body of the sheet': 'around',
+}
+
+for (const theme of themeNames) {
+  for (const mode of ['light', 'dark'] as const) {
+    for (const control of controls.filter(({ name }) => outlined[name])) {
+      test(`shows the focus in ${theme} ${mode}: ${control.name}`, async ({
+        page,
+        browserName,
+      }) => {
+        await page.setViewportSize({ width: 1000, height: 2000 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto('/focus.html')
+        await page.evaluate(
+          ([name, scheme]) => {
+            document.documentElement.dataset.fxTheme = name
+            document.documentElement.style.colorScheme = scheme
+          },
+          [theme, mode] as const,
+        )
+        const element = control.shows(page)
+        // What a button opens is not there yet.
+        const before = (await element.count()) > 0 && (await element.boundingBox())
+        await control.reach(page)
+        const ring = await page.evaluate(() => {
+          const probe = document.createElement('span')
+          probe.style.color = 'var(--ring)'
+          document.body.append(probe)
+          return getComputedStyle(probe).color
+        })
+        await expect(element).toHaveCSS('outline-color', ring)
+        await expect(element).toHaveCSS('outline-width', '1px')
+        await expect(element).toHaveCSS('outline-style', 'solid')
+        if (outlined[control.name] === 'edge') {
+          await expect(element).toHaveCSS('border-top-color', ring)
+          await expect(element).toHaveCSS('outline-offset', '0px')
+        }
+        if (before) expect(await element.boundingBox()).toEqual(before)
+        // The pictures of WebKit need an inline style, which the policy of the page refuses.
+        if (browserName !== 'webkit') await expectDrawn(page, control)
+      })
+    }
+  }
+}

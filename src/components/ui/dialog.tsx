@@ -1,8 +1,15 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
-import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
+import {
+  closable,
+  inheritedLayout,
+  OverlayCloseButton,
+  ScrollRegion,
+  useScrollRegion,
+} from './overlay'
 
 // Dialog Root
 /** A window above the page. Give it a `DialogTitle`, which names it for a screen reader. */
@@ -62,10 +69,12 @@ function DialogContent({
       />
       <BaseDialog.Popup
         data-slot="dialog-content"
+        {...frame}
+        {...(showCloseButton && closable)}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,
-          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] auto-rows-[minmax(0,1fr)]! gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
+          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] auto-rows-[minmax(0,1fr)]! gap-3 rounded-lg border border-popover-border bg-popover p-3 text-ui text-popover-foreground duration-300 motion-reduce:transition-none',
           'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
           'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
         )}
@@ -86,7 +95,8 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      {...frameHeader}
+      className={cn('flex min-w-0 flex-col gap-1', className)}
       {...props}
     />
   )
@@ -94,6 +104,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 
 // DialogFooter
 interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Draws the button in the corner of the dialog. For a `DialogContent` with none of its own. */
   showCloseButton?: boolean
 }
 
@@ -107,11 +118,12 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-2', className)}
+      {...(showCloseButton && closable)}
+      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     >
       {children}
-      {showCloseButton && <OverlayCloseButton data-slot="dialog-close" />}
+      {showCloseButton && <OverlayCloseButton data-slot="dialog-close" className="bg-popover" />}
     </div>
   )
 }
@@ -120,12 +132,15 @@ function DialogFooter({
 /** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
 function DialogTitle({
   className,
+  ref,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseDialog.Title>) {
+  const framed = useFramedTitle(ref)
   return (
     <BaseDialog.Title
+      {...framed}
       data-slot="dialog-title"
-      className={mergeClassName(className, 'text-lg font-semibold leading-none tracking-tight')}
+      className={mergeClassName(className, 'min-w-0 text-ui font-semibold wrap-break-word')}
       {...props}
     />
   )
@@ -140,7 +155,7 @@ function DialogDescription({
   return (
     <BaseDialog.Description
       data-slot="dialog-description"
-      className={mergeClassName(className, 'text-sm text-muted-foreground')}
+      className={mergeClassName(className, 'text-ui text-muted-foreground')}
       {...props}
     />
   )

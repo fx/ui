@@ -63,7 +63,7 @@ for (const width of [320, 1280])
     }
     for (const id of lists('wrap')) {
       const cell = cells(page, id).nth(id.startsWith('title') ? 0 : 1)
-      expect.soft((await box(cell)).height, id).toBeGreaterThan(plain + 20)
+      expect.soft((await box(cell)).height, id).toBeGreaterThan(plain + 15)
       expect.soft((await box(cell)).width, id).toBeGreaterThanOrEqual(192)
     }
     // Only the tables scroll sideways.
@@ -119,8 +119,8 @@ test('puts short and cut texts at the end', async ({ page }) => {
   const title = cells(page, 'end').first()
   expect((await box(title)).right - (await box(title.locator('a'))).right).toBeCloseTo(space, 0)
   const cut = cells(page, 'end').nth(3)
-  // Its padding is 4px.
-  expect((await box(cut)).right - (await box(cut.locator('div'))).right).toBeCloseTo(space - 4, 0)
+  // Its padding is 5px.
+  expect((await box(cut)).right - (await box(cut.locator('div'))).right).toBeCloseTo(space - 5, 0)
   expect(await overflow(page, 'end')).toBe(0)
 })
 
@@ -137,18 +137,19 @@ test('shows what render returns, cut where it is long', async ({ page }) => {
   expect(await overflow(page, 'render')).toBe(0)
 })
 
-test('has room for the whole focus ring of a cut link', async ({ page }) => {
+test('has room for the whole focus outline of a cut link', async ({ page }) => {
   await open(page, 1280)
   for (const id of ['title-cut-spaces', 'both-word', 'end']) {
     const title = cells(page, id).first()
     const link = title.getByRole('link')
-    // The keyboard, so that the ring shows.
+    // The keyboard, so that the outline shows.
     await page.locator(`#${id} thead button`).last().focus()
     await page.keyboard.press('Tab')
     await expect(link).toBeFocused()
-    await expect(link).toHaveCSS('box-shadow', /3px/)
+    await expect(link).toHaveCSS('outline-style', 'solid')
+    await expect(link).toHaveCSS('outline-offset', '2px')
     const [inner, outer] = [await box(link), await box(title.locator('div'))]
-    expect.soft(inner.x - outer.x, id).toBeGreaterThanOrEqual(3)
-    expect.soft(outer.right - inner.right, id).toBeGreaterThanOrEqual(3)
+    expect.soft(inner.x - outer.x, id).toBeGreaterThanOrEqual(5)
+    expect.soft(outer.right - inner.right, id).toBeGreaterThanOrEqual(5)
   }
 })

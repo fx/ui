@@ -52,7 +52,7 @@ export const utilityGroups: readonly UtilityGroup[] = [
   {
     title: 'Text',
     patterns: [
-      'text-{xs,sm,base,lg,xl,2xl}',
+      'text-{ui,ui-sm,xs,sm,base,lg,xl,2xl}',
       'text-{left,center,right}',
       'font-{normal,medium,semibold,bold}',
       'font-mono',
@@ -64,7 +64,11 @@ export const utilityGroups: readonly UtilityGroup[] = [
   },
   {
     title: 'Colour',
-    patterns: ['text-{foreground,muted-foreground,destructive}', 'bg-{background,card,muted}'],
+    patterns: [
+      'text-{foreground,muted-foreground,destructive,success,warning,info}',
+      'bg-{background,card,muted}',
+      'bg-{destructive,success,warning,info}-surface',
+    ],
   },
   { title: 'Border', patterns: ['border', 'border-{t,r,b,l}', 'divide-y'] },
   {

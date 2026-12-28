@@ -179,6 +179,16 @@ export const DetailsAndReplies: Story = {
   },
 }
 
+/** Folded replies point the other way. */
+export const RightToLeft: Story = {
+  args: DetailsAndReplies.args ?? {},
+  render: (args) => (
+    <div dir="rtl">
+      <Timeline {...args} />
+    </div>
+  ),
+}
+
 /** Long lists fold in the middle. The time of a comment is a link to it. */
 export const LongThread: Story = {
   args: {

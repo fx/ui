@@ -152,7 +152,7 @@ describe('ToggleGroup', () => {
       </ToggleGroup>,
     )
     expect(item('A')).toHaveClass('border', 'px-1.5')
-    expect(item('B')).toHaveClass('h-10')
-    expect(item('B')).not.toHaveClass('border')
+    expect(item('B')).toHaveClass('py-(--control-pad-lg)')
+    expect(item('B')).not.toHaveClass('border-input')
   })
 })

@@ -24,7 +24,7 @@ describe('Comment', () => {
   it('defaults to a neutral stripe without highlight', () => {
     render(<Comment>Body</Comment>)
     const comment = screen.getByRole('article')
-    expect(comment.className).toContain('border-l-border')
+    expect(comment.className).toContain('border-l-input')
     expect(comment.className).not.toContain('ring-2')
   })
 
@@ -45,6 +45,7 @@ describe('Comment', () => {
     const classes = screen.getByRole('article').className
     expect(classes).toContain('ring-2')
     expect(classes).toContain('ring-foreground')
+    expect(classes).toContain('forced-colors:outline-2')
   })
 
   it('merges custom className', () => {
@@ -73,10 +74,10 @@ describe('Comment', () => {
 
 describe('Comment parts', () => {
   const parts = [
-    ['CommentHeader', CommentHeader, 'comment-header', 'bg-muted/50'],
+    ['CommentHeader', CommentHeader, 'comment-header', 'bg-inset'],
     ['CommentAction', CommentAction, 'comment-action', 'ml-auto'],
     ['CommentBody', CommentBody, 'comment-body', 'px-3'],
-    ['CommentFooter', CommentFooter, 'comment-footer', 'text-xs'],
+    ['CommentFooter', CommentFooter, 'comment-footer', 'text-ui-sm'],
   ] as const
 
   it.each(parts)('%s renders with data-slot and its layout', (_, Part, slot, layout) => {

@@ -262,3 +262,27 @@ export const Failure: Story = {
 export const Pending: Story = {
   args: { defaultValues: { name: 'Fern' }, onSubmit: () => wait(5000).then(() => {}) },
 }
+
+/** Every state of a field at once: with an error of the last try, required and disabled. */
+export const Open: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(true)
+    return <FormDialog {...args} open={open} onOpenChange={setOpen} />
+  },
+  args: {
+    description: 'Save, to see what is wrong with it.',
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      { name: 'height', label: 'Height (cm)', type: 'number', description: 'Without the pot' },
+      {
+        name: 'edible',
+        label: 'Edible',
+        type: 'checkbox',
+        description: 'Shown in the kitchen list',
+      },
+      { name: 'bed', label: 'Bed', disabled: true },
+    ],
+    defaultValues: { name: 'Fern', height: 300, bed: 'North' },
+    onSubmit: () => ({ height: 'Too tall for the shed', other: 'The garden is closed today.' }),
+  },
+}

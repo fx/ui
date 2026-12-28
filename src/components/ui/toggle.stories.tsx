@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Bold } from 'lucide-react'
 import * as React from 'react'
 import { Toggle } from './toggle'
 
@@ -60,7 +61,7 @@ export const AllVariants: Story = {
       {variants.map((variant) => (
         <div key={variant} className="flex flex-col gap-2">
           <span className="text-xs font-medium text-muted-foreground capitalize">{variant}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {sizes.map((size) => (
               <Toggle key={`${variant}-${size}`} variant={variant} size={size}>
                 {size}
@@ -72,9 +73,24 @@ export const AllVariants: Story = {
             <Toggle variant={variant} disabled>
               disabled
             </Toggle>
+            <Toggle variant={variant} disabled defaultPressed>
+              disabled pressed
+            </Toggle>
+            <Toggle variant={variant} defaultPressed aria-label="Bold">
+              <Bold />
+            </Toggle>
           </div>
         </div>
       ))}
     </div>
   ),
+}
+
+export const LongLabel: Story = {
+  args: {
+    variant: 'outline',
+    defaultPressed: true,
+    className: 'w-48',
+    children: 'Show the plants that nobody has watered this week',
+  },
 }

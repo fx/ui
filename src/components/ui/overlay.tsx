@@ -2,6 +2,8 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import * as React from 'react'
+import { insetFocus } from '@/lib/focus'
+import { frameBody } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
 
@@ -11,6 +13,20 @@ import { buttonVariants } from './button'
  * child rule would make it catch the mouse everywhere, hence the `!`.
  */
 const portalClasses = 'fixed inset-0 z-[60] pointer-events-none! [&>*]:pointer-events-auto'
+
+/**
+ * For the arrow of a popup that is `relative` and has room for 6px beside it: a square on its corner
+ * whose outer half continues the edge. Needs a fill and the colour of the edge.
+ */
+const popupArrow =
+  'size-2 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=top]:-bottom-[5px] data-[side=top]:border-r data-[side=top]:border-b data-[side=left]:-right-[5px] data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-[5px] data-[side=right]:border-b data-[side=right]:border-l'
+
+/**
+ * For a popup that takes the focus itself. Two pixels, as its edge can have the colour of the focus
+ * already.
+ */
+const popupFocus =
+  'outline-ring -outline-offset-2 focus-visible:outline-2 forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3'
 
 type InitialFocus = React.ComponentPropsWithRef<typeof BaseDialog.Popup>['initialFocus']
 
@@ -58,7 +74,8 @@ interface ScrollRegionProps extends React.ComponentPropsWithRef<'div'> {
 /**
  * Scrolls the content while the controls next to it stay in place. It must not be positioned:
  * absolute descendants and local popups are placed against the popup, so the region does not clip
- * them. The 3px of padding leave room for focus rings.
+ * them. The 3px of padding leave room for focus outlines. `globals.css` sets the overflow, because a
+ * title in the frame of the popup is outside the region.
  */
 function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegionProps) {
   React.useEffect(() => {
@@ -86,22 +103,31 @@ function ScrollRegion({ ref, tabbable = false, className, ...props }: ScrollRegi
     <div
       ref={ref}
       tabIndex={-1}
-      className={cn(
-        '-m-[3px] flex-1 overflow-y-auto p-[3px] outline-none ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3',
-        className,
-      )}
+      {...frameBody}
+      className={cn('-m-[3px] min-h-0 flex-1 p-[3px]', insetFocus, className)}
       {...props}
     />
   )
 }
 
-/** Icon button in the top right corner of the popup. Opaque, because content scrolls beneath it. */
-function OverlayCloseButton(props: { 'data-slot': string }) {
+/** For a popup with a close button in its corner: `globals.css` keeps the content clear of it. */
+const closable = { 'data-closable': '' }
+
+/** Icon button in the top corner of the popup, at the end of the line. Opaque, because content scrolls beneath it. */
+function OverlayCloseButton({
+  className,
+  ...props
+}: {
+  'data-slot': string
+  /** Has to set the background where the parent is not the popup. */
+  className?: string
+}) {
   return (
     <BaseDialog.Close
       className={cn(
         buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
-        'absolute top-3 right-3 bg-background text-muted-foreground',
+        'absolute end-2 top-2 bg-inherit text-muted-foreground',
+        className,
       )}
       {...props}
     >
@@ -111,4 +137,13 @@ function OverlayCloseButton(props: { 'data-slot': string }) {
   )
 }
 
-export { inheritedLayout, OverlayCloseButton, portalClasses, ScrollRegion, useScrollRegion }
+export {
+  closable,
+  inheritedLayout,
+  OverlayCloseButton,
+  popupArrow,
+  popupFocus,
+  portalClasses,
+  ScrollRegion,
+  useScrollRegion,
+}

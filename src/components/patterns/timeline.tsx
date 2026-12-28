@@ -13,11 +13,13 @@ import {
 } from '@/components/ui/comment'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Thread, ThreadExpander, ThreadItem } from '@/components/ui/thread'
+import { actionFocus } from '@/lib/focus'
 import { type IdentityTone, identityIndex } from '@/lib/identity'
 import { cn, formatFullDate, formatRelativeTime } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { useFocusInside } from './focus'
 import { comparableAddress, followedLink } from './followed-link'
+import { linkClass } from './link'
 import { hasContent, LoadError } from './load-error'
 import { dateFormat, type LoadState } from './resource'
 
@@ -197,8 +199,7 @@ function EntryList({ entries, fold, foldReplies, level, author, ...props }: Entr
             {...(key === clicked && {
               ref: clickedItem,
               tabIndex: -1,
-              className:
-                'ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50',
+              className: actionFocus,
             })}
           >
             {entry.kind === 'comment' ? (
@@ -349,7 +350,10 @@ function Replies({ author, replies, defaultFolded, level, foldReplies }: Replies
       >
         <ChevronRight
           aria-hidden="true"
-          className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')}
+          className={cn(
+            'transition-transform motion-reduce:transition-none',
+            open ? 'rotate-90' : 'rtl:rotate-180',
+          )}
         />
         <span>
           {count} {count === 1 ? 'reply' : 'replies'}{' '}
@@ -402,14 +406,14 @@ function TimelineEvent({ author, time, text, details }: Extract<TimelineEntry, {
     <div
       data-slot="timeline-event"
       // The padding puts the marker below the avatars, and the text below the names.
-      className="flex gap-2 py-1 pr-3 pl-3.5 text-sm text-muted-foreground"
+      className="flex gap-2 py-0.5 pr-3 pl-3.5 text-ui text-muted-foreground"
     >
       <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
-        <span className="size-1.5 bg-muted-foreground" />
+        <span className="size-1.5 rounded-sm bg-muted-foreground" />
       </span>
       <div className="min-w-0 flex-1 wrap-anywhere">
         {author && <span className="font-medium text-foreground">{author.name}</span>} {text}{' '}
-        <span className="text-xs">
+        <span className="text-ui-sm">
           <EntryTime time={time} />
         </span>
         {hasContent(details) && (
@@ -443,10 +447,7 @@ function EntryTime({ time, href }: { time: Date; href?: string | undefined }) {
   )
   if (!href) return text
   return (
-    <a
-      href={href}
-      className="underline decoration-muted-foreground/40 underline-offset-4 ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50"
-    >
+    <a href={href} className={linkClass}>
       {text}
     </a>
   )

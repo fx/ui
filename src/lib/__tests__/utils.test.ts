@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { textSizes } from '@/tokens/tokens'
 import { cn, formatFullTime, formatRelativeTime } from '../utils'
 
 describe('cn', () => {
@@ -20,6 +21,13 @@ describe('cn', () => {
 
   it('returns empty string for no inputs', () => {
     expect(cn()).toBe('')
+  })
+
+  it.each(Object.keys(textSizes))('knows that %s is a font size, not a colour', (size) => {
+    expect(cn(size, 'text-lg')).toBe('text-lg')
+    expect(cn('text-sm', size)).toBe(size)
+    expect(cn('text-foreground', size)).toBe(`text-foreground ${size}`)
+    expect(cn(size, 'text-foreground')).toBe(`${size} text-foreground`)
   })
 })
 

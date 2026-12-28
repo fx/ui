@@ -54,3 +54,24 @@ export const ClassNameByState: Story = {
     )),
   },
 }
+
+export const SizesAndDisabled: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <ToggleGroup
+          key={size}
+          aria-label={`Alignment, ${size}`}
+          size={size}
+          variant="outline"
+          defaultValue={['left']}
+        >
+          {items}
+        </ToggleGroup>
+      ))}
+      <ToggleGroup aria-label="Alignment, disabled" disabled defaultValue={['left']}>
+        {items}
+      </ToggleGroup>
+    </div>
+  ),
+}

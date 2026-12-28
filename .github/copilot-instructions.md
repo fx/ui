@@ -11,6 +11,6 @@ Cross-reference every PR against task lists in `docs/changes/` and `docs/tasks.m
 ## PR Review Checklist (CRITICAL)
 
 - **Husky v9 hooks**: `.husky/pre-commit` does NOT need a shebang line. Husky v9 uses a different execution model where hook files contain just the commands to run (e.g., `npx lint-staged`). Do not flag missing shebangs in `.husky/` files.
-- **Shadow classes on overlays/triggers are intentional**: Components like dropdown sub-content, select trigger, and popover intentionally keep `shadow-*` classes for visual depth even when `rounded-*` is removed. Do not flag retained shadows as inconsistent.
-- **`rounded-md` on form triggers is intentional**: Select trigger and similar form elements keep `rounded-md` because it resolves to 0 via the `--radius: 0rem` theme variable. Do not flag retained `rounded-md` on triggers as needing removal.
+- **No decorative shadows**: Popups are set apart by their edge (`border-popover-border`) and, in the theme `flat`, by their fill. Flag new `shadow-*` classes. Forced colours remove fills and shadows, so every popup needs a border.
+- **`rounded-*` classes are intentional**: `--radius` is 0 in the theme `webtui` and 0.25rem in `flat`, so a class such as `rounded-md` draws square corners in one and small ones in the other. Do not flag them as needing removal, and flag fixed corners such as `rounded-full` or `rounded-[4px]` on surfaces and controls.
 - **Base UI Checkbox `checked` is `boolean`, not `boolean | 'mixed'`**: Base UI uses a separate `indeterminate` prop for the mixed/indeterminate state. Do not suggest handling `checked="mixed"` — that is a Radix API pattern, not Base UI.

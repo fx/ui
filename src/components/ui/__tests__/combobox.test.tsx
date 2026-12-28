@@ -248,9 +248,9 @@ describe('Combobox', () => {
 
     it('applies the xs size to the input, the box and the items', () => {
       render(<FruitCombobox size="xs" defaultOpen input={{ className: 'custom-xs' }} />)
-      expect(getBySlot('combobox-input')).toHaveClass('h-5', 'text-xs')
-      expect(getBySlot('combobox-anchor')).toHaveClass('min-h-6', 'custom-xs')
-      expect(getBySlot('combobox-item')).toHaveClass('text-xs')
+      expect(getBySlot('combobox-input')).toHaveClass('h-[calc(var(--control-xs)-0.25rem)]')
+      expect(getBySlot('combobox-anchor')).toHaveClass('p-[calc(0.125rem-1px)]', 'custom-xs')
+      expect(getBySlot('combobox-item')).toHaveClass('text-ui-sm')
     })
   })
 
@@ -422,7 +422,7 @@ describe('Combobox', () => {
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(trigger).toHaveAttribute('data-slot', 'combobox-input')
       expect(ref.current).toBe(trigger)
-      expect(getBySlot('combobox-anchor')).toHaveClass('max-w-40', 'border-transparent')
+      expect(getBySlot('combobox-anchor')).toHaveClass('max-w-40', 'border-input')
     })
 
     it('shows the placeholder without a value', () => {
@@ -477,7 +477,7 @@ describe('Combobox', () => {
 
     it('applies the xs size to the button', () => {
       render(<FruitCombobox variant="dropdown" size="xs" />)
-      expect(getBySlot('combobox-input')).toHaveClass('h-6', 'text-xs')
+      expect(getBySlot('combobox-input')).toHaveClass('py-(--control-pad-xs)', 'text-ui-sm')
     })
 
     it('joins the values of a multi-select with commas', () => {

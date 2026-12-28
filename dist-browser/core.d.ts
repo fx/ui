@@ -1,6 +1,6 @@
 import * as react_jsx_runtime from 'react/jsx-runtime';
 import * as React from 'react';
-import { ReactNode, Ref } from 'react';
+import { ReactNode, ReactElement, Ref } from 'react';
 
 /** One of the eight `--identity-N` colour tokens defined in `tokens.css`. */
 type IdentityTone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -415,7 +415,7 @@ declare function Alert({ className, variant, ref, ...props }: AlertProps): react
 interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
-/** Goes in `Alert`, above the description: a title of one line. */
+/** Goes in `Alert`, above the description: a short title. */
 declare function AlertTitle({ className, ref, ...props }: AlertTitleProps): react_jsx_runtime.JSX.Element;
 interface AlertDescriptionProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
@@ -749,7 +749,10 @@ interface PageSectionProps extends Omit<React.ComponentPropsWithRef<'section'>, 
     /** Buttons beside the title. */
     actions?: React.ReactNode;
 }
-/** A titled part of a page. */
+/**
+ * A titled part of a page, in a panel of its own. An `EmptyState` right in it has no other frame. In
+ * the theme webtui a short title stands in the top line of the frame.
+ */
 declare function PageSection({ title, description, actions, className, children, ...props }: PageSectionProps): react_jsx_runtime.JSX.Element;
 
 interface ResourceFiltersProps<Item> extends React.ComponentPropsWithRef<'div'> {
@@ -905,7 +908,7 @@ declare function Timeline({ label, entries, foldEntries, foldReplies, loading, e
 
 type AvatarTone = 'neutral' | 'inverse' | IdentityTone;
 declare const avatarVariants: (props?: ({
-    tone?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
+    tone?: 1 | 2 | "neutral" | "inverse" | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     size?: "sm" | "md" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
@@ -927,12 +930,12 @@ interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'child
 declare function Avatar({ label, initials, icon, tone, size, decorative, className, ref, ...props }: AvatarProps): react_jsx_runtime.JSX.Element;
 
 declare const badgeVariants: (props?: ({
-    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | null | undefined;
+    variant?: "default" | "outline" | "destructive" | "secondary" | "ghost" | "success" | "warning" | "info" | null | undefined;
 } & ClassProp) | undefined) => string;
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
 }
 /** A small label, such as a status or a count. Pass `render` to make it a link. */
-declare function Badge({ className, variant, render, ref, ...props }: BadgeProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>;
+declare function Badge({ className, variant, render, ref, children, ...props }: BadgeProps): ReactElement<unknown, string | React.JSXElementConstructor<any>>;
 
 interface ButtonState {
   /**
@@ -975,7 +978,10 @@ declare function Button({ className, variant, size, ...props }: ButtonProps): re
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
 }
-/** A box for content that belongs together. Its parts are all optional. */
+/**
+ * A box for content that belongs together. Its parts are all optional. In the theme webtui a short
+ * title stands in the top line of the frame.
+ */
 declare function Card({ className, ref, ...props }: CardProps): react_jsx_runtime.JSX.Element;
 interface CardHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
     ref?: React.Ref<HTMLDivElement>;
@@ -1168,12 +1174,12 @@ interface ClampedContentProps extends React.HTMLAttributes<HTMLDivElement> {
     onExpandedChange?: (expanded: boolean) => void;
     moreLabel?: React.ReactNode;
     lessLabel?: React.ReactNode;
-    /** CSS colour the bottom fade blends into; match the surface behind the content. */
+    /** CSS colour of the strip over the cut at the bottom; match the surface behind the content. */
     fadeFrom?: string;
     ref?: React.Ref<HTMLDivElement>;
 }
 /**
- * Clips tall content to a maximum height with a fade and a Show more / Show less toggle.
+ * Clips tall content to a maximum height with a dashed cut and a Show more / Show less toggle.
  * Content that only slightly exceeds the limit is shown in full.
  */
 declare function ClampedContent({ maxHeight, threshold, expanded: expandedProp, defaultExpanded, onExpandedChange, moreLabel, lessLabel, fadeFrom, className, children, ref, ...props }: ClampedContentProps): react_jsx_runtime.JSX.Element;
@@ -1299,9 +1305,19 @@ interface CollapsibleProps extends React.ComponentPropsWithRef<typeof Collapsibl
 /** Content that opens and closes with a button. */
 declare function Collapsible(props: CollapsibleProps): react_jsx_runtime.JSX.Element;
 interface CollapsibleTriggerProps extends React.ComponentPropsWithRef<typeof CollapsibleTrigger$1> {
+    /**
+     * Whether there is a chevron. By default there is one, unless the trigger has an `<svg>` of your
+     * own. Set it to `true` when that is decoration.
+     */
+    indicator?: boolean;
 }
-/** Goes in `Collapsible`: the button that opens and closes it. */
-declare function CollapsibleTrigger(props: CollapsibleTriggerProps): react_jsx_runtime.JSX.Element;
+/**
+ * Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when
+ * it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`:
+ * turn that icon instead, such as with `in-data-panel-open:rotate-180`. The content goes in the
+ * trigger, not in the `render` element: children of that element would replace it and the chevron.
+ */
+declare function CollapsibleTrigger({ className, children, indicator, ...props }: CollapsibleTriggerProps): react_jsx_runtime.JSX.Element;
 interface CollapsibleContentProps extends React.ComponentPropsWithRef<typeof CollapsiblePanel> {
 }
 /** Goes in `Collapsible`: what the button opens and closes. */
@@ -2434,7 +2450,10 @@ interface ComboboxProps<Value, Multiple extends boolean | undefined = false> ext
  */
 declare function Combobox<Value, Multiple extends boolean | undefined = false>({ size, variant, isItemEqualToValue, ...props }: ComboboxProps<Value, Multiple>): react_jsx_runtime.JSX.Element;
 interface ComboboxInputProps extends Omit<React.ComponentPropsWithRef<typeof ComboboxInput$1>, 'children' | 'className' | 'ref'> {
-    /** Goes to the box around the input. The popup of the default variant is as wide as the box. */
+    /**
+     * Goes to the box around the input. The popup is at least as wide as the box and wider for long
+     * options, as far as the screen allows.
+     */
     className?: string;
     /** Drawn in the box before the input: `ComboboxChips`, for example. */
     children?: React.ReactNode;
@@ -2466,7 +2485,10 @@ declare function ComboboxList(props: React.ComponentPropsWithRef<typeof Combobox
 declare function ComboboxEmpty({ className, children, ...props }: React.ComponentPropsWithRef<typeof ComboboxEmpty$1>): react_jsx_runtime.JSX.Element;
 interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof ComboboxItem$1> {
 }
-/** Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. */
+/**
+ * Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. With
+ * `multiple` each option has a box for the mark.
+ */
 declare function ComboboxItem({ className, children, ...props }: ComboboxItemProps): react_jsx_runtime.JSX.Element;
 /** Goes around options that belong together and their `ComboboxLabel`. */
 declare function ComboboxGroup({ className, ...props }: React.ComponentPropsWithRef<typeof ComboboxGroup$1>): react_jsx_runtime.JSX.Element;
@@ -2509,7 +2531,7 @@ declare function CommandBlock({ commands, label, copy, className, ...props }: Co
 
 type CommentAccent = 'neutral' | 'inverse' | IdentityTone;
 declare const commentVariants: (props?: ({
-    accent?: 1 | "neutral" | "inverse" | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
+    accent?: 1 | 2 | "neutral" | "inverse" | 3 | 4 | 5 | 6 | 7 | 8 | null | undefined;
     highlighted?: boolean | null | undefined;
 } & ClassProp) | undefined) => string;
 interface CommentProps extends React.HTMLAttributes<HTMLElement> {
@@ -8076,12 +8098,13 @@ declare function DialogContent({ className, children, showCloseButton, initialFo
 /** Goes in `DialogContent`, around `DialogTitle` and `DialogDescription`. */
 declare function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+    /** Draws the button in the corner of the dialog. For a `DialogContent` with none of its own. */
     showCloseButton?: boolean;
 }
 /** Goes last in `DialogContent`, for the buttons. */
 declare function DialogFooter({ className, children, showCloseButton, ...props }: DialogFooterProps): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogHeader`, or straight in `DialogContent`: the name of the dialog. */
-declare function DialogTitle({ className, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+declare function DialogTitle({ className, ref, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
 /** Goes in `DialogHeader`, after the title. A screen reader reads it with the title. */
 declare function DialogDescription({ className, ...props }: React.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
@@ -8091,7 +8114,10 @@ interface DropdownMenuTriggerProps extends React.ComponentPropsWithRef<typeof Me
 }
 /** Goes in `DropdownMenu`: the button that opens it. */
 declare function DropdownMenuTrigger({ className, ...props }: DropdownMenuTriggerProps): react_jsx_runtime.JSX.Element;
-/** Goes in `DropdownMenu`: the popup with the items. */
+/**
+ * Goes in `DropdownMenu`: the popup with the items. At a trigger with text the two share one frame,
+ * as long as there is room for it. At an icon the popup stands apart.
+ */
 declare function DropdownMenuContent({ className, children, ...props }: React.ComponentPropsWithRef<typeof MenuPopup>): react_jsx_runtime.JSX.Element;
 /** Goes in `DropdownMenuContent`, around items that belong together. */
 declare function DropdownMenuGroup({ className, ...props }: React.ComponentPropsWithRef<typeof MenuGroup>): react_jsx_runtime.JSX.Element;
@@ -8208,7 +8234,8 @@ declare function SelectTrigger({ className, size, children, ...props }: SelectTr
 declare function SelectValue({ className, ...props }: React.ComponentPropsWithRef<typeof SelectValue$1>): react_jsx_runtime.JSX.Element;
 interface SelectContentProps extends React.ComponentPropsWithRef<typeof SelectPopup> {
     /**
-     * `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
+     * `popper` opens the list beside the trigger, `item-aligned` over it where that fits. A list
+     * beside its trigger shares one frame with it, unless `side` or `align` place it.
      * @default 'popper'
      */
     position?: 'item-aligned' | 'popper';
@@ -8219,7 +8246,7 @@ interface SelectContentProps extends React.ComponentPropsWithRef<typeof SelectPo
     side?: 'top' | 'bottom';
     /**
      * How to align the popup relative to the trigger.
-     * @default 'center'
+     * @default 'start'
      */
     align?: 'start' | 'center' | 'end';
 }
@@ -8227,7 +8254,10 @@ interface SelectContentProps extends React.ComponentPropsWithRef<typeof SelectPo
 declare function SelectContent({ className, children, position, side, align, ...props }: SelectContentProps): react_jsx_runtime.JSX.Element;
 interface SelectItemProps extends React.ComponentPropsWithRef<typeof SelectItem$1> {
 }
-/** Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. */
+/**
+ * Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. With
+ * `multiple` each option has a box for the mark.
+ */
 declare function SelectItem({ className, children, ...props }: SelectItemProps): react_jsx_runtime.JSX.Element;
 /** Goes in `SelectContent`, around the options that belong together and their `SelectLabel`. */
 declare function SelectGroup({ className, ...props }: React.ComponentPropsWithRef<typeof SelectGroup$1>): react_jsx_runtime.JSX.Element;
@@ -8260,14 +8290,18 @@ declare function SheetTrigger({ className, ...props }: SheetTriggerProps): react
 /** Goes in `SheetContent`: a button that closes the sheet, such as "Done". */
 declare function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof DialogClose$1>): react_jsx_runtime.JSX.Element;
 declare const sheetContentVariants: (props?: ({
-    side?: "top" | "bottom" | "left" | "right" | null | undefined;
+    side?: "bottom" | "left" | "right" | "top" | null | undefined;
 } & ClassProp) | undefined) => string;
 /**
  * When the content is taller than the sheet, the content itself takes the initial focus, so that
  * the sheet opens at its beginning. Set `initialFocus` to focus something else.
  */
 interface SheetContentProps extends React.ComponentPropsWithRef<typeof DialogPopup>, VariantProps<typeof sheetContentVariants> {
-    /** Removes the padding and the gap, for content that reaches the edges. */
+    /**
+     * Removes the padding and the gap, for content that reaches the edges. A `SheetHeader` or
+     * `SheetTitle` at the start stays clear of the close button. Other content has to keep the corner
+     * free itself, or set `showCloseButton` to `false`.
+     */
     flush?: boolean;
     showCloseButton?: boolean;
 }
@@ -8278,7 +8312,7 @@ declare function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLD
 /** Goes last in `SheetContent`, for the buttons. */
 declare function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
-declare function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
+declare function SheetTitle({ className, ref, ...props }: React.ComponentPropsWithRef<typeof DialogTitle$1>): react_jsx_runtime.JSX.Element;
 /** Goes in `SheetHeader`, after the title. A screen reader reads it with the title. */
 declare function SheetDescription({ className, ...props }: React.ComponentPropsWithRef<typeof DialogDescription$1>): react_jsx_runtime.JSX.Element;
 
@@ -8331,7 +8365,10 @@ declare function TableFooter({ className, ref, ...props }: TableFooterProps): re
 interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
     ref?: React.Ref<HTMLTableRowElement>;
 }
-/** Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. */
+/**
+ * Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With
+ * `aria-selected`, `aria-current` or `data-state="selected"` it is drawn as selected.
+ */
 declare function TableRow({ className, ref, ...props }: TableRowProps): react_jsx_runtime.JSX.Element;
 interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
     ref?: React.Ref<HTMLTableCellElement>;

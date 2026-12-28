@@ -323,7 +323,7 @@ describe('Markdown', () => {
     expect(ref.current).toBe(element)
     expect(element).toHaveAttribute('data-slot', 'prose')
     expect(element).toHaveAttribute('id', 'b')
-    expect(element).toHaveClass('prose-sm', 'prose-h1:text-sm', 'mt-1')
+    expect(element).toHaveClass('prose-sm', 'prose-h1:text-[1em]', 'mt-1')
   })
 
   it.each([

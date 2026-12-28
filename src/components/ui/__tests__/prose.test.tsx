@@ -30,7 +30,7 @@ describe('Prose', () => {
     render(<Prose data-testid="prose">Text</Prose>)
     const prose = screen.getByTestId('prose')
     expect(prose.className).toContain('prose-base')
-    expect(prose.className).not.toContain('prose-h1:text-sm')
+    expect(prose.className).not.toContain('prose-h1:text-[1em]')
   })
 
   it('applies the small size', () => {
@@ -51,11 +51,26 @@ describe('Prose', () => {
     )
     const classes = screen.getByTestId('prose').className
     for (const level of [1, 2, 3]) {
-      expect(classes).toContain(`prose-h${level}:text-sm`)
+      expect(classes).toContain(`prose-h${level}:text-[1em]`)
       expect(classes).toContain(`prose-h${level}:font-semibold`)
     }
     expect(classes).toContain('prose-h4:font-medium')
     expect(classes).toContain('[&_:is(h5,h6)]:font-medium')
+  })
+
+  it('leaves the size to a size class of the caller', () => {
+    render(
+      <>
+        <Prose className="prose-lg" data-testid="lg" />
+        <Prose size="sm" className="text-base" data-testid="text" />
+      </>,
+    )
+    const lg = screen.getByTestId('lg')
+    expect(lg).toHaveClass('prose', 'prose-lg')
+    for (const own of ['prose-base', 'text-[0.875rem]', 'leading-[1.375rem]'])
+      expect(lg).not.toHaveClass(own)
+    expect(screen.getByTestId('text')).toHaveClass('prose-sm', 'text-base')
+    expect(screen.getByTestId('text')).not.toHaveClass('text-ui')
   })
 
   it('merges custom className', () => {

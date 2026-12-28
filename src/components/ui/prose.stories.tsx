@@ -53,8 +53,27 @@ export const Default: Story = {
 export const SmallCompactHeadings: Story = {
   args: { size: 'sm', compactHeadings: true },
   render: (args) => (
-    <div className="max-w-xl border bg-card p-3">
+    <div className="max-w-xl rounded-lg border border-frame bg-card p-3">
       <Prose {...args}>{sample}</Prose>
+    </div>
+  ),
+}
+
+/** On the inset, the popover and both bars, whose text colours it takes. */
+export const OnSurfaces: Story = {
+  args: { size: 'sm', compactHeadings: true },
+  render: (args) => (
+    <div className="grid max-w-xl gap-3">
+      {[
+        'bg-inset text-inset-foreground',
+        'bg-popover text-popover-foreground',
+        'bar-highlight',
+        'bar-selected',
+      ].map((surface) => (
+        <div key={surface} className={`p-3 ${surface}`}>
+          <Prose {...args}>{sample}</Prose>
+        </div>
+      ))}
     </div>
   ),
 }

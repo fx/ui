@@ -19,7 +19,102 @@
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
   }
+}
+
+/* The bar behind a highlighted option of a list. See `bar`. */
+@utility bar-highlight {
+  --bar: var(--highlight);
+  --bar-ink: var(--highlight-foreground);
+  --bar-muted: var(--highlight-muted);
+  --bar-destructive: var(--highlight-destructive);
+  @apply bar;
+  /* The tone of flat is too faint to be the only sign of where the keyboard is. */
+  :where(:root[data-fx-theme="flat"]) & {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+  }
+}
+/* The bar behind what is selected: the current page, an active tab, a pressed toggle, a row. See `bar`. */
+@utility bar-selected {
+  --bar: var(--selected);
+  --bar-ink: var(--selected-foreground);
+  --bar-muted: var(--selected-muted);
+  --bar-destructive: var(--selected-destructive);
+  @apply bar;
+}
+/*
+ * What `bar-highlight` and `bar-selected` share; use those. Text and icons inside follow the bar
+ * through the ordinary tokens. In webtui the bar is inverse, so there every status takes the ink of
+ * the bar, controls on it swap their colours, and what is selected on it gets a mark. The focus
+ * colour changes only for what is inside, because an outline around the bar itself lies on the
+ * surface outside. An outline along its inner edge needs `outline-current`.
+ * A bar carries texts, icons, badges and controls. Cards, alerts and other surfaces of their own, and
+ * sections in another colour mode, belong outside a bar.
+ */
+@utility bar {
+  background-color: var(--bar);
+  color: var(--bar-ink);
+  --foreground: var(--bar-ink);
+  --muted-foreground: var(--bar-muted);
+  --destructive: var(--bar-destructive);
+  :where(:root:not([data-fx-theme="flat"])) & {
+    --success: var(--bar-ink);
+    --warning: var(--bar-ink);
+    --info: var(--bar-ink);
+  }
+  :where(:root:not([data-fx-theme="flat"])) & > * {
+    --ring: var(--bar-ink);
+    --input: var(--bar-ink);
+    --primary: var(--bar-ink);
+    --primary-foreground: var(--bar);
+    --destructive-foreground: var(--bar);
+    --destructive-surface: var(--bar);
+    --success-surface: var(--bar);
+    --warning-surface: var(--bar);
+    --info-surface: var(--bar);
+    --selection-mark: var(--bar-ink);
+    /* The middle between the two in sRGB, which is where most colours of a host differ enough from both. */
+    --track: color-mix(in srgb, var(--bar-ink), var(--bar));
+  }
+}
+
+/*
+ * The mark of what is selected or current, at its start edge. The element needs `relative`. On a
+ * table row, put it on the first cell. Webtui has a clear mark, as the bar is enough there, but
+ * forced colours remove the bar and draw every border, so the mark shows there in both themes.
+ */
+@utility mark-start {
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 2px solid var(--selection-mark);
+    pointer-events: none;
+  }
+}
+/* Like `mark-start`, but at the bottom edge, for tabs and toggles. */
+@utility mark-bottom {
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: var(--radius);
+    bottom: 0;
+    border-bottom: 2px solid var(--selection-mark);
+    pointer-events: none;
+  }
+}
+
+/* What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity. */
+@utility dimmed {
+  color: var(--muted-foreground);
+  --foreground: var(--muted-foreground);
+  --card-foreground: var(--muted-foreground);
+  --inset-foreground: var(--muted-foreground);
+  --prose-muted: 100%;
 }
 
 /*
@@ -44,6 +139,198 @@
           calc(1.089 * clamp(0, (y - 0.5) * infinity, 1))
       )
     );
+  }
+}
+
+/*
+ * The first cell holds the mark of a selected row, in the colour that it has outside the bar. In this
+ * layer, so that a cell can be `sticky` instead.
+ */
+@layer components {
+  [data-slot="table-row"]:is(
+      [data-state="selected"],
+      [aria-selected="true"],
+      [aria-current]:not([aria-current="false"])
+    ) {
+    --row-mark: var(--selection-mark);
+    & > :first-child {
+      position: relative;
+      &::before {
+        --selection-mark: var(--row-mark);
+      }
+    }
+  }
+}
+
+/*
+ * Titles in frames, for the attributes of `framed-title.ts`. A utility of the caller wins over all of it.
+ * A title is in the flow, and only webtui sets one with `data-on-frame` into the top line of its frame.
+ */
+@layer components {
+  :where([data-frame-body]) {
+    overflow-y: auto;
+  }
+  /*
+   * The square that a close button takes in the corner: its size, 0.5rem to the edges and 0.5rem to
+   * the text. The title and the text below it end before it, and what follows them starts below it.
+   * So does a description that comes first. Anything else that comes first starts below the button.
+   * What is hidden does not count.
+   */
+  :where([data-closable], [data-frame]:has(> [data-frame-body] [data-closable])) {
+    --close-room: calc(var(--control-xs) + 1rem);
+    > :where([data-frame-body]) {
+      > :where([data-frame-title]),
+      > :where(
+          [data-slot$="-description"]:nth-child(
+              1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])
+            )
+        ),
+      > :where([data-frame-header]) > :where(*) {
+        padding-inline-end: calc(var(--close-room) - 0.75rem);
+      }
+      /* A minimum height would let a low window squeeze these. */
+      > :where([data-frame-title]:not([data-on-frame])),
+      > :where(
+          [data-slot$="-description"]:nth-child(
+              1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])
+            )
+        ),
+      > :where([data-frame-header]) > :where(:last-child:not([data-on-frame])) {
+        padding-bottom: max(0px, calc(var(--close-room) - 1.5rem - 1lh));
+      }
+      > :where([data-on-frame]),
+      > :where([data-frame-header]) > :where([data-on-frame]:only-child) {
+        --title-room: calc(var(--close-room) - 1.5rem);
+      }
+    }
+    &:where(:not([data-closable="flush"]))
+      > :where([data-frame-body])
+      > :where(
+        :nth-child(1 of :not(.sr-only, .hidden, [hidden], [type="hidden"])):not(
+            [data-frame-title],
+            [data-frame-header],
+            [data-slot$="-description"]
+          )
+      ) {
+      margin-top: calc(var(--close-room) - 0.75rem);
+    }
+  }
+  /* Without the padding and the gap of the window, its header has to reach below the button by itself. */
+  :where([data-closable="flush"] > [data-frame-body]) {
+    > :where([data-frame-title]),
+    > :where([data-frame-header]) > :where(*) {
+      padding-inline-end: var(--close-room);
+    }
+    > :where([data-frame-header], [data-frame-title]:not([data-on-frame])) {
+      flex-shrink: 0;
+      min-height: var(--close-room);
+    }
+    > :where([data-on-frame]) {
+      --title-room: var(--close-room);
+    }
+  }
+  :where([data-slot="card-action"]) {
+    grid-row: 1 / span 2;
+  }
+  :where([data-slot="card-header"]:not(:has(> [data-slot="card-description"]))) {
+    > :where([data-slot="card-action"]) {
+      grid-row: 1;
+    }
+  }
+
+  /*
+   * Without a line around it, a panel in a panel needs another tone. It is `--muted` also where a host
+   * sets `--card`, which has only one tone for all panels. Such a host can set `--muted` too. A lane of
+   * a board has a tone of its own already, on which cards show.
+   */
+  :where(:root[data-fx-theme="flat"] [data-frame]:not([data-slot="board-lane"]) > *) {
+    --card: var(--muted);
+  }
+  /*
+   * There is no third tone, so a panel inside that one gets a line. `--border` is too faint on
+   * `--muted`. A panel with a `.dark` of its own starts again at the first level, on purpose.
+   */
+  :where(:root[data-fx-theme="flat"] [data-frame] [data-frame] > *) {
+    --frame: color-mix(in oklab, currentColor 25%, transparent);
+  }
+  :where([data-slot="empty-state"]) {
+    border-color: var(--frame);
+    background-color: var(--card);
+  }
+  :where([data-slot="page-section"] > [data-slot="empty-state"]) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  :where(:root:not([data-fx-theme="flat"])) {
+    :where([data-on-frame]) {
+      width: fit-content;
+      margin-inline: -0.25rem;
+      padding-inline: 0.25rem;
+      /* Up by the padding, the line and half of the text. In all, a single line takes no height. */
+      margin-top: calc(-0.75rem - 1px - 0.5lh - var(--title-shift, 0px));
+      margin-bottom: calc(0.75rem + 1px - 0.5lh + var(--title-shift, 0px) + var(--title-room, 0px));
+      /* Covers the line, and what is around the panel: only the colour of the panel suits the text. */
+      background-color: inherit;
+    }
+    :where([data-frame-header], [data-frame-body]):where(:has([data-on-frame])) {
+      background-color: inherit;
+    }
+    /* On the frame, the title is not beside the actions. */
+    :where([data-frame-header]) > :where([data-on-frame], :has(> [data-on-frame])) {
+      align-self: flex-start;
+    }
+    /* Nothing scrolls while the title is on the frame. */
+    :where([data-frame-body]:has(> [data-on-frame], > [data-frame-header] > [data-on-frame])) {
+      overflow: visible;
+    }
+    /* Room for a title that is above its frame, inside another frame. */
+    :where([data-frame] * + [data-frame]:not([data-slot="board-lane"]):has([data-on-frame])) {
+      margin-top: 0.375rem;
+    }
+    /* The lanes of a board scroll sideways, which would cut off the half of a title that is above them. */
+    :where([data-slot="board-lanes"]) {
+      padding-top: 0.5625rem;
+    }
+    /* The count of a lane is on the frame together with the title, at the other end. */
+    :where([data-on-frame] + [data-slot="board-lane-count"]) {
+      align-self: flex-start;
+      margin-block: calc(-0.5rem - 1px - 0.5lh) calc(0.5rem + 1px - 0.5lh);
+      margin-inline: 0.5rem -0.25rem;
+      background-color: inherit;
+      &:not(:empty) {
+        padding-inline: 0.25rem;
+      }
+    }
+    /* The gap after a title without a text below it, less the room that the title does not take. */
+    :where(
+        :is(
+            [data-frame],
+            :not([data-closable], :has(> [data-frame-body] [data-closable])) > [data-frame-body]
+          )
+          > :is(
+            [data-on-frame],
+            [data-frame-header]:not(.border-b):has([data-on-frame]):not(
+                :has(:not([data-frame-header], [data-on-frame], [data-on-frame] *))
+              )
+          )
+      )
+      + * {
+      margin-top: -0.5rem;
+    }
+  }
+}
+
+/* A finger needs more than a line of text. In this layer, so that any class of the page wins. */
+@media (pointer: coarse) {
+  @layer components {
+    :where([data-slot="collapsible-trigger"]) {
+      padding-block: calc((var(--control-md) - 1.125rem) / 2);
+    }
+    /* The padding of an inline box takes no space, and would lie over the lines around it. */
+    :where(a, span):where([data-slot="collapsible-trigger"]) {
+      display: inline-block;
+    }
   }
 }
 
@@ -79,29 +366,42 @@
   }
 }
 
+/* Prose in text that is muted already does not mute any of it again. */
+@layer components {
+  :where([class~="text-muted-foreground"]) {
+    --prose-muted: 100%;
+  }
+}
+
 /*
  * Prose takes every colour from the text around it, so that it fits any surface. The border of a quote
- * is mixed from its muted text, so it needs a higher share to look like the other lines.
+ * is mixed from its muted text, so it needs a higher share to look like the other lines. A code block
+ * has a frame in webtui and a fill in flat.
  */
 [data-slot="prose"] {
+  --prose-frame: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-body: currentColor;
   --tw-prose-headings: currentColor;
-  --tw-prose-lead: color-mix(in oklab, currentColor 70%, transparent);
+  --tw-prose-lead: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-links: currentColor;
   --tw-prose-bold: currentColor;
-  --tw-prose-counters: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-bullets: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-hr: color-mix(in oklab, currentColor 10%, transparent);
-  --tw-prose-quotes: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-quote-borders: color-mix(in oklab, currentColor 15%, transparent);
-  --tw-prose-captions: color-mix(in oklab, currentColor 70%, transparent);
+  --tw-prose-counters: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
+  --tw-prose-bullets: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
+  --tw-prose-hr: color-mix(in oklab, currentColor 25%, transparent);
+  --tw-prose-quotes: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
+  --tw-prose-quote-borders: color-mix(in oklab, currentColor 50%, transparent);
+  --tw-prose-captions: color-mix(in oklab, currentColor var(--prose-muted, 80%), transparent);
   --tw-prose-kbd: currentColor;
-  --tw-prose-kbd-shadows: color-mix(in oklab, currentColor 10%, transparent);
+  --tw-prose-kbd-shadows: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-code: currentColor;
   --tw-prose-pre-code: currentColor;
+  --tw-prose-pre-bg: color-mix(in oklab, currentColor 0%, transparent);
+  --tw-prose-th-borders: color-mix(in oklab, currentColor 40%, transparent);
+  --tw-prose-td-borders: color-mix(in oklab, currentColor 25%, transparent);
+}
+:where(:root[data-fx-theme="flat"]) [data-slot="prose"] {
+  --prose-frame: transparent;
   --tw-prose-pre-bg: color-mix(in oklab, currentColor 8%, transparent);
-  --tw-prose-th-borders: color-mix(in oklab, currentColor 10%, transparent);
-  --tw-prose-td-borders: color-mix(in oklab, currentColor 10%, transparent);
 }
 
 /* Muted text inside muted text is not muted again. */

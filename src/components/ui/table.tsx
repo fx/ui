@@ -11,11 +11,14 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
  */
 function Table({ className, ref, ...props }: TableProps) {
   return (
-    <div data-slot="table-wrapper" className="relative w-full overflow-x-auto border">
+    <div
+      data-slot="table-wrapper"
+      className="relative w-full overflow-x-auto rounded-lg border border-frame bg-card bg-clip-padding text-card-foreground"
+    >
       <table
         ref={ref}
         data-slot="table"
-        className={cn('w-full caption-bottom border-collapse text-sm', className)}
+        className={cn('w-full caption-bottom border-collapse text-ui', className)}
         {...props}
       />
     </div>
@@ -32,7 +35,7 @@ function TableHeader({ className, ref, ...props }: TableHeaderProps) {
     <thead
       ref={ref}
       data-slot="table-header"
-      className={cn('bg-muted/50 [&_tr]:border-b', className)}
+      className={cn('border-b border-frame bg-inset text-inset-foreground', className)}
       {...props}
     />
   )
@@ -58,7 +61,7 @@ function TableFooter({ className, ref, ...props }: TableFooterProps) {
       ref={ref}
       data-slot="table-footer"
       className={cn(
-        'bg-muted/50 font-medium border-t border-border [&>tr:last-child]:border-b-0',
+        'border-t border-border bg-inset font-medium text-inset-foreground [&>tr:last-child]:border-b-0',
         className,
       )}
       {...props}
@@ -70,14 +73,19 @@ interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
   ref?: React.Ref<HTMLTableRowElement>
 }
 
-/** Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. */
+/**
+ * Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With
+ * `aria-selected`, `aria-current` or `data-state="selected"` it is drawn as selected.
+ */
 function TableRow({ className, ref, ...props }: TableRowProps) {
   return (
     <tr
       ref={ref}
       data-slot="table-row"
       className={cn(
-        'hover:bg-muted/50 data-[state=selected]:bg-muted border-b border-border last:border-b-0 transition-colors',
+        'border-b border-border last:border-b-0 hover:bg-accent',
+        'aria-selected:bar-selected data-[state=selected]:bar-selected aria-selected:[&>:first-child]:mark-start data-[state=selected]:[&>:first-child]:mark-start',
+        'aria-[current]:not-aria-[current=false]:bar-selected aria-[current]:not-aria-[current=false]:[&>:first-child]:mark-start',
         className,
       )}
       {...props}
@@ -96,7 +104,7 @@ function TableHead({ className, ref, ...props }: TableHeadProps) {
       ref={ref}
       data-slot="table-head"
       className={cn(
-        'text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap border-b border-r border-border last:border-r-0 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        'h-7 px-2 py-1 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0',
         className,
       )}
       {...props}
@@ -115,7 +123,7 @@ function TableCell({ className, ref, ...props }: TableCellProps) {
       ref={ref}
       data-slot="table-cell"
       className={cn(
-        'p-2 align-middle whitespace-nowrap border-r border-border last:border-r-0 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        'h-7 px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
         className,
       )}
       {...props}
@@ -133,7 +141,7 @@ function TableCaption({ className, ref, ...props }: TableCaptionProps) {
     <caption
       ref={ref}
       data-slot="table-caption"
-      className={cn('text-muted-foreground mt-4 text-sm', className)}
+      className={cn('px-2 py-1.5 text-ui-sm text-muted-foreground', className)}
       {...props}
     />
   )

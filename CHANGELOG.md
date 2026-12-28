@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.0.0](https://github.com/fx/ui/compare/ui-v2.6.0...ui-v3.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* every component has a new look. Controls are 28px high (40px for touch), text is 13px, `PageSection` is a panel, lists open at the start edge of their trigger, and dialogs and fields take their colours from `--popover` and `--field` instead of `--background`. For filled panels and a blue accent, set `data-fx-theme="flat"` on the root element. No export, prop or token is removed. See "Migrating to 3.0" in the README.
+
+### Features
+
+* add the webtui and flat themes ([286d71c](https://github.com/fx/ui/commit/286d71c1344afa4a6fcf5a2968ca6e5923cb07e0))
+
+
+### Refactoring
+
+* **tokens:** prepare palettes for the webtui and flat themes ([#96](https://github.com/fx/ui/issues/96)) ([1227f94](https://github.com/fx/ui/commit/1227f94966edb9e8883581298414d8e0d3125c83))
+
+
+### Documentation
+
+* document the current UI contracts by feature ([#95](https://github.com/fx/ui/issues/95)) ([62c8d1e](https://github.com/fx/ui/commit/62c8d1ea9b100231048591110b85fd581eb39766))
+* specify webtui and flat themes with independent colour modes ([#94](https://github.com/fx/ui/issues/94)) ([97568c5](https://github.com/fx/ui/commit/97568c534a31c4a44175cc52a6551133d5f78d42))
+
 ## [2.6.0](https://github.com/fx/ui/compare/ui-v2.5.0...ui-v2.6.0) (2026-12-27)
 
 

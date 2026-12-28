@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { utilityGroups } from '../src/browser/utilities'
-import { animations, colors, fonts, radius, radiusScale } from '../src/tokens/tokens'
+import { controlSizes, radius, radiusScale, themeTokens } from '../src/tokens/themes'
+import { animations, fonts, textSizes } from '../src/tokens/tokens'
 import { writeOrCheck } from './generated-files'
 import { type Entry, type Reference, renderReference } from './llms-reference'
 
@@ -21,11 +22,16 @@ const guide = [
   'Installation',
   'Setup',
   'Composing with `render`',
+  'Themes',
   'Light and dark',
+  'Right to left',
   'Without a bundler',
   'Patterns',
   'Charts',
   'Markdown',
+  'Status colours',
+  'Tables',
+  'Collapsible',
   'Combobox',
   'Toasts',
   'Confirmations and sheets',
@@ -54,7 +60,7 @@ More documentation:
 
 - [Browser modules](${repository}/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
 - [Write a tx web face](${repository}/docs/web-faces.md): a page that \`tx web\` shows, step by step, with a list, a form, a board, a chart and Markdown
-- [Design tokens](${repository}/docs/tokens.md): their values in both themes, and how they follow a host theme
+- [Design tokens](${repository}/docs/tokens.md): their values in each theme, light and dark, and how they follow a host theme
 - [Utility classes](${repository}/docs/utilities.md): those in the browser stylesheet
 - [Base UI](https://base-ui.com/react/overview/quick-start): the primitives, with every prop explained
 
@@ -144,15 +150,27 @@ function renderStyles(): string {
       : []),
     '# Design tokens',
     '',
-    'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.',
+    'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together. Each colour has a light and a dark value in both themes, `webtui` and `flat`.',
     '',
     '## Colours',
     '',
-    ...describeTokens(colors),
+    ...describeTokens(themeTokens),
     '',
     '## Radius',
     '',
     ...describeTokens({ radius, ...radiusScale }),
+    '',
+    '## Control sizes',
+    '',
+    ...describeTokens(
+      Object.fromEntries(
+        Object.entries(controlSizes.steps).map(([step, size]) => [`control-${step}`, size]),
+      ),
+    ),
+    '',
+    '## Text sizes',
+    '',
+    ...describeTokens(textSizes),
     '',
     '## Fonts',
     '',

@@ -22,7 +22,7 @@ Say in the manifest of your marketplace that your plugin uses `ui`. The function
       "name": "garden",
       "entry": "garden/index.ts",
       "description": "Plans the garden",
-      "uses": { "ui": "^2.0.0" }
+      "uses": { "ui": "^3.0.0" }
     }
   ]
 }

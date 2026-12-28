@@ -10,11 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { insetFocus } from '@/lib/focus'
+import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
 import { findCard, type Lane, type LaneTotal, type OnMove, useMoves } from './board-moves'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
+import { linkClass } from './link'
 import { hasContent, LoadError } from './load-error'
 import { useOutdated } from './outdated'
 import {
@@ -243,11 +246,7 @@ function Board<Item extends ResourceItem>({
           aria-busy={loading}
           // Without controls in it, not every browser lets the keyboard scroll it.
           tabIndex={hasMenus || hasLinks ? undefined : 0}
-          // An outline, because the lanes would cover an inset ring.
-          className={cn(
-            'flex gap-3 overflow-x-auto outline-ring/50 -outline-offset-3 focus-visible:outline-3',
-            dimmed,
-          )}
+          className={cn('isolate flex gap-3 overflow-x-auto', insetFocus, dimmed)}
           onDragEnd={endDrag}
         >
           {lanes.map((lane) => (
@@ -350,18 +349,27 @@ function BoardLane({
   ...props
 }: BoardLaneProps) {
   const labelId = React.useId()
+  const framed = useFramedTitle(undefined)
   return (
     <div
       data-slot="board-lane"
-      // Its padding leaves room for the focus rings, which the scrolling would clip.
-      className="relative flex min-w-64 flex-1 flex-col gap-2 border bg-muted/50 p-2 text-foreground"
+      {...frame}
+      // Its padding leaves room for the focus rings, which the scrolling would clip. It is below the
+      // focus outline of the board, which it would cover otherwise.
+      className="relative -z-1 flex min-w-64 flex-1 flex-col gap-2 rounded-lg border border-frame bg-inset p-2 text-inset-foreground"
       {...props}
     >
-      <div className="flex items-baseline justify-between gap-2 px-1 text-sm">
-        <span id={labelId} className="min-w-0 font-medium wrap-anywhere">
+      {/* Both can lie on the frame, and then also on the sign of a landing. */}
+      <div {...frameHeader} className="flex items-baseline justify-between gap-2 px-1 text-ui">
+        <span {...framed} id={labelId} className="relative z-1 min-w-0 font-medium wrap-anywhere">
           {label}
         </span>
-        <span className="shrink-0 text-muted-foreground tabular-nums">{count}</span>
+        <span
+          data-slot="board-lane-count"
+          className="relative z-1 shrink-0 text-muted-foreground tabular-nums"
+        >
+          {count}
+        </span>
       </div>
       {pending ? (
         <div aria-hidden="true" className="flex flex-col gap-2">
@@ -380,7 +388,7 @@ function BoardLane({
       {landsAnywhere && (
         <div
           data-slot="board-landing"
-          className="pointer-events-none absolute -inset-px border-2 border-primary"
+          className="pointer-events-none absolute -inset-px rounded-lg border-2 border-primary"
         />
       )}
     </div>
@@ -454,7 +462,7 @@ function BoardCard({
         if (target !== target.ownerDocument.activeElement) focused.current = null
       }}
       className={cn(
-        'relative flex flex-col gap-2 border bg-card p-3 text-sm text-card-foreground',
+        'relative flex flex-col gap-2 rounded-lg border border-frame bg-card p-3 text-ui text-card-foreground',
         onDragStart && 'cursor-grab',
         isDragged && 'opacity-50',
       )}
@@ -469,7 +477,7 @@ function BoardCard({
               ref={link}
               href={href}
               draggable={onDragStart ? false : undefined}
-              className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
+              className={linkClass}
             >
               {title}
             </a>
@@ -477,7 +485,7 @@ function BoardCard({
         </div>
         {menu}
       </div>
-      {children.length > 0 && <dl className="flex flex-col gap-1 text-xs">{children}</dl>}
+      {children.length > 0 && <dl className="flex flex-col gap-1 text-ui-sm">{children}</dl>}
     </li>
   )
 }

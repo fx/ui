@@ -16,7 +16,7 @@ More documentation:
 
 - [Browser modules](https://github.com/fx/ui/blob/main/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
 - [Write a tx web face](https://github.com/fx/ui/blob/main/docs/web-faces.md): a page that `tx web` shows, step by step, with a list, a form, a board, a chart and Markdown
-- [Design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md): their values in both themes, and how they follow a host theme
+- [Design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md): their values in each theme, light and dark, and how they follow a host theme
 - [Utility classes](https://github.com/fx/ui/blob/main/docs/utilities.md): those in the browser stylesheet
 - [Base UI](https://base-ui.com/react/overview/quick-start): the primitives, with every prop explained
 
@@ -141,9 +141,51 @@ This link looks like a button, and assistive technology announces it as one. To 
 
 The classes of your element and of the component are joined. On a plain element, conflicts between Tailwind classes are not resolved: `render={<a className="px-0" />}` does not reliably replace the component's own padding. Put a class that overrides a style on the component itself, where it replaces the conflicting one: `<Badge className="px-0" render={<a href="/plants" />}>`.
 
+## Themes
+
+There are two visual themes, and each has light and dark colours:
+
+- `webtui`, the default: monochrome, with square corners and thin frames. Short titles stand in the top line of their frame, and what is highlighted or selected is an inverse bar.
+- `flat`: filled panels with small corners and a blue accent. What is highlighted has a tone and a line around it, and what is selected a tone and a mark.
+
+Set `data-fx-theme` on the `<html>` element to choose one:
+
+```html
+<html lang="en" data-fx-theme="flat">
+```
+
+The attribute works only there. Without it, or with any value but `flat`, the page has `webtui`. It is independent of light and dark, needs no script or provider, and is the same for the npm package and the [browser modules](https://github.com/fx/ui/blob/main/docs/browser-modules.md#themes). As a part of the HTML it is there before the first paint.
+
+To switch at run time, change the attribute. Open dialogs and lists, the focus and what is typed stay as they are:
+
+```ts
+document.documentElement.dataset.fxTheme = 'flat'
+delete document.documentElement.dataset.fxTheme // webtui again
+```
+
+The library stores no choice. If your page does, read it in a script in the `<head>`, like the one for the dark class below, so that the page does not flash in the other theme:
+
+```html
+<script>
+  try {
+    const look = localStorage.getItem('look')
+    if (look) document.documentElement.dataset.fxTheme = look
+  } catch {} // Storage is blocked
+</script>
+```
+
+Your own `:root` and `.dark` rules win over both themes. For values of one theme only, keep the selector as weak as those of the library, so that a `.dark` rule after it still wins:
+
+```css
+:root:where([data-fx-theme='flat']) { --primary: #6b21a8; }
+.dark:where(:root[data-fx-theme='flat'], :root[data-fx-theme='flat'] *) { --primary: #d8b4fe; }
+```
+
+A bar behind something highlighted or selected is for texts, icons, badges and controls. Cards, alerts and other surfaces of their own belong outside it.
+
 ## Light and dark
 
-The page switches themes itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
+The page switches between light and dark itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
 
 ```css
 :root {
@@ -154,7 +196,7 @@ The page switches themes itself: the dark colours apply while the `dark` class i
 }
 ```
 
-This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
+This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong colours:
 
 ```html
 <script>
@@ -162,28 +204,42 @@ This script follows the system preference until the user makes a choice, and sto
 
   let choice = 'system' // or 'light' or 'dark'
   try {
-    choice = localStorage.getItem('theme') ?? choice
+    choice = localStorage.getItem('mode') ?? choice
   } catch {} // Storage is blocked
 
-  function applyTheme() {
+  function applyMode() {
     const dark = choice === 'dark' || (choice !== 'light' && systemDark.matches)
     document.documentElement.classList.toggle('dark', dark)
   }
 
-  function setTheme(next) {
+  function setMode(next) {
     choice = next
-    applyTheme()
+    applyMode()
     try {
-      localStorage.setItem('theme', next)
+      localStorage.setItem('mode', next)
     } catch {}
   }
 
-  systemDark.addEventListener('change', applyTheme)
-  applyTheme()
+  systemDark.addEventListener('change', applyMode)
+  applyMode()
 </script>
 ```
 
-A theme button then calls `window.setTheme('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
+A button then calls `window.setMode('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
+
+## Right to left
+
+The components follow `dir="rtl"` of the page. Submenus and the arrow keys follow the `DirectionProvider` of Base UI instead, so wrap your app in it too. Add `@base-ui/react` to your dependencies, in the version that this package uses:
+
+```tsx
+import { DirectionProvider } from '@base-ui/react/direction-provider'
+
+<DirectionProvider direction="rtl">
+  <App />
+</DirectionProvider>
+```
+
+The browser modules do not have this provider.
 
 ## Without a bundler
 
@@ -268,7 +324,7 @@ const fields: ResourceField<Plant>[] = [
 
 Screen readers get all of a cut text. For everyone else show it elsewhere, such as on the page of the item, or use `'wrap'`. What `render` returns must be able to wrap or be cut. Use `'cut'` for text or a single link, and give a link of your own `className="block truncate"`. On narrow screens the table still scrolls sideways.
 
-**Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
+**Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it, in a panel of its own. An `EmptyState` directly in it has no other frame.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
 
@@ -719,6 +775,32 @@ Beside emphasis, code, a link or an image, the character is the mark in the Mark
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
+## Status colours
+
+`Badge` and `Alert` both have the variants `success`, `warning`, `info` and `destructive`:
+
+```tsx
+<Badge variant="warning">Dry</Badge>
+<Alert variant="success">
+  <AlertTitle>Watered</AlertTitle>
+  <AlertDescription>The next time is on Friday.</AlertDescription>
+</Alert>
+```
+
+The colours are pairs of tokens, such as `--warning` for the text and `--warning-surface` behind it. Not everyone sees the colour, so say the status in the text or with an icon that has a label.
+
+## Tables
+
+A `TableRow` with `aria-selected`, `aria-current` or `data-state="selected"` is drawn as selected. Use `aria-current` for the row of what the page shows, for example beside a detail view:
+
+```tsx
+<TableRow aria-current={plant.id === shown ? 'true' : undefined}>
+```
+
+## Collapsible
+
+`CollapsibleTrigger` has a chevron that shows whether the content is open. If your trigger has an `<svg>` of its own, that takes the place of the chevron: turn it with `in-data-panel-open:rotate-180`. Set `indicator` to have the chevron beside an icon that is decoration, or `indicator={false}` to have none.
+
 ## Combobox
 
 `ComboboxInput` is the whole control: a box with the input and the button that opens the list. Its `className` goes to the box, and its `ref` and other props to the input. With `multiple`, put `ComboboxChips` in it to show the chosen values. Each `ComboboxChip` has its own remove button.
@@ -873,19 +955,19 @@ function Comments({ comments }) {
 
 ### Identity colours
 
-The theme defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in both themes; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
+The theme defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in light and dark; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
 
 ### Avatar
 
-A square avatar with initials (derived from `label` unless `initials` is given) or an `icon`. `tone` is `neutral`, `inverse` or an identity tone `1`–`8`; `size` is `sm` or `md`. It is a labelled `img`, or hidden from assistive technology with `decorative` when a visible name sits next to it.
+A small avatar with initials (derived from `label` unless `initials` is given) or an `icon`. `tone` is `neutral`, `inverse` or an identity tone `1`–`8`; `size` is `sm` or `md`. It is a labelled `img`, or hidden from assistive technology with `decorative` when a visible name sits next to it.
 
 ### Prose
 
-Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
+Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` (13px) or `base` (14px); `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
 
 ### ClampedContent
 
-Clips content taller than `maxHeight` (default `20rem`) behind a fade (`fadeFrom`, default `var(--card)`) with a Show more / Show less toggle. It only clamps when the content exceeds `maxHeight × threshold` (default `1.5`), expands when focus moves into the clipped region, and supports `expanded`/`defaultExpanded`/`onExpandedChange`. Measuring needs `ResizeObserver`; without it the content is shown in full.
+Clips content taller than `maxHeight` (default `20rem`) at a dashed line, with a Show more / Show less toggle. `fadeFrom` (default `var(--card)`) is the colour of the strip below the line, so set it to that of the surface behind the content. It only clamps when the content exceeds `maxHeight × threshold` (default `1.5`), expands when focus moves into the clipped region, and supports `expanded`/`defaultExpanded`/`onExpandedChange`. Measuring needs `ResizeObserver`; without it the content is shown in full.
 
 ### Comment
 
@@ -906,7 +988,7 @@ Import each name from the path in the title of its part. A `##` title is one mod
 - `EventDetails` is an object of Base UI about the change. It has the `reason` and the `event`. In `onOpenChange`, `onValueChange` and the like, its `cancel()` stops the component from changing its own state.
 - `Focus` is what takes the focus when a popup opens or closes: a ref, `false` for no change, `true` for the default, or a function that returns an element or a boolean.
 - `= value` after a type is the default.
-- These props choose a variant and also take `null`, for none of its classes unless the component says otherwise. Leave one out for the default. `Alert`: `variant`; `Badge`: `variant`; `Button`: `variant`, `size`; `ConfirmDialog`: `size`; `CopyButton`: `variant`, `size`; `DropdownMenuItem`: `variant`, `inset`; `SelectTrigger`: `size`; `SheetContent`: `side`; `Switch`: `size`; `Toggle`: `variant`, `size`; `ToggleGroup`: `variant`, `size`; `ToggleGroupItem`: `variant`, `size`.
+- These props choose a variant and also take `null`, for none of its classes unless the component says otherwise. Leave one out for the default. `Alert`: `variant`; `Badge`: `variant`; `Button`: `size`, `variant`; `ConfirmDialog`: `size`; `CopyButton`: `size`, `variant`; `DropdownMenuItem`: `inset`, `variant`; `SelectTrigger`: `size`; `SheetContent`: `side`; `Switch`: `size`; `Toggle`: `size`, `variant`; `ToggleGroup`: `size`, `variant`; `ToggleGroupItem`: `size`, `variant`.
 
 # Exports of @fx/ui
 
@@ -1255,7 +1337,7 @@ interface PageLink {
 
 ### PageSection, PageSectionProps
 
-A titled part of a page.
+A titled part of a page, in a panel of its own. An `EmptyState` right in it has no other frame. In the theme webtui a short title stands in the top line of the frame.
 
 Extends `<section>`.
 
@@ -1571,7 +1653,7 @@ Extends `<div>`.
 
 ### AlertTitle, AlertTitleProps
 
-Goes in `Alert`, above the description: a title of one line.
+Goes in `Alert`, above the description: a short title.
 
 Extends `<div>`.
 
@@ -1614,7 +1696,7 @@ A small label, such as a status or a count. Pass `render` to make it a link.
 
 Extends `<span>`, or the element in `render`.
 
-- `variant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost' = 'default'`
+- `variant?: 'default' | 'secondary' | 'destructive' | 'success' | 'warning' | 'info' | 'outline' | 'ghost' = 'default'`
 
 ### badgeVariants
 
@@ -1628,8 +1710,8 @@ A button component built on Base UI's Button primitive. Renders another element 
 
 Extends Base UI `Button`.
 
-- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'default'`
 - `size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg' = 'default'`
+- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'default'`
 
 Base UI props: `focusableWhenDisabled?: boolean`, `nativeButton?: boolean`
 
@@ -1641,7 +1723,7 @@ Base UI props: `focusableWhenDisabled?: boolean`, `nativeButton?: boolean`
 
 ### Card, CardProps
 
-A box for content that belongs together. Its parts are all optional.
+A box for content that belongs together. Its parts are all optional. In the theme webtui a short title stands in the top line of the frame.
 
 Extends `<div>`.
 
@@ -1695,7 +1777,7 @@ Base UI props: `checked?: boolean`, `defaultChecked?: boolean = false`, `disable
 
 ### ClampedContent, ClampedContentProps
 
-Clips tall content to a maximum height with a fade and a Show more / Show less toggle. Content that only slightly exceeds the limit is shown in full.
+Clips tall content to a maximum height with a dashed cut and a Show more / Show less toggle. Content that only slightly exceeds the limit is shown in full.
 
 Extends `<div>`.
 
@@ -1706,7 +1788,7 @@ Extends `<div>`.
 - `onExpandedChange?: (expanded: boolean) => void`
 - `moreLabel?: React.ReactNode = 'Show more'`
 - `lessLabel?: React.ReactNode = 'Show less'`
-- `fadeFrom?: string = 'var(--card)'` CSS colour the bottom fade blends into; match the surface behind the content.
+- `fadeFrom?: string = 'var(--card)'` CSS colour of the strip over the cut at the bottom; match the surface behind the content.
 
 ## Collapsible
 
@@ -1720,9 +1802,11 @@ Base UI props: `defaultOpen?: boolean`, `disabled?: boolean`, `onOpenChange?: (o
 
 ### CollapsibleTrigger, CollapsibleTriggerProps
 
-Goes in `Collapsible`: the button that opens and closes it.
+Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`: turn that icon instead, such as with `in-data-panel-open:rotate-180`. The content goes in the trigger, not in the `render` element: children of that element would replace it and the chevron.
 
 Extends Base UI `Collapsible.Trigger`.
+
+- `indicator?: boolean` Whether there is a chevron. By default there is one, unless the trigger has an `<svg>` of your own. Set it to `true` when that is decoration.
 
 Base UI props: `nativeButton?: boolean`
 
@@ -1765,7 +1849,7 @@ The whole control: a box with the input and an arrow button, or a dropdown butto
 
 Extends Base UI `Combobox.Input`.
 
-- `className?: string` Goes to the box around the input. The popup of the default variant is as wide as the box.
+- `className?: string` Goes to the box around the input. The popup is at least as wide as the box and wider for long options, as far as the screen allows.
 - `children?: React.ReactNode` Drawn in the box before the input: `ComboboxChips`, for example.
 - `ref?: React.Ref<HTMLInputElement | HTMLButtonElement>` The input, or the button that opens the popup in the dropdown variant.
 
@@ -1803,7 +1887,7 @@ Extends Base UI `Combobox.Empty`.
 
 ### ComboboxItem, ComboboxItemProps
 
-Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen.
+Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. With `multiple` each option has a box for the mark.
 
 Extends Base UI `Combobox.Item`.
 
@@ -1952,8 +2036,8 @@ An icon button that copies `text`, and shows for a moment if that worked.
 
 Extends `Button`, without `children`, `dangerouslySetInnerHTML`, `onClick`, `aria-label`, `render`, `nativeButton`.
 
-- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'ghost'`
 - `size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg' = 'icon'`
+- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'ghost'`
 - `text: string`
 - `copy?: (text: string) => void | Promise<void>` Copies the text instead of the browser's clipboard. A throw or rejection shows as a failure.
 
@@ -2031,7 +2115,7 @@ Goes last in `DialogContent`, for the buttons.
 
 Extends `<div>`, without `ref`.
 
-- `showCloseButton?: boolean = false`
+- `showCloseButton?: boolean = false` Draws the button in the corner of the dialog. For a `DialogContent` with none of its own.
 
 ### DialogTitle
 
@@ -2065,7 +2149,7 @@ Base UI props: `closeDelay?: number`, `delay?: number`, `disabled?: boolean`, `n
 
 ### DropdownMenuContent
 
-Goes in `DropdownMenu`: the popup with the items.
+Goes in `DropdownMenu`: the popup with the items. At a trigger with text the two share one frame, as long as there is room for it. At an icon the popup stands apart.
 
 Extends Base UI `Menu.Popup`.
 
@@ -2091,8 +2175,8 @@ Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu
 
 Extends Base UI `Menu.Item`.
 
-- `variant?: 'default' | 'destructive' = 'default'`
 - `inset?: boolean = false`
+- `variant?: 'default' | 'destructive' = 'default'`
 
 Base UI props: `closeOnClick?: boolean`, `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`
 
@@ -2291,15 +2375,15 @@ Goes in `Select`: the popup with the options.
 
 Extends Base UI `Select.Popup`.
 
-- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
-- `side?: 'top' | 'bottom' = 'bottom'` The side of the trigger to open on, if there is room.
-- `align?: 'start' | 'center' | 'end' = 'center'` How to align the popup relative to the trigger.
+- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` over it where that fits. A list beside its trigger shares one frame with it, unless `side` or `align` place it.
+- `side?: 'top' | 'bottom'` The side of the trigger to open on, if there is room.
+- `align?: 'start' | 'center' | 'end'` How to align the popup relative to the trigger.
 
 Base UI props: `finalFocus?: Focus`
 
 ### SelectItem, SelectItemProps
 
-Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen.
+Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. With `multiple` each option has a box for the mark.
 
 Extends Base UI `Select.Item`.
 
@@ -2383,7 +2467,7 @@ When the content is taller than the sheet, the content itself takes the initial 
 
 Extends Base UI `Dialog.Popup`.
 
-- `flush?: boolean = false` Removes the padding and the gap, for content that reaches the edges.
+- `flush?: boolean = false` Removes the padding and the gap, for content that reaches the edges. A `SheetHeader` or `SheetTitle` at the start stays clear of the close button. Other content has to keep the corner free itself, or set `showCloseButton` to `false`.
 - `showCloseButton?: boolean = true`
 - `side?: 'top' | 'bottom' | 'left' | 'right' = 'right'`
 
@@ -2475,7 +2559,7 @@ Extends `<tfoot>`.
 
 ### TableRow, TableRowProps
 
-Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`.
+Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With `aria-selected`, `aria-current` or `data-state="selected"` it is drawn as selected.
 
 Extends `<tr>`.
 
@@ -2643,8 +2727,8 @@ A button that is either pressed or not.
 
 Extends Base UI `Toggle`.
 
-- `variant?: 'default' | 'outline' = 'default'`
 - `size?: 'default' | 'sm' | 'lg' = 'default'`
+- `variant?: 'default' | 'outline' = 'default'`
 
 Base UI props: `defaultPressed?: boolean`, `disabled?: boolean`, `nativeButton?: boolean`, `onPressedChange?: (pressed: boolean, eventDetails: EventDetails) => void`, `pressed?: boolean`, `value?: string`
 
@@ -2660,8 +2744,8 @@ Toggles that belong together. The value is always an array, also when only one c
 
 Type parameters: `<Value extends string>`. Extends Base UI `ToggleGroup`.
 
-- `variant?: 'default' | 'outline' = 'default'`
 - `size?: 'default' | 'sm' | 'lg' = 'default'`
+- `variant?: 'default' | 'outline' = 'default'`
 
 Base UI props: `defaultValue?: readonly Value[]`, `disabled?: boolean`, `loopFocus?: boolean`, `multiple?: boolean`, `onValueChange?: (groupValue: Value[], eventDetails: EventDetails) => void`, `orientation?: 'horizontal' | 'vertical'`, `value?: readonly Value[]`
 
@@ -2713,13 +2797,13 @@ Extends Base UI `Tooltip.Popup`.
 
 Re-exported from `recharts`, which documents them.
 
-### Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis
+### Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis
 
 ## Chart
 
 ### ChartContainer, ChartContainerProps
 
-Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`.
+Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot, track, cursor or pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
 
 Extends `<div>`, without `ref`.
 
@@ -2737,6 +2821,12 @@ interface ChartConfig {
   }
 }
 ```
+
+### LabelList, LabelListProps
+
+The Recharts `LabelList` with another default: without a `fill` the labels have the text colour of the theme and an edge in the colour of the page, so that they are readable on a bar and beside it. The `label` of a series takes the colour of the series instead, so give that one a `fill`.
+
+Extends `LabelList` of recharts, with the props of `recharts.LabelListProps`.
 
 ### ChartTooltip, ChartTooltipProps
 
@@ -2863,7 +2953,7 @@ Say in the manifest of your marketplace that your plugin uses `ui`. The function
       "name": "garden",
       "entry": "garden/index.ts",
       "description": "Plans the garden",
-      "uses": { "ui": "^2.0.0" }
+      "uses": { "ui": "^3.0.0" }
     }
   ]
 }
@@ -3342,40 +3432,67 @@ With the npm package, Tailwind CSS makes every class that your code uses. The st
 - Padding and margin: `{p,px,py,pt,pr,pb,pl}-{0,1,2,3,4,6,8}`, `{m,mx,my,mt,mr,mb,ml}-{0,1,2,3,4,6,8,auto}`
 - Size: `{w,h}-{full,auto,fit}`, `min-{w,h}-0`, `min-h-dvh`, `max-w-{xs,sm,md,lg,xl,2xl,4xl,6xl,full,prose}`
 - Overflow and position: `overflow-{auto,hidden,x-auto,y-auto}`, `{relative,absolute,sticky}`, `inset-0`, `top-0`
-- Text: `text-{xs,sm,base,lg,xl,2xl}`, `text-{left,center,right}`, `font-{normal,medium,semibold,bold}`, `font-mono`, `tabular-nums`, `truncate`, `whitespace-{nowrap,pre-wrap}`, `break-words`
-- Colour: `text-{foreground,muted-foreground,destructive}`, `bg-{background,card,muted}`
+- Text: `text-{ui,ui-sm,xs,sm,base,lg,xl,2xl}`, `text-{left,center,right}`, `font-{normal,medium,semibold,bold}`, `font-mono`, `tabular-nums`, `truncate`, `whitespace-{nowrap,pre-wrap}`, `break-words`
+- Colour: `text-{foreground,muted-foreground,destructive,success,warning,info}`, `bg-{background,card,muted}`, `bg-{destructive,success,warning,info}-surface`
 - Border: `border`, `border-{t,r,b,l}`, `divide-y`
 - Breakpoints: `{sm,md,lg}:{block,flex,grid,hidden,flex-row,flex-col}`, `{sm,md,lg}:grid-cols-{1,2,3,4,5,6,12}`, `{sm,md,lg}:col-span-{1,2,3,4,5,6,12,full}`
 
 The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the classes below. The stylesheet of the browser modules does not have them for certain.
 
+- `bar-highlight` The bar behind a highlighted option of a list.
+- `bar-selected` The bar behind what is selected: the current page, an active tab, a pressed toggle, a row.
+- `bar` What `bar-highlight` and `bar-selected` share; use those.
+- `mark-start` The mark of what is selected or current, at its start edge.
+- `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
+- `dimmed` What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity.
 - `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.
 
 # Design tokens
 
-Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.
+Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together. Each colour has a light and a dark value in both themes, `webtui` and `flat`.
 
 ## Colours
 
 - `--background` The page behind everything.
 - `--foreground` Default text.
-- `--card` Cards, alerts and other raised panels.
+- `--card` Cards, sections and other panels.
 - `--card-foreground` Text on `card`.
-- `--popover` Popovers, menus and select lists.
+- `--popover` Popovers, menus, dialogs and select lists.
 - `--popover-foreground` Text on `popover`.
-- `--primary` Fill of the main action and of checked controls.
+- `--primary` The main action, links and the filled part of checked controls, sliders and progress bars.
 - `--primary-foreground` Text on `primary`.
-- `--secondary` Fill of less prominent actions and badges.
+- `--secondary` Fill of neutral badges and other quiet labels.
 - `--secondary-foreground` Text on `secondary`.
-- `--muted` Quiet background for tracks, code blocks and table footers.
+- `--muted` Inset surface: code blocks, table heads and footers.
 - `--muted-foreground` Secondary text: descriptions, placeholders, captions.
-- `--accent` Background of the hovered or highlighted item.
+- `--accent` Background of a hovered item.
 - `--accent-foreground` Text on `accent`.
-- `--destructive` Errors and destructive actions, as text and as a fill.
+- `--field` Fill of form fields and of secondary actions.
+- `--field-foreground` Text on `field`, and the thumb on `track`.
+- `--track` The unfilled part of a switch, slider or progress bar.
+- `--highlight` The highlighted option of a list.
+- `--highlight-foreground` Text, control edges and focus indicator on `highlight`.
+- `--highlight-muted` Secondary text and shortcuts on `highlight`.
+- `--highlight-destructive` Destructive labels on `highlight`.
+- `--selected` The current page, active tab, pressed toggle or selected row.
+- `--selected-foreground` Text, control edges and focus indicator on `selected`.
+- `--selected-muted` Secondary text on `selected`.
+- `--selected-destructive` Destructive labels on `selected`.
+- `--selection-mark` The mark beside a selected or current item. Clear where the bar already shows it.
+- `--destructive` Errors and destructive actions, as text, as a fill and as the edge of an invalid control.
 - `--destructive-foreground` Text on `destructive`.
-- `--border` Borders and dividers.
-- `--input` Borders of form controls, and the track of an unchecked switch.
-- `--ring` Focus indicator.
+- `--destructive-surface` Behind `destructive` text in badges and messages.
+- `--success` Text for a good state.
+- `--success-surface` Behind `success` text in badges and messages.
+- `--warning` Text for a state that needs attention.
+- `--warning-surface` Behind `warning` text in badges and messages.
+- `--info` Text for neutral information.
+- `--info-surface` Behind `info` text in badges and messages.
+- `--border` Dividers. Decorative, so it can be faint.
+- `--frame` The edge around panels. Decorative, and clear where the fill sets a panel apart.
+- `--popover-border` The edge around menus, dialogs and other floating surfaces. Often their only outline.
+- `--input` The edge of form controls. On an inverse bar, use the text colour of the bar instead.
+- `--ring` Focus indicator. Inside `highlight` or `selected`, the text colour of the bar takes its place.
 - `--chart-1` First chart series.
 - `--chart-2` Second chart series.
 - `--chart-3` Third chart series.
@@ -3397,14 +3514,31 @@ Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, 
 - `--identity-7-foreground` Text on `identity-7`.
 - `--identity-8` Pink accent for a person or other identity.
 - `--identity-8-foreground` Text on `identity-8`.
+- `--inset` Parts set into a page or a panel: code blocks, board lanes, the heads of tables and comments.
+- `--inset-foreground` Text on `inset`.
+- `--field-muted` Placeholders on `field`.
+- `--field-destructive` The edge of an invalid field.
 
 ## Radius
 
-- `--radius` Base corner radius. Square by default; every step below derives from it.
+- `--radius` Base corner radius. Every step below derives from it.
 - `--radius-sm` Corners of the smallest elements.
 - `--radius-md` Corners of buttons and form controls.
-- `--radius-lg` The base radius itself.
+- `--radius-lg` The base radius itself, for panels.
 - `--radius-xl` Corners of the largest panels.
+
+## Control sizes
+
+- `--control-xs` The smallest controls.
+- `--control-sm` Small controls.
+- `--control-md` Controls of the default size.
+- `--control-lg` Large controls.
+
+## Text sizes
+
+- `--text-ui` Interface text.
+- `--text-ui-sm` Captions, labels and the smallest controls.
+- `--text-entry` Text that is typed. Larger for a coarse pointer, because phones zoom into a field with smaller text.
 
 ## Fonts
 

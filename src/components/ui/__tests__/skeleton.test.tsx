@@ -19,9 +19,9 @@ describe('Skeleton', () => {
     expect(screen.getByTestId('skeleton').className).toContain('animate-pulse')
   })
 
-  it('has bg-primary/10 class', () => {
+  it('has a solid fill', () => {
     render(<Skeleton data-testid="skeleton" />)
-    expect(screen.getByTestId('skeleton').className).toContain('bg-primary/10')
+    expect(screen.getByTestId('skeleton').className).toContain('bg-secondary')
   })
 
   it('merges custom className', () => {
