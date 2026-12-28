@@ -69,7 +69,7 @@ Applications overriding the token directly own the matching foreground.
 
 ## References
 
-[Token source](../../../src/tokens/tokens.ts) · [Token tests](../../../src/tokens/__tests__/tokens.test.ts) ·
+[Token source](../../../src/tokens/tokens.ts) · [Token tests](../../../src/tokens/__tests__/themes.test.ts) ·
 [Browser colour tests](../../../tests/browser/colours.pw.ts) · [Focus tests](../../../tests/browser/focus.pw.ts)
 
 ## Changelog
