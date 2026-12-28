@@ -4,13 +4,7 @@ import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
-import {
-  closable,
-  inheritedLayout,
-  OverlayCloseButton,
-  ScrollRegion,
-  useScrollRegion,
-} from './overlay'
+import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 // Sheet Root
 /**
@@ -70,7 +64,11 @@ const sheetContentVariants = cva(
 interface SheetContentProps
   extends React.ComponentPropsWithRef<typeof BaseDialog.Popup>,
     VariantProps<typeof sheetContentVariants> {
-  /** Removes the padding and the gap, for content that reaches the edges. */
+  /**
+   * Removes the padding and the gap, for content that reaches the edges. A `SheetHeader` or
+   * `SheetTitle` at the start stays clear of the close button. Other content has to keep the corner
+   * free itself, or set `showCloseButton` to `false`.
+   */
   flush?: boolean
   showCloseButton?: boolean
 }
@@ -96,7 +94,7 @@ function SheetContent({
       <BaseDialog.Popup
         data-slot="sheet-content"
         {...frame}
-        {...(showCloseButton && closable)}
+        {...(showCloseButton && { 'data-closable': flush ? 'flush' : '' })}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,
