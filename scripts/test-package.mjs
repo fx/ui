@@ -113,7 +113,7 @@ try {
   )
   await writeFile(
     join(fixture, 'cjs.cjs'),
-    "const { Button, buttonVariants } = require('@fx/ui'); if (!Button || !buttonVariants({size:'icon-lg'}).includes('size-10')) throw Error('CJS exports');\n",
+    "const { Button, buttonVariants } = require('@fx/ui'); if (!Button || !buttonVariants({size:'icon-lg'}).includes('size-(--control-lg)')) throw Error('CJS exports');\n",
   )
   await writeFile(
     join(fixture, 'charts-esm.mjs'),
@@ -333,7 +333,7 @@ void [charts.BarChart, charts.ChartContainer, config]
     'bg-\\[\\#123456\\]',
     'bg-destructive',
     'hover\\:bg-destructive',
-    'size-10',
+    'size-\\(--control-lg\\)',
     '[stroke="#ccc"]',
     '[stroke="#fff"]',
     'background-color:var(--indicator-color)',
@@ -350,7 +350,7 @@ void [charts.BarChart, charts.ChartContainer, config]
   assert.ok(output.includes('var(--tx-danger'), 'Missing host theme variables')
   assert.match(
     output,
-    /--on-tx-danger:\s*color\(\s*from var\(--tx-danger\) xyz-d65(?:[^;}]*\(0?\.179 - y\)\s*\*\s*infinity\b){3}/,
+    /--on-tx-danger:\s*color\(\s*from var\(--tx-danger\) xyz-d65(?:[^;}]*\(0?\.1791\d* - y\)\s*\*\s*infinity\b){3}/,
     'Missing legible text on the host danger colour',
   )
   assert.ok(output.includes('[data-slot=prose]'), 'Missing Prose token mapping')
