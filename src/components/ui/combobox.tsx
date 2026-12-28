@@ -3,7 +3,19 @@ import { cva } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronsUpDown, Search, X } from 'lucide-react'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { insetFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
+import {
+  joinedTrigger,
+  listLabel,
+  listPopup,
+  listPositioner,
+  listSeparator,
+  OptionBox,
+  option,
+  optionSizes,
+  useJoinedList,
+} from './list'
 import { portalClasses } from './overlay'
 
 type ComboboxVariant = 'default' | 'dropdown'
@@ -13,7 +25,10 @@ const ComboboxContext = React.createContext<{
   size: ComboboxSize
   variant: ComboboxVariant
   multiple: boolean
-}>({ size: 'default', variant: 'default', multiple: false })
+  /** The box of `ComboboxInput`, for the place of the popup. */
+  box: HTMLElement | null
+  setBox: (box: HTMLElement | null) => void
+}>({ size: 'default', variant: 'default', multiple: false, box: null, setBox: () => {} })
 
 /** Base UI only disables the chips with the whole combobox, not with its input. */
 const InputDisabledContext = React.createContext(false)
@@ -24,98 +39,84 @@ const iconVariants = cva('shrink-0', { variants: { size: { default: 'size-4', xs
 
 const boxVariants = cva(
   [
-    'relative items-center border bg-background text-foreground transition-colors',
-    'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 forced-colors:focus-within:outline-solid forced-colors:focus-within:outline-3 data-popup-open:ring-0',
-    'has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive data-popup-open:has-[[data-slot=combobox-input][aria-invalid=true]]:border-destructive',
+    'relative items-center rounded-md border border-input bg-field text-field-foreground transition-colors',
+    // As `fieldFocus`, for a box around the field. Next to its list, the common frame is enough.
+    'outline-ring focus-within:border-ring focus-within:outline-1 data-joined:focus-within:outline-none forced-colors:focus-within:outline-3',
+    joinedTrigger,
+    'has-[[data-slot=combobox-input][aria-invalid=true]]:border-field-destructive has-[[data-slot=combobox-input][aria-invalid=true]]:focus-within:outline-2 has-[[data-slot=combobox-input][aria-invalid=true]]:data-joined:focus-within:outline-none',
     // Without pointer events, a press on the box cannot open the list of a disabled input.
     'has-[[data-slot=combobox-input]:disabled]:pointer-events-none has-[[data-slot=combobox-input]:disabled]:opacity-50',
   ],
   {
     variants: {
-      variant: {
-        default: 'flex flex-wrap border-input data-popup-open:border-ring',
-        dropdown: [
-          'inline-flex rounded-md border-transparent hover:border-border data-popup-open:border-border',
-          // Half of `muted`, but opaque, so that the text never depends on what is behind the box.
-          'hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] data-popup-open:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]',
-        ],
-      },
+      variant: { default: 'flex flex-wrap', dropdown: 'inline-flex' },
       size: { default: '', xs: '' },
     },
+    // With the border, the padding around the line of the input makes the height of the control.
     compoundVariants: [
-      { variant: 'default', size: 'default', class: 'min-h-9 gap-1 p-1' },
-      { variant: 'default', size: 'xs', class: 'min-h-6 gap-0.5 p-0.5' },
+      { variant: 'default', size: 'default', class: 'gap-1 p-[calc(0.25rem-1px)]' },
+      { variant: 'default', size: 'xs', class: 'gap-0.5 p-[calc(0.125rem-1px)]' },
     ],
   },
 )
 
 const inputVariants = cva(
-  'flex min-w-[4rem] flex-1 bg-transparent outline-none placeholder:text-muted-foreground',
+  'flex min-w-[4rem] flex-1 bg-transparent outline-none placeholder:text-field-muted',
   {
     variants: {
-      size: { default: 'h-7 px-2 pr-7 text-base md:text-sm', xs: 'h-5 px-1 pr-5 text-xs' },
-    },
-  },
-)
-
-const arrowVariants = cva('absolute inset-y-0 right-0 flex cursor-pointer items-center', {
-  variants: { size: { default: 'pr-2', xs: 'pr-1.5' } },
-})
-
-const dropdownVariants = cva(
-  'flex min-w-0 flex-1 cursor-pointer select-none items-center gap-2 bg-transparent text-foreground outline-none',
-  {
-    variants: {
-      size: { default: 'h-9 px-3 py-1 text-base md:text-sm', xs: 'h-6 px-2 py-0.5 text-xs' },
-    },
-  },
-)
-
-const searchVariants = cva('flex items-center gap-2 border-b border-border px-2', {
-  variants: { size: { default: 'py-1.5', xs: 'py-1' } },
-})
-
-const searchInputVariants = cva(
-  'w-full bg-transparent outline-none placeholder:text-muted-foreground',
-  { variants: { size: { default: 'h-6 text-sm', xs: 'h-5 text-xs' } } },
-)
-
-const contentVariants = cva(
-  'relative z-[60] max-h-[min(var(--available-height),24rem)] overflow-y-auto overflow-x-hidden bg-popover p-1 text-popover-foreground shadow-md',
-  {
-    variants: {
-      variant: {
-        default: 'w-[var(--anchor-width)] border border-t-0 border-ring',
-        dropdown: 'min-w-[12rem] max-w-[20rem] rounded-md border border-border',
+      size: {
+        default: 'h-[calc(var(--control-md)-0.5rem)] ps-1 pe-6 text-entry pointer-coarse:pe-10',
+        xs: 'h-[calc(var(--control-xs)-0.25rem)] ps-1 pe-5 text-entry pointer-coarse:pe-10 pointer-fine:text-ui-sm',
       },
     },
   },
 )
 
-const emptyVariants = cva('empty:hidden text-center text-muted-foreground', {
-  variants: { size: { default: 'py-6 text-sm', xs: 'py-4 text-xs' } },
-})
+const arrowVariants = cva(
+  'absolute inset-y-0 end-0 flex cursor-pointer items-center justify-end text-field-muted pointer-coarse:w-10',
+  { variants: { size: { default: 'pe-2', xs: 'pe-1.5' } } },
+)
 
-const itemVariants = cva(
-  'relative flex w-full cursor-default items-center gap-2 rounded-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+const dropdownVariants = cva(
+  'flex min-w-0 flex-1 cursor-pointer select-none items-center gap-2 bg-transparent text-start outline-none',
   {
     variants: {
-      size: { default: 'py-1.5 pl-2 pr-8 text-sm', xs: 'py-1 pl-1.5 pr-6 text-xs' },
+      size: {
+        default: 'px-2 py-(--control-pad-md) text-ui',
+        xs: 'px-1.5 py-(--control-pad-xs) text-ui-sm',
+      },
     },
   },
 )
 
-const indicatorVariants = cva('absolute flex items-center justify-center', {
-  variants: { size: { default: 'right-2', xs: 'right-1.5' } },
-})
+/**
+ * Stays in view while the options scroll, over the padding of the popup. Its lower edge shows the
+ * focus.
+ */
+const searchVariants = cva(
+  'sticky -top-1 z-10 -mx-1 -mt-1 mb-1 flex items-center gap-2 border-b border-border bg-popover px-3 focus-within:border-ring forced-colors:outline-ring forced-colors:-outline-offset-3 forced-colors:focus-within:outline-3',
+)
 
-const labelVariants = cva('font-medium text-muted-foreground', {
-  variants: { size: { default: 'px-2 py-1.5 text-xs', xs: 'px-1.5 py-1 text-[0.65rem]' } },
+const searchInputVariants = cva(
+  // Not as wide as browsers make a field, which could be wider than the trigger.
+  'w-0 min-w-32 grow bg-transparent outline-none placeholder:text-muted-foreground',
+  {
+    variants: {
+      size: {
+        default: 'h-(--control-md) text-entry',
+        xs: 'h-(--control-xs) text-entry pointer-fine:text-ui-sm',
+      },
+    },
+  },
+)
+
+const emptyVariants = cva('empty:hidden px-2 text-center text-muted-foreground', {
+  variants: { size: { default: 'py-4 text-ui', xs: 'py-3 text-ui-sm' } },
 })
 
 const chipVariants = cva(
-  'inline-flex items-center gap-1 rounded border border-border bg-muted text-foreground',
-  { variants: { size: { default: 'h-6 px-2 text-xs', xs: 'h-5 px-1.5 text-[0.65rem]' } } },
+  'inline-flex items-center gap-1 rounded-sm border border-frame bg-secondary text-ui-sm text-secondary-foreground pointer-coarse:h-[calc(2.5rem+2px)] pointer-coarse:pe-0',
+  { variants: { size: { default: 'h-5 px-1.5', xs: 'h-4.5 px-1' } } },
 )
 
 interface ComboboxProps<Value, Multiple extends boolean | undefined = false>
@@ -149,7 +150,11 @@ function Combobox<Value, Multiple extends boolean | undefined = false>({
   ...props
 }: ComboboxProps<Value, Multiple>) {
   const multiple = Boolean(props.multiple)
-  const context = React.useMemo(() => ({ size, variant, multiple }), [size, variant, multiple])
+  const [box, setBox] = React.useState<HTMLElement | null>(null)
+  const context = React.useMemo(
+    () => ({ size, variant, multiple, box, setBox }),
+    [size, variant, multiple, box],
+  )
   return (
     <ComboboxContext.Provider value={context}>
       <BaseCombobox.Root data-slot="combobox" isItemEqualToValue={isItemEqualToValue} {...props} />
@@ -176,7 +181,7 @@ const hasChips = (input: HTMLElement) =>
 
 /** The whole control: a box with the input and an arrow button, or a dropdown button. */
 function ComboboxInput({ className, children, ...props }: ComboboxInputProps) {
-  const { size, variant, multiple } = React.useContext(ComboboxContext)
+  const { size, variant, multiple, setBox } = React.useContext(ComboboxContext)
   const dropdown = variant === 'dropdown'
   const parts = (
     <>
@@ -200,6 +205,7 @@ function ComboboxInput({ className, children, ...props }: ComboboxInputProps) {
   )
   return (
     <BaseCombobox.InputGroup
+      ref={setBox}
       data-slot="combobox-anchor"
       className={cn(boxVariants({ variant, size }), className)}
     >
@@ -220,7 +226,7 @@ function ComboboxInput({ className, children, ...props }: ComboboxInputProps) {
           disabled={props.disabled}
           className={arrowVariants({ size })}
         >
-          <ChevronsUpDown className={iconVariants({ size, className: 'opacity-50' })} />
+          <ChevronsUpDown className={iconVariants({ size })} />
         </BaseCombobox.Trigger>
       )}
     </BaseCombobox.InputGroup>
@@ -247,11 +253,13 @@ function DropdownTrigger({
           return values.length > 0 ? (
             <span className="truncate">{values.map(extractLabel).join(', ')}</span>
           ) : (
-            <span className="truncate text-muted-foreground">{placeholder}</span>
+            <span className="truncate text-field-muted">{placeholder}</span>
           )
         }}
       </BaseCombobox.Value>
-      <ChevronDown className={iconVariants({ size, className: 'ml-auto opacity-50' })} />
+      <ChevronDown
+        className={iconVariants({ size, className: 'my-[0.0625rem] ms-auto text-field-muted' })}
+      />
     </BaseCombobox.Trigger>
   )
 }
@@ -263,7 +271,7 @@ interface ComboboxSearchProps
 function ComboboxSearch({ className, ...props }: ComboboxSearchProps) {
   const size = useSize()
   return (
-    <div data-slot="combobox-search" className={searchVariants({ size })}>
+    <div data-slot="combobox-search" className={searchVariants()}>
       <Search className={iconVariants({ size, className: 'text-muted-foreground' })} />
       <BaseCombobox.Input
         autoFocus
@@ -281,17 +289,20 @@ interface ComboboxContentProps extends React.ComponentPropsWithRef<typeof BaseCo
 
 /** Goes in `Combobox`, after `ComboboxInput`: the popup with the options. */
 function ComboboxContent({ className, children, portal = true, ...props }: ComboboxContentProps) {
-  const { variant } = React.useContext(ComboboxContext)
+  const { box } = React.useContext(ComboboxContext)
+  const joinedList = useJoinedList()
   const containerRef = React.useRef<HTMLDivElement>(null)
 
   const content = (
-    <BaseCombobox.Positioner
-      sideOffset={variant === 'dropdown' ? 4 : -1}
-      align={variant === 'dropdown' ? 'start' : 'center'}
-    >
+    <BaseCombobox.Positioner anchor={box} align="start" className={listPositioner} {...joinedList}>
       <BaseCombobox.Popup
         data-slot="combobox-content"
-        className={mergeClassName(className, contentVariants({ variant }))}
+        className={mergeClassName(
+          className,
+          listPopup,
+          // An option that the keyboard reaches stops below the search field.
+          'max-h-[min(var(--available-height),24rem)] has-[[data-slot=combobox-search]]:scroll-pt-[calc(var(--control-md)+1px)]',
+        )}
         {...props}
       >
         {children}
@@ -339,19 +350,27 @@ function ComboboxEmpty({
 
 interface ComboboxItemProps extends React.ComponentPropsWithRef<typeof BaseCombobox.Item> {}
 
-/** Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. */
+/**
+ * Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. With
+ * `multiple` each option has a box for the mark.
+ */
 function ComboboxItem({ className, children, ...props }: ComboboxItemProps) {
-  const size = useSize()
+  const { size, multiple } = React.useContext(ComboboxContext)
   return (
     <BaseCombobox.Item
       data-slot="combobox-item"
-      className={mergeClassName(className, itemVariants({ size }))}
+      className={mergeClassName(className, option, optionSizes[size])}
       {...props}
     >
-      <BaseCombobox.ItemIndicator className={indicatorVariants({ size })}>
-        <Check className={iconVariants({ size })} />
-      </BaseCombobox.ItemIndicator>
+      {multiple && <OptionBox />}
       {children}
+      {!multiple && (
+        <span className={iconVariants({ size, className: 'ms-auto' })}>
+          <BaseCombobox.ItemIndicator>
+            <Check className={iconVariants({ size })} />
+          </BaseCombobox.ItemIndicator>
+        </span>
+      )}
     </BaseCombobox.Item>
   )
 }
@@ -378,7 +397,7 @@ function ComboboxLabel({
   return (
     <BaseCombobox.GroupLabel
       data-slot="combobox-label"
-      className={mergeClassName(className, labelVariants({ size: useSize() }))}
+      className={mergeClassName(className, listLabel)}
       {...props}
     />
   )
@@ -386,13 +405,7 @@ function ComboboxLabel({
 
 /** Goes in `ComboboxList`: a line between options or groups. */
 function ComboboxSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      data-slot="combobox-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="combobox-separator" className={cn(listSeparator, className)} {...props} />
 }
 
 interface ComboboxChipsProps extends Omit<React.ComponentPropsWithRef<'div'>, 'children'> {
@@ -405,7 +418,7 @@ function ComboboxChips({ className, children, ...props }: ComboboxChipsProps) {
   return (
     <div
       data-slot="combobox-chips"
-      className={cn('flex flex-wrap items-center gap-1', className)}
+      className={cn('flex flex-wrap items-center gap-1 empty:hidden', className)}
       {...props}
     >
       {typeof children === 'function' ? (
@@ -452,7 +465,10 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
         disabled={inputDisabled}
         aria-label={removeLabel ?? 'Remove'}
         aria-labelledby={removeLabel === undefined ? `${removeId} ${labelId}` : undefined}
-        className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 hover:opacity-100 aria-disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
+        className={cn(
+          'inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch rounded-sm px-0.5 text-muted-foreground hover:text-foreground aria-disabled:pointer-events-none pointer-coarse:w-10',
+          insetFocus,
+        )}
       >
         <X className={iconVariants({ size })} />
       </BaseCombobox.ChipRemove>

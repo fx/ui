@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { joinedTrigger } from '@/components/ui/list'
 import { cn } from '@/lib/utils'
 import { useFocusInside } from './focus'
 import {
@@ -223,14 +224,11 @@ function FieldFilter<Item>({ field, items, values, onValuesChange }: FieldFilter
         {...menu}
       >
         {/* A button like that of the other filters: its name has the value already. */}
-        <BaseCombobox.Trigger role="button" {...trigger} />
-        <ComboboxContent
-          aria-label={`Filter ${field.label}`}
-          className="flex flex-col overflow-hidden p-0"
-        >
+        <BaseCombobox.Trigger role="button" className={joinedTrigger} {...trigger} />
+        <ComboboxContent aria-label={`Filter ${field.label}`}>
           <ComboboxSearch aria-label={`Search ${field.label}`} placeholder="Search" />
           <ComboboxEmpty>{choices.length === 0 ? 'No values' : undefined}</ComboboxEmpty>
-          <ComboboxList aria-label={field.label} className="min-h-0 overflow-y-auto p-1">
+          <ComboboxList aria-label={field.label}>
             {(choice: Choice) => (
               <ComboboxItem key={JSON.stringify(choice.value)} value={choice}>
                 <ChoiceLabel>{choice.label}</ChoiceLabel>
@@ -244,7 +242,7 @@ function FieldFilter<Item>({ field, items, values, onValuesChange }: FieldFilter
   return (
     <DropdownMenu {...menu}>
       <DropdownMenuTrigger {...trigger} />
-      <DropdownMenuContent className="max-h-(--available-height) max-w-xs overflow-y-auto">
+      <DropdownMenuContent>
         {single ? (
           <DropdownMenuRadioGroup
             value={value}

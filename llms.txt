@@ -1803,7 +1803,7 @@ Extends Base UI `Combobox.Empty`.
 
 ### ComboboxItem, ComboboxItemProps
 
-Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen.
+Goes in `ComboboxList` or `ComboboxGroup`: an option, with a check mark when it is chosen. With `multiple` each option has a box for the mark.
 
 Extends Base UI `Combobox.Item`.
 
@@ -2065,7 +2065,7 @@ Base UI props: `closeDelay?: number`, `delay?: number`, `disabled?: boolean`, `n
 
 ### DropdownMenuContent
 
-Goes in `DropdownMenu`: the popup with the items.
+Goes in `DropdownMenu`: the popup with the items. At a trigger with text the two share one frame, as long as there is room for it. At an icon the popup stands apart.
 
 Extends Base UI `Menu.Popup`.
 
@@ -2291,15 +2291,15 @@ Goes in `Select`: the popup with the options.
 
 Extends Base UI `Select.Popup`.
 
-- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
-- `side?: 'top' | 'bottom' = 'bottom'` The side of the trigger to open on, if there is room.
-- `align?: 'start' | 'center' | 'end' = 'center'` How to align the popup relative to the trigger.
+- `position?: 'item-aligned' | 'popper' = 'popper'` `popper` opens the list beside the trigger, `item-aligned` over it where that fits. A list beside its trigger shares one frame with it, unless `side` or `align` place it.
+- `side?: 'top' | 'bottom'` The side of the trigger to open on, if there is room.
+- `align?: 'start' | 'center' | 'end'` How to align the popup relative to the trigger.
 
 Base UI props: `finalFocus?: Focus`
 
 ### SelectItem, SelectItemProps
 
-Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen.
+Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. With `multiple` each option has a box for the mark.
 
 Extends Base UI `Select.Item`.
 

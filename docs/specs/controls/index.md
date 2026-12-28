@@ -41,7 +41,7 @@ A slider MUST expose one thumb per value and preserve scalar or array shape in c
 
 ### Select and combobox
 
-Select and combobox accept one choice by default or several with `multiple`. Select MUST distinguish the placeholder from a chosen value. Its list defaults to popper positioning below the trigger, centred when space allows, with optional item alignment. Combobox offers an editable field or a dropdown with search inside the popup. Default filtering applies to `items` rendered by a list function. Plain children stay unfiltered.
+Select and combobox accept one choice by default or several with `multiple`. Select MUST distinguish the placeholder from a chosen value. Its list defaults to popper positioning below the trigger, aligned at the start and [joined with it](../themes/index.md#anchored-lists) when space allows, with optional item alignment. Combobox offers an editable field or a dropdown with search inside the popup. Default filtering applies to `items` rendered by a list function. Plain children stay unfiltered.
 
 #### Scenario: Search choices
 
