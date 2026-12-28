@@ -93,10 +93,21 @@ function openPage({
 }
 type Page = ReturnType<typeof openPage>
 
-/** Relative luminance of an opaque value, or undefined for a clear one. */
+/** The opacity of a host colour, or of the text derived from one, which has its own or the same. */
+function opacity(value = ''): number {
+  const own = value.match(/ \/ ([\d.]+)\)$/)
+  if (own) return Number(own[1])
+  const source = value.match(/^color\(from (#\w+|color\([^)]*\)) /)
+  if (source) return opacity(source[1])
+  return /^#\w{8}$/.test(value) ? Number.parseInt(value.slice(7), 16) / 255 : 1
+}
+
+/** Relative luminance of a colour apart from its opacity, or undefined for a clear one. */
 function luminance(value: string | undefined): number | undefined {
   if (value === undefined) throw new Error('The value is invalid')
   if (value.startsWith('#')) return hexLuminance(value)
+  const y = value.match(/^color\(xyz-d65 [\d.]+ ([\d.]+) /)
+  if (y) return Number(y[1])
   const channels = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)( \/ 0%)?\)$/)
   if (channels) {
     const [l = 0, c = 0, h = 0] = channels.slice(1, 4).map(Number)
@@ -106,11 +117,13 @@ function luminance(value: string | undefined): number | undefined {
   const step = 'clamp\\(0, \\(([\\d.]+) - y\\) \\* infinity, 1\\)'
   const scaled = (factor: string) => `calc\\(${factor} \\* ${step}\\)`
   const ink = value.match(
-    new RegExp(`^color\\(from (.+) xyz-d65 ${scaled('0\\.9505')} ${step} ${scaled('1\\.089')}\\)$`),
+    new RegExp(
+      `^color\\(from (.+) xyz-d65 ${scaled('0\\.9505')} ${step} ${scaled('1\\.089')}(?: / 1)?\\)$`,
+    ),
   )
-  const y = ink && luminance(ink[1])
-  if (!ink || y === undefined) throw new Error(`Cannot read the colour ${value}`)
-  const on = ink.slice(2).map((limit) => (y < Number(limit) ? 1 : 0))
+  const fill = ink && luminance(ink[1])
+  if (!ink || fill === undefined) throw new Error(`Cannot read the colour ${value}`)
+  const on = ink.slice(2).map((limit) => (fill < Number(limit) ? 1 : 0))
   if (new Set(on).size !== 1) throw new Error(`Neither black nor white: ${value}`)
   return on[0]
 }
@@ -460,6 +473,32 @@ describe('contrast with a host theme', () => {
     for (const color of hostColors) {
       const page = openPage({ theme, mode: 'dark', host: { cursor: color, danger: color } })
       expect(failing(page, pairs, 4.5), color).toEqual([])
+    }
+  })
+
+  it.each(themeNames)('derives opaque text in %s from a translucent host colour', (theme) => {
+    const derived = names.filter((name) => token(theme, name).legibleOn)
+    for (const color of ['#12345680', '#d4d4d400', 'color(xyz-d65 0.1 0.1 0.1 / 0.5)']) {
+      const page = openPage({ theme, host: { cursor: color, danger: color } })
+      expect(opacity(color)).toBeLessThan(1)
+      for (const name of derived) {
+        expect(page.value(name), name).toContain(color)
+        expect(opacity(page.value(name)), `${name} on ${color}`).toBe(1)
+      }
+    }
+  })
+
+  it.each([
+    [-1e-6, 1],
+    [1e-6, 0],
+  ])('takes the better of black and white %d beside the point where both are equal', (step, ink) => {
+    const y = Math.sqrt(1.05 * 0.05) - 0.05 + step
+    expect(contrastRatio(y, ink)).toBeGreaterThan(contrastRatio(y, 1 - ink))
+    const color = `color(xyz-d65 ${0.9505 * y} ${y} ${1.089 * y})`
+    for (const theme of themeNames) {
+      const page = openPage({ theme, host: { cursor: color, danger: color } })
+      for (const name of names.filter((name) => token(theme, name).legibleOn))
+        expect(luminance(page.value(name)), name).toBe(ink)
     }
   })
 

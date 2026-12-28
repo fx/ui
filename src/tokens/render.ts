@@ -16,12 +16,12 @@ export type Mode = 'light' | 'dark'
 export type Colors = Readonly<Record<string, ColorToken>>
 
 /**
- * CSS for 1 when the relative luminance `y` is below 0.179, else 0. At 0.179,
- * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05: white and black read equally well.
- * A finite factor would leave a narrow ramp of unreadable greys around that point.
- * At exactly 0.179 the product is NaN, which CSS turns into 0.
+ * CSS for 1 when the relative luminance `y` is below the limit, else 0. The limit is where
+ * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05, sqrt(1.05 * 0.05) - 0.05: white and black read
+ * equally well. A finite factor would leave a narrow ramp of unreadable greys around that point.
+ * At exactly the limit the product is NaN, which CSS turns into 0.
  */
-const WHITE_IF_DARK = 'clamp(0, (0.179 - y) * infinity, 1)'
+const whiteIfDark = (limit: number) => `clamp(0, (${limit} - y) * infinity, 1)`
 
 export function oklch({ l, c, h, alpha }: Oklch): string {
   return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
@@ -67,8 +67,16 @@ function bars(palettes: readonly Colors[]): Map<string, HostRole> {
 /**
  * Black or white, whichever reads on the role's colour. While the role is unset
  * the variable is invalid, so a `var()` naming it uses its fallback.
+ *
+ * `published` keeps the form that `renderCss()` has always had, and goes away with it: a rounded
+ * limit, and no opacity, so that the text is as translucent as the host's colour.
  */
-export function legibleRules(palettes: readonly Colors[]): string[] {
+export function legibleRules(palettes: readonly Colors[], published = false): string[] {
+  const white = whiteIfDark(published ? 0.179 : 0.1791288)
+  // Broken over lines the way Biome does, so that lint accepts the file.
+  const end = published
+    ? [`        ${white} calc(1.089 * ${white})`]
+    : [`        ${white}`, `        calc(1.089 * ${white}) /`, '      1']
   return [
     '@supports (color: color(from red xyz-d65 x y z)) {',
     '  :root,',
@@ -76,8 +84,8 @@ export function legibleRules(palettes: readonly Colors[]): string[] {
     ...[...bars(palettes)].map(([name, role]) => `    ${name}: var(--tx-${role});`),
     ...[...inks(palettes)].flatMap(([name, role]) => [
       `    ${name}: color(`,
-      `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${WHITE_IF_DARK})`,
-      `        ${WHITE_IF_DARK} calc(1.089 * ${WHITE_IF_DARK})`,
+      `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${white})`,
+      ...end,
       '    );',
     ]),
     '  }',
@@ -112,7 +120,7 @@ export function renderCss(): string {
     '}',
     '',
     '/* Black or white text, whichever reads on the host colour behind it. */',
-    ...legibleRules([colors]),
+    ...legibleRules([colors], true),
     '',
     '@theme inline {',
     ...Object.keys(colors).map((name) => `  --color-${name}: var(--${name});`),
