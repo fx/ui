@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
 
 const slot = (page: Page, name: string) => page.locator(`[data-slot=${name}]`)
@@ -226,6 +227,18 @@ async function expectDrawn(page: Page, { shows, inset }: Control) {
     expect(changed, `${edge} edge`).toBeGreaterThan(0.5)
 }
 
+/** How the element shows its focus outside forced colours: by an outline, a ring or a fill. */
+const indicators = (element: Locator) =>
+  element.evaluate((node) => {
+    const { outlineStyle, outlineWidth, boxShadow, backgroundColor } = getComputedStyle(node)
+    const clear = /^(rgba\(0, 0, 0, 0\)|transparent)$/
+    return [
+      outlineStyle !== 'none' && Number.parseFloat(outlineWidth) > 0 && 'outline',
+      /0px 0px 0px [1-9]/.test(boxShadow) && 'ring',
+      node.hasAttribute('data-highlighted') && !clear.test(backgroundColor) && 'fill',
+    ].filter(Boolean)
+  })
+
 for (const control of controls) {
   test(`shows the focus in forced colours: ${control.name}`, async ({ page, browserName }) => {
     // Tall enough for all of the page, but not for the content of the popups.
@@ -238,17 +251,16 @@ for (const control of controls) {
       .toMatchObject({
         style: 'solid',
         width: '3px',
-        // Chromium adds 1px at links.
-        offset: control.inset ? '-3px' : expect.stringMatching(/^[01]px$/),
+        // Up to 2px from an action. Chromium adds 1px at links.
+        offset: control.inset ? '-3px' : expect.stringMatching(/^[0-3]px$/),
       })
     // Only Chromium draws with forced colours here.
     if (browserName === 'chromium') await expectDrawn(page, control)
 
-    // Outside forced colours, the ring or the background is enough.
     await page.emulateMedia({ forcedColors: 'none' })
     await page.goto('/focus.html')
     await control.reach(page)
-    await expect(control.shows(page)).toHaveCSS('outline-style', 'none')
+    await expect.poll(() => indicators(control.shows(page))).not.toEqual([])
   })
 }
 
@@ -263,3 +275,56 @@ test('leaves the outlines of a page alone', async ({ page }) => {
   await expect(box).toHaveCSS('outline-style', 'solid')
   await expect(box).toHaveCSS('outline-width', '2px')
 })
+
+/** The controls that show the focus with an outline in the ring colour, and which kind it is. */
+const outlined: Record<string, 'edge' | 'around'> = {
+  badge: 'around',
+  toggle: 'around',
+  'toggle of a group': 'around',
+  checkbox: 'around',
+  switch: 'around',
+  slider: 'around',
+  input: 'edge',
+  textarea: 'edge',
+}
+
+for (const theme of themeNames) {
+  for (const mode of ['light', 'dark'] as const) {
+    for (const control of controls.filter(({ name }) => outlined[name])) {
+      test(`shows the focus in ${theme} ${mode}: ${control.name}`, async ({
+        page,
+        browserName,
+      }) => {
+        await page.setViewportSize({ width: 1000, height: 1400 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto('/focus.html')
+        await page.evaluate(
+          ([name, scheme]) => {
+            document.documentElement.dataset.fxTheme = name
+            document.documentElement.style.colorScheme = scheme
+          },
+          [theme, mode] as const,
+        )
+        const element = control.shows(page)
+        const before = await element.boundingBox()
+        await control.reach(page)
+        const ring = await page.evaluate(() => {
+          const probe = document.createElement('span')
+          probe.style.color = 'var(--ring)'
+          document.body.append(probe)
+          return getComputedStyle(probe).color
+        })
+        await expect(element).toHaveCSS('outline-color', ring)
+        await expect(element).toHaveCSS('outline-width', '1px')
+        await expect(element).toHaveCSS('outline-style', 'solid')
+        if (outlined[control.name] === 'edge') {
+          await expect(element).toHaveCSS('border-top-color', ring)
+          await expect(element).toHaveCSS('outline-offset', '0px')
+        }
+        expect(await element.boundingBox()).toEqual(before)
+        // The pictures of WebKit need an inline style, which the policy of the page refuses.
+        if (browserName !== 'webkit') await expectDrawn(page, control)
+      })
+    }
+  }
+}

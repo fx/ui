@@ -1,13 +1,24 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
-import { themeColors } from '../../src/tokens/themes'
+import { type ThemeName, themeColors, themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
 
 type Mode = 'light' | 'dark'
 
+const modes: Mode[] = ['light', 'dark']
+const combinations = themeNames.flatMap((theme) => modes.map((mode) => ({ theme, mode })))
+
+/** Sets `data-fx-theme` on `<html>`, or removes it for `undefined`. */
+const setTheme = (page: Page, theme: string | undefined) =>
+  page.evaluate((name) => {
+    if (name === undefined) delete document.documentElement.dataset.fxTheme
+    else document.documentElement.dataset.fxTheme = name
+  }, theme)
+
 /** Opens the page with `css` as its own stylesheet, after the library's. */
-async function open(page: Page, css: string) {
+async function open(page: Page, css: string, theme?: string) {
   await page.goto('/colours.html')
+  if (theme !== undefined) await setTheme(page, theme)
   await page.evaluate((text) => {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(text)
@@ -16,8 +27,8 @@ async function open(page: Page, css: string) {
   await expect(page.getByRole('main')).toBeVisible()
 }
 
-function token(name: string, mode: Mode): string {
-  const value = themeColors('webtui')[name]?.[mode]
+function token(name: string, mode: Mode, theme: ThemeName = 'webtui'): string {
+  const value = themeColors(theme)[name]?.[mode]
   if (!value) throw new Error(`Unknown token ${name}`)
   return `oklch(${value.l} ${value.c} ${value.h} / ${value.alpha ?? 1})`
 }
@@ -38,35 +49,40 @@ async function expectColour(element: Locator, property: string, color: string) {
   await expect(element).toHaveCSS(property, await computed(element.page(), color))
 }
 
-async function expectSurface(element: Locator, surface: string, text: string, mode: Mode) {
-  await expectColour(element, 'background-color', token(surface, mode))
-  await expectColour(element, 'color', token(text, mode))
+async function expectSurface(
+  element: Locator,
+  surface: string,
+  text: string,
+  mode: Mode,
+  theme?: ThemeName,
+) {
+  await expectColour(element, 'background-color', token(surface, mode, theme))
+  await expectColour(element, 'color', token(text, mode, theme))
 }
 
 const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true })
 const dateField = (scope: Locator) => scope.locator('input[type=date]').first()
 
-async function expectRing(element: Locator, color: string) {
-  const expected = await computed(element.page(), color)
-  await element.focus()
-  await expect
-    .poll(() => element.evaluate((node) => getComputedStyle(node).boxShadow))
-    .toContain(expected)
+async function expectOutline(element: Locator, width: string, color: string) {
+  await expect(element).toHaveCSS('outline-style', 'solid')
+  await expect(element).toHaveCSS('outline-width', width)
+  await expectColour(element, 'outline-color', color)
 }
 
-async function expectDestructiveRing(element: Locator, mode: Mode) {
-  const opacity = mode === 'light' ? '20%' : '40%'
-  const color = `color-mix(in oklab, ${token('destructive', mode)} ${opacity}, transparent)`
-  await expectRing(element, color)
+/** The error stays on the edge of the field, and the focus goes around it. */
+async function expectFocusedError(field: Locator, mode: Mode, theme?: ThemeName) {
+  await field.focus()
+  await expectColour(field, 'border-top-color', token('destructive', mode, theme))
+  await expectOutline(field, '2px', token('ring', mode, theme))
 }
 
 /** Components that set both their surface and their text, or a line. */
-async function expectComponents(scope: Locator, mode: Mode) {
-  await expectSurface(scope.locator('[data-slot=card]'), 'card', 'card-foreground', mode)
-  await expectSurface(button(scope, 'Primary'), 'primary', 'primary-foreground', mode)
-  await expectColour(button(scope, 'Outline'), 'background-color', token('background', mode))
-  await expectDestructiveRing(scope.getByRole('textbox', { name: 'Invalid' }), mode)
-  await expectColour(dateField(scope), 'border-top-color', token('input', mode))
+async function expectComponents(scope: Locator, mode: Mode, theme?: ThemeName) {
+  await expectSurface(scope.locator('[data-slot=card]'), 'card', 'card-foreground', mode, theme)
+  await expectSurface(button(scope, 'Primary'), 'primary', 'primary-foreground', mode, theme)
+  await expectSurface(button(scope, 'Outline'), 'field', 'field-foreground', mode, theme)
+  await expectColour(dateField(scope), 'border-top-color', token('input', mode, theme))
+  await expectFocusedError(scope.getByRole('textbox', { name: 'Invalid' }), mode, theme)
 }
 
 /** Controls that set their own fill and text colour, on whatever they are placed. */
@@ -153,7 +169,7 @@ async function expectReadableControls(scope: Locator, mode: Mode) {
   }
   const toggle = button(scope, 'Outline toggle')
   await toggle.click()
-  await expectSurface(toggle, 'accent', 'accent-foreground', mode)
+  await expectSurface(toggle, 'selected', 'selected-foreground', mode)
 }
 
 async function openSelect(scope: Locator): Promise<Locator> {
@@ -194,17 +210,19 @@ const roots: { name: string; css: string; dark?: boolean; system?: Mode; mode: M
   },
 ]
 
-for (const { name, css, dark = false, system = 'light', mode } of roots) {
-  test(`draws ${mode} colours for a root with ${name}`, async ({ page }) => {
+for (const { theme, name, css, dark = false, system = 'light', mode } of themeNames.flatMap(
+  (theme) => roots.map((root) => ({ ...root, theme })),
+)) {
+  test(`draws ${mode} colours of ${theme} for a root with ${name}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: system })
-    await open(page, css)
+    await open(page, css, theme)
     if (dark) await page.evaluate(() => document.documentElement.classList.add('dark'))
 
     const main = page.getByRole('main')
-    await expectSurface(page.locator('body'), 'background', 'foreground', mode)
-    await expectComponents(main, mode)
-    await expectColour(button(main, 'Outline'), 'color', token('foreground', mode))
-    await expectDestructiveRing(button(main, 'Delete'), mode)
+    await expectSurface(page.locator('body'), 'background', 'foreground', mode, theme)
+    await expectComponents(main, mode, theme)
+    await button(main, 'Delete').focus()
+    await expectOutline(button(main, 'Delete'), '1px', token('ring', mode, theme))
 
     const rootScheme = await page.evaluate(
       () => getComputedStyle(document.documentElement).colorScheme,
@@ -213,8 +231,8 @@ for (const { name, css, dark = false, system = 'light', mode } of roots) {
     await expect(dateField(main)).toHaveCSS('color-scheme', rootScheme)
 
     const dialog = await openDialog(page)
-    await expectSurface(dialog, 'background', 'foreground', mode)
-    await expectSurface(await openSelect(dialog), 'popover', 'popover-foreground', mode)
+    await expectSurface(dialog, 'background', 'foreground', mode, theme)
+    await expectSurface(await openSelect(dialog), 'popover', 'popover-foreground', mode, theme)
   })
 }
 
@@ -357,24 +375,18 @@ test('lets the page override a token for both schemes', async ({ page }) => {
   await expectColour(card(page.locator('#plain')), 'background-color', '#202020')
 })
 
-test('lets a class of the page set the ring of an invalid input', async ({ page }) => {
-  await open(page, ':root { color-scheme: dark } .custom { --tw-ring-color: #123456 }')
+test('lets a class of the page set the colour of the focus', async ({ page }) => {
+  await open(page, ':root { color-scheme: dark } .custom { outline-color: #123456 }')
   const input = page.getByRole('main').getByRole('textbox', { name: 'Invalid' })
   await input.evaluate((node) => node.classList.add('custom'))
-  await expectRing(input, '#123456')
+  for (const [element, width] of [
+    [input, '2px'],
+    [button(page.getByRole('main'), 'Custom focus'), '1px'],
+  ] as const) {
+    await element.focus()
+    await expectOutline(element, width, '#123456')
+  }
 })
-
-for (const mode of ['light', 'dark'] as const) {
-  test(`keeps the ring class a caller gives a destructive button on a ${mode} page`, async ({
-    page,
-  }) => {
-    await open(page, `:root { color-scheme: ${mode} }`)
-    await expectRing(
-      button(page.getByRole('main'), 'Custom ring'),
-      `color-mix(in oklab, ${token('ring', mode)} 50%, transparent)`,
-    )
-  })
-}
 
 for (const { name, css, mode, card } of [
   { name: 'alone changes nothing', css: '', mode: 'light', card: '#fafafa' },
@@ -394,6 +406,98 @@ for (const { name, css, mode, card } of [
     })
     await expectColour(plain.locator('[data-slot=card]'), 'background-color', card)
     await expectSurface(button(plain, 'Primary'), 'primary', 'primary-foreground', mode)
-    await expectDestructiveRing(plain.getByRole('textbox', { name: 'Invalid' }), mode)
+    await expectFocusedError(plain.getByRole('textbox', { name: 'Invalid' }), mode)
   })
 }
+
+for (const { theme, mode } of combinations) {
+  test(`keeps every control readable in ${theme} ${mode}`, async ({ page }) => {
+    await open(page, `:root { color-scheme: ${mode} }`, theme)
+    for (const control of controls(page.locator('#plain'))) {
+      expect((await measure(control)).ratio).toBeGreaterThanOrEqual(4.5)
+      await control.hover()
+      expect((await measure(control)).ratio).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+}
+
+test.describe('the theme attribute', () => {
+  for (const name of ['', 'webtui', 'Flat', 'FLAT', 'flat ', 'unknown']) {
+    test(`means webtui for "${name}"`, async ({ page }) => {
+      await open(page, ':root { color-scheme: dark }', name)
+      const primary = button(page.getByRole('main'), 'Primary')
+      await expectSurface(primary, 'primary', 'primary-foreground', 'dark', 'webtui')
+      await expect(primary).toHaveCSS('border-top-left-radius', '0px')
+      const toggle = button(page.getByRole('main'), 'Outline toggle')
+      await toggle.click()
+      await expectSurface(toggle, 'selected', 'selected-foreground', 'dark', 'webtui')
+    })
+  }
+
+  test('has no effect below the root element', async ({ page }) => {
+    await open(page, '')
+    const plain = page.locator('#plain')
+    await plain.evaluate((section) => {
+      section.dataset.fxTheme = 'flat'
+    })
+    await expectComponents(plain, 'light', 'webtui')
+    await setTheme(page, 'flat')
+    await plain.evaluate((section) => {
+      section.dataset.fxTheme = 'webtui'
+    })
+    await expectComponents(plain, 'light', 'flat')
+  })
+
+  test("lets the page's own tokens win over both themes", async ({ page }) => {
+    await open(page, ':root { --card: #abcdef; --radius: 10px }', 'flat')
+    const main = page.getByRole('main')
+    const card = main.locator('[data-slot=card]')
+    for (const theme of ['flat', undefined]) {
+      await setTheme(page, theme)
+      await expectColour(card, 'background-color', '#abcdef')
+      await expect(button(main, 'Primary')).toHaveCSS('border-top-left-radius', '7.5px')
+    }
+  })
+})
+
+test('switches the theme and the mode of a page in use', async ({ page }) => {
+  await open(page, ':root { color-scheme: dark } .light { color-scheme: light }')
+  const dialog = await openDialog(page)
+  const popup = await openSelect(dialog)
+  const setLight = (light: boolean) =>
+    page.evaluate((on) => document.documentElement.classList.toggle('light', on), light)
+  for (const [theme, mode] of [
+    ['flat', 'dark'],
+    ['flat', 'light'],
+    ['unknown', 'light'],
+    ['flat', 'light'],
+    [undefined, 'dark'],
+  ] as const) {
+    await setTheme(page, theme)
+    await setLight(mode === 'light')
+    const expected = theme === 'flat' ? 'flat' : 'webtui'
+    await expectSurface(popup, 'popover', 'popover-foreground', mode, expected)
+    await expectSurface(dialog, 'background', 'foreground', mode, expected)
+  }
+  await page.keyboard.press('Escape')
+  await expect(popup).toBeHidden()
+  await expect(dialog).toBeVisible()
+})
+
+test('keeps the text, the caret and the focus of a field while the theme changes', async ({
+  page,
+}) => {
+  await open(page, ':root { color-scheme: dark }')
+  const notes = page.getByRole('main').getByRole('textbox', { name: 'Notes' })
+  await notes.fill('Water the ferns')
+  await notes.press('Home')
+  await notes.press('ArrowRight')
+  for (const theme of ['flat', undefined, 'flat'] as const) {
+    await setTheme(page, theme)
+    await expect(notes).toBeFocused()
+    await expectColour(notes, 'background-color', token('field', 'dark', theme ?? 'webtui'))
+    await expectColour(notes, 'border-top-color', token('ring', 'dark', theme ?? 'webtui'))
+  }
+  await page.keyboard.type('-')
+  await expect(notes).toHaveValue('W-ater the ferns')
+})

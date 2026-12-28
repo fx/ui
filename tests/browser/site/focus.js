@@ -56,7 +56,7 @@ import { createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const fruits = ['Apple', 'Banana', 'Cherry']
-const lines = Array.from({ length: 60 }, (_, index) => h('p', { key: index }, `Line ${index + 1}`))
+const lines = Array.from({ length: 100 }, (_, index) => h('p', { key: index }, `Line ${index + 1}`))
 
 const plants = {
   label: 'plants',
