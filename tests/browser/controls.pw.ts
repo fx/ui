@@ -391,6 +391,32 @@ for (const { theme, mode, host } of [
   })
 }
 
+for (const dir of ['ltr', 'rtl'])
+  test(`keeps the thumb in a switch: ${dir}`, async ({ page }) => {
+    await open(page)
+    await addCss(page, '* { transition: none !important }')
+    await page.evaluate((value) => {
+      document.documentElement.dir = value
+    }, dir)
+    for (const name of ['Switch', 'Small switch']) {
+      const control = page.getByRole('switch', { name, exact: true }).first()
+      const gaps = () =>
+        control.evaluate((track) => {
+          const [outer, inner] = [track, track.firstElementChild ?? track].map((node) =>
+            node.getBoundingClientRect(),
+          )
+          if (!outer || !inner) throw new Error('No thumb')
+          return [inner.left - outer.left, outer.right - inner.right].map(Math.round)
+        })
+      const off = await gaps()
+      await control.click()
+      await expect(control).toHaveAttribute('data-state', 'checked')
+      // The same place at the other end.
+      expect(await gaps(), name).toEqual(off.toReversed())
+      expect(Math.min(...off), name).toBeGreaterThan(0)
+    }
+  })
+
 test('follows a muted colour that a section sets', async ({ page }) => {
   await open(page, { css: 'main { --muted-foreground: #123456 }' })
   const description = page.locator('#plain-alert [data-slot=alert-description]')
