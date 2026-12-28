@@ -43,7 +43,7 @@ async function openWindow(page: Page, name: string): Promise<Locator> {
   await expect(popup).toBeVisible()
   await expect(popup).not.toHaveAttribute('data-starting-style')
   await popup.evaluate((element) =>
-    Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+    Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
   )
   return popup
 }
@@ -72,7 +72,18 @@ test('sets short titles into their frames, whatever the padding, surface and dir
 })
 
 test('puts a title inside that cannot stand on its frame', async ({ page }) => {
-  for (const name of ['clear', 'cut', 'scrolled', 'borderless', 'second', 'ellipsis', 'header']) {
+  for (const name of [
+    'clear',
+    'cut',
+    'scrolled',
+    'borderless',
+    'second',
+    'ellipsis',
+    'header',
+    'clamped',
+    'limited',
+    'fill',
+  ]) {
     await expectInside(page.getByTestId(name))
   }
 })
@@ -332,7 +343,7 @@ test('follows a sheet that changes its side, and keeps every row reachable', asy
   await button(sheet, 'More rows').click()
   await button(sheet, 'bottom').click()
   await sheet.evaluate((element) =>
-    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+    Promise.allSettled(element.getAnimations().map(({ finished }) => finished)),
   )
   await expectInside(sheet)
   const last = sheet.getByText('Row 60')
@@ -380,6 +391,23 @@ test('measures again when only the look of the frame changes', async ({ page }) 
   await expectOnFrame(card)
   await card.evaluate((element) => element.classList.add('bg-transparent'))
   await expectInside(card)
+})
+
+test('keeps a title on its frame wherever the box around it is scrolled', async ({ page }) => {
+  const [box, card] = [page.getByTestId('scroller'), page.getByTestId('below')]
+  await expectOnFrame(card)
+  // Past the upper edge of the box, with a new measurement there.
+  for (const top of [170, 0]) {
+    const scrolled = await box.evaluate((element, value) => {
+      element.scrollTop = value
+      return element.scrollTop
+    }, top)
+    expect(scrolled).toBe(top)
+    await card.evaluate((element) => element.classList.toggle('py-8'))
+    await measured(page)
+    await expect(titleOf(card)).toHaveAttribute('data-on-frame')
+    await expectOnFrame(card)
+  }
 })
 
 test('separates each level of nested panels in flat', async ({ page }) => {
@@ -456,7 +484,9 @@ const underClose = async (popup: Locator, close: Locator) =>
         check(range.getClientRects(), texts.currentNode.textContent ?? '')
       }
       for (const field of (root as Element).querySelectorAll('input')) {
-        check([field.getBoundingClientRect()], 'field')
+        // With its outline.
+        const { left, top, width, height } = field.getBoundingClientRect()
+        check([new DOMRect(left - 3, top - 3, width + 6, height + 6)], 'field')
       }
       return hits
     },
@@ -507,6 +537,12 @@ for (const pointer of ['fine', 'coarse']) {
           'Long right sheet',
           'Long bottom sheet',
           'Short sheet',
+          'Footer dialog',
+          'Flush right sheet',
+          'Flush bottom sheet',
+          'Flush right padded',
+          'Flush bottom padded',
+          'Flush title sheet',
         ]) {
           const popup = await openWindow(page, name)
           await measured(page)
