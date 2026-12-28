@@ -1,4 +1,6 @@
+import { join } from 'node:path'
 import { type Browser, expect, type Locator, type Page } from '@playwright/test'
+import { compile } from '@tailwindcss/node'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
 import { themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
@@ -175,9 +177,12 @@ test('has 13px text on 18px lines, and leaves the sizes of Tailwind alone', asyn
   await expect(page.locator('#own-text')).toHaveCSS('font-size', '14px')
 })
 
-/** The contrast of each text in the element with the nearest fill behind it. */
-async function textContrasts(scope: Locator) {
-  const samples = await scope.evaluate((root) => {
+/**
+ * The contrast of the text, outline and edge of each child with the nearest fill behind it, or of
+ * each element with a text of its own, at any depth.
+ */
+async function textContrasts(scope: Locator, deep = false) {
+  const samples = await scope.evaluate((root, deep) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
     if (!context) throw new Error('No canvas')
     const paint = (color: string) => {
@@ -190,16 +195,39 @@ async function textContrasts(scope: Locator) {
       if (element.parentElement) paintFills(element.parentElement)
       return paint(getComputedStyle(element).backgroundColor)
     }
-    return [...root.children].map((element) => ({
-      text: `${element.textContent}`,
-      fill: paintFills(element),
-      color: paint(getComputedStyle(element).color),
-    }))
-  })
-  return samples.map(({ text, fill, color }) => ({
+    const elements = deep
+      ? [...root.querySelectorAll('*')].filter((element) =>
+          [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE),
+        )
+      : [...root.children]
+    return elements.map((element) => {
+      const { color, outlineColor, borderTopColor } = getComputedStyle(element)
+      const around = element.parentElement ?? element
+      const outside = paintFills(around)
+      const outline = paint(outlineColor)
+      paintFills(around)
+      const edge = paint(borderTopColor)
+      const fill = paintFills(element)
+      return {
+        text: `${element.textContent}`,
+        slot: element.getAttribute('data-slot'),
+        fill,
+        outside,
+        outline,
+        edge,
+        color: paint(color),
+      }
+    })
+  }, deep)
+  const ratio = (first: string, second: string) =>
+    contrastRatio(hexLuminance(first), hexLuminance(second))
+  return samples.map(({ text, slot, fill, outside, outline, edge, color }) => ({
     text,
+    slot,
     color,
-    ratio: contrastRatio(hexLuminance(color), hexLuminance(fill)),
+    ratio: ratio(color, fill),
+    outline: ratio(outline, outside),
+    edge: ratio(edge, outside),
   }))
 }
 
@@ -239,7 +267,7 @@ test('takes the bar of webtui from the host, with black or white on it', async (
   expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
 
   // A focus outline inside the bar would vanish in the colour that the bar has too.
-  const link = bar.getByRole('link')
+  const link = bar.getByRole('link', { name: 'Fern' })
   await page.keyboard.press('Tab')
   await link.focus()
   await expect(link).toHaveCSS('outline-style', 'solid')
@@ -273,15 +301,65 @@ for (const theme of themeNames) {
         expect(ratio, name).toBeGreaterThanOrEqual(3)
       }
     })
-
-    test(`keeps an alert on a bar readable in ${theme} ${mode}`, async ({ page }) => {
-      await open(page, { theme, mode })
-      const found = await textContrasts(page.locator('#alert-on-bar'))
-      expect(found.map(({ text }) => text)).toEqual(['Title', 'Description'])
-      expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
-    })
   }
 }
+
+/** The stylesheet of the npm package, with the classes that the page uses, in place of the other. */
+async function switchToPackageStyles(page: Page) {
+  const compiler = await compile('@import "./src/styles/globals.css";', {
+    base: join(import.meta.dirname, '../..'),
+    onDependency() {},
+  })
+  const classes = await page.evaluate(() =>
+    [...document.querySelectorAll('[class]')].flatMap((node) => [...node.classList]),
+  )
+  const css = compiler.build(classes).replace(/@font-face \{[^}]*\}/g, '')
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) sheet.disabled = true
+  })
+  await addCss(page, css)
+}
+
+for (const build of ['package', 'browser'] as const) {
+  for (const theme of themeNames) {
+    for (const mode of ['light', 'dark'] as const) {
+      test(`keeps an alert on a bar as it is outside: ${build}, ${theme} ${mode}`, async ({
+        page,
+      }) => {
+        await open(page, { theme, mode })
+        if (build === 'package') {
+          await switchToPackageStyles(page)
+          await page.evaluate(
+            (dark) => document.documentElement.classList.toggle('dark', dark),
+            mode === 'dark',
+          )
+        } else await addCss(page, '#section { color-scheme: dark }')
+        await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+        const outside = await textContrasts(page.locator('#plain-alert'), true)
+        const direct = await textContrasts(page.locator('#alert-on-bar'), true)
+        const nested = await textContrasts(page.locator('#alert-in-section'), true)
+        expect(direct).toEqual(outside)
+        // The section is dark, on a bar that may be that of a light page.
+        if (mode === 'dark') expect(nested).toEqual(outside)
+        for (const found of [direct, nested]) {
+          expect(found).toHaveLength(12)
+          expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+          const actions = found.filter(({ slot }) => slot === 'text-link' || slot === 'button')
+          expect(actions).toHaveLength(5)
+          expect(actions.filter(({ outline }) => outline < 3)).toEqual([])
+          expect(found.find(({ text }) => text === 'Never')?.edge).toBeGreaterThanOrEqual(3)
+        }
+      })
+    }
+  }
+}
+
+test('keeps the colours of a section in an alert on a bar', async ({ page }) => {
+  await open(page, { css: 'main { --ring: #123456; --primary: #654321 }' })
+  const cover = page.locator('#alert-on-bar').getByRole('button', { name: 'Cover' })
+  await expect(cover).toHaveCSS('color', 'rgb(101, 67, 33)')
+  await expect(cover).toHaveCSS('outline-color', 'rgb(18, 52, 86)')
+})
 
 test('follows a muted colour that a section sets', async ({ page }) => {
   await open(page, { css: 'main { --muted-foreground: #123456 }' })
@@ -308,9 +386,9 @@ test('makes a badge square for an icon alone', async ({ page }) => {
         return [Math.round(width), Math.round(height)] as const
       }),
     )
-  expect(await sizes('icon')).toEqual(Array(3).fill([20, 20]))
+  expect(await sizes('icon')).toEqual(Array(4).fill([20, 20]))
   const texts = await sizes('text')
-  expect(texts).toHaveLength(3)
+  expect(texts).toHaveLength(4)
   expect(new Set(texts.map(String)).size).toBe(1)
   for (const [width, height] of texts) {
     expect(height).toBe(20)
@@ -318,41 +396,73 @@ test('makes a badge square for an icon alone', async ({ page }) => {
   }
 })
 
-for (const kind of ['input', 'date', 'textarea', 'checkbox', 'button']) {
-  test(`tells an invalid ${kind} apart in forced colours`, async ({ page, browserName }) => {
-    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
-    await open(page)
-    const control = (state: string) => page.locator(`[data-kind="${kind} ${state}"]`)
-    const look = (element: Locator) =>
-      element.evaluate((node) => {
-        const { borderTopStyle, outlineStyle, outlineOffset } = getComputedStyle(node)
-        return { edge: borderTopStyle, outline: outlineStyle, offset: outlineOffset }
-      })
-    const picture = async (element: Locator) => {
-      const box = await element.boundingBox()
-      if (!box) throw new Error('The control is not visible')
-      const { x, y, width, height } = box
-      const clip = { x: x - 6, y: y - 6, width: width + 12, height: height + 12 }
-      return page.screenshot({ clip, animations: 'disabled', caret: 'hide' })
-    }
-    const [valid, invalid] = [control('valid'), control('invalid')]
-    await invalid.scrollIntoViewIfNeeded()
-    await expect.poll(() => look(valid)).toMatchObject({ edge: 'solid', outline: 'none' })
-    await expect.poll(() => look(invalid)).toMatchObject({ edge: 'dashed', outline: 'none' })
-    const looks = browserName === 'chromium' ? [await picture(valid), await picture(invalid)] : []
+/** Where a control shows its edge and its focus, if that is not the control itself. */
+const parts: Record<string, { edge: string; outline: string; focus: string }> = {
+  slider: {
+    edge: '[data-slot=slider-track]',
+    outline: '[data-slot=slider-thumb]',
+    focus: 'input',
+  },
+}
 
-    await page.keyboard.press('Tab')
-    await valid.focus()
-    await expect.poll(() => look(valid)).toMatchObject({ edge: 'solid', outline: 'solid' })
-    if (browserName === 'chromium') looks.push(await picture(valid))
-    await invalid.focus()
-    // The outline leaves a gap, so that the dashes stay visible inside it.
-    await expect
-      .poll(() => look(invalid))
-      .toEqual({ edge: 'dashed', outline: 'solid', offset: '2px' })
-    if (browserName !== 'chromium') return
-    // Only Chromium draws with forced colours here.
-    looks.push(await picture(invalid))
-    expect(new Set(looks.map((buffer) => buffer.toString('base64'))).size).toBe(4)
-  })
+for (const kind of [
+  'input',
+  'date',
+  'textarea',
+  'checkbox',
+  'button',
+  'destructive button',
+  'switch',
+  'switch that is on',
+  'slider',
+]) {
+  for (const forced of [true, false]) {
+    test(`tells an invalid ${kind} apart in ${forced ? 'forced' : 'its own'} colours`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.emulateMedia({
+        forcedColors: forced ? 'active' : 'none',
+        reducedMotion: 'reduce',
+      })
+      await open(page)
+      const control = (state: string) => page.locator(`[data-kind="${kind} ${state}"]`)
+      const part = (state: string, name: 'edge' | 'outline' | 'focus') =>
+        parts[kind] ? control(state).locator(parts[kind][name]) : control(state)
+      const look = async (state: string) => ({
+        edge: await part(state, 'edge').evaluate((node) => getComputedStyle(node).borderTopStyle),
+        outline: await part(state, 'outline').evaluate(
+          (node) => getComputedStyle(node).outlineStyle,
+        ),
+      })
+      const picture = async (state: string) => {
+        await control(state).scrollIntoViewIfNeeded()
+        const box = await control(state).boundingBox()
+        if (!box) throw new Error('The control is not visible')
+        const { x, y, width, height } = box
+        const clip = { x: x - 6, y: y - 6, width: width + 12, height: height + 12 }
+        const image = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' })
+        return image.toString('base64')
+      }
+      const edge = forced ? 'dashed' : 'solid'
+      await page.keyboard.press('Tab')
+      const pictures: Record<string, string> = {}
+      for (const focused of [false, true]) {
+        const outline = focused ? 'solid' : 'none'
+        for (const state of ['valid', 'twin', 'invalid']) {
+          if (focused) await part(state, 'focus').focus()
+          await expect
+            .poll(() => look(state))
+            .toEqual({ edge: state === 'invalid' ? edge : 'solid', outline })
+          // Only Chromium draws with forced colours here.
+          if (browserName === 'chromium') pictures[state] = await picture(state)
+        }
+        if (browserName !== 'chromium') continue
+        expect(pictures.twin === pictures.valid, 'the same picture for the same state').toBe(true)
+        expect(pictures.invalid === pictures.valid, 'the same picture when invalid').toBe(false)
+      }
+      // The outline leaves a gap, so that the dashes stay visible inside it.
+      if (forced) await expect(part('invalid', 'outline')).toHaveCSS('outline-offset', '2px')
+    })
+  }
 }

@@ -19,6 +19,7 @@ import { Fragment, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const icon = h('svg', { viewBox: '0 0 1 1' })
+const statuses = ['success', 'warning', 'info', 'destructive']
 const sizes = ['xs', 'sm', 'default', 'lg']
 
 function Sizes() {
@@ -61,6 +62,7 @@ function Bar() {
     ),
     h(TextLink, { href: '#fern' }, 'Fern'),
     h(Notice, { id: 'alert-on-bar' }),
+    h('div', { id: 'section', className: 'dark' }, h(Notice, { id: 'alert-in-section' })),
   )
 }
 
@@ -69,7 +71,18 @@ function Notice({ description, ...props }) {
     Alert,
     { role: 'note', ...props },
     h(AlertTitle, null, 'Title'),
-    h(AlertDescription, description, 'Description'),
+    h(
+      AlertDescription,
+      description,
+      h('p', null, 'Description'),
+      h(TextLink, { href: '#frost' }, 'Frost'),
+      h(Button, { variant: 'link' }, 'Cover'),
+      h(Button, { variant: 'ghost' }, 'Later'),
+      h(Button, { variant: 'outline' }, 'Never'),
+      h(Button, null, 'Now'),
+      statuses.map((variant) => h(Badge, { key: variant, variant }, variant)),
+      h(Badge, { variant: 'outline' }, 'North bed'),
+    ),
   )
 }
 
@@ -97,7 +110,7 @@ function Types() {
   )
 }
 
-/** Each control that can be invalid, twice: they differ in nothing else. */
+/** Each control that can be invalid, twice valid and once not: they differ in nothing else. */
 function Validity() {
   const kinds = {
     input: [Input, {}],
@@ -105,12 +118,16 @@ function Validity() {
     textarea: [Textarea, {}],
     checkbox: [Checkbox, {}],
     button: [Button, { children: 'Save' }],
+    'destructive button': [Button, { variant: 'destructive', children: 'Delete' }],
+    switch: [Switch, {}],
+    'switch that is on': [Switch, { defaultChecked: true }],
+    slider: [Slider, { className: 'w-40' }],
   }
   return h(
     'div',
     { id: 'validity', className: 'flex flex-col items-start gap-6 p-6' },
     Object.entries(kinds).flatMap(([kind, [Control, props]]) =>
-      ['valid', 'invalid'].map((state) =>
+      ['valid', 'twin', 'invalid'].map((state) =>
         h(Control, {
           key: kind + state,
           'aria-label': kind,
@@ -134,7 +151,19 @@ function Badges() {
       'data-badge': 'icon',
       render: h('a', { href: '#icon', 'aria-label': 'Icon' }, icon),
     }),
+    h(Badge, {
+      'data-badge': 'icon',
+      render: (props) => h('a', { ...props, href: '#own-icon', 'aria-label': 'Icon' }, icon),
+    }),
     h(Badge, { 'data-badge': 'text' }, icon, 'Watered'),
+    h(
+      Badge,
+      {
+        'data-badge': 'text',
+        render: ({ children, ...props }) => h('b', props, children, 'Watered'),
+      },
+      icon,
+    ),
     h(Badge, { 'data-badge': 'text' }, both),
     h(Badge, { 'data-badge': 'text', render: h('a', { href: '#text' }, both) }),
   )
