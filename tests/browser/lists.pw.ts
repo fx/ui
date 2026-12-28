@@ -288,6 +288,18 @@ test('joins the filters of a list of items', async ({ page }) => {
   await expectJoined(page, 'bottom')
 })
 
+test('follows a trigger whose text changes while the list is open', async ({ page }) => {
+  await open(page, { kind: 'select as wide as its values' })
+  const before = await expectJoined(page, 'bottom')
+  for (const option of await options(page).all()) await option.click()
+  await expect(async () => {
+    const { box, list } = await measure(page)
+    expect(box.width).toBeGreaterThan(before.box.width + 20)
+    expect(Math.abs(list.width - box.width)).toBeLessThanOrEqual(0.5)
+  }).toPass({ timeout: 3000 })
+  await expectJoined(page, 'bottom')
+})
+
 test('follows a screen that changes while the list is open', async ({ page }) => {
   await open(page, { kind: 'select', items: 'long', left: 300, width: 120 }, 'flat')
   await expectJoined(page, 'bottom')

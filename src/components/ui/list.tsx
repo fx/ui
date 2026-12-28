@@ -11,9 +11,9 @@ export const joinedTrigger =
 
 /**
  * For the positioner: the list is at least as wide as its trigger. The popup fills it, unless the
- * caller sets a width.
+ * caller sets a width. `useJoinedList` sets `--list-width`, which follows `--anchor-width`.
  */
-export const listPositioner = 'min-w-(--anchor-width)'
+export const listPositioner = 'min-w-(--list-width,var(--anchor-width))'
 
 /**
  * For the popup. A long label makes the list wider than its trigger, up to 24rem, before it wraps.
@@ -21,7 +21,7 @@ export const listPositioner = 'min-w-(--anchor-width)'
  * shows a focus of its own only while no option is highlighted.
  */
 export const listPopup = [
-  'relative z-[60] max-h-(--available-height) max-w-[min(var(--available-width),max(var(--anchor-width),24rem))] overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-popover p-1 text-ui text-popover-foreground',
+  'relative z-[60] max-h-(--available-height) max-w-[min(var(--available-width),max(var(--list-width,var(--anchor-width)),24rem))] overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-popover p-1 text-ui text-popover-foreground',
   'data-joined:[--popover-border:var(--ring)]',
   'data-[align=center]:mx-auto data-[align=end]:ms-auto',
   'data-[joined=bottom]:rounded-ss-none data-[joined=bottom]:not-data-wider:rounded-se-none',
@@ -129,13 +129,29 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
       if (!positioner || !(popup instanceof HTMLElement)) return
       positionerRef.current = positioner
       let trigger: HTMLElement | undefined
+      let wasOpen = false
+      let frame = 0
+
+      // A choice can change the text and so the width of the trigger. Base UI notices in a resize
+      // observer, where a list that takes the new width at once would end in an error event.
+      const followWidth = (open: boolean) => {
+        const setWidth = () => {
+          const width = positioner.style.getPropertyValue('--anchor-width')
+          if (width !== positioner.style.getPropertyValue('--list-width'))
+            positioner.style.setProperty('--list-width', width)
+        }
+        cancelAnimationFrame(frame)
+        if (open && wasOpen) frame = requestAnimationFrame(setWidth)
+        else if (open) setWidth()
+        wasOpen = open
+      }
 
       const update = () => {
-        const next = positioner.hasAttribute('data-open') ? findTrigger(positioner) : undefined
+        const open = positioner.hasAttribute('data-open')
+        followWidth(open)
+        const next = open ? findTrigger(positioner) : undefined
         if (next !== trigger) {
           trigger?.removeAttribute('data-joined')
-          if (trigger) sizes?.unobserve(trigger)
-          if (next) sizes?.observe(next)
           trigger = next
         }
         // A closing list keeps its look while it fades.
@@ -150,13 +166,15 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
 
       const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
       sizes?.observe(popup)
-      // Base UI writes each new place into these. The callback runs before the next paint.
+      // Base UI writes each new place into these, and the size of the trigger. The callback runs before
+      // the next paint.
       const places = new MutationObserver(update)
       places.observe(positioner, {
         attributeFilter: ['style', 'data-side', 'data-open', 'data-closed'],
       })
       update()
       return () => {
+        cancelAnimationFrame(frame)
         places.disconnect()
         sizes?.disconnect()
         trigger?.removeAttribute('data-joined')

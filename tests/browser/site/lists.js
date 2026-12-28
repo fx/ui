@@ -71,11 +71,15 @@ const textTrigger = (variant) => ({
   children: 'Plant',
 })
 
-function PlantSelect({ content, ...props }) {
+function PlantSelect({ content, trigger, ...props }) {
   return h(
     Select,
     props,
-    h(SelectTrigger, { 'aria-label': 'Plant' }, h(SelectValue, { placeholder: 'Plant' })),
+    h(
+      SelectTrigger,
+      { 'aria-label': 'Plant', ...trigger },
+      h(SelectValue, { placeholder: 'Plant' }),
+    ),
     h(
       SelectContent,
       { className, ...content },
@@ -155,6 +159,8 @@ const kinds = {
     ),
   select: () => h(PlantSelect),
   'select of several': () => h(PlantSelect, { multiple: true, defaultValue: ['Ivy'] }),
+  'select as wide as its values': () =>
+    h(PlantSelect, { multiple: true, trigger: { style: { width: 'fit-content' } } }),
   'centred select': () => h(PlantSelect, { content: { align: 'center' } }),
   'select at its end': () => h(PlantSelect, { content: { align: 'end' } }),
   'select above': () => h(PlantSelect, { content: { side: 'top' } }),
