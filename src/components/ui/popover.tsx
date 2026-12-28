@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
-import { portalClasses } from './overlay'
+import { popupArrow, portalClasses } from './overlay'
 
 const PopoverAnchorContext = React.createContext<{
   anchor: HTMLElement | null
@@ -69,12 +69,12 @@ function PopoverContent({
   const anchor = React.useContext(PopoverAnchorContext)?.anchor
   return (
     <BasePopover.Portal className={portalClasses}>
-      <BasePopover.Positioner anchor={anchor}>
+      <BasePopover.Positioner anchor={anchor} sideOffset={8}>
         <BasePopover.Popup
           data-slot="popover-content"
           className={mergeClassName(
             className,
-            'z-[60] w-72 border bg-popover p-4 text-popover-foreground shadow-md outline-none transition-all duration-200 motion-reduce:transition-none',
+            'relative z-[60] w-72 rounded-lg border border-popover-border bg-popover p-3 text-ui text-popover-foreground outline-none transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           )}
@@ -83,7 +83,7 @@ function PopoverContent({
           {children}
           <BasePopover.Arrow
             data-slot="popover-arrow"
-            className="[&>path]:fill-popover [&>path]:stroke-border"
+            className={cn(popupArrow, 'border-popover-border bg-popover')}
           />
         </BasePopover.Popup>
       </BasePopover.Positioner>
@@ -95,7 +95,7 @@ function PopoverContent({
 /** Goes in `PopoverContent`, around `PopoverTitle` and `PopoverDescription`. */
 function PopoverHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div data-slot="popover-header" className={cn('flex flex-col gap-1.5', className)} {...props} />
+    <div data-slot="popover-header" className={cn('flex flex-col gap-1', className)} {...props} />
   )
 }
 
@@ -108,7 +108,7 @@ function PopoverTitle({
   return (
     <BasePopover.Title
       data-slot="popover-title"
-      className={mergeClassName(className, 'text-sm font-semibold leading-none')}
+      className={mergeClassName(className, 'text-ui font-semibold')}
       {...props}
     />
   )
@@ -123,7 +123,7 @@ function PopoverDescription({
   return (
     <BasePopover.Description
       data-slot="popover-description"
-      className={mergeClassName(className, 'text-sm text-muted-foreground')}
+      className={mergeClassName(className, 'text-ui text-muted-foreground')}
       {...props}
     />
   )

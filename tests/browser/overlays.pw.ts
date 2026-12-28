@@ -451,7 +451,8 @@ test('puts a popover at its anchor, and without one at its trigger', async ({ pa
       const [at, popup] = [await box(element), await box(popover)]
       expect(Math.abs(at.x + at.width / 2 - (popup.x + popup.width / 2))).toBeLessThan(2)
       const gap = Math.min(Math.abs(popup.y - at.bottom), Math.abs(at.y - popup.bottom))
-      expect(gap).toBeLessThan(2)
+      // The arrow is between the two.
+      expect(Math.abs(gap - 8)).toBeLessThan(2)
     }).toPass({ timeout: 5000 })
 
   await trigger.click()

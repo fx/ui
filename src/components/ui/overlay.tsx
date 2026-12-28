@@ -12,6 +12,13 @@ import { buttonVariants } from './button'
  */
 const portalClasses = 'fixed inset-0 z-[60] pointer-events-none! [&>*]:pointer-events-auto'
 
+/**
+ * For the arrow of a popup that is `relative` and has room for 6px beside it: a square on its corner
+ * whose outer half continues the edge. Needs a fill and the colour of the edge.
+ */
+const popupArrow =
+  'size-2 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=top]:-bottom-[5px] data-[side=top]:border-r data-[side=top]:border-b data-[side=left]:-right-[5px] data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-[5px] data-[side=right]:border-b data-[side=right]:border-l'
+
 type InitialFocus = React.ComponentPropsWithRef<typeof BaseDialog.Popup>['initialFocus']
 
 // Rounding can make content that fits measure one pixel taller than its container.
@@ -111,4 +118,11 @@ function OverlayCloseButton(props: { 'data-slot': string }) {
   )
 }
 
-export { inheritedLayout, OverlayCloseButton, portalClasses, ScrollRegion, useScrollRegion }
+export {
+  inheritedLayout,
+  OverlayCloseButton,
+  popupArrow,
+  portalClasses,
+  ScrollRegion,
+  useScrollRegion,
+}

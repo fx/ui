@@ -1,7 +1,8 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
-import { portalClasses } from './overlay'
+import { cn } from '@/lib/utils'
+import { popupArrow, portalClasses } from './overlay'
 
 /** The delay of the nearest provider, for the tooltips that set none. */
 const ProviderDelayContext = React.createContext<number | undefined>(undefined)
@@ -72,19 +73,22 @@ function TooltipContent({
 }: React.ComponentPropsWithRef<typeof BaseTooltip.Popup>) {
   return (
     <BaseTooltip.Portal className={portalClasses}>
-      <BaseTooltip.Positioner>
+      <BaseTooltip.Positioner sideOffset={6}>
         <BaseTooltip.Popup
           data-slot="tooltip-content"
           className={mergeClassName(
             className,
-            'z-[60] overflow-hidden bg-primary px-3 py-1.5 text-xs text-primary-foreground text-balance transition-all duration-200 motion-reduce:transition-none',
+            'relative z-[60] max-w-80 rounded-md bg-primary px-2 py-1 text-ui-sm wrap-anywhere text-primary-foreground text-balance transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           )}
           {...props}
         >
           {children}
-          <BaseTooltip.Arrow data-slot="tooltip-arrow" className="[&>path]:fill-primary" />
+          <BaseTooltip.Arrow
+            data-slot="tooltip-arrow"
+            className={cn(popupArrow, 'border-primary bg-primary')}
+          />
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>
     </BaseTooltip.Portal>
