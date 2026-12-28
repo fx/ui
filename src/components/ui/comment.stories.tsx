@@ -65,7 +65,7 @@ export const Accents: Story = {
           />
           <CommentMeta>· neutral</CommentMeta>
         </CommentHeader>
-        <CommentBody>Neutral accent uses the border colour.</CommentBody>
+        <CommentBody>Neutral accent uses the colour of control edges.</CommentBody>
       </Comment>
       <Comment accent="inverse">
         <CommentHeader>

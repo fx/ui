@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils'
 type CommentAccent = 'neutral' | 'inverse' | IdentityTone
 
 const commentVariants = cva(
-  'flex min-w-0 flex-col border border-l-2 bg-card text-card-foreground',
+  'flex min-w-0 flex-col rounded-lg border border-l-2 border-frame bg-card bg-clip-padding text-card-foreground',
   {
     variants: {
       accent: {
-        neutral: 'border-l-border',
+        neutral: 'border-l-input',
         inverse: 'border-l-foreground',
         1: 'border-l-identity-1',
         2: 'border-l-identity-2',
@@ -22,7 +22,8 @@ const commentVariants = cva(
         8: 'border-l-identity-8',
       },
       highlighted: {
-        true: 'ring-2 ring-foreground',
+        // Forced colours remove the ring.
+        true: 'ring-2 ring-foreground forced-colors:outline-2',
         false: '',
       },
     },
@@ -72,12 +73,19 @@ function CommentHeader({ className, ref, children, ...props }: CommentHeaderProp
     <div
       ref={ref}
       data-slot="comment-header"
-      className={cn('flex min-w-0 items-start gap-2 border-b bg-muted/50 px-3 py-2', className)}
+      className={cn(
+        'flex min-w-0 items-start gap-2 rounded-t-md border-b border-frame bg-inset px-3 py-1.5 text-inset-foreground',
+        className,
+      )}
       {...props}
     >
       <div
         data-slot="comment-header-content"
-        className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:anywhere]"
+        className={cn(
+          'flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:anywhere]',
+          // As high as a small button beside it.
+          actions.length > 0 && 'min-h-(--control-xs)',
+        )}
       >
         {content}
       </div>
@@ -104,14 +112,11 @@ function CommentAuthor({ avatar, name, meta, className, ref, ...props }: Comment
       {...props}
     >
       {avatar}
-      <span
-        data-slot="comment-author-name"
-        className="min-w-0 text-sm font-semibold text-foreground"
-      >
+      <span data-slot="comment-author-name" className="min-w-0 text-ui font-semibold">
         {name}
       </span>
       {meta !== undefined && meta !== null && (
-        <span data-slot="comment-author-meta" className="min-w-0 text-xs text-muted-foreground">
+        <span data-slot="comment-author-meta" className="min-w-0 text-ui-sm text-muted-foreground">
           {meta}
         </span>
       )}
@@ -129,7 +134,7 @@ function CommentMeta({ className, ref, ...props }: CommentMetaProps) {
     <span
       ref={ref}
       data-slot="comment-meta"
-      className={cn('min-w-0 text-xs text-muted-foreground', className)}
+      className={cn('min-w-0 text-ui-sm text-muted-foreground', className)}
       {...props}
     />
   )
@@ -145,7 +150,7 @@ function CommentAction({ className, ref, ...props }: CommentActionProps) {
     <div
       ref={ref}
       data-slot="comment-action"
-      className={cn('ml-auto flex min-h-6 shrink-0 items-center gap-1', className)}
+      className={cn('ml-auto flex min-h-(--control-xs) shrink-0 items-center gap-1', className)}
       {...props}
     />
   )
@@ -161,7 +166,7 @@ function CommentBody({ className, ref, ...props }: CommentBodyProps) {
     <div
       ref={ref}
       data-slot="comment-body"
-      className={cn('min-w-0 px-3 py-3 text-sm', className)}
+      className={cn('min-w-0 px-3 py-3 text-ui', className)}
       {...props}
     />
   )
@@ -177,7 +182,7 @@ function CommentFooter({ className, ref, ...props }: CommentFooterProps) {
     <div
       ref={ref}
       data-slot="comment-footer"
-      className={cn('px-3 pb-3 text-xs text-muted-foreground', className)}
+      className={cn('px-3 pb-3 text-ui-sm text-muted-foreground', className)}
       {...props}
     />
   )
