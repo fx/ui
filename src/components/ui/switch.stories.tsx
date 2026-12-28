@@ -64,8 +64,22 @@ export const Surfaces: Story = {
   ),
 }
 
+function focusFirst({ canvasElement }: { canvasElement: HTMLElement }) {
+  canvasElement.querySelector<HTMLElement>('[data-slot=switch]')?.focus()
+}
+
 /** The outline of the keyboard focus, a little outside the edge. */
-export const Focused: Story = {
-  play: ({ canvasElement }) =>
-    canvasElement.querySelector<HTMLElement>('[data-slot=switch]')?.focus(),
+export const Focused: Story = { play: focusFirst }
+
+/** The red edge of a value that is not accepted, off and on, also with the outline of the focus. */
+export const Invalid: Story = {
+  render: () => (
+    <div className="flex items-center gap-4">
+      <Switch aria-invalid aria-label="Focused" />
+      <Switch aria-invalid aria-label="Off" />
+      <Switch aria-invalid defaultChecked aria-label="On" />
+      <Switch aria-invalid size="sm" defaultChecked aria-label="Small" />
+    </div>
+  ),
+  play: focusFirst,
 }
