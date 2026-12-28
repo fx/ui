@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
 import { type ThemeName, themeColors, themeNames } from '../../src/tokens/themes'
+import { textContrasts } from './contrast'
 import { test } from './fixtures'
 
 type Mode = 'light' | 'dark'
@@ -128,40 +129,6 @@ async function measure(element: Locator): Promise<{ fill: string; ratio: number 
   expect(fill).toMatch(/ff$/)
   const text = await hex(element, 'color')
   return { fill, ratio: contrastRatio(hexLuminance(text), hexLuminance(fill)) }
-}
-
-/** The contrast of each text in `scope`, list markers included, with all fills behind it. */
-async function textContrasts(scope: Locator): Promise<{ text: string; ratio: number }[]> {
-  const samples = await scope.evaluate((root) => {
-    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error('No canvas')
-    const paint = (color: string) => {
-      context.fillStyle = color
-      context.fillRect(0, 0, 1, 1)
-      const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data
-      return `#${[red, green, blue].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
-    }
-    const paintFills = (element: Element): string => {
-      if (element.parentElement) paintFills(element.parentElement)
-      else paint('white')
-      return paint(getComputedStyle(element).backgroundColor)
-    }
-    const sample = (element: Element, pseudo?: string) => ({
-      text: `${element.localName}${pseudo ?? ''}: ${element.textContent}`,
-      fill: paintFills(element),
-      color: paint(getComputedStyle(element, pseudo).color),
-    })
-    return [...root.querySelectorAll('*')].flatMap((element) => [
-      ...([...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE)
-        ? [sample(element)]
-        : []),
-      ...(element.localName === 'li' ? [sample(element, '::marker')] : []),
-    ])
-  })
-  return samples.map(({ text, fill, color }) => ({
-    text,
-    ratio: contrastRatio(hexLuminance(color), hexLuminance(fill)),
-  }))
 }
 
 async function expectReadableControls(scope: Locator, mode: Mode) {
@@ -326,11 +293,11 @@ for (const mode of ['light', 'dark'] as const) {
     const key = page.getByRole('main').locator('kbd')
     const edge = await computed(
       page,
-      `color-mix(in oklab, ${token('foreground', mode)} 10%, transparent)`,
+      `color-mix(in oklab, ${token('foreground', mode)} 40%, transparent)`,
     )
-    await expect
-      .poll(() => key.evaluate((node) => getComputedStyle(node).boxShadow))
-      .toBe(`${edge} 0px 0px 0px 1px, ${edge} 0px 3px 0px 0px`)
+    await expect(key).toHaveCSS('border-top-color', edge)
+    await expect(key).toHaveCSS('border-top-width', '1px')
+    await expect(key).not.toHaveCSS('box-shadow', /[1-9]\d*px/)
   })
 }
 
@@ -347,7 +314,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expectColour(card.locator('h1'), 'color', token('primary-foreground', mode))
 
     // Muted text in muted text is not muted twice.
-    const muted = `color-mix(in oklab, ${token('primary-foreground', mode)} 70%, transparent)`
+    const muted = `color-mix(in oklab, ${token('primary-foreground', mode)} 80%, transparent)`
     for (const name of ['blockquote', 'blockquote blockquote', '.lead', 'figcaption'])
       for (const element of await card.locator(name).all())
         await expectColour(element, 'color', muted)
