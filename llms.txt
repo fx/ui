@@ -3423,6 +3423,8 @@ Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, 
 - `--identity-7-foreground` Text on `identity-7`.
 - `--identity-8` Pink accent for a person or other identity.
 - `--identity-8-foreground` Text on `identity-8`.
+- `--inset` Parts set into a page or a panel: code blocks, board lanes, the heads of tables and comments.
+- `--inset-foreground` Text on `inset`.
 - `--field-muted` Placeholders on `field`.
 - `--field-destructive` The edge of an invalid field.
 

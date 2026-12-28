@@ -332,6 +332,7 @@ const hostTokens: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
       'secondary-foreground',
       'accent-foreground',
       'field-foreground',
+      'inset-foreground',
     ],
     muted: ['muted-foreground', 'field-muted'],
     chrome: ['border', 'frame', 'popover-border', 'input'],
@@ -350,6 +351,7 @@ const hostTokens: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
       'field-foreground',
       'highlight-foreground',
       'selected-foreground',
+      'inset-foreground',
     ],
     muted: ['muted-foreground', 'highlight-muted', 'selected-muted', 'field-muted'],
     chrome: ['border', 'popover-border', 'input'],
@@ -484,6 +486,7 @@ const requiredText: Record<ThemeName, Pair[]> = {
     ),
     ...statuses.map((name) => [name, `${name}-surface`] as const),
     ['field-muted', 'field'],
+    ['inset-foreground', 'inset'],
     ...bars.flatMap((bar) => inks.map((ink) => [`${bar}-${ink}`, bar] as const)),
     ...['card', 'popover', 'primary', 'secondary', 'accent', 'field', 'destructive'].map(
       (name) => [`${name}-foreground`, name] as const,
