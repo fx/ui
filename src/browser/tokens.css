@@ -260,21 +260,5 @@
     --bar-tx-danger: inherit;
     --on-tx-cursor: inherit;
     --on-tx-danger: inherit;
-    --off-bar-foreground: inherit;
-    --off-bar-muted-foreground: inherit;
-    --off-bar-destructive: inherit;
-    --off-bar-ring: inherit;
-    --off-bar-input: inherit;
-    --off-bar-primary: inherit;
-    --off-bar-primary-foreground: inherit;
-    --off-bar-destructive-foreground: inherit;
-    --off-bar-destructive-surface: inherit;
-    --off-bar-success: inherit;
-    --off-bar-success-surface: inherit;
-    --off-bar-warning: inherit;
-    --off-bar-warning-surface: inherit;
-    --off-bar-info: inherit;
-    --off-bar-info-surface: inherit;
-    --off-bar-selection-mark: inherit;
   }
 }

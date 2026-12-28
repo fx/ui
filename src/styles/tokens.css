@@ -276,26 +276,6 @@
   --field-destructive: var(--destructive);
 }
 
-/* A dark section has colours of its own, not those outside a bar around the section. */
-.dark {
-  --off-bar-foreground: initial;
-  --off-bar-muted-foreground: initial;
-  --off-bar-destructive: initial;
-  --off-bar-ring: initial;
-  --off-bar-input: initial;
-  --off-bar-primary: initial;
-  --off-bar-primary-foreground: initial;
-  --off-bar-destructive-foreground: initial;
-  --off-bar-destructive-surface: initial;
-  --off-bar-success: initial;
-  --off-bar-success-surface: initial;
-  --off-bar-warning: initial;
-  --off-bar-warning-surface: initial;
-  --off-bar-info: initial;
-  --off-bar-info-surface: initial;
-  --off-bar-selection-mark: initial;
-}
-
 @media (pointer: coarse) {
   :root {
     --control-xs: 2.5rem;

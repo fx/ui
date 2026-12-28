@@ -85,6 +85,10 @@ legible of black and white supplies its ink. Otherwise keep the built-in pair.
 Text, shortcuts, icons, checks and destructive labels on the bar use that ink
 in place of ordinary host text roles. Preserve meaning through labels or marks.
 
+A highlighted or selected bar carries texts, icons, badges and controls. Cards, alerts
+and other surfaces of their own, and sections in another colour mode, belong outside
+a bar.
+
 #### Scenario: Highlight a host-styled row
 
 **GIVEN** dark webtui with host cursor and content both set to `#d4d4d4` and

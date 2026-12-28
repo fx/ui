@@ -177,12 +177,9 @@ test('has 13px text on 18px lines, and leaves the sizes of Tailwind alone', asyn
   await expect(page.locator('#own-text')).toHaveCSS('font-size', '14px')
 })
 
-/**
- * The contrast of the text, outline and edge of each child with the nearest fill behind it, or of
- * each element with a text of its own, at any depth.
- */
-async function textContrasts(scope: Locator, deep = false) {
-  const samples = await scope.evaluate((root, deep) => {
+/** The contrast of each text in the element with the nearest fill behind it. */
+async function textContrasts(scope: Locator) {
+  const samples = await scope.evaluate((root) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
     if (!context) throw new Error('No canvas')
     const paint = (color: string) => {
@@ -195,39 +192,16 @@ async function textContrasts(scope: Locator, deep = false) {
       if (element.parentElement) paintFills(element.parentElement)
       return paint(getComputedStyle(element).backgroundColor)
     }
-    const elements = deep
-      ? [...root.querySelectorAll('*')].filter((element) =>
-          [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE),
-        )
-      : [...root.children]
-    return elements.map((element) => {
-      const { color, outlineColor, borderTopColor } = getComputedStyle(element)
-      const around = element.parentElement ?? element
-      const outside = paintFills(around)
-      const outline = paint(outlineColor)
-      paintFills(around)
-      const edge = paint(borderTopColor)
-      const fill = paintFills(element)
-      return {
-        text: `${element.textContent}`,
-        slot: element.getAttribute('data-slot'),
-        fill,
-        outside,
-        outline,
-        edge,
-        color: paint(color),
-      }
-    })
-  }, deep)
-  const ratio = (first: string, second: string) =>
-    contrastRatio(hexLuminance(first), hexLuminance(second))
-  return samples.map(({ text, slot, fill, outside, outline, edge, color }) => ({
+    return [...root.children].map((element) => ({
+      text: `${element.textContent}`,
+      fill: paintFills(element),
+      color: paint(getComputedStyle(element).color),
+    }))
+  })
+  return samples.map(({ text, fill, color }) => ({
     text,
-    slot,
     color,
-    ratio: ratio(color, fill),
-    outline: ratio(outline, outside),
-    edge: ratio(edge, outside),
+    ratio: contrastRatio(hexLuminance(color), hexLuminance(fill)),
   }))
 }
 
@@ -236,7 +210,7 @@ for (const theme of themeNames) {
     test(`keeps what is on a selected bar readable in ${theme} ${mode}`, async ({ page }) => {
       await open(page, { theme, mode })
       const found = await textContrasts(page.locator('#bar'))
-      expect(found.length).toBeGreaterThan(14)
+      expect(found.length).toBeGreaterThan(15)
       expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
     })
   }
@@ -262,8 +236,10 @@ test('takes the bar of webtui from the host, with black or white on it', async (
   const fill = await bar.evaluate((node) => getComputedStyle(node).backgroundColor)
   expect(await pixel(page, fill)).toEqual([212, 212, 212, 255])
   const found = await textContrasts(bar)
-  const onBar = found.filter(({ text }) => ['Secondary', 'Bad', 'success', 'Fern'].includes(text))
-  expect(onBar.map(({ color }) => color)).toEqual(['#000000', '#000000', '#000000', '#000000'])
+  const onBar = found.filter(({ text }) =>
+    ['Secondary', 'Bad', 'success', 'Fern', 'Nested'].includes(text),
+  )
+  expect(onBar.map(({ color }) => color)).toEqual(Array(5).fill('#000000'))
   expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
 
   // A focus outline inside the bar would vanish in the colour that the bar has too.
@@ -304,6 +280,12 @@ for (const theme of themeNames) {
   }
 }
 
+/** The luminance of an opaque colour. */
+async function luminance(page: Page, color: string) {
+  const bytes = (await pixel(page, color)).slice(0, 3)
+  return hexLuminance(`#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`)
+}
+
 /** The stylesheet of the npm package, with the classes that the page uses, in place of the other. */
 async function switchToPackageStyles(page: Page) {
   const compiler = await compile('@import "./src/styles/globals.css";', {
@@ -320,46 +302,43 @@ async function switchToPackageStyles(page: Page) {
   await addCss(page, css)
 }
 
-for (const build of ['package', 'browser'] as const) {
-  for (const theme of themeNames) {
-    for (const mode of ['light', 'dark'] as const) {
-      test(`keeps an alert on a bar as it is outside: ${build}, ${theme} ${mode}`, async ({
-        page,
-      }) => {
-        await open(page, { theme, mode })
-        if (build === 'package') {
-          await switchToPackageStyles(page)
-          await page.evaluate(
-            (dark) => document.documentElement.classList.toggle('dark', dark),
-            mode === 'dark',
-          )
-        } else await addCss(page, '#section { color-scheme: dark }')
-        await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
-        const outside = await textContrasts(page.locator('#plain-alert'), true)
-        const direct = await textContrasts(page.locator('#alert-on-bar'), true)
-        const nested = await textContrasts(page.locator('#alert-in-section'), true)
-        expect(direct).toEqual(outside)
-        // The section is dark, on a bar that may be that of a light page.
-        if (mode === 'dark') expect(nested).toEqual(outside)
-        for (const found of [direct, nested]) {
-          expect(found).toHaveLength(12)
-          expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
-          const actions = found.filter(({ slot }) => slot === 'text-link' || slot === 'button')
-          expect(actions).toHaveLength(5)
-          expect(actions.filter(({ outline }) => outline < 3)).toEqual([])
-          expect(found.find(({ text }) => text === 'Never')?.edge).toBeGreaterThanOrEqual(3)
+for (const theme of themeNames) {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`tells an invalid button apart on a bar in ${theme} ${mode}`, async ({ page }) => {
+      await open(page, { theme })
+      await switchToPackageStyles(page)
+      await addCss(page, '* { transition: none !important }')
+      await page.evaluate(
+        (dark) => document.documentElement.classList.toggle('dark', dark),
+        mode === 'dark',
+      )
+      for (const bar of ['bar-highlight', 'bar-selected']) {
+        const looks = await page.locator(`[data-bar=${bar}] > *`).evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { borderTopColor, boxShadow, backgroundColor } = getComputedStyle(button)
+            const line = /(\w+\([^()]+\)) 0px 0px 0px 1px inset/.exec(boxShadow)
+            const kind = button.getAttribute('data-variant')
+            return {
+              kind,
+              look: borderTopColor + boxShadow,
+              line: line?.[1],
+              fill: backgroundColor,
+            }
+          }),
+        )
+        expect(looks).toHaveLength(12)
+        const same = looks.filter(({ look }, index) => index % 2 && look === looks[index - 1]?.look)
+        expect(same, bar).toEqual([])
+        // The edge can have the colour of the fill or of the bar, so the line has to show on the fill.
+        for (const { kind, line, fill } of looks.filter((_, index) => index % 2)) {
+          if (kind === 'ghost' || kind === 'link') continue
+          const [first, second] = [await luminance(page, `${line}`), await luminance(page, fill)]
+          expect(contrastRatio(first, second), `${kind} on ${bar}`).toBeGreaterThanOrEqual(3)
         }
-      })
-    }
+      }
+    })
   }
 }
-
-test('keeps the colours of a section in an alert on a bar', async ({ page }) => {
-  await open(page, { css: 'main { --ring: #123456; --primary: #654321 }' })
-  const cover = page.locator('#alert-on-bar').getByRole('button', { name: 'Cover' })
-  await expect(cover).toHaveCSS('color', 'rgb(101, 67, 33)')
-  await expect(cover).toHaveCSS('outline-color', 'rgb(18, 52, 86)')
-})
 
 test('follows a muted colour that a section sets', async ({ page }) => {
   await open(page, { css: 'main { --muted-foreground: #123456 }' })
