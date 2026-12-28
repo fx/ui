@@ -206,8 +206,9 @@ function FormDialog<const Fields extends readonly FormField[]>({
         // The first field, also when the form is taller than the dialog.
         initialFocus
       >
-        <DialogHeader data-slot="form-dialog-header" className="px-6 sm:pl-0">
-          <DialogTitle data-slot="form-dialog-title" className="leading-6 wrap-anywhere">
+        {/* The close button comes back when nothing is pending, so its room stays. */}
+        <DialogHeader data-slot="form-dialog-header" className={cn(pending && 'pr-7')}>
+          <DialogTitle data-slot="form-dialog-title" className="wrap-anywhere">
             {title}
           </DialogTitle>
           {description != null && (
@@ -225,7 +226,7 @@ function FormDialog<const Fields extends readonly FormField[]>({
         >
           {children}
           {messages.length > 0 && <FormDialogError messages={messages} />}
-          <DialogFooter data-slot="form-dialog-footer" className="gap-2">
+          <DialogFooter data-slot="form-dialog-footer">
             <DialogClose
               render={<Button data-slot="form-dialog-cancel" variant="outline" />}
               disabled={pending}
@@ -343,7 +344,7 @@ function FormDialogForm({
             }}
           />
         )}
-        className="grid grid-cols-1 gap-4"
+        className="grid grid-cols-1 gap-3"
         errors={errors}
         onSubmitCapture={onSubmitCapture}
         onFormSubmit={(submitted: Record<string, unknown>) =>
