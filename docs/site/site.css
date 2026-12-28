@@ -88,11 +88,10 @@
   inset: calc(100% + 0.5rem) 0 auto;
   max-height: 24rem;
   overflow-y: auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--popover-border);
   border-radius: var(--radius);
   background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow: 0 0.5rem 1.5rem #0002;
 }
 
 .search-results output,
