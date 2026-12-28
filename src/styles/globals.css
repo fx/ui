@@ -129,6 +129,22 @@
   }
 }
 
+/*
+ * The first cell holds the mark of a selected row, in the colour that it has outside the bar. In this
+ * layer, so that a cell can be `sticky` instead.
+ */
+@layer components {
+  [data-slot="table-row"]:is([data-state="selected"], [aria-selected="true"]) {
+    --row-mark: var(--selection-mark);
+    & > :first-child {
+      position: relative;
+      &::before {
+        --selection-mark: var(--row-mark);
+      }
+    }
+  }
+}
+
 /* Collapsible animations. tw-animate-css has keyframes named `collapsible-*`, which would replace ours. */
 @keyframes collapsible-panel-down {
   from {
