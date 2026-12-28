@@ -14,13 +14,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/90',
-        // The red edge of an invalid button needs a line between it and the red fill.
+        // The edge of an invalid button can have the colour of its fill: always when the fill is red, and
+        // on an inverse bar for both. A line between them shows it.
+        default:
+          'border-transparent bg-primary text-primary-foreground hover:bg-primary/90 aria-invalid:inset-ring aria-invalid:inset-ring-primary-foreground',
         destructive:
           'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive-hover aria-invalid:inset-ring aria-invalid:inset-ring-destructive-foreground',
+        // On such a bar the edge of these two has the colour of the invalid one already.
         outline:
-          'border-input bg-field text-field-foreground hover:bg-accent hover:text-accent-foreground',
-        secondary: 'border-input bg-secondary text-secondary-foreground hover:bg-secondary/80',
+          'border-input bg-field text-field-foreground hover:bg-accent hover:text-accent-foreground aria-invalid:inset-ring aria-invalid:inset-ring-field-destructive',
+        secondary:
+          'border-input bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-invalid:inset-ring aria-invalid:inset-ring-field-destructive',
         ghost: 'border-transparent hover:bg-accent hover:text-accent-foreground',
         link: 'border-transparent text-primary underline-offset-4 hover:underline',
       },
