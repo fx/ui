@@ -49,8 +49,8 @@ describe('Avatar', () => {
   it('applies the inverse tone', () => {
     render(<Avatar label="Ada Lovelace" tone="inverse" />)
     const avatar = screen.getByRole('img')
-    expect(avatar.className).toContain('bg-field-foreground')
-    expect(avatar.className).toContain('text-field')
+    expect(avatar.className).toContain('bg-primary')
+    expect(avatar.className).toContain('text-primary-foreground')
   })
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8] as const)('applies identity tone %i', (tone) => {

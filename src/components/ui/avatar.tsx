@@ -11,7 +11,7 @@ const avatarVariants = cva(
     variants: {
       tone: {
         neutral: 'bg-secondary text-secondary-foreground',
-        inverse: 'bg-field-foreground text-field',
+        inverse: 'bg-primary text-primary-foreground',
         1: 'bg-identity-1 text-identity-1-foreground',
         2: 'bg-identity-2 text-identity-2-foreground',
         3: 'bg-identity-3 text-identity-3-foreground',
