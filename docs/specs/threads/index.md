@@ -48,7 +48,7 @@ Following a same-page link to a highlighted reply again MUST reopen replies fold
 
 ## References
 
-[Thread guide](../../../README.md#comment-threads) · [Timeline](../../../src/components/patterns/timeline.tsx) · [Thread tests](../../../src/components/ui/__tests__/thread.test.tsx)
+[Thread guide](../../manual/components.md#comment-threads) · [Timeline](../../../src/components/patterns/timeline.tsx) · [Thread tests](../../../src/components/ui/__tests__/thread.test.tsx)
 
 ## Changelog
 

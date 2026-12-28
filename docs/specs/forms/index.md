@@ -2,7 +2,7 @@
 
 ## Overview
 
-A form dialog builds an editor from [field definitions](../../../README.md#patterns). The application supplies defaults, handles saving and can control opening.
+A form dialog builds an editor from [field definitions](../../manual/patterns.md). The application supplies defaults, handles saving and can control opening.
 
 ## Requirements
 

@@ -49,7 +49,7 @@ The renderer MUST fall back to unformatted text when input exceeds its parsing, 
 
 ## References
 
-[API and limits](../../../README.md#markdown) · [Renderer tests](../../../src/components/ui/__tests__/markdown.test.tsx) · [Browser tests](../../../tests/browser/markdown.pw.ts)
+[API and limits](../../manual/components.md#markdown) · [Renderer tests](../../../src/components/ui/__tests__/markdown.test.tsx) · [Browser tests](../../../tests/browser/markdown.pw.ts)
 
 ## Changelog
 

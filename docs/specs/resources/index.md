@@ -64,7 +64,7 @@ Lists, boards and trees MUST dim and announce earlier results after 300 ms of co
 
 ## References
 
-[Pattern guide](../../../README.md#patterns) · [View operations](../../../src/components/patterns/resource.ts) · [Browser tests](../../../tests/browser/resource-list.pw.ts)
+[Pattern guide](../../manual/patterns.md) · [View operations](../../../src/components/patterns/resource.ts) · [Browser tests](../../../tests/browser/resource-list.pw.ts)
 
 ## Changelog
 
