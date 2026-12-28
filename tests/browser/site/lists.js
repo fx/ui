@@ -159,6 +159,13 @@ const kinds = {
       h(DropdownMenuRadioGroup, null, h(DropdownMenuRadioItem, { value: 'long' }, items[1])),
       h(DropdownMenuSub, null, h(DropdownMenuSubTrigger, null, items[1])),
     ),
+  'menu with several keys': () =>
+    h(
+      Menu,
+      { trigger: textTrigger('outline') },
+      h(DropdownMenuItem, null, 'Save', h(DropdownMenuShortcut, null, 'Ctrl K, Ctrl Shift S')),
+      h(DropdownMenuItem, null, icon, 'Cut', h(DropdownMenuShortcut, null, 'Ctrl X')),
+    ),
   'menu with every item': () =>
     h(
       Menu,
