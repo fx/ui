@@ -12,10 +12,11 @@ Report a finding about a prop, name, value or style only if a page can plausibly
 
 These are still findings, however unlikely the input:
 
-- script or markup that gets through, or an address outside the allowed schemes
+- a security or privacy problem, such as script or markup that gets through, an address outside the allowed schemes, or a request to another host that the page did not ask for
 - a crash or a hang
 - form input lost from a field with an ordinary name
+- a broken promise of the documentation about that very input, such as text that disappears above a documented length limit instead of showing unformatted
 - wrong handling of text, ids and addresses that come from users' data, such as an id with a stray percent sign
 - wrong handling of values from the host theme, such as a translucent colour
 
-If a case is on both lists, the second list wins: a crash caused by a field named `__proto__` is a finding. The one exception is users' data: a case from the first list does not become a finding only because the value comes from there.
+If a case is on both lists, the second list wins: a crash caused by a field named `__proto__` is a finding. That a value comes from users' data does not by itself make a case from the first list a finding.
