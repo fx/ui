@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { type ThemeName, themeColors, themeNames } from '../../src/tokens/themes'
 import { paintContrast, textContrasts } from './contrast'
 import { test } from './fixtures'
+import { addCss, switchToPackageStyles } from './package-styles'
 
 type Mode = 'light' | 'dark'
 const combinations = themeNames.flatMap((theme) =>
@@ -27,11 +28,31 @@ const settle = (page: Page) =>
     await Promise.all(running.map(({ finished }) => finished.catch(() => {})))
   })
 
-async function open(page: Page, theme: ThemeName = 'webtui', mode: Mode = 'light') {
-  await page.goto('/content.html')
+async function open(
+  page: Page,
+  theme: ThemeName = 'webtui',
+  mode: Mode = 'light',
+  path = '/content.html',
+) {
+  await page.goto(path)
   await expect(page.locator('#bar')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await setLook(page, theme, mode)
+}
+
+/** The oldest Recharts that the library supports, which is the locked one, and the newest. */
+const versions = ['locked', 'newest'] as const
+type Version = (typeof versions)[number]
+const everyChart = versions.flatMap((version) => combinations.map((look) => ({ version, ...look })))
+
+async function openCharts(page: Page, version: Version, theme: ThemeName, mode: Mode) {
+  const newest = version === 'newest'
+  await open(page, theme, mode, newest ? '/recharts-newest/content.html' : '/content.html')
+  // Only Recharts 3.11 and later write the colour of a text as an inline style.
+  const tick = page.locator('#chart .recharts-cartesian-axis-tick-value').first()
+  expect(await tick.evaluate((text: SVGElement) => text.style.fill)).toBe(
+    newest ? 'rgb(102, 102, 102)' : '',
+  )
 }
 
 function token(page: Page, name: string, theme: ThemeName, mode: Mode): Promise<string> {
@@ -114,7 +135,7 @@ for (const { theme, mode } of combinations) {
     }
   })
 
-  test(`keeps comments, commands and charts readable in ${theme} ${mode}`, async ({ page }) => {
+  test(`keeps comments and commands readable in ${theme} ${mode}`, async ({ page }) => {
     await open(page, theme, mode)
     await expectReadable(page.locator('#comment'), 3)
     expect(await paintContrast(page.locator('#comment'), 'border-left-color')).toBeGreaterThan(3)
@@ -123,15 +144,24 @@ for (const { theme, mode } of combinations) {
     // As it was given.
     await expect(command.getByText('Quick Start')).toHaveCSS('text-transform', 'none')
     await expect(command.getByText('Quick Start')).toHaveCSS('letter-spacing', 'normal')
+  })
+}
 
+for (const { version, theme, mode } of everyChart) {
+  test(`keeps charts readable with the ${version} Recharts in ${theme} ${mode}`, async ({
+    page,
+  }) => {
+    await openCharts(page, version, theme, mode)
     const chart = page.locator('#chart')
     await expectReadable(chart.locator('[data-slot=chart-tooltip-content]'), 12)
     await expectReadable(chart.locator('[data-slot=chart-legend-content]'), 6)
     await expect(chart.locator('[data-slot=chart-tooltip-content]')).toHaveCSS('box-shadow', 'none')
     const labels = chart.locator('svg text')
     await expect(labels).toHaveText(['July', '0', '3', '6', '9', '12'])
+    const muted = await token(page, 'muted-foreground', theme, mode)
     for (const text of await labels.all()) {
       await expect(text).toBeVisible()
+      await expect(text).toHaveCSS('fill', muted)
       expect(await paintContrast(text, 'fill')).toBeGreaterThanOrEqual(4.5)
     }
     await expect(chart.locator('.recharts-cartesian-axis-line')).toHaveCount(2)
@@ -235,9 +265,11 @@ for (const theme of themeNames)
     expect(await fills()).toEqual(await expected('dark'))
   })
 
-for (const { theme, mode } of combinations)
-  test(`draws polar charts and data labels in ${theme} ${mode}`, async ({ page }) => {
-    await open(page, theme, mode)
+for (const { version, theme, mode } of everyChart)
+  test(`draws polar charts and data labels with the ${version} Recharts in ${theme} ${mode}`, async ({
+    page,
+  }) => {
+    await openCharts(page, version, theme, mode)
     const own = 'rgb(200, 0, 100)'
     const axis = '.recharts-polar-angle-axis'
     const angles = page.locator(`#radar :is(${axis}-line, ${axis}-tick-line)`)
@@ -251,7 +283,7 @@ for (const { theme, mode } of combinations)
     await expect(texts.filter({ hasText: 'North' })).toBeVisible()
     await expect(page.locator('#pie svg text')).toHaveText(['4', '6', '5'])
     for (const text of await texts.all())
-      expect(await paintContrast(text, 'fill')).toBeGreaterThanOrEqual(4.5)
+      await expect(text).toHaveCSS('fill', await token(page, 'muted-foreground', theme, mode))
 
     const ownLines = page.locator(`#own-radar :is(${axis}-line, ${axis}-tick-line)`)
     await expect(ownLines).toHaveCount(4)
@@ -289,40 +321,93 @@ for (const { theme, mode } of combinations)
     }
   })
 
-test('leaves data in the default colours of Recharts as it is', async ({ page }) => {
-  await open(page, 'flat', 'dark')
-  const chart = page.locator('#same')
-  const [white, dark, light] = ['rgb(255, 255, 255)', 'rgb(102, 102, 102)', 'rgb(204, 204, 204)']
-  await expect(chart.locator('.recharts-area-area')).toHaveCSS('fill', white)
-  await expect(chart.locator('.recharts-area-curve')).toHaveCSS('stroke', dark)
-  const strokes = chart.locator('.recharts-line-curve')
-  await expect(strokes).toHaveCount(3)
-  for (const [index, stroke] of [dark, white, light].entries())
-    await expect(strokes.nth(index)).toHaveCSS('stroke', stroke)
+/** Checks the texts in the colours of Recharts, which are those of the theme, and in others. */
+async function expectTextColours(page: Page, theme: ThemeName, mode: Mode) {
+  const own = 'rgb(200, 0, 100)'
+  const muted = await token(page, 'muted-foreground', theme, mode)
+  const texts = page.locator('#texts svg text:not(.own-fill)')
+  await expect(texts).toHaveText(['North', 'South', 'Shed', 'Beds', 'Enough', '4', '6', '5'])
+  for (const text of await texts.all()) await expect(text).toHaveCSS('fill', muted)
+  await expect(page.locator('#texts .own-fill')).toHaveCount(3)
+  for (const by of ['fill', 'style', 'stroke', 'rule'])
+    await expect(page.locator(`#own-texts .by-${by}`)).toHaveCount(3)
+  await expect(page.locator('#own-texts .by-label')).toHaveCount(1)
+  const coloured = page.locator('#texts .own-fill, #own-texts svg text:not(.by-class)')
+  for (const text of await coloured.all()) await expect(text).toHaveCSS('fill', own)
+}
 
-  const background = await token(page, 'background', 'flat', 'dark')
-  const dots = async (selector: string, fill: string, stroke: string) => {
-    const all = await chart.locator(`${selector} .recharts-dot`).all()
-    expect(all).toHaveLength(2)
-    for (const dot of all) {
-      await expect(dot).toHaveCSS('fill', fill)
-      await expect(dot).toHaveCSS('stroke', stroke)
+const ownTextRules = `
+  .own-fill { fill: rgb(200, 0, 100) }
+  .by-rule { fill: rgb(200, 0, 100) !important }
+`
+
+for (const { version, theme, mode } of everyChart)
+  test(`colours the texts of charts with the ${version} Recharts in ${theme} ${mode}`, async ({
+    page,
+  }) => {
+    await openCharts(page, version, theme, mode)
+    await addCss(page, ownTextRules)
+    await expectTextColours(page, theme, mode)
+  })
+
+for (const version of versions)
+  test(`colours the texts of charts from the npm package with the ${version} Recharts`, async ({
+    page,
+  }) => {
+    await openCharts(page, version, 'webtui', 'light')
+    await switchToPackageStyles(page)
+    await addCss(page, ownTextRules)
+    for (const { theme, mode } of combinations) {
+      await page.evaluate(
+        (dark) => document.documentElement.classList.toggle('dark', dark),
+        mode === 'dark',
+      )
+      await setLook(page, theme, mode)
+      await expectTextColours(page, theme, mode)
+      const ticks = page.locator('#own-texts .by-class')
+      await expect(ticks).toHaveCount(3)
+      for (const text of await ticks.all())
+        await expect(text).toHaveCSS('fill', await token(page, 'primary', theme, mode))
     }
-  }
-  await dots('.recharts-area-dots', white, dark)
-  // The fill of these is the default, for which the theme has its own.
-  const lines = (index: number) => `:nth-match(.recharts-line-dots, ${index})`
-  await dots(lines(1), background, dark)
-  await dots(lines(2), background, white)
-  await dots(lines(3), dark, dark)
+  })
 
-  await expect(chart.locator('#dark-text')).toHaveCSS('fill', dark)
-  await expect(chart.locator('#grey-text')).toHaveCSS('fill', 'rgb(128, 128, 128)')
-  await expect(chart.locator('.recharts-active-dot .recharts-dot').first()).toHaveCSS(
-    'stroke',
-    'rgba(0, 0, 0, 0)',
-  )
-})
+for (const version of versions)
+  test(`leaves data in the default colours of the ${version} Recharts as it is`, async ({
+    page,
+  }) => {
+    await openCharts(page, version, 'flat', 'dark')
+    const chart = page.locator('#same')
+    const [white, dark, light] = ['rgb(255, 255, 255)', 'rgb(102, 102, 102)', 'rgb(204, 204, 204)']
+    await expect(chart.locator('.recharts-area-area')).toHaveCSS('fill', white)
+    await expect(chart.locator('.recharts-area-curve')).toHaveCSS('stroke', dark)
+    const strokes = chart.locator('.recharts-line-curve')
+    await expect(strokes).toHaveCount(3)
+    for (const [index, stroke] of [dark, white, light].entries())
+      await expect(strokes.nth(index)).toHaveCSS('stroke', stroke)
+
+    const background = await token(page, 'background', 'flat', 'dark')
+    const dots = async (selector: string, fill: string, stroke: string) => {
+      const all = await chart.locator(`${selector} .recharts-dot`).all()
+      expect(all).toHaveLength(2)
+      for (const dot of all) {
+        await expect(dot).toHaveCSS('fill', fill)
+        await expect(dot).toHaveCSS('stroke', stroke)
+      }
+    }
+    await dots('.recharts-area-dots', white, dark)
+    // The fill of these is the default, for which the theme has its own.
+    const lines = (index: number) => `:nth-match(.recharts-line-dots, ${index})`
+    await dots(lines(1), background, dark)
+    await dots(lines(2), background, white)
+    await dots(lines(3), dark, dark)
+
+    await expect(chart.locator('#dark-text')).toHaveCSS('fill', dark)
+    await expect(chart.locator('#grey-text')).toHaveCSS('fill', 'rgb(128, 128, 128)')
+    await expect(chart.locator('.recharts-active-dot .recharts-dot').first()).toHaveCSS(
+      'stroke',
+      'rgba(0, 0, 0, 0)',
+    )
+  })
 
 test('marks a selected or current row in forced colours, which remove the bar', async ({
   page,

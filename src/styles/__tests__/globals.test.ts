@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compile } from '@tailwindcss/node'
+import { compile, optimize } from '@tailwindcss/node'
 import { describe, expect, it } from 'vitest'
 import packageJson from '../../../package.json'
 
@@ -85,6 +85,30 @@ describe('globals.css', () => {
     const block = ruleBlock(css, ':where(:root[data-fx-theme="flat"]) &')
     expect(block).toContain('outline: 1px solid var(--ring);')
     expect(block).toContain('outline-offset: -1px;')
+  })
+
+  it('replaces the text colours of Recharts in no layer, so that every other !important wins', async () => {
+    const compiler = await compile('@import "./src/styles/globals.css";', {
+      base: join(here, '../../..'),
+      onDependency() {},
+    })
+    const css = optimize(compiler.build([]), { minify: true }).code
+    const start = css.indexOf(':where([data-slot=chart])')
+    expect(start).toBeGreaterThan(-1)
+    const before = css.slice(0, start)
+    expect(before.match(/\{/g)?.length).toBe(before.match(/\}/g)?.length)
+
+    const rule = css.slice(start, css.indexOf('}', start) + 1)
+    // Nothing outside `:where()`, which would add specificity.
+    expect(rule).toMatch(
+      /^:where\(\[data-slot=chart\]\) :where\(.+\)\{fill:var\(--muted-foreground\)!important\}$/,
+    )
+    // Exactly as browsers write the colours into the attribute.
+    expect(rule.match(/style\*="[^"]+"/g)).toEqual([
+      'style*="fill: rgb(102, 102, 102)"',
+      'style*="fill: rgb(204, 204, 204)"',
+      'style*="fill: rgb(128, 128, 128)"',
+    ])
   })
 
   it('derives every Prose colour from the text colour around it', () => {
