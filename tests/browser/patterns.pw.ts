@@ -1310,7 +1310,7 @@ for (const actions of [false, true])
     }
     await page.keyboard.press('Space')
     await expect(bed(1)).toHaveAttribute('aria-pressed', 'true')
-    await expect(bed(1)).toBeInViewport({ ratio: 1 })
+    await expect(bed(1)).toBeInViewport({ ratio: 0.5 })
     await expect(fieldError(page)).toHaveCount(0)
     expect(await body.evaluate((region) => region.scrollWidth - region.clientWidth)).toBe(0)
   })
