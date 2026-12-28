@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { compile } from '@tailwindcss/node'
 import { transform } from 'lightningcss'
 import { describe, expect, it } from 'vitest'
-import { type Mode, oklch, renderBrowserCss, renderCss, renderDocs } from '../render'
+import { barColors, type Mode, oklch, renderBrowserCss, renderCss, renderDocs } from '../render'
 import {
   controlSizes,
   radius,
@@ -695,6 +695,22 @@ describe('inside a bar', async () => {
     }
     expect(inkOf('webtui')).toEqual(['muted-foreground', ...statuses])
     expect(inkOf('flat')).toEqual([])
+  })
+
+  it('keeps each colour that it changes, and a dark section forgets them', () => {
+    const globals = readFileSync(join(import.meta.dirname, '../../styles/globals.css'), 'utf8')
+    const block = (start: string) => globals.slice(globals.indexOf(start)).split('\n}\n')[0] ?? ''
+    const [bar, surface] = [block('@utility bar {'), block('@utility own-surface {')]
+    const set = (css: string) =>
+      new Set([...css.matchAll(/^ +--([\w-]+):/gm)].map(([, name = '']) => name))
+    const kept = barColors.map((name) => `off-bar-${name}`)
+    expect([...set(bar)].sort()).toEqual([...barColors, ...kept].sort())
+    for (const name of barColors)
+      expect(surface).toContain(`--${name}: var(--off-bar-${name}, inherit);`)
+    for (const name of kept) {
+      expect(renderCss()).toContain(`  --${name}: initial;`)
+      expect(renderBrowserCss()).toContain(`    --${name}: inherit;`)
+    }
   })
 
   it('leaves the focus colour of the bar itself, whose outline is outside', () => {

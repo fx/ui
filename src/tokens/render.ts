@@ -166,6 +166,27 @@ function radiusStep(share: number): string {
   return share === 1 ? 'var(--radius)' : `calc(var(--radius) * ${share})`
 }
 
+/** The colours that a bar changes for what is in it, and keeps in `--off-bar-*`. See globals.css. */
+export const barColors: readonly string[] = [
+  'foreground',
+  'muted-foreground',
+  'destructive',
+  'ring',
+  'input',
+  'primary',
+  'primary-foreground',
+  'destructive-foreground',
+  'destructive-surface',
+  'success',
+  'success-surface',
+  'warning',
+  'warning-surface',
+  'info',
+  'info-surface',
+  'selection-mark',
+]
+const offBar = barColors.map((name) => `--off-bar-${name}`)
+
 /** The package stylesheet with both themes, where the `dark` class selects the dark values. */
 export function renderCss(): string {
   return [
@@ -184,6 +205,11 @@ export function renderCss(): string {
       ...colorDeclarations(colors, 'dark'),
       '}',
     ]),
+    '',
+    '/* A dark section has colours of its own, not those outside a bar around the section. */',
+    '.dark {',
+    ...offBar.map((name) => `  ${name}: initial;`),
+    '}',
     '',
     '@media (pointer: coarse) {',
     '  :root {',
@@ -237,7 +263,7 @@ export function browserDeclarations(colors: Colors): string[] {
 /** Gives every colour the value of the parent element, inside `@supports`. */
 export function inheritDeclarations(palettes: readonly Colors[]): string[] {
   const names = new Set(palettes.flatMap(Object.keys).map((name) => `--${name}`))
-  return [...names, ...bars(palettes).keys(), ...inks(palettes).keys()].map(
+  return [...names, ...bars(palettes).keys(), ...inks(palettes).keys(), ...offBar].map(
     (name) => `    ${name}: inherit;`,
   )
 }

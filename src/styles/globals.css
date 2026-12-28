@@ -47,47 +47,74 @@
 }
 /*
  * What `bar-highlight` and `bar-selected` share; use those. Text and icons inside follow the bar
- * through the ordinary tokens. In webtui the bar is inverse, so there every status takes the ink of
- * the bar, controls on it swap their colours, and what is selected on it gets a mark. The focus colour changes only for what is inside,
- * because an outline around the bar itself lies on the surface outside. An outline along its inner
- * edge needs `outline-current`.
+ * through the ordinary tokens. In webtui the bar is inverse, so what is inside takes its ink for
+ * every status and mark, and controls swap their colours. Those do not change on the bar itself,
+ * because an outline around it lies on the surface outside. An outline along its inner edge needs
+ * `outline-current`.
+ * `--off-bar-*` keeps the colours from outside for `own-surface`. The bar changes the first three on
+ * itself, so they come from copies, and an override of these three by a section is not kept there.
  */
 @utility bar {
   background-color: var(--bar);
   color: var(--bar-ink);
   --off-bar-foreground: var(--field-foreground);
-  --off-bar-muted: var(--field-muted);
+  --off-bar-muted-foreground: var(--field-muted);
   --off-bar-destructive: var(--field-destructive);
+  --off-bar-ring: var(--ring);
+  --off-bar-input: var(--input);
+  --off-bar-primary: var(--primary);
+  --off-bar-primary-foreground: var(--primary-foreground);
+  --off-bar-destructive-foreground: var(--destructive-foreground);
+  --off-bar-destructive-surface: var(--destructive-surface);
+  --off-bar-success: var(--success);
+  --off-bar-success-surface: var(--success-surface);
+  --off-bar-warning: var(--warning);
+  --off-bar-warning-surface: var(--warning-surface);
+  --off-bar-info: var(--info);
+  --off-bar-info-surface: var(--info-surface);
+  --off-bar-selection-mark: var(--selection-mark);
   --foreground: var(--bar-ink);
   --muted-foreground: var(--bar-muted);
   --destructive: var(--bar-destructive);
-  :where(:root:not([data-fx-theme="flat"])) & {
-    --success: var(--bar-ink);
-    --warning: var(--bar-ink);
-    --info: var(--bar-ink);
-  }
-  :where(:root:not([data-fx-theme="flat"])) & > * {
+  /* Without specificity, so that `own-surface` wins on a child of the bar. */
+  :where(:root:not([data-fx-theme="flat"]) & > *) {
     --ring: var(--bar-ink);
     --input: var(--bar-ink);
     --primary: var(--bar-ink);
     --primary-foreground: var(--bar);
     --destructive-foreground: var(--bar);
     --destructive-surface: var(--bar);
+    --success: var(--bar-ink);
     --success-surface: var(--bar);
+    --warning: var(--bar-ink);
     --warning-surface: var(--bar);
+    --info: var(--bar-ink);
     --info-surface: var(--bar);
     --selection-mark: var(--bar-ink);
   }
 }
 
 /*
- * For what paints a surface of its own, such as `bg-card`: inside a bar, its texts take their colours
- * from outside the bar again. Elsewhere it changes nothing.
+ * For what paints a surface of its own, such as `bg-card`: inside a bar, what is on it takes its
+ * colours from outside the bar again. Elsewhere it changes nothing.
  */
 @utility own-surface {
   --foreground: var(--off-bar-foreground, inherit);
-  --muted-foreground: var(--off-bar-muted, inherit);
+  --muted-foreground: var(--off-bar-muted-foreground, inherit);
   --destructive: var(--off-bar-destructive, inherit);
+  --ring: var(--off-bar-ring, inherit);
+  --input: var(--off-bar-input, inherit);
+  --primary: var(--off-bar-primary, inherit);
+  --primary-foreground: var(--off-bar-primary-foreground, inherit);
+  --destructive-foreground: var(--off-bar-destructive-foreground, inherit);
+  --destructive-surface: var(--off-bar-destructive-surface, inherit);
+  --success: var(--off-bar-success, inherit);
+  --success-surface: var(--off-bar-success-surface, inherit);
+  --warning: var(--off-bar-warning, inherit);
+  --warning-surface: var(--off-bar-warning-surface, inherit);
+  --info: var(--off-bar-info, inherit);
+  --info-surface: var(--off-bar-info-surface, inherit);
+  --selection-mark: var(--off-bar-selection-mark, inherit);
 }
 
 /*
