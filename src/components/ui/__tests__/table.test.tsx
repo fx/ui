@@ -178,7 +178,11 @@ describe('TableRow', () => {
         </tbody>
       </table>,
     )
-    for (const state of ['aria-selected', 'data-[state=selected]'])
+    for (const state of [
+      'aria-selected',
+      'data-[state=selected]',
+      'aria-[current]:not-aria-[current=false]',
+    ])
       expect(screen.getByTestId('row')).toHaveClass(
         `${state}:bar-selected`,
         `${state}:[&>:first-child]:mark-start`,

@@ -2477,7 +2477,7 @@ Extends `<tfoot>`.
 
 ### TableRow, TableRowProps
 
-Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With `aria-selected` or `data-state="selected"` it is drawn as selected.
+Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With `aria-selected`, `aria-current` or `data-state="selected"` it is drawn as selected.
 
 Extends `<tr>`.
 
