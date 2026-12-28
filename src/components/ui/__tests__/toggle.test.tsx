@@ -62,7 +62,15 @@ describe('Toggle', () => {
 
   it('applies lg size', () => {
     render(<Toggle size="lg">Bold</Toggle>)
-    expect(screen.getByRole('button').className).toContain('h-10')
+    expect(screen.getByRole('button').className).toContain('py-(--control-pad-lg)')
+  })
+
+  it('turns into the bar of a selected item when pressed', () => {
+    render(<Toggle>Bold</Toggle>)
+    expect(screen.getByRole('button')).toHaveClass(
+      'data-[pressed]:bar-selected',
+      'data-[pressed]:mark-bottom',
+    )
   })
 
   it('supports disabled state', () => {

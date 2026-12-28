@@ -305,12 +305,13 @@ describe('Sheet', () => {
     const body = screen.getByText('Content').parentElement
     expect(body).toHaveAttribute('data-slot', 'sheet-body')
     expect(body?.parentElement).toBe(popup)
-    expect(body).toHaveClass('overflow-y-auto', '[display:inherit]', '[flex-flow:inherit]')
+    expect(body).toHaveAttribute('data-frame-body')
+    expect(body).toHaveClass('[display:inherit]', '[flex-flow:inherit]')
     expect(popup).toHaveClass('flex', 'flex-col', 'gap-8')
     const close = screen.getByRole('button', { name: 'Close' })
     expect(body).not.toContainElement(close)
     expect(close).toHaveAttribute('data-slot', 'sheet-close')
-    expect(close).toHaveClass('absolute', 'bg-background')
+    expect(close).toHaveClass('absolute', 'bg-inherit')
   })
 
   it('lets flush content reach the edges', () => {

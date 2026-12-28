@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import type * as React from 'react'
 import {
   Combobox,
   ComboboxChip,
@@ -507,5 +508,116 @@ export const InDialog: Story = {
         </Combobox>
       </DialogContent>
     </Dialog>
+  ),
+}
+
+// ---------------------------------------------------------------------------
+// Open lists
+// ---------------------------------------------------------------------------
+
+const fruitOptions = (search?: React.ReactNode) => (
+  <ComboboxContent>
+    {search}
+    <ComboboxEmpty />
+    <ComboboxList>
+      {(item: Item) => (
+        <ComboboxItem key={item.value} value={item}>
+          {item.label}
+        </ComboboxItem>
+      )}
+    </ComboboxList>
+  </ComboboxContent>
+)
+
+const fruitChips = (
+  <ComboboxChips>
+    {(value: unknown) => {
+      const item = value as Item
+      return <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
+    }}
+  </ComboboxChips>
+)
+
+const some = fruits.slice(0, 4)
+
+/** The box and its list share one frame. */
+export const Open: Story = {
+  render: () => (
+    <div className="w-64">
+      <Combobox items={some} defaultOpen defaultValue={some[1]}>
+        <ComboboxInput aria-label="Fruit" />
+        {fruitOptions()}
+      </Combobox>
+    </div>
+  ),
+}
+
+/** Each option has a box, empty or checked. */
+export const OpenMultiple: Story = {
+  render: () => (
+    <div className="w-64">
+      <Combobox items={some} multiple defaultOpen defaultValue={some.slice(0, 3)}>
+        <ComboboxInput aria-label="Fruits">{fruitChips}</ComboboxInput>
+        {fruitOptions()}
+      </Combobox>
+    </div>
+  ),
+}
+
+/** The search field stays in view while the options scroll. */
+export const OpenDropdown: Story = {
+  render: () => (
+    <Combobox items={fruits} variant="dropdown" defaultOpen defaultValue={fruits[0]}>
+      <ComboboxInput aria-label="Fruit" className="w-56" />
+      {fruitOptions(<ComboboxSearch placeholder="Search..." />)}
+    </Combobox>
+  ),
+}
+
+export const OpenDropdownMultiple: Story = {
+  name: 'Open Dropdown Multiple (xs)',
+  render: () => (
+    <Combobox
+      items={some}
+      variant="dropdown"
+      size="xs"
+      multiple
+      defaultOpen
+      defaultValue={some.slice(0, 2)}
+    >
+      <ComboboxInput aria-label="Fruits" />
+      {fruitOptions(<ComboboxSearch placeholder="Search..." />)}
+    </Combobox>
+  ),
+}
+
+export const OpenLongLabels: Story = {
+  render: () => (
+    <div className="w-40">
+      <Combobox
+        items={[
+          { label: 'Fern', value: 'fern' },
+          {
+            label: 'A climbing rose that flowers twice a year if someone cuts it in summer',
+            value: 'rose',
+          },
+        ]}
+        defaultOpen
+      >
+        <ComboboxInput aria-label="Plant" placeholder="Plant" />
+        {fruitOptions()}
+      </Combobox>
+    </div>
+  ),
+}
+
+export const OpenInvalid: Story = {
+  render: () => (
+    <div className="w-64">
+      <Combobox items={some} defaultOpen>
+        <ComboboxInput aria-label="Fruit" aria-invalid placeholder="Choose a fruit" />
+        {fruitOptions()}
+      </Combobox>
+    </div>
   ),
 }

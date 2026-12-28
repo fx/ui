@@ -15,7 +15,7 @@ const paragraph =
 
 export const Long: Story = {
   render: (args) => (
-    <div className="max-w-md border bg-card p-3 text-sm">
+    <div className="max-w-md rounded-lg border border-frame bg-card p-3">
       <ClampedContent {...args}>
         {Array.from({ length: 8 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static sample content
@@ -33,7 +33,7 @@ export const Long: Story = {
 
 export const WithinThreshold: Story = {
   render: (args) => (
-    <div className="max-w-md border bg-card p-3 text-sm">
+    <div className="max-w-md rounded-lg border border-frame bg-card p-3">
       <ClampedContent {...args}>
         {Array.from({ length: 3 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static sample content
@@ -49,7 +49,7 @@ export const WithinThreshold: Story = {
 export const OnBackground: Story = {
   args: { fadeFrom: 'var(--background)', moreLabel: 'Read more', lessLabel: 'Collapse' },
   render: (args) => (
-    <div className="max-w-md text-sm">
+    <div className="max-w-md">
       <ClampedContent {...args}>
         {Array.from({ length: 8 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static sample content

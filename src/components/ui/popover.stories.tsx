@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popover'
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from './popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 const meta: Meta<typeof Popover> = {
@@ -21,7 +29,7 @@ export const Default: Story = {
     <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>Open Popover</PopoverTrigger>
       <PopoverContent>
-        <p className="text-sm">This is the popover content.</p>
+        <p className="text-ui">This is the popover content.</p>
       </PopoverContent>
     </Popover>
   ),
@@ -47,13 +55,44 @@ export const WithTooltip: Story = {
 export const WithAnchor: Story = {
   render: () => (
     <Popover>
-      <PopoverAnchor className="flex w-96 items-center justify-between border p-2 text-sm">
+      <PopoverAnchor className="flex w-96 items-center justify-between border p-2 text-ui">
         Fern
         <PopoverTrigger render={<Button variant="outline" />}>Edit</PopoverTrigger>
       </PopoverAnchor>
       <PopoverContent>
-        <p className="text-sm">Below the middle of the row.</p>
+        <p className="text-ui">Below the middle of the row.</p>
       </PopoverContent>
     </Popover>
+  ),
+}
+
+/** A popover stands apart from its trigger, and points at it. */
+export const Open: Story = {
+  render: () => (
+    <div className="flex justify-center">
+      <Popover defaultOpen>
+        <PopoverTrigger render={<Button variant="outline" />}>Plant care</PopoverTrigger>
+        <PopoverContent>
+          <PopoverHeader>
+            <PopoverTitle>Water the fern</PopoverTitle>
+            <PopoverDescription>Twice a week, and more often in summer.</PopoverDescription>
+          </PopoverHeader>
+          <Button size="sm" className="mt-3">
+            Done for today
+          </Button>
+        </PopoverContent>
+      </Popover>
+    </div>
+  ),
+}
+
+export const OpenAbove: Story = {
+  render: () => (
+    <div className="flex h-screen items-end justify-center">
+      <Popover defaultOpen>
+        <PopoverTrigger render={<Button variant="outline" />}>Plant care</PopoverTrigger>
+        <PopoverContent>There is no room below.</PopoverContent>
+      </Popover>
+    </div>
   ),
 }

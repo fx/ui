@@ -286,7 +286,7 @@ describe('DropdownMenu', () => {
       </DropdownMenu>,
     )
 
-    expect(screen.getByTestId('item').className).toContain('pl-8')
+    expect(screen.getByTestId('item').className).toContain('ps-8')
   })
 
   it('merges custom className on trigger', () => {

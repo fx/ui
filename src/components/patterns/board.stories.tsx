@@ -191,9 +191,39 @@ export const LaneGoesAway: Story = {
   },
 }
 
+/** A label that needs more than one line stands in its lane, not on the frame. */
+export const LongLaneLabel: Story = {
+  render: (args) => (
+    <Board
+      {...args}
+      fields={args.fields.map((field) =>
+        field.id === args.laneField && field.options
+          ? {
+              ...field,
+              options: field.options.map((option) =>
+                option.value === 'growing'
+                  ? { ...option, label: 'Growing, and in need of water every other day' }
+                  : option,
+              ),
+            }
+          : field,
+      )}
+    />
+  ),
+}
+
 /** Without `onMove`, the cards stay where they are. */
 export const ReadOnly: Story = {
   render: ({ onMove: _, ...args }) => <Board {...args} />,
+}
+
+/** With nothing in the cards to focus, the board takes the focus itself, so that the keys scroll it. */
+export const WithoutControls: Story = {
+  render: ({ onMove: _, itemHref: __, ...args }) => (
+    <div className="max-w-md">
+      <Board {...args} />
+    </div>
+  ),
 }
 
 export const Loading: Story = { args: { items: [], loading: true } }

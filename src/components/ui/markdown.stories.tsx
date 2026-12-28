@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Markdown } from '../../markdown'
+import { Card, CardContent, CardHeader, CardTitle } from './card'
 
 const constructs = `# Fern
 
@@ -95,4 +96,18 @@ export const LinkPatternsAlone: Story = {
 /** The picture is Storybook's own. */
 export const Images: Story = {
   args: { images: true, children: 'A picture:\n\n![The logo of Storybook](favicon.svg)' },
+}
+
+export const OnCard: Story = {
+  args: { size: 'sm', compactHeadings: true },
+  render: (args) => (
+    <Card>
+      <CardHeader>
+        <CardTitle>Notes</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Markdown {...args} />
+      </CardContent>
+    </Card>
+  ),
 }

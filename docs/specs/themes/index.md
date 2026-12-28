@@ -2,16 +2,15 @@
 
 ## Overview
 
-**Proposed, unimplemented.** A page chooses a visual theme and a colour mode independently.
+A page chooses a visual theme and a colour mode independently.
 The same markup, data and interactions work across all four combinations, including
 overlays, composed patterns, charts and Markdown.
 
 ## Background
 
-The [shipped styling contract](../styling/index.md) describes the current
-palette. This proposal adds a choice of surface treatment, geometry and emphasis
-to both distributions. It also extends the [badge variants](../content/index.md#feedback)
-and changes the default [list alignment](../controls/index.md#select-and-combobox).
+The [styling contract](../styling/index.md) covers modes, host values and
+precedence. A theme adds surface treatment, geometry and emphasis, in both
+distributions. The [token reference](../../tokens.md) lists the values of each theme.
 
 ## Requirements
 
@@ -70,20 +69,31 @@ The built-in styles MUST distinguish the themes by structure as well as colour.
 | Titles | Set short titles into the top rule of framed groups and dialogs | In flow, inside the surface |
 | Fields and secondary actions | Stronger control lines, square edges | Filled wells, with a clear edge when the fill alone is insufficient |
 | Menu, dialog, sheet and toast | Strong single frame | Raised tone with a single edge |
-| Current navigation, active tab, pressed toggle, selected row and highlighted option | Solid inverse bar including readable icons and secondary text | Tonal highlight with a persistent mark for selection or current position |
+| Current navigation, active tab, pressed toggle, selected row and highlighted option | Solid inverse bar including readable icons and secondary text | Tonal highlight, with a line around the highlighted option and a persistent mark for selection or current position |
 | Primary action and focus | Neutral ink | Blue accent |
 | Switch, slider and progress | Rectangular blocks | Soft corners and accent fill |
 | Status labels and messages | Emphasis in text on neutral ground | Tinted surface and contrasting text |
 
 Webtui keeps ordinary chrome monochrome. Semantic states, identities and data
-visualisations retain their own colours. A title that cannot fit on a frame moves
-into the normal flow. Descriptions, icons, actions and accessible names remain intact.
+visualisations retain their own colours. A title stands in the normal flow until a
+measurement in the browser shows that it fits on the frame, and returns when it no
+longer does. It stays in the flow if the panel or something around it would cut it
+off, if a clamp hides lines of it, and if the panel has no opaque fill or the header
+has a colour of its own. A sheet has its title on the frame only at
+the bottom of the screen. Descriptions, icons, actions and accessible names remain
+intact. In flat, a panel in a panel has another tone, and one inside that a quiet
+edge, as there is no third tone. A lane of a board keeps its own tone there, on which its
+cards show. In webtui, its count is on the frame together with its title.
 
 Webtui inverse bars MUST use a dedicated fill and foreground pair. Where the
 foreground can be derived, a host's `--tx-cursor` supplies the bar and the more
 legible of black and white supplies its ink. Otherwise keep the built-in pair.
 Text, shortcuts, icons, checks and destructive labels on the bar use that ink
 in place of ordinary host text roles. Preserve meaning through labels or marks.
+
+A highlighted or selected bar carries texts, icons, badges and controls. Cards, alerts
+and other surfaces of their own, and sections in another colour mode, belong outside
+a bar.
 
 #### Scenario: Highlight a host-styled row
 
@@ -108,13 +118,16 @@ are 24px for `xs`, 28px for `sm` and default, and 32px for `lg` where offered.
 Icon buttons are square at the corresponding size. On coarse pointers all built-in
 sizes of these controls and all list choices MUST offer at least 40px of target
 height, including compact variants. Allow growth for wrapping and text enlargement.
-Caller CSS sizing overrides take precedence over library sizing in both cases.
+Caller CSS sizing overrides take precedence over library sizing in both cases. The
+padding stays, so a caller that sets a height below it overrides the padding too.
 
-Library chrome uses solid surfaces, tracks, placeholders and hover states without
-decorative shadows or gradients. Disabled dimming and modal scrims remain possible.
-Tables separate rows instead of columns. Log and command labels preserve supplied
-case. A disclosure shows direction and keeps expanded content in the same group.
-Clamped content retains a visible indication that more is available.
+Library chrome uses solid surfaces, tracks and placeholders without decorative
+shadows or gradients. Filled actions let a little of what is behind them through on
+hover. Disabled dimming and modal scrims remain possible. Tables separate rows
+instead of columns. Log and command labels preserve supplied case. A disclosure
+keeps expanded content in the same group and shows its direction with a chevron,
+unless its trigger has an icon of its own or turns the chevron off. Clamped content
+ends at a dashed line while more is available.
 
 #### Scenario: Touch and keyboard
 
@@ -126,12 +139,14 @@ the content expands in place without clipping enlarged text.
 ### Anchored lists
 
 By default, a text trigger and its menu, popper select or combobox list MUST
-align at logical start, match widths and share one outer edge without a gap or
-double seam when they fit. The joined edge follows the actual opening side.
+align at logical start and share one outer edge without a gap or double seam when
+they fit. The list is as wide as its trigger, or wider for longer choices, up to
+24rem. The joined edge follows the actual opening side.
 Select's explicit side, alignment and item-aligned placement take precedence
 over the joined default. Viewport fit and readable choices take priority for
-every list. An icon trigger, submenu or shifted list can open independently with a
-complete outline. Popovers remain separate.
+every list. A list at an icon trigger, a submenu, a shifted list and one that the
+caller makes narrower than its trigger open apart, with a complete outline. Popovers
+remain separate.
 
 Multi-select options MUST show both empty and checked boxes while keeping one
 accessible option and one action per choice. Highlight and selection are independent.
@@ -181,8 +196,10 @@ theme colours. Hosts supplying text check it against the documented surface
 in each mode and override the surface token too if needed to reach 4.5:1.
 
 Chart defaults MUST supply five series colours for each mode, preserve explicit
-series overrides and keep labels, legends and tooltips readable. Hosts use labels,
-markers or patterns where colour alone would identify a series.
+series overrides and keep labels, legends and tooltips readable. An axis, grid line,
+label, dot, bar background, tooltip cursor or pie edge in exactly the default colour
+of Recharts counts as one without a colour.
+Hosts use labels, markers or patterns where colour alone would identify a series.
 
 #### Scenario: Inspect status and data
 
@@ -200,3 +217,4 @@ with their new surfaces.
 | Date | Change | Document |
 | --- | --- | --- |
 | 2026-12-27 | Proposed document themes and independent colour modes | [0001](../../changes/0001-ui-themes.md) |
+| 2026-12-28 | Shipped both themes, and corrected what the implementation does otherwise | [0001](../../changes/0001-ui-themes.md) |

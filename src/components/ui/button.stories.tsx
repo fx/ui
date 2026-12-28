@@ -59,14 +59,21 @@ export const AllVariants: Story = {
       {variants.map((variant) => (
         <div key={variant} className="flex flex-col gap-2">
           <span className="text-xs font-medium text-muted-foreground capitalize">{variant}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {sizes.map((size) => (
               <Button key={`${variant}-${size}`} variant={variant} size={size}>
                 {size === 'default' ? variant : size}
               </Button>
             ))}
+            <Button variant={variant}>
+              <ChevronRight />
+              icon
+            </Button>
             <Button variant={variant} disabled>
               disabled
+            </Button>
+            <Button variant={variant} aria-invalid>
+              invalid
             </Button>
           </div>
         </div>
@@ -81,6 +88,22 @@ export const AllVariants: Story = {
           ))}
         </div>
       </div>
+    </div>
+  ),
+}
+
+/** A button grows with its text. A height of the caller wins over the size. */
+export const LongLabelAndOwnSize: Story = {
+  render: () => (
+    <div className="flex w-56 flex-col items-start gap-3">
+      <Button variant="outline" className="whitespace-normal text-start">
+        <ChevronRight />
+        Move every plant that needs more light to the south window
+      </Button>
+      <Button style={{ height: 48 }}>48px high</Button>
+      <Button size="lg" className="h-6">
+        24px high
+      </Button>
     </div>
   ),
 }

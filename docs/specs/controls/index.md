@@ -9,7 +9,7 @@ Owners of controlled values supply the next value after a change request.
 
 ### Labels and interaction
 
-Inputs and textareas MUST expose their native names, labels and disabled state. A button renders a button by default. A caller substituting a non-button element supplies `nativeButton={false}`. A collapsible trigger controls the visibility of its panel and exposes expansion.
+Inputs and textareas MUST expose their native names, labels and disabled state. A button renders a button by default. A caller substituting a non-button element supplies `nativeButton={false}`. A collapsible trigger controls the visibility of its panel and exposes expansion. It draws a chevron unless it contains an SVG of its own; `indicator` decides either way.
 
 #### Scenario: Label a field
 
@@ -41,7 +41,7 @@ A slider MUST expose one thumb per value and preserve scalar or array shape in c
 
 ### Select and combobox
 
-Select and combobox accept one choice by default or several with `multiple`. Select MUST distinguish the placeholder from a chosen value. Its list defaults to popper positioning below the trigger, centred when space allows, with optional item alignment. Combobox offers an editable field or a dropdown with search inside the popup. Default filtering applies to `items` rendered by a list function. Plain children stay unfiltered.
+Select and combobox accept one choice by default or several with `multiple`. Select MUST distinguish the placeholder from a chosen value. Its list defaults to popper positioning below the trigger, aligned at the start and [joined with it](../themes/index.md#anchored-lists) when space allows, with optional item alignment. An explicit side or alignment keeps the list apart. Combobox offers an editable field or a dropdown with search inside the popup. Default filtering applies to `items` rendered by a list function. Plain children stay unfiltered. With `multiple`, every option shows a box, checked or empty.
 
 #### Scenario: Search choices
 
@@ -64,3 +64,4 @@ An enabled multiple combobox MUST allow removal of chips by button or keyboard. 
 | Date | Change | Document |
 | --- | --- | --- |
 | 2026-12-27 | Documented the shipped behaviour in 2.6.0 | — |
+| 2026-12-28 | Chevron of a disclosure, joined lists and option boxes | [0001](../../changes/0001-ui-themes.md) |

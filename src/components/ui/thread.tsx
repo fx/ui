@@ -1,4 +1,6 @@
+import { ChevronDown } from 'lucide-react'
 import * as React from 'react'
+import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
 type ThreadProps = Omit<React.OlHTMLAttributes<HTMLOListElement>, 'aria-label'> & {
@@ -58,13 +60,15 @@ function ThreadExpander({
       type={type}
       data-slot="thread-expander"
       className={cn(
-        'w-full cursor-pointer border border-dashed px-3 py-2 text-xs text-muted-foreground outline-none transition-colors ring-ring/50 hover:bg-muted/50 hover:text-foreground focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
+        'flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-input px-3 py-(--control-pad-md) text-ui-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
+        actionFocus,
         className,
       )}
       onClick={onExpand}
       {...props}
     >
-      {label(count)}
+      <span className="min-w-0">{label(count)}</span>
+      <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
     </button>
   )
 }

@@ -13,7 +13,7 @@ function Label({ className, ref, ...props }: LabelProps) {
       ref={ref}
       data-slot="label"
       className={cn(
-        'flex items-center gap-2 text-sm font-medium leading-none select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-data-[disabled]:cursor-not-allowed group-data-[disabled]:opacity-50',
+        'flex items-center gap-2 text-ui font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-data-[disabled]:cursor-not-allowed peer-data-[disabled]:opacity-50 group-data-[disabled]:cursor-not-allowed group-data-[disabled]:opacity-50',
         className,
       )}
       {...props}

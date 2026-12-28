@@ -2,20 +2,23 @@ import { Toggle as BaseToggle } from '@base-ui/react/toggle'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { actionFocus } from '@/lib/focus'
 
 const toggleVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors outline-none hover:bg-muted hover:text-muted-foreground focus-visible:ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-accent data-[pressed]:text-accent-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 cursor-pointer",
+  [
+    "relative inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border text-ui font-medium transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pressed]:mark-bottom data-[pressed]:border-transparent data-[pressed]:bar-selected [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:my-[0.0625rem] [&_svg:not([class*='size-'])]:size-4",
+    actionFocus,
+  ],
   {
     variants: {
       variant: {
-        default: 'bg-transparent',
-        outline:
-          'border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+        default: 'border-transparent bg-transparent',
+        outline: 'border-input bg-field text-field-foreground',
       },
       size: {
-        default: 'h-9 px-2 min-w-9',
-        sm: 'h-9 px-1.5 min-w-9',
-        lg: 'h-10 px-2.5 min-w-10',
+        default: 'min-w-(--control-md) px-2 py-(--control-pad-md)',
+        sm: 'min-w-(--control-sm) px-1.5 py-(--control-pad-sm) text-ui-sm',
+        lg: 'min-w-(--control-lg) px-2.5 py-(--control-pad-lg)',
       },
     },
     defaultVariants: {

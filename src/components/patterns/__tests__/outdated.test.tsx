@@ -57,7 +57,7 @@ afterEach(() => void vi.useRealTimers())
 
 describe.each(patterns)('$name with outdated items', ({ draw, content, dimmable, count }) => {
   const expectSign = (dimmed: boolean, message = '') => {
-    for (const element of dimmable()) expect(element.classList.contains('opacity-60')).toBe(dimmed)
+    for (const element of dimmable()) expect(element.classList.contains('dimmed')).toBe(dimmed)
     expect(screen.getByRole('status').textContent?.trim()).toBe(`${message}${count}`.trim())
   }
 
@@ -150,7 +150,7 @@ describe.each(patterns)('$name with outdated items', ({ draw, content, dimmable,
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
     pass(1000)
     expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/)
-    expect(document.querySelector('.opacity-60')).toBeNull()
+    expect(document.querySelector('.dimmed')).toBeNull()
   })
 
   it('has no sign for a plain reload', () => {
@@ -199,10 +199,10 @@ it('leaves the error of a branch of a tree as it is', () => {
     />,
   )
   pass(300)
-  expect(screen.getByRole('alert').closest('.opacity-60')).toBeNull()
+  expect(screen.getByRole('alert').closest('.dimmed')).toBeNull()
   for (const element of [...rows(), screen.getByText('Nothing here')]) {
-    expect(element).toHaveClass('opacity-60')
-    expect(element.parentElement?.closest('.opacity-60')).toBeNull()
+    expect(element).toHaveClass('dimmed')
+    expect(element.parentElement?.closest('.dimmed')).toBeNull()
   }
 })
 
@@ -217,5 +217,5 @@ it('dims the message that nothing matches', () => {
     />,
   )
   pass(300)
-  expect(screen.getByText('No matches').parentElement).toHaveClass('opacity-60')
+  expect(screen.getByText('No matches').parentElement).toHaveClass('dimmed')
 })

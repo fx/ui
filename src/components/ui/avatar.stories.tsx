@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot } from 'lucide-react'
+import { Fragment } from 'react'
 import { Avatar } from './avatar'
 
 const meta: Meta<typeof Avatar> = {
@@ -29,11 +30,34 @@ export const Tones: Story = {
   ),
 }
 
+/** 20px and 28px, with initials or an icon. The corners follow the radius of the theme. */
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-2">
-      <Avatar label="Grace Hopper" tone={5} size="sm" />
-      <Avatar label="Grace Hopper" tone={5} size="md" />
+      {(['sm', 'md'] as const).map((size) => (
+        <Fragment key={size}>
+          <Avatar label="Grace Hopper" size={size} />
+          <Avatar label="Grace Hopper" size={size} tone="inverse" />
+          <Avatar label="Grace Hopper" size={size} tone={5} />
+          <Avatar label="Build Bot" size={size} tone={5} icon={<Bot />} />
+        </Fragment>
+      ))}
+    </div>
+  ),
+}
+
+/** The page, a card, an inset and the two bars. */
+export const Surfaces: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-2">
+      {['', 'bg-card', 'bg-muted', 'bar-highlight', 'bar-selected'].map((surface) => (
+        <div key={surface} className={`flex items-center gap-2 p-2 ${surface}`}>
+          <Avatar label="Ada Lovelace" />
+          <Avatar label="Build Bot" tone="inverse" icon={<Bot />} />
+          <Avatar label="Grace Hopper" tone={5} />
+          {surface || 'page'}
+        </div>
+      ))}
     </div>
   ),
 }

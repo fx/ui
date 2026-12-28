@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { createRef, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../badge'
 
@@ -28,14 +29,31 @@ describe('Badge', () => {
     expect(screen.getByText('Secondary').className).toContain('bg-secondary')
   })
 
-  it('applies destructive variant', () => {
-    render(<Badge variant="destructive">Error</Badge>)
-    expect(screen.getByText('Error').className).toContain('bg-destructive')
+  it.each([
+    'destructive',
+    'success',
+    'warning',
+    'info',
+  ] as const)('draws %s as a status, with a surface and a text of its own', (variant) => {
+    render(<Badge variant={variant}>Status</Badge>)
+    expect(screen.getByText('Status')).toHaveClass(`bg-${variant}-surface`, `text-${variant}`)
+  })
+
+  it('takes other colours for a status from the caller', () => {
+    render(
+      <Badge variant="success" className="bg-card text-info">
+        Watered
+      </Badge>,
+    )
+    const badge = screen.getByText('Watered')
+    expect(badge).toHaveClass('bg-card', 'text-info')
+    expect(badge).not.toHaveClass('bg-success-surface')
+    expect(badge).not.toHaveClass('text-success')
   })
 
   it('applies outline variant', () => {
     render(<Badge variant="outline">Outline</Badge>)
-    expect(screen.getByText('Outline').className).toContain('text-foreground')
+    expect(screen.getByText('Outline')).toHaveClass('border-input', 'text-foreground')
   })
 
   it('applies ghost variant', () => {
@@ -60,7 +78,7 @@ describe('Badge', () => {
     it('applies variant classes to the given element', () => {
       render(<Badge variant="destructive" render={<a href="/delete">Delete</a>} />)
       const link = screen.getByRole('link')
-      expect(link.className).toContain('bg-destructive')
+      expect(link).toHaveClass('bg-destructive-surface')
     })
 
     it('keeps data-slot', () => {
@@ -85,6 +103,98 @@ describe('Badge', () => {
       )
       const badge = screen.getByTestId('icon-badge')
       expect(badge.className).toContain('aspect-square')
+    })
+
+    it('leaves an icon beside a text alone', () => {
+      render(
+        <Badge>
+          <svg />
+          Watered
+        </Badge>,
+      )
+      expect(screen.getByText('Watered').className).not.toContain('aspect-square')
+    })
+
+    it('looks into fragments and into the given element', () => {
+      const both = (
+        <>
+          <svg />
+          Watered
+        </>
+      )
+      const squares = [
+        <Badge key="fragment">{both}</Badge>,
+        <Badge key="link" render={<a href="#watered">{both}</a>} />,
+        <Badge
+          key="icon"
+          render={
+            <a href="#icon">
+              <svg />
+            </a>
+          }
+        />,
+        <Badge key="own children" render={<strong />}>
+          <svg />
+        </Badge>,
+      ].map((badge) => {
+        const { container } = render(badge)
+        return container.firstElementChild?.classList.contains('has-[>svg]:aspect-square')
+      })
+      expect(squares).toEqual([false, false, true, true])
+    })
+
+    it('looks at the element that a callback returns, and keeps its ref and props', () => {
+      const ref = createRef<HTMLElement>()
+      const { rerender } = render(
+        <Badge
+          ref={ref}
+          render={(props) => (
+            <strong {...props} title="Done">
+              <svg />
+            </strong>
+          )}
+        >
+          Watered
+        </Badge>,
+      )
+      expect(ref.current).toBe(screen.getByTitle('Done'))
+      expect(ref.current).toHaveClass('has-[>svg]:aspect-square', 'bg-primary')
+      rerender(
+        <Badge
+          render={({ children, ...props }) => (
+            <strong {...props} title="Done">
+              {children} Watered
+            </strong>
+          )}
+        >
+          <svg />
+        </Badge>,
+      )
+      expect(screen.getByTitle('Done')).not.toHaveClass('has-[>svg]:aspect-square')
+    })
+
+    it('keeps a class name that is a function of the state', () => {
+      const Link = ({
+        className,
+        children,
+      }: {
+        className: (state: { current: boolean }) => string | undefined
+        children?: ReactNode
+      }) => <b className={className({ current: true })}>{children}</b>
+      render(
+        <Badge
+          render={({ className }) => (
+            <Link className={({ current }) => `${className} ${current ? 'font-bold' : ''}`}>
+              <svg aria-label="Done" />
+            </Link>
+          )}
+        />,
+      )
+      expect(screen.getByLabelText('Done').parentElement).toHaveClass(
+        'has-[>svg]:aspect-square',
+        'bg-primary',
+        'font-bold',
+      )
     })
   })
 })

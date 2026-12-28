@@ -24,7 +24,7 @@ describe('Button', () => {
     it('applies size classes to the given element', () => {
       render(<Button size="sm" nativeButton={false} render={<a href="/small">Small</a>} />)
       const link = screen.getByRole('button')
-      expect(link.className).toContain('text-xs')
+      expect(link.className).toContain('text-ui-sm')
     })
 
     it('forwards ref to the given element', () => {
@@ -37,6 +37,30 @@ describe('Button', () => {
       render(<Button nativeButton={false} render={<a href="/slot">Slot test</a>} />)
       const link = screen.getByRole('button')
       expect(link).toHaveAttribute('data-slot', 'button')
+    })
+
+    it.each([
+      ['default', 'py-(--control-pad-md)'],
+      ['xs', 'py-(--control-pad-xs)'],
+      ['sm', 'py-(--control-pad-sm)'],
+      ['lg', 'py-(--control-pad-lg)'],
+      ['icon-xs', 'size-(--control-xs)'],
+      ['icon-lg', 'size-(--control-lg)'],
+    ] as const)('has a height for %s that a class or a style of the caller replaces', (size, own) => {
+      render(<Button size={size}>Save</Button>)
+      const button = screen.getByRole('button')
+      expect(button).toHaveClass(own, 'border')
+      // A minimum height would win over a plain `height` of the caller.
+      expect(button.className).not.toMatch(/(^| )min-h-/)
+    })
+
+    it('gives up its own size and colours for those of the caller', () => {
+      render(<Button size="icon" className="size-12 bg-card text-foreground outline-info" />)
+      const button = screen.getByRole('button')
+      expect(button).toHaveClass('size-12', 'bg-card', 'text-foreground', 'outline-info')
+      expect(button).not.toHaveClass('size-(--control-md)')
+      expect(button).not.toHaveClass('bg-primary')
+      expect(button).not.toHaveClass('outline-ring')
     })
 
     it('merges custom className', () => {
@@ -102,13 +126,37 @@ describe('Button', () => {
   it('applies size variants', () => {
     render(<Button size="sm">Small</Button>)
     const button = screen.getByRole('button')
-    expect(button.className).toContain('text-xs')
+    expect(button.className).toContain('text-ui-sm')
   })
 
   it('applies icon size', () => {
     render(<Button size="icon">I</Button>)
     const button = screen.getByRole('button')
-    expect(button.className).toContain('size-9')
+    expect(button.className).toContain('size-(--control-md)')
+  })
+
+  it.each([
+    ['default', 'py-(--control-pad-md)'],
+    ['xs', 'py-(--control-pad-xs)'],
+    ['sm', 'py-(--control-pad-sm)'],
+    ['lg', 'py-(--control-pad-lg)'],
+    ['icon-xs', 'size-(--control-xs)'],
+    ['icon-lg', 'size-(--control-lg)'],
+  ] as const)('has a height for %s that a class or a style of the caller replaces', (size, own) => {
+    render(<Button size={size}>Save</Button>)
+    const button = screen.getByRole('button')
+    expect(button).toHaveClass(own, 'border')
+    // A minimum height would win over a plain `height` of the caller.
+    expect(button.className).not.toMatch(/(^| )min-h-/)
+  })
+
+  it('gives up its own size and colours for those of the caller', () => {
+    render(<Button size="icon" className="size-12 bg-card text-foreground outline-info" />)
+    const button = screen.getByRole('button')
+    expect(button).toHaveClass('size-12', 'bg-card', 'text-foreground', 'outline-info')
+    expect(button).not.toHaveClass('size-(--control-md)')
+    expect(button).not.toHaveClass('bg-primary')
+    expect(button).not.toHaveClass('outline-ring')
   })
 
   it('merges custom className', () => {

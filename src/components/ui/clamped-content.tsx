@@ -16,7 +16,7 @@ interface ClampedContentProps extends React.HTMLAttributes<HTMLDivElement> {
   onExpandedChange?: (expanded: boolean) => void
   moreLabel?: React.ReactNode
   lessLabel?: React.ReactNode
-  /** CSS colour the bottom fade blends into; match the surface behind the content. */
+  /** CSS colour of the strip over the cut at the bottom; match the surface behind the content. */
   fadeFrom?: string
   ref?: React.Ref<HTMLDivElement>
 }
@@ -24,7 +24,7 @@ interface ClampedContentProps extends React.HTMLAttributes<HTMLDivElement> {
 type ClampedState = 'fits' | 'clamped' | 'expanded'
 
 /**
- * Clips tall content to a maximum height with a fade and a Show more / Show less toggle.
+ * Clips tall content to a maximum height with a dashed cut and a Show more / Show less toggle.
  * Content that only slightly exceeds the limit is shown in full.
  */
 function ClampedContent({
@@ -76,7 +76,7 @@ function ClampedContent({
     onExpandedChange?.(next)
   }
 
-  // Keyboard users tabbing into clipped content get it revealed rather than hidden behind the fade.
+  // Keyboard users tabbing into clipped content get it revealed rather than hidden behind the cut.
   const setExpandedRef = React.useRef(setExpanded)
   setExpandedRef.current = setExpanded
   React.useEffect(() => {
@@ -124,8 +124,8 @@ function ClampedContent({
           <div
             aria-hidden
             data-slot="clamped-content-fade"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
-            style={{ backgroundImage: `linear-gradient(to bottom, transparent, ${fadeFrom})` }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-2 border-t border-dashed border-input"
+            style={{ backgroundColor: fadeFrom }}
           />
         )}
       </div>

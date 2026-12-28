@@ -65,6 +65,9 @@ export const InSheet: Story = {
 
 export const PropertiesOnly: Story = { args: { children: undefined } }
 
+/** A property without a value has a dash. */
+export const EmptyValue: Story = { args: { item: plants[2], children: undefined } }
+
 export const Loading: Story = { args: { item: undefined, loading: true } }
 
 export const Failed: Story = {

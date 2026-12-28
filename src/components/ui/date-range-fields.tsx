@@ -47,11 +47,14 @@ function DateRangeFields({
       className={cn('flex min-w-0 flex-col gap-1', className)}
       disabled={disabled}
     >
-      <legend id={legendId} className="text-sm font-medium">
+      <legend id={legendId} className="text-ui font-medium">
         {legend}
       </legend>
       <div className="flex min-w-0 flex-wrap items-end gap-2">
-        <label htmlFor={fromId} className="flex min-w-0 flex-[1_1_10rem] flex-col text-xs">
+        <label
+          htmlFor={fromId}
+          className="flex min-w-0 flex-[1_1_10rem] flex-col gap-0.5 text-ui-sm"
+        >
           <span id={fromLabelId} className="text-muted-foreground">
             {fromLabel}
           </span>
@@ -66,7 +69,7 @@ function DateRangeFields({
             onChange={(event) => onChange({ ...value, from: event.currentTarget.value })}
           />
         </label>
-        <label htmlFor={toId} className="flex min-w-0 flex-[1_1_10rem] flex-col text-xs">
+        <label htmlFor={toId} className="flex min-w-0 flex-[1_1_10rem] flex-col gap-0.5 text-ui-sm">
           <span id={toLabelId} className="text-muted-foreground">
             {toLabel}
           </span>
@@ -83,7 +86,7 @@ function DateRangeFields({
         </label>
       </div>
       {error != null && (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-ui-sm text-destructive">
           {error}
         </p>
       )}

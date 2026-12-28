@@ -86,7 +86,7 @@ describe('ConfirmDialog', () => {
       </ConfirmDialog>,
     )
     const body = document.querySelector('[data-slot=confirm-dialog-body]')
-    expect(body).toHaveClass('overflow-y-auto')
+    expect(body).toHaveAttribute('data-frame-body')
     for (const text of ['Proceed?', 'Check first', 'Details', 'Failed']) {
       expect(body).toContainElement(screen.getByText(text))
     }

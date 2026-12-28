@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
+import { linkClass } from './link'
 import { hasContent, LoadError } from './load-error'
 import { useOutdated } from './outdated'
 import {
@@ -15,6 +16,9 @@ import {
   type ResourceField,
   type ResourceItem,
 } from './resource'
+
+/** As wide as the button of a branch and the gap after it. */
+const beside = 'ps-[calc(var(--control-xs)+0.25rem)]'
 
 /**
  * The items below an item. A list is all of them; an empty one or `undefined` is an item without
@@ -228,8 +232,7 @@ function TreeItem<Item extends ResourceItem>({
     <li data-slot="resource-tree-item" className="min-w-0">
       <div
         data-slot="resource-tree-row"
-        // The padding is as wide as the button and the gap.
-        className={cn('flex items-start gap-1 py-1', !branch && 'ps-7', dimmed)}
+        className={cn('flex items-start gap-1 py-0.5', !branch && beside, dimmed)}
       >
         {branch && (
           <Button
@@ -245,18 +248,16 @@ function TreeItem<Item extends ResourceItem>({
               aria-hidden="true"
               className={cn(
                 'transition-transform motion-reduce:transition-none',
-                branch.isOpen && 'rotate-90',
+                branch.isOpen ? 'rotate-90' : 'rtl:rotate-180',
               )}
             />
           </Button>
         )}
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 py-0.5 text-sm">
+        {/* The first line is in the middle of the button. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 py-[calc((var(--control-xs)-1.125rem)/2)] text-ui">
           <div id={titleId} className="min-w-0 font-medium wrap-anywhere">
             {itemHref ? (
-              <a
-                href={itemHref(item)}
-                className="underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3"
-              >
+              <a href={itemHref(item)} className={linkClass}>
                 {title}
               </a>
             ) : (
@@ -271,13 +272,13 @@ function TreeItem<Item extends ResourceItem>({
         <div className="grid grid-cols-[min(--spacing(6),6%)_minmax(0,1fr)]">
           {/* As wide as a full step, for a tree that is as wide as its content: shares count as
               nothing there. The line starts below the middle of the button. */}
-          <div aria-hidden="true" className="flex w-6 max-w-full justify-center">
-            <div className="border-l" />
+          <div aria-hidden="true" className="flex w-6 max-w-full">
+            <div className="ms-[min(calc(var(--control-xs)/2),100%-1px)] border-s" />
           </div>
           <div className="flex min-w-0 flex-col">
             <LoadError error={branch.error} onRetry={branch.onRetry} className="my-1" />
             {branch.isEmpty && (
-              <p className={cn('py-1.5 ps-7 text-sm text-muted-foreground', dimmed)}>
+              <p className={cn('py-1 text-ui text-muted-foreground', beside, dimmed)}>
                 Nothing here
               </p>
             )}
@@ -306,7 +307,7 @@ function Details<Item>({ item, fields }: { item: Item; fields: readonly Resource
   })
   if (entries.length === 0) return null
   return (
-    <dl className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <dl className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-ui-sm text-muted-foreground">
       {entries.map(({ field, value }) => (
         <div key={field.id} className="min-w-0 wrap-anywhere">
           <dt className="sr-only">{field.label}</dt>
@@ -319,9 +320,9 @@ function Details<Item>({ item, fields }: { item: Item; fields: readonly Resource
 
 function SkeletonRows({ widths }: { widths: readonly string[] }) {
   return (
-    <div aria-hidden="true" className="flex flex-col ps-7">
+    <div aria-hidden="true" className={cn('flex flex-col', beside)}>
       {widths.map((width) => (
-        <Skeleton key={width} className={cn('my-2 h-4 max-w-full', width)} />
+        <Skeleton key={width} className={cn('my-1.5 h-4 max-w-full', width)} />
       ))}
     </div>
   )

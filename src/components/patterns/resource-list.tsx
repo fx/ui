@@ -10,10 +10,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { insetFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { FieldValue } from './field-value'
 import { useFocusInside } from './focus'
+import { linkClass } from './link'
 import { hasContent, LoadError } from './load-error'
 import { useOutdated } from './outdated'
 import {
@@ -199,7 +201,7 @@ function ResourceList<Item extends ResourceItem>({
         )}
         {toolbar}
         {/* Always there, so that a change is announced. */}
-        <output className="ml-auto text-sm text-muted-foreground tabular-nums">
+        <output className="ml-auto text-ui text-muted-foreground tabular-nums">
           {pending && <span className="sr-only">Loading</span>}
           {isEmpty && <span className="sr-only">Empty</span>}
           {message && (
@@ -252,16 +254,16 @@ function ColumnHead<Item>({ field, isSpare, view, onViewChange }: ColumnHeadProp
           type="button"
           onClick={changeSort}
           className={cn(
-            'flex h-10 w-full cursor-pointer items-center gap-1 px-2 transition-colors hover:bg-accent hover:text-accent-foreground',
+            'flex w-full cursor-pointer items-center gap-1 px-2 py-[calc((var(--control-md)-1.125rem)/2)] transition-colors hover:bg-accent hover:text-accent-foreground',
             // Inset, because the table clips what is outside of it.
-            'outline-none ring-ring/50 ring-inset focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3',
+            insetFocus,
             alignEnd && 'flex-row-reverse',
           )}
         >
           {field.label}
           <Icon
             aria-hidden="true"
-            className={cn('size-3.5 shrink-0', !direction && 'text-muted-foreground/60')}
+            className={cn('size-3.5 shrink-0', !direction && 'text-muted-foreground')}
           />
         </button>
       )}
@@ -285,8 +287,8 @@ function textBox(longText: 'cut' | 'wrap', isSpare: boolean, alignEnd: boolean) 
       !isSpare && alignEnd && 'ml-auto',
     )
   return cn(
-    // The padding has room for the focus ring of a link, which would be clipped too.
-    '-mx-1 overflow-x-clip px-1 text-ellipsis whitespace-nowrap',
+    // The padding has room for the focus outline of a link, which would be clipped too.
+    '-mx-1.25 overflow-x-clip px-1.25 text-ellipsis whitespace-nowrap',
     // Contained, the text does not count for the width of the table.
     isSpare ? 'min-w-50 contain-inline-size' : 'w-max max-w-50',
     !isSpare && alignEnd && 'ml-auto',
@@ -322,12 +324,7 @@ function ItemRow<Item>({ item, columns, spare, href }: ItemRowProps<Item>) {
           <TableHead
             key={field.id}
             scope="row"
-            className={cn(
-              'h-auto',
-              isSpare && 'w-full',
-              'border-b-0 py-2 whitespace-normal',
-              alignEnd && 'text-right',
-            )}
+            className={cn(isSpare && 'w-full', 'whitespace-normal', alignEnd && 'text-right')}
           >
             <div className={textBox(longText, isSpare, alignEnd)}>
               {href === undefined ? (
@@ -336,8 +333,8 @@ function ItemRow<Item>({ item, columns, spare, href }: ItemRowProps<Item>) {
                 <a
                   href={href}
                   className={cn(
-                    'underline decoration-muted-foreground/40 underline-offset-4 outline-none ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3',
-                    // Cut itself, so that its focus ring ends where the visible text does.
+                    linkClass,
+                    // Cut itself, so that its focus outline ends where the visible text does.
                     longText === 'cut' && 'block w-fit max-w-full overflow-x-clip text-ellipsis',
                     longText === 'cut' && alignEnd && 'ml-auto',
                   )}
@@ -360,7 +357,7 @@ function SkeletonRows<Item>({ columns, spare }: Pick<ItemRowProps<Item>, 'column
         <TableCell key={field.id} className={cn(field === spare && 'w-full')}>
           <Skeleton
             className={cn(
-              'my-0.5 h-4',
+              'my-px h-4',
               field === spare ? width : 'w-16',
               field.align === 'end' && 'ml-auto',
             )}

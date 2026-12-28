@@ -38,7 +38,7 @@ The manifest names the module of the face in `web`, and in `uses` the plugins wh
       "name": "garden",
       "description": "Plants and how they grow",
       "capabilities": { "storage": true },
-      "uses": { "ui": "^2.5.0" },
+      "uses": { "ui": "^3.0.0" },
       "web": { "module": "garden/face.tsx" }
     }
   ]
@@ -351,8 +351,8 @@ export function PlantChart() {
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.5.0" },
-+      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0" },
+-      "uses": { "ui": "^3.0.0" },
++      "uses": { "ui": "^3.0.0", "ui-charts": "^3.0.0" },
 ```
 
 A manifest that asks for more needs a new approval, and until then tx does not show the face:
@@ -385,8 +385,8 @@ tx marketplace approve my-garden
 `.tx/config.json`:
 
 ```diff
--      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0" },
-+      "uses": { "ui": "^2.5.0", "ui-charts": "^2.5.0", "ui-markdown": "^2.5.0" },
+-      "uses": { "ui": "^3.0.0", "ui-charts": "^3.0.0" },
++      "uses": { "ui": "^3.0.0", "ui-charts": "^3.0.0", "ui-markdown": "^3.0.0" },
 ```
 
 Approve the change again:
@@ -552,12 +552,14 @@ The declarations are those of the installed versions. Print them again after an 
 ```css
 :root {
   color-scheme: light;
-  --tx-background: #fff;
-  --tx-foreground: #1a1a1a;
+  --tx-background: #fafafa;
+  --tx-foreground: #202020;
   --tx-content: initial;
   --tx-muted: initial;
   --tx-chrome: initial;
   --tx-cursor: initial;
+  --tx-positive: initial;
+  --tx-caution: initial;
   --tx-danger: initial;
 }
 ```
@@ -571,7 +573,9 @@ The declarations are those of the installed versions. Print them again after an 
 
 More about colours is under [Colour scheme](browser-modules.md#colour-scheme).
 
-**Versions.** `^2.5.0` takes 2.5.0 and any later 2.x release, but no pre-release. To try one, name it in the range, as in `^2.6.0-rc.1`, and install that version.
+**The other theme.** A face has the theme `webtui`. For `flat`, set the attribute at the top of the module of the face, before it draws anything: `document.documentElement.dataset.fxTheme = 'flat'`. It works in a light and in a dark face. See [Themes](browser-modules.md#themes).
+
+**Versions.** `^3.0.0` takes 3.0.0 and any later 3.x release, but no pre-release. To try one, name it in the range, as in `^3.1.0-rc.1`, and install that version.
 
 **Styling.** The page has no Tailwind CSS. For your own markup, use the [utility classes](utilities.md) that the stylesheet has, or add a stylesheet as above.
 

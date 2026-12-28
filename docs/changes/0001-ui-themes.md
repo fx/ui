@@ -3,11 +3,11 @@
 ## Summary
 
 Replace the single visual treatment across the package and browser modules.
-The [theme spec](../specs/themes/index.md) defines the planned consumer contract.
+The [theme spec](../specs/themes/index.md) defines the consumer contract.
 
 **Spec:** [UI themes](../specs/themes/index.md)
 
-**Status:** draft
+**Status:** complete
 
 **Depends on:** —
 
@@ -87,11 +87,11 @@ in each PR.
 - [x] 1. Prepare palette data and rendering tests.
   - [x] Extend `src/tokens/tokens.ts` and `src/tokens/render.ts` for complete role sets, radii, focus, fills, tracks, status pairs, identities and chart colours. Keep existing public output until integration.
   - [x] Add `src/tokens/__tests__/themes.test.ts` with role parity, host fallback and contrast checks across the matrix. Include muted text on highlighted surfaces, essential edges, host cursor and inverse ink (including fallback), status role mappings and destructive foreground derivation. Record the rationale for each host mapping in the token data.
-- [ ] 2. Integrate styles and release both themes together after task 1.
-  - [ ] Wire `scripts/generate-tokens.ts`, `src/styles/globals.css` and `src/browser/index.css`. Audit dark utilities, nested package dark scopes, nested browser schemes and fallback output. Regenerate both token stylesheets and `docs/tokens.md` with `bun run tokens`.
-  - [ ] Apply the visual and density rules throughout `src/components/ui/` and `src/components/patterns/`, including framed titles, disclosure, tables, code, comments, board, controls, focus and overlays. Check prose, Markdown, chart marks, labels and tooltips on each surface.
-  - [ ] Add typed status variants in `badge.tsx`, replace fixed hues in `alert.tsx`, and audit `toast.tsx` and pattern messages. Verify variants and caller overrides in colocated tests.
-  - [ ] Update placement and indicators in `dropdown-menu.tsx`, `select.tsx` and `combobox.tsx`. Test explicit Select positioning, icon triggers, submenus, keyboard selection, long labels, RTL, collisions and popover separation.
-  - [ ] Add independent controls to `.storybook/preview.ts` and exercise affected stories in all four combinations, including long titles, disabled and invalid states, all control sizes on fine and coarse pointers, caller sizing overrides, zoom and reduced motion.
-  - [ ] Cover package cascade and browser output in `src/styles/__tests__/` and `src/browser/__tests__/`. Extend `tests/browser/` colour, focus, overlay, combobox and pattern tests for the spec scenarios. Replace assertions tied to shadow rings with checks of visible focus, preserving forced-colour and strict CSP coverage.
-  - [ ] Update `README.md`, `docs/browser-modules.md`, `CLAUDE.md` and the implementation status in the theme spec. Reconcile the styling, content and control specs with the shipped changes and update the shadow and radius guidance in `.github/copilot-instructions.md`. Show first paint, switching and migration for both distributions. Regenerate utilities if affected, `llms.txt` and the browser size record. Verify the packaged CSS and browser stylesheet against the same fixtures.
+- [x] 2. Integrate styles and release both themes together after task 1.
+  - [x] Wire `scripts/generate-tokens.ts`, `src/styles/globals.css` and `src/browser/index.css`. Audit dark utilities, nested package dark scopes, nested browser schemes and fallback output. Regenerate both token stylesheets and `docs/tokens.md` with `bun run tokens`.
+  - [x] Apply the visual and density rules throughout `src/components/ui/` and `src/components/patterns/`, including framed titles, disclosure, tables, code, comments, board, controls, focus and overlays. Check prose, Markdown, chart marks, labels and tooltips on each surface.
+  - [x] Add typed status variants in `badge.tsx`, replace fixed hues in `alert.tsx`, and audit `toast.tsx` and pattern messages. Verify variants and caller overrides in colocated tests.
+  - [x] Update placement and indicators in `dropdown-menu.tsx`, `select.tsx` and `combobox.tsx`. Test explicit Select positioning, icon triggers, submenus, keyboard selection, long labels, RTL, collisions and popover separation.
+  - [x] Add independent controls to `.storybook/preview.ts` and exercise affected stories in all four combinations, including long titles, disabled and invalid states, all control sizes on fine and coarse pointers, caller sizing overrides, zoom and reduced motion.
+  - [x] Cover package cascade and browser output in `src/styles/__tests__/` and `src/browser/__tests__/`. Extend `tests/browser/` colour, focus, overlay, combobox and pattern tests for the spec scenarios. Replace assertions tied to shadow rings with checks of visible focus, preserving forced-colour and strict CSP coverage.
+  - [x] Update `README.md`, `docs/browser-modules.md`, `CLAUDE.md` and the implementation status in the theme spec. Reconcile the styling, content and control specs with the shipped changes and update the shadow and radius guidance in `.github/copilot-instructions.md`. Show first paint, switching and migration for both distributions. Regenerate utilities if affected, `llms.txt` and the browser size record. Verify the packaged CSS and browser stylesheet against the same fixtures.

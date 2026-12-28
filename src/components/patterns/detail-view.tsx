@@ -57,7 +57,7 @@ function DetailView<Item>({
             data-slot="detail-view-properties"
             aria-hidden={pending || undefined}
             className={cn(
-              'grid min-w-0 gap-x-8 gap-y-2 text-sm @lg/detail-view:grid-cols-2',
+              'grid min-w-0 gap-x-8 gap-y-1.5 text-ui @lg/detail-view:grid-cols-2',
               // First when stacked, at the right when there is space.
               hasChildren && '@4xl/detail-view:col-start-2 @4xl/detail-view:grid-cols-1',
             )}
@@ -69,7 +69,7 @@ function DetailView<Item>({
                   {hasItem ? (
                     <FieldValue field={field} item={item} />
                   ) : (
-                    <Skeleton className="my-0.5 h-4 w-24 max-w-full" />
+                    <Skeleton className="my-px h-4 w-24 max-w-full" />
                   )}
                 </dd>
               </div>

@@ -1,6 +1,6 @@
 # @fx/ui
 
-React component library built on Base UI primitives, Tailwind CSS v4, and neutral greyscale oklch theming.
+React component library built on Base UI primitives and Tailwind CSS v4, in two visual themes, each light and dark.
 
 ## Stack
 
@@ -134,11 +134,53 @@ The classes of your element and of the component are joined. On a plain element,
 
 ## Design tokens
 
-Colours, radius, fonts and animations are CSS variables. Override the colours and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its value in both themes.
+Colours, sizes, radius, fonts and animations are CSS variables. Override the colours, the control sizes and `--radius` in your own `:root` and `.dark` rules. [docs/tokens.md](https://github.com/fx/ui/blob/main/docs/tokens.md) lists every token with its values in each theme.
+
+### Themes
+
+There are two visual themes, and each has light and dark colours:
+
+- `webtui`, the default: monochrome, with square corners and thin frames. Short titles stand in the top line of their frame, and what is highlighted or selected is an inverse bar.
+- `flat`: filled panels with small corners and a blue accent. What is highlighted has a tone and a line around it, and what is selected a tone and a mark.
+
+Set `data-fx-theme` on the `<html>` element to choose one:
+
+```html
+<html lang="en" data-fx-theme="flat">
+```
+
+The attribute works only there. Without it, or with any value but `flat`, the page has `webtui`. It is independent of light and dark, needs no script or provider, and is the same for the npm package and the [browser modules](https://github.com/fx/ui/blob/main/docs/browser-modules.md#themes). As a part of the HTML it is there before the first paint.
+
+To switch at run time, change the attribute. Open dialogs and lists, the focus and what is typed stay as they are:
+
+```ts
+document.documentElement.dataset.fxTheme = 'flat'
+delete document.documentElement.dataset.fxTheme // webtui again
+```
+
+The library stores no choice. If your page does, read it in a script in the `<head>`, like the one for the dark class [below](#light-and-dark), so that the page does not flash in the other theme:
+
+```html
+<script>
+  try {
+    const look = localStorage.getItem('look')
+    if (look) document.documentElement.dataset.fxTheme = look
+  } catch {} // Storage is blocked
+</script>
+```
+
+Your own `:root` and `.dark` rules win over both themes. For values of one theme only, keep the selector as weak as those of the library, so that a `.dark` rule after it still wins:
+
+```css
+:root:where([data-fx-theme='flat']) { --primary: #6b21a8; }
+.dark:where(:root[data-fx-theme='flat'], :root[data-fx-theme='flat'] *) { --primary: #d8b4fe; }
+```
+
+A bar behind something highlighted or selected is for texts, icons, badges and controls. Cards, alerts and other surfaces of their own belong outside it.
 
 ### Light and dark
 
-The page switches themes itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
+The page switches between light and dark itself: the dark colours apply while the `dark` class is on the `<html>` element. Set `color-scheme` with it in your CSS entrypoint, so that scrollbars and native controls match:
 
 ```css
 :root {
@@ -149,7 +191,7 @@ The page switches themes itself: the dark colours apply while the `dark` class i
 }
 ```
 
-This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong theme:
+This script follows the system preference until the user makes a choice, and stores that choice if the browser allows it. Put it in the `<head>` of your HTML and not in your bundle, so that it runs before the first paint and the page does not flash in the wrong colours:
 
 ```html
 <script>
@@ -157,48 +199,64 @@ This script follows the system preference until the user makes a choice, and sto
 
   let choice = 'system' // or 'light' or 'dark'
   try {
-    choice = localStorage.getItem('theme') ?? choice
+    choice = localStorage.getItem('mode') ?? choice
   } catch {} // Storage is blocked
 
-  function applyTheme() {
+  function applyMode() {
     const dark = choice === 'dark' || (choice !== 'light' && systemDark.matches)
     document.documentElement.classList.toggle('dark', dark)
   }
 
-  function setTheme(next) {
+  function setMode(next) {
     choice = next
-    applyTheme()
+    applyMode()
     try {
-      localStorage.setItem('theme', next)
+      localStorage.setItem('mode', next)
     } catch {}
   }
 
-  systemDark.addEventListener('change', applyTheme)
-  applyTheme()
+  systemDark.addEventListener('change', applyMode)
+  applyMode()
 </script>
 ```
 
-A theme button then calls `window.setTheme('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
+A button then calls `window.setMode('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
 
 ### Following a host theme
 
-Text and line colours can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
+Colours of text and lines, and the bars of webtui, can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
 
 ```css
 :root {
   --tx-content: #d4d4d4; /* text */
   --tx-muted: #9a9a9a; /* secondary text */
   --tx-chrome: #8a8a8a; /* borders */
-  --tx-cursor: #d4d4d4; /* focus ring */
+  --tx-cursor: #d4d4d4; /* focus outline, and the bars of webtui */
+  --tx-positive: #98c379; /* good states */
+  --tx-caution: #e5c07b; /* states that need attention */
   --tx-danger: #e06c75; /* errors and destructive actions */
 }
 ```
 
 - Set them on the root element, or on the element that carries the `dark` class.
-- Backgrounds do not follow the host, except the destructive fill, the track of an unchecked switch and the inverse avatar. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
-- Pick text colours that are readable on this library's surfaces, not only on the host's background.
+- Backgrounds do not follow the host, except the destructive fill, the thumb of a switch and, in the webtui theme, the bars behind highlighted and selected items. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
+- Pick text colours that are readable on this library's surfaces, not only on the host's background. Status colours stand on surfaces of their own, such as `--success-surface`, which stay those of the theme.
 - Give each variable one opaque CSS colour, or do not set it. An empty or invalid value does not fall back.
 - Your own `:root` and `.dark` overrides still win.
+
+### Right to left
+
+The components follow `dir="rtl"` of the page. Submenus and the arrow keys follow the `DirectionProvider` of Base UI instead, so wrap your app in it too. Add `@base-ui/react` to your dependencies, in the version that this package uses:
+
+```tsx
+import { DirectionProvider } from '@base-ui/react/direction-provider'
+
+<DirectionProvider direction="rtl">
+  <App />
+</DirectionProvider>
+```
+
+The browser modules do not have this provider.
 
 ## Without a bundler
 
@@ -310,7 +368,7 @@ const fields: ResourceField<Plant>[] = [
 
 Screen readers get all of a cut text. For everyone else show it elsewhere, such as on the page of the item, or use `'wrap'`. What `render` returns must be able to wrap or be cut. Use `'cut'` for text or a single link, and give a link of your own `className="block truncate"`. On narrow screens the table still scrolls sideways.
 
-**Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it.
+**Page.** The `<main>` element with an `h1`; `render` swaps the element. `areas`, `breadcrumbs` and `navigation` are lists of `{ label, href, current }`. `areas` links to the parts of the whole app, above everything else, and is the same on every page; `current` marks the part that the page belongs to. `navigation` links to the views of this one page, below its title. `areasLabel` and `navigationLabel` name the two for screen readers, "App" and "Views" by default. `width` is `narrow`, `default` or `full`. `PageSection` is a region with an `h2` inside it, in a panel of its own. An `EmptyState` directly in it has no other frame.
 
 **Links.** All links are plain `<a href>`. `onNavigate` connects them to your router: it gets every plain click on a relative link in the page, also in its popups. Call `event.preventDefault()` if you handle the click. It does not see clicks with a modifier key, or on links with a scheme or host, a `download` or another `target`. After you change the screen, move the focus to it, for example with a `ref` and `tabIndex={-1}` on `Page`.
 
@@ -761,6 +819,32 @@ Beside emphasis, code, a link or an image, the character is the mark in the Mark
 
 Relative links reach `onNavigate` of the `Page` around them. If your page enforces Trusted Types, make your bundler use `index.js` of the package `decode-named-character-reference`, not its `index.dom.js`, which sets `innerHTML`.
 
+### Status colours
+
+`Badge` and `Alert` both have the variants `success`, `warning`, `info` and `destructive`:
+
+```tsx
+<Badge variant="warning">Dry</Badge>
+<Alert variant="success">
+  <AlertTitle>Watered</AlertTitle>
+  <AlertDescription>The next time is on Friday.</AlertDescription>
+</Alert>
+```
+
+The colours are pairs of tokens, such as `--warning` for the text and `--warning-surface` behind it. Not everyone sees the colour, so say the status in the text or with an icon that has a label.
+
+### Tables
+
+A `TableRow` with `aria-selected`, `aria-current` or `data-state="selected"` is drawn as selected. Use `aria-current` for the row of what the page shows, for example beside a detail view:
+
+```tsx
+<TableRow aria-current={plant.id === shown ? 'true' : undefined}>
+```
+
+### Collapsible
+
+`CollapsibleTrigger` has a chevron that shows whether the content is open. If your trigger has an `<svg>` of its own, that takes the place of the chevron: turn it with `in-data-panel-open:rotate-180`. Set `indicator` to have the chevron beside an icon that is decoration, or `indicator={false}` to have none.
+
 ### Combobox
 
 `ComboboxInput` is the whole control: a box with the input and the button that opens the list. Its `className` goes to the box, and its `ref` and other props to the input. With `multiple`, put `ComboboxChips` in it to show the chosen values. Each `ComboboxChip` has its own remove button.
@@ -915,19 +999,19 @@ function Comments({ comments }) {
 
 ### Identity colours
 
-The theme defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in both themes; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
+The theme defines eight accent tones, `--identity-1` to `--identity-8`, each with an `-foreground` pair, in light and dark; Tailwind sees them as `bg-identity-N`, `text-identity-N-foreground`, `border-identity-N` and so on. `identityIndex(key, count = 8)` hashes a stable key (FNV-1a) to a tone in `1..count`, so a person keeps the same colour everywhere.
 
 ### Avatar
 
-A square avatar with initials (derived from `label` unless `initials` is given) or an `icon`. `tone` is `neutral`, `inverse` or an identity tone `1`–`8`; `size` is `sm` or `md`. It is a labelled `img`, or hidden from assistive technology with `decorative` when a visible name sits next to it.
+A small avatar with initials (derived from `label` unless `initials` is given) or an `icon`. `tone` is `neutral`, `inverse` or an identity tone `1`–`8`; `size` is `sm` or `md`. It is a labelled `img`, or hidden from assistive technology with `decorative` when a visible name sits next to it.
 
 ### Prose
 
-Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` or `base`; `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
+Typography wrapper for rich text. It styles the React children you pass and does not parse Markdown or render HTML strings. All its colours come from the text colour around it: muted text, borders and code backgrounds are fainter shades of it. So it follows light and dark mode without `prose-invert`, and stays readable on a card with its own colours if that card also sets its text colour. An element with its own theme, such as a nested `.dark` section, needs `bg-background text-foreground` for the same reason. `size` is `sm` (13px) or `base` (14px); `compactHeadings` keeps headings at body size so content never outweighs a surrounding header.
 
 ### ClampedContent
 
-Clips content taller than `maxHeight` (default `20rem`) behind a fade (`fadeFrom`, default `var(--card)`) with a Show more / Show less toggle. It only clamps when the content exceeds `maxHeight × threshold` (default `1.5`), expands when focus moves into the clipped region, and supports `expanded`/`defaultExpanded`/`onExpandedChange`. Measuring needs `ResizeObserver`; without it the content is shown in full.
+Clips content taller than `maxHeight` (default `20rem`) at a dashed line, with a Show more / Show less toggle. `fadeFrom` (default `var(--card)`) is the colour of the strip below the line, so set it to that of the surface behind the content. It only clamps when the content exceeds `maxHeight × threshold` (default `1.5`), expands when focus moves into the clipped region, and supports `expanded`/`defaultExpanded`/`onExpandedChange`. Measuring needs `ResizeObserver`; without it the content is shown in full.
 
 ### Comment
 
@@ -936,6 +1020,68 @@ Clips content taller than `maxHeight` (default `20rem`) behind a fade (`fadeFrom
 ### Thread
 
 `Thread` is an ordered list of `ThreadItem`s and needs an `aria-label` or `aria-labelledby`. `useCollapsedRange({ total, keepFirst = 1, keepLast = 5, minHidden = 3, forceVisible })` returns the `[start, end)` range to replace with a `ThreadExpander` ("Show N earlier comments"), or `null` when fewer than `minHidden` items would be hidden or a `forceVisible` index falls inside it. `expand()` reveals everything at once.
+
+## Migrating to 3.0
+
+Version 3.0 has a new look, and no way back to the old one: choose between [two themes](#themes). No export, prop, `data-slot` or token was removed. What follows can need a change in your code. Unless a point names one of them, it is for the npm package and the browser modules.
+
+**Theme.** The default is now `webtui`. For filled panels, small corners and a blue accent, put `data-fx-theme="flat"` on `<html>`. A tx plugin that uses the browser modules or the cells also needs a new range, such as `"ui": "^3.0.0"`; the cells look as before.
+
+**Your own palette.** Parts that shared a token now have their own. If you override one on the left, look at those on the right too:
+
+| Token | Took its colour from it before | Now |
+| --- | --- | --- |
+| `--background`, `--foreground` | Dialogs, sheets, toasts and chart tooltips | `--popover`, `--popover-foreground`, `--popover-border` |
+| `--background`, `--foreground` | Fields and outline buttons | `--field`, `--field-foreground`, `--field-muted`, `--field-destructive` |
+| `--accent` | The highlighted option of a list | `--highlight` and its pairs |
+| `--accent`, `--muted` | Pressed toggles and selected rows | `--selected` and its pairs, `--selection-mark` |
+| `--muted` | Table heads, board lanes, the head of a comment | `--inset`, `--inset-foreground` |
+| `--input`, `--muted`, `--primary` | The unfilled part of switches, sliders and progress bars | `--track` |
+| `--border` | Edges of panels, and of menus and dialogs | `--frame`, and `--popover-border` |
+
+- `--input` is now the edge of outline and secondary buttons, checkboxes and comboboxes too, and has to be visible on `--background` and `--card`.
+- In the browser modules, dialogs, sheets, toasts and outline buttons no longer take `--tx-background` and `--tx-foreground`. Set `--popover` and `--field` if they should.
+- `--tx-cursor` also colours the bars of webtui, and `--tx-positive` and `--tx-caution` colour status texts. A host that sets them changes more than before.
+- `--chart-1` to `--chart-5` have other hues, in another order.
+
+**Sizes.** Text is 13px on a line of 18px, also in `<body>`, so your own text without a size gets smaller. Controls are lower, and 40px high for a coarse pointer:
+
+| Size | Before | Now |
+| --- | --- | --- |
+| `default` | 36px | 28px |
+| `sm` | 36px | 28px |
+| `xs` | 24px | 24px |
+| `lg` | 40px | 32px |
+
+- To get other heights, set the tokens, for a mouse only: `@media (pointer: fine) { :root { --control-md: 2.25rem } }`. A height that a class sets works as before, but does not remove the padding.
+- `Card`, `Dialog`, `ConfirmDialog` and `Sheet` have 12px of padding instead of 24px, and `Popover` 12px instead of 16px. Change what counts on it, such as `-mx-6` for content from edge to edge, to `-mx-3`.
+- Rows of tables and lists are 28px high. Tables have lines between rows, not between columns.
+
+**Titles.** In webtui, a short title that stands first in a `Card`, `PageSection`, `Dialog`, `ConfirmDialog`, `FormDialog` or a `Sheet` at the bottom stands in the top line of the frame. The components measure in the browser whether it fits. It stays inside where it does not, and where something cuts off what is above the frame, such as `overflow-hidden`. The titles of dialogs are at the start on phones too, not in the middle.
+
+**Page sections.** `PageSection` is a panel now. Remove a `Card` that you put around it or directly into it for a frame, or remove the panel with `className="border-0 bg-transparent p-0"`.
+
+**Lists.** Menus, selects and comboboxes open at the start edge of their trigger instead of its middle, and share one frame with it.
+
+- `SelectContent` has `align="start"` by default. With an `align` or a `side` of your own, the list stands apart from its trigger.
+- A list is at least as wide as its trigger, and up to 24rem for longer options. The width `var(--anchor-width)`, in Tailwind `className="w-(--anchor-width)"`, keeps a list as wide as the trigger.
+- With several values, and in `DropdownMenuCheckboxItem`, each option has a box in front of its text instead of a check mark.
+- `ComboboxInput` with `variant="dropdown"` has a visible edge.
+
+**CollapsibleTrigger** has a chevron, unless it has an `<svg>` of its own. If it shows its state in another way, such as with a character, set `indicator={false}`. Put the content into the trigger and not into its `render` element, whose children replace it and the chevron: `<CollapsibleTrigger render={<Button />}>Notes</CollapsibleTrigger>`.
+
+**Badges and alerts.** `Badge` has the new variants `success`, `warning` and `info`, and `destructive` is a red text on a quiet surface instead of a red fill. The status colours of `Alert` are tokens now, so a class such as `text-emerald-600` for a match can become `text-success`. `AlertTitle` wraps instead of cutting after one line.
+
+**Focus, shadows and corners.** The focus is an outline in `--ring` instead of a ring: replace `focus-visible:ring-primary` by `outline-primary`. Popups and buttons have no shadow, and popups are set apart by `--popover-border`. Switches and the thumbs of sliders are not round any more.
+
+**Prose and Markdown.** The sizes are 13px for `sm` and 14px for `base`, and code has the size of the text around it. A code block has a frame in webtui and a fill in flat.
+
+**Others.**
+
+- `ClampedContent` cuts at a dashed line instead of a fade. `fadeFrom` is the colour of the strip below it.
+- Outdated items in patterns have muted text instead of being half transparent.
+- The labels of `CommandBlock` and `TextBlock` keep their case instead of being in capitals.
+- Axes, grids, labels and backgrounds of a chart that have exactly the default colour of Recharts get that of the theme. The `LabelList` of `@fx/ui/charts` has the text colour of the theme if you give it no `fill`.
 
 ## Development
 

@@ -1,6 +1,7 @@
 import { Input as BaseInput } from '@base-ui/react/input'
 import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { fieldFocus } from '@/lib/focus'
 
 interface InputProps extends React.ComponentPropsWithRef<typeof BaseInput> {}
 
@@ -11,9 +12,9 @@ function Input({ className, ...props }: InputProps) {
       data-slot="input"
       className={mergeClassName(
         className,
-        'file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground border-input flex h-9 w-full min-w-0 border bg-background px-3 py-1 text-base text-foreground transition-colors outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:opacity-50 md:text-sm',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3',
-        'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+        // The line of text, the padding and the border make the height, as in a button.
+        'flex w-full min-w-0 rounded-md border border-input bg-field px-2 py-[calc((var(--control-md)-var(--text-entry-line))/2-1px)] text-entry text-field-foreground transition-colors selection:bg-primary selection:text-primary-foreground placeholder:text-field-muted file:mr-2 file:inline-flex file:h-full file:border-0 file:bg-transparent file:font-medium file:text-field-foreground [&::-webkit-calendar-picker-indicator]:py-0 disabled:pointer-events-none disabled:opacity-50',
+        fieldFocus,
       )}
       {...props}
     />

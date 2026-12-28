@@ -90,3 +90,23 @@ export const TallContent: Story = {
     </Sheet>
   ),
 }
+
+const openSheet: NonNullable<Story['render']> = ({ side }) => (
+  <Sheet defaultOpen>
+    <SheetTrigger render={<Button variant="outline" />}>Open Sheet</SheetTrigger>
+    <SheetContent side={side}>
+      <SheetHeader>
+        <SheetTitle>Fern</SheetTitle>
+        <SheetDescription>In the north bed since March</SheetDescription>
+      </SheetHeader>
+      <p>Water it twice a week.</p>
+      <SheetFooter className="mt-auto">
+        <SheetClose render={<Button variant="outline" />}>Done</SheetClose>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>
+)
+
+export const OpenRight: Story = { args: { side: 'right' }, render: openSheet }
+
+export const OpenBottom: Story = { args: { side: 'bottom' }, render: openSheet }

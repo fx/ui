@@ -72,6 +72,21 @@ function Samples() {
   )
 }
 
+function SelectDialog() {
+  return h(
+    Dialog,
+    null,
+    h(DialogTrigger, { render: h(Button) }, 'Open'),
+    h(
+      DialogContent,
+      null,
+      h(DialogTitle, null, 'Dialog'),
+      h(DialogDescription, null, 'With a select.'),
+      h(SizeSelect),
+    ),
+  )
+}
+
 function Panel() {
   return h(
     Collapsible,
@@ -150,19 +165,8 @@ function Page() {
       'main',
       { key: 'main' },
       h(Samples),
-      h(Button, { variant: 'destructive', className: 'focus-visible:ring-ring/50' }, 'Custom ring'),
-      h(
-        Dialog,
-        null,
-        h(DialogTrigger, { render: h(Button) }, 'Open'),
-        h(
-          DialogContent,
-          null,
-          h(DialogTitle, null, 'Dialog'),
-          h(DialogDescription, null, 'With a select.'),
-          h(SizeSelect),
-        ),
-      ),
+      h(Button, { variant: 'destructive', className: 'custom' }, 'Custom focus'),
+      h(SelectDialog),
       h(Panel),
       h(Menu),
     ),
@@ -172,6 +176,7 @@ function Page() {
       'section',
       { key: 'painted', id: 'painted', className: 'bg-background text-foreground' },
       h(Samples),
+      h(SelectDialog),
     ),
     h('section', { key: 'article', id: 'article' }, h(Article)),
     h(

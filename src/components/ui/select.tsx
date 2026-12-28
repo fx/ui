@@ -2,18 +2,38 @@ import { CSPProvider } from '@base-ui/react/csp-provider'
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import type * as React from 'react'
+import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { fieldFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
+import {
+  joinedTrigger,
+  listLabel,
+  listPopup,
+  listPositioner,
+  listSeparator,
+  OptionBox,
+  option,
+  optionSizes,
+  useJoinedList,
+} from './list'
 import { portalClasses } from './overlay'
 
+/** Whether the list takes several values, for its options. */
+const MultipleContext = React.createContext(false)
+
 const selectTriggerVariants = cva(
-  'flex w-full items-center justify-between rounded-md border border-input bg-background px-3 text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&>span]:line-clamp-1 cursor-pointer aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+  [
+    'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-field px-2 text-start text-field-foreground transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&>span]:line-clamp-1',
+    fieldFocus,
+    joinedTrigger,
+    'data-joined:aria-invalid:border-field-destructive',
+  ],
   {
     variants: {
       size: {
-        default: 'h-9 py-2 text-sm',
-        sm: 'h-9 py-1 text-xs',
+        default: 'py-(--control-pad-md) text-ui',
+        sm: 'py-(--control-pad-sm) text-ui-sm',
       },
     },
     defaultVariants: {
@@ -28,7 +48,11 @@ const selectTriggerVariants = cva(
  * `SelectValue` to show.
  */
 function Select({ ...props }: React.ComponentPropsWithRef<typeof BaseSelect.Root>) {
-  return <BaseSelect.Root data-slot="select" {...props} />
+  return (
+    <MultipleContext.Provider value={Boolean(props.multiple)}>
+      <BaseSelect.Root data-slot="select" {...props} />
+    </MultipleContext.Provider>
+  )
 }
 
 // SelectTrigger
@@ -45,8 +69,8 @@ function SelectTrigger({ className, size, children, ...props }: SelectTriggerPro
       {...props}
     >
       {children}
-      <BaseSelect.Icon data-slot="select-icon" className="ml-2 shrink-0">
-        <ChevronDown className="size-4 opacity-50" />
+      <BaseSelect.Icon data-slot="select-icon" className="shrink-0">
+        <ChevronDown className="my-[0.0625rem] size-4 text-field-muted" />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   )
@@ -66,7 +90,8 @@ function SelectValue({
       data-slot="select-value"
       className={mergeClassName(
         className,
-        'text-foreground data-[placeholder]:text-muted-foreground',
+        // Without a value and a placeholder there is still one line.
+        'min-h-[1lh] min-w-0 text-field-foreground data-[placeholder]:text-field-muted',
       )}
       {...props}
     />
@@ -76,7 +101,8 @@ function SelectValue({
 // SelectContent (Portal + Positioner + Popup)
 interface SelectContentProps extends React.ComponentPropsWithRef<typeof BaseSelect.Popup> {
   /**
-   * `popper` opens the list beside the trigger, `item-aligned` over it where that fits.
+   * `popper` opens the list beside the trigger, `item-aligned` over it where that fits. A list
+   * beside its trigger shares one frame with it, unless `side` or `align` place it.
    * @default 'popper'
    */
   position?: 'item-aligned' | 'popper'
@@ -87,7 +113,7 @@ interface SelectContentProps extends React.ComponentPropsWithRef<typeof BaseSele
   side?: 'top' | 'bottom'
   /**
    * How to align the popup relative to the trigger.
-   * @default 'center'
+   * @default 'start'
    */
   align?: 'start' | 'center' | 'end'
 }
@@ -97,16 +123,21 @@ function SelectContent({
   className,
   children,
   position = 'popper',
-  side = 'bottom',
-  align = 'center',
+  side,
+  align,
   ...props
 }: SelectContentProps) {
+  const joinedList = useJoinedList({
+    joined: position === 'popper' && side === undefined && align === undefined,
+  })
   return (
     <BaseSelect.Portal className={portalClasses}>
       <BaseSelect.Positioner
         side={side}
-        align={align}
+        align={align ?? 'start'}
         alignItemWithTrigger={position === 'item-aligned'}
+        className={listPositioner}
+        {...joinedList}
       >
         {/* The popup's own inline style sheet breaks a strict CSP; globals.css has its rule. */}
         <CSPProvider disableStyleElements>
@@ -114,7 +145,8 @@ function SelectContent({
             data-slot="select-content"
             className={mergeClassName(
               className,
-              'relative z-[60] max-h-[min(var(--available-height),24rem)] w-[var(--anchor-width)] overflow-y-auto overflow-x-hidden border bg-popover p-1 text-popover-foreground shadow-md',
+              listPopup,
+              'max-h-[min(var(--available-height),24rem)]',
             )}
             {...props}
           >
@@ -129,21 +161,27 @@ function SelectContent({
 // SelectItem
 interface SelectItemProps extends React.ComponentPropsWithRef<typeof BaseSelect.Item> {}
 
-/** Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. */
+/**
+ * Goes in `SelectContent` or `SelectGroup`: an option, with a check mark when it is chosen. With
+ * `multiple` each option has a box for the mark.
+ */
 function SelectItem({ className, children, ...props }: SelectItemProps) {
+  const multiple = React.useContext(MultipleContext)
   return (
     <BaseSelect.Item
       data-slot="select-item"
-      className={mergeClassName(
-        className,
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      )}
+      className={mergeClassName(className, option, optionSizes.default)}
       {...props}
     >
-      <BaseSelect.ItemText>{children}</BaseSelect.ItemText>
-      <BaseSelect.ItemIndicator className="absolute right-2 flex items-center justify-center">
-        <Check className="size-4" />
-      </BaseSelect.ItemIndicator>
+      {multiple && <OptionBox />}
+      <BaseSelect.ItemText className="min-w-0 flex-1 wrap-anywhere">{children}</BaseSelect.ItemText>
+      {!multiple && (
+        <span className="size-4 shrink-0">
+          <BaseSelect.ItemIndicator>
+            <Check />
+          </BaseSelect.ItemIndicator>
+        </span>
+      )}
     </BaseSelect.Item>
   )
 }
@@ -172,7 +210,7 @@ function SelectLabel({
   return (
     <BaseSelect.GroupLabel
       data-slot="select-label"
-      className={mergeClassName(className, 'px-2 py-1.5 text-xs font-medium text-muted-foreground')}
+      className={mergeClassName(className, listLabel)}
       {...props}
     />
   )
@@ -181,13 +219,7 @@ function SelectLabel({
 // SelectSeparator
 /** Goes in `SelectContent`: a line between options or groups. */
 function SelectSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      data-slot="select-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="select-separator" className={cn(listSeparator, className)} {...props} />
 }
 
 // SelectScrollUpButton

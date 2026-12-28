@@ -48,7 +48,7 @@ specs:
     status: active
   - name: themes
     path: specs/themes/
-    description: Proposed visual themes and independent colour modes
+    description: Visual themes, independent colour modes, density and focus
     status: active
   - name: threads
     path: specs/threads/
@@ -61,5 +61,5 @@ changes:
     path: changes/0001-ui-themes.md
     description: Ship both visual themes through the package and browser modules
     spec: themes
-    status: draft
+    status: complete
     depends_on: []

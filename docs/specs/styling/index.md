@@ -2,9 +2,11 @@
 
 ## Overview
 
-The library ships one neutral palette with light and dark values, semantic accents,
-five chart colours and eight identity pairs. It has no named visual theme selector.
-See the [token reference](../../tokens.md) for values and role assignments.
+The library ships two [visual themes](../themes/index.md), each with light and dark
+values, semantic accents, five chart colours and eight identity pairs. This spec
+covers how a page supplies the styles, selects the mode and overrides values, which
+is the same in both. See the [token reference](../../tokens.md) for values and role
+assignments.
 
 ## Requirements
 
@@ -13,7 +15,7 @@ See the [token reference](../../tokens.md) for values and role assignments.
 The package MUST expose `@fx/ui/styles/globals.css` for a Tailwind v4 entry
 that scans the compiled library and application. The browser stylesheet includes
 the component rules and a [fixed utility set](../../utilities.md). Applications
-supply any additional rules. Both expose colour and radius variables.
+supply any additional rules. Both expose colour, control size and radius variables.
 
 #### Scenario: Style application markup
 
@@ -44,11 +46,12 @@ parent colour until set locally. Portals follow their destination. Without
 ### Host values and precedence
 
 Library tokens MUST take the [mapped roles](../../tokens.md#host-theme) when
-supplied, falling back individually to the current mode. Set host variables at the
-root or, for the package, on the dark scope. Modern browser modules also accept
-`--tx-background` and `--tx-foreground` for canvas tokens, with foreground ahead
-of `--tx-content`. The class fallback ignores both canvas variables. Later consumer
-token rules of equal specificity win. Fixed host colours stay fixed across modes.
+supplied, falling back individually to the current mode. Set host variables at
+the root or, for the package, on the dark scope. Modern browser modules also
+accept `--tx-background` and `--tx-foreground` for the page itself, not for
+panels, popups or fields, with foreground ahead of `--tx-content`. The class
+fallback ignores both canvas variables. Later consumer token rules of equal
+specificity win. Fixed host colours stay fixed across modes.
 
 #### Scenario: Override a single colour
 
@@ -66,7 +69,7 @@ Applications overriding the token directly own the matching foreground.
 
 ## References
 
-[Token source](../../../src/tokens/tokens.ts) · [Token tests](../../../src/tokens/__tests__/tokens.test.ts) ·
+[Token source](../../../src/tokens/tokens.ts) · [Token tests](../../../src/tokens/__tests__/themes.test.ts) ·
 [Browser colour tests](../../../tests/browser/colours.pw.ts) · [Focus tests](../../../tests/browser/focus.pw.ts)
 
 ## Changelog
@@ -74,3 +77,4 @@ Applications overriding the token directly own the matching foreground.
 | Date | Change | Document |
 | --- | --- | --- |
 | 2026-12-27 | Documented the shipped behaviour in 2.6.0 | — |
+| 2026-12-28 | Two themes, and canvas variables that colour only the page | [0001](../../changes/0001-ui-themes.md) |

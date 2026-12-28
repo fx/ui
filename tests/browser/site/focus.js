@@ -56,7 +56,7 @@ import { createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const fruits = ['Apple', 'Banana', 'Cherry']
-const lines = Array.from({ length: 60 }, (_, index) => h('p', { key: index }, `Line ${index + 1}`))
+const lines = Array.from({ length: 200 }, (_, index) => h('p', { key: index }, `Line ${index + 1}`))
 
 const plants = {
   label: 'plants',
@@ -155,6 +155,15 @@ function Page() {
       fields: [{ id: 'name', label: 'Plant', longText: 'cut' }],
     }),
     h(Board, { ...plants, laneField: 'status' }),
+    // Without anything to focus in it, it takes the focus itself.
+    h(Board, {
+      ...plants,
+      id: 'still',
+      label: 'still plants',
+      laneField: 'status',
+      itemHref: undefined,
+      className: 'w-64',
+    }),
     h(ResourceTree, { ...plants, itemChildren: () => undefined }),
     h(Badge, { render: h('a', { href: '#badge' }) }, 'Badge'),
     h(Toggle, null, 'Toggle'),

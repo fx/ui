@@ -198,7 +198,7 @@ describe('Dialog', () => {
       expect(popup).toHaveClass('max-h-[calc(100dvh-2rem)]')
       expect(body).toHaveAttribute('data-slot', 'dialog-body')
       expect(body?.parentElement).toBe(popup)
-      expect(body).toHaveClass('overflow-y-auto')
+      expect(body).toHaveAttribute('data-frame-body')
       expect(body).not.toContainElement(screen.getByRole('button', { name: 'Close' }))
     })
 
@@ -505,7 +505,7 @@ describe('Dialog', () => {
     )
     const close = screen.getByRole('button', { name: 'Close' })
     expect(close).toHaveAttribute('data-slot', 'dialog-close')
-    expect(close).toHaveClass('absolute', 'size-6', 'bg-background', 'hover:bg-accent')
+    expect(close).toHaveClass('absolute', 'size-(--control-xs)', 'bg-inherit', 'hover:bg-accent')
   })
 
   it('DialogFooter does not render close button by default', async () => {

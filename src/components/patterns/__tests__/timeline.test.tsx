@@ -89,7 +89,7 @@ describe('Timeline', () => {
     setup({
       entries: [anonymous, { kind: 'event', id: 1, time: minutesAgo(1), text: 'It rained' }],
     })
-    expect(screen.getByRole('article')).toHaveClass('border-l-border')
+    expect(screen.getByRole('article')).toHaveClass('border-l-input')
     expect(root().querySelector('[data-slot=avatar]')).toBeNull()
     expect(items()[1]).toHaveTextContent(/^It rained 1m ago$/)
   })
@@ -842,13 +842,13 @@ describe('A folded Timeline', () => {
     focus.mockRestore()
   })
 
-  it('keeps an outline for the focus, as forced colours remove the ring', () => {
+  it('shows the focus with an outline, which forced colours keep', () => {
     const linked = notes(1, 2, 3, 4, 5, 6).map((entry) => ({ ...entry, href: '#note' }))
     setup({ entries: linked, foldEntries: fold })
     expand()
     for (const element of [items()[1], screen.getAllByRole('link')[1]]) {
-      expect(element).toHaveClass('focus-visible:ring-[3px]', 'focus-visible:outline-1')
-      expect(element).not.toHaveClass('outline-none')
+      expect(element).toHaveClass('outline-ring', 'focus-visible:outline-1')
+      expect(element?.className).not.toMatch(/ring-\[|outline-none/)
     }
   })
 

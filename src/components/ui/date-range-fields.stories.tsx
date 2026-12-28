@@ -47,3 +47,12 @@ export const Dark: Story = {
     )
   },
 }
+
+export const Disabled: Story = {
+  args: {
+    legend: 'Dates',
+    value: { from: '2026-05-01', to: '2026-05-02' },
+    onChange: () => {},
+    disabled: true,
+  },
+}

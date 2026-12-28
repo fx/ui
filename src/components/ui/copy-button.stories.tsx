@@ -20,3 +20,14 @@ export const CustomCopy: Story = {
   },
   args: { copy: () => Promise.reject(new Error('Not allowed')) },
 }
+
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex items-center gap-2">
+      {(['icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const).map((size) => (
+        <CopyButton key={size} text="Hello, world!" size={size} variant="outline" />
+      ))}
+      <CopyButton text="Hello, world!" disabled />
+    </div>
+  ),
+}

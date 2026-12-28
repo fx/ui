@@ -54,3 +54,19 @@ export const ProviderDelay: Story = {
     </TooltipProvider>
   ),
 }
+
+/** A short hint, and one that wraps. */
+export const Open: Story = {
+  render: () => (
+    <div className="flex justify-around pt-24">
+      {['Once a week', 'Once a week in winter, and every second day while it is warm outside'].map(
+        (hint) => (
+          <Tooltip key={hint} open>
+            <TooltipTrigger render={<Button variant="outline" />}>Water</TooltipTrigger>
+            <TooltipContent>{hint}</TooltipContent>
+          </Tooltip>
+        ),
+      )}
+    </div>
+  ),
+}

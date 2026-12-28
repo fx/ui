@@ -26,7 +26,7 @@ function useOutdated({ items, outdated, loading, error }: OutdatedState) {
   }, [active])
 
   return {
-    dimmed: sign === 'shown' && 'opacity-60 transition-opacity motion-reduce:transition-none',
+    dimmed: sign === 'shown' && 'dimmed',
     message: sign && { shown: 'Showing earlier results', ended: 'Showing current results' }[sign],
   }
 }

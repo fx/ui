@@ -2,6 +2,7 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
 import { inheritedLayout, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
@@ -37,13 +38,13 @@ function SheetClose({ className, ...props }: React.ComponentPropsWithRef<typeof 
 }
 
 const sheetContentVariants = cva(
-  'fixed z-50 flex flex-col gap-4 overflow-clip bg-background p-6 shadow-lg transition-transform ease-in-out duration-500 data-[ending-style]:duration-300 motion-reduce:transition-none',
+  'fixed z-50 flex flex-col gap-3 border-popover-border bg-popover p-3 text-ui text-popover-foreground transition-transform ease-in-out duration-500 data-[ending-style]:duration-300 motion-reduce:transition-none',
   {
     variants: {
       side: {
         top: 'inset-x-0 top-0 max-h-dvh border-b data-[starting-style]:-translate-y-full data-[ending-style]:-translate-y-full',
         bottom:
-          'inset-x-0 bottom-0 max-h-[85dvh] border-t pb-[max(1.5rem,env(safe-area-inset-bottom))] data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full',
+          'inset-x-0 bottom-0 max-h-[85dvh] border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full',
         left: 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full',
         right:
           'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm data-[starting-style]:translate-x-full data-[ending-style]:translate-x-full',
@@ -63,7 +64,11 @@ const sheetContentVariants = cva(
 interface SheetContentProps
   extends React.ComponentPropsWithRef<typeof BaseDialog.Popup>,
     VariantProps<typeof sheetContentVariants> {
-  /** Removes the padding and the gap, for content that reaches the edges. */
+  /**
+   * Removes the padding and the gap, for content that reaches the edges. A `SheetHeader` or
+   * `SheetTitle` at the start stays clear of the close button. Other content has to keep the corner
+   * free itself, or set `showCloseButton` to `false`.
+   */
   flush?: boolean
   showCloseButton?: boolean
 }
@@ -88,6 +93,8 @@ function SheetContent({
       />
       <BaseDialog.Popup
         data-slot="sheet-content"
+        {...frame}
+        {...(showCloseButton && { 'data-closable': flush ? 'flush' : '' })}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,
@@ -101,7 +108,7 @@ function SheetContent({
           ref={region.ref}
           tabbable
           data-slot="sheet-body"
-          className={cn(inheritedLayout, flush && 'm-0 p-0 ring-inset')}
+          className={cn(inheritedLayout, flush && 'm-0 p-0')}
         >
           {children}
         </ScrollRegion>
@@ -117,7 +124,8 @@ function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       data-slot="sheet-header"
-      className={cn('flex flex-col gap-2 text-left', className)}
+      {...frameHeader}
+      className={cn('flex min-w-0 flex-col gap-1', className)}
       {...props}
     />
   )
@@ -129,7 +137,7 @@ function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       data-slot="sheet-footer"
-      className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-2', className)}
+      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   )
@@ -137,16 +145,17 @@ function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 
 // SheetTitle
 /** Goes in `SheetHeader`, or straight in `SheetContent`: the name of the sheet. */
-function SheetTitle({ className, ...props }: React.ComponentPropsWithRef<typeof BaseDialog.Title>) {
+function SheetTitle({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithRef<typeof BaseDialog.Title>) {
+  const framed = useFramedTitle(ref)
   return (
     <BaseDialog.Title
+      {...framed}
       data-slot="sheet-title"
-      className={mergeClassName(
-        className,
-        'text-lg font-semibold text-foreground',
-        // Keeps a long title clear of the close button.
-        'in-[:has(>[data-slot=sheet-close])]:pr-6',
-      )}
+      className={mergeClassName(className, 'min-w-0 text-ui font-semibold wrap-break-word')}
       {...props}
     />
   )
@@ -161,7 +170,7 @@ function SheetDescription({
   return (
     <BaseDialog.Description
       data-slot="sheet-description"
-      className={mergeClassName(className, 'text-sm text-muted-foreground')}
+      className={mergeClassName(className, 'text-ui text-muted-foreground')}
       {...props}
     />
   )

@@ -55,7 +55,7 @@ describe('Select', () => {
         </SelectContent>
       </Select>,
     )
-    expect(screen.getByRole('combobox').className).toContain('h-9')
+    expect(screen.getByRole('combobox')).toHaveClass('py-(--control-pad-md)', 'text-ui')
   })
 
   it('applies sm size classes to trigger', () => {
@@ -69,7 +69,7 @@ describe('Select', () => {
         </SelectContent>
       </Select>,
     )
-    expect(screen.getByRole('combobox').className).toContain('text-xs')
+    expect(screen.getByRole('combobox')).toHaveClass('py-(--control-pad-sm)', 'text-ui-sm')
   })
 
   it('merges custom className on trigger', () => {
@@ -105,8 +105,8 @@ describe('Select', () => {
       const value = renderSelect()
       expect(value).toHaveTextContent('Select a fruit')
       expect(value).toHaveAttribute('data-placeholder')
-      expect(value).toHaveClass('text-foreground', 'data-[placeholder]:text-muted-foreground')
-      expect(value).not.toHaveClass('text-muted-foreground')
+      expect(value).toHaveClass('text-field-foreground', 'data-[placeholder]:text-field-muted')
+      expect(value).not.toHaveClass('text-field-muted')
     })
 
     it('does not mark a default value as a placeholder', () => {

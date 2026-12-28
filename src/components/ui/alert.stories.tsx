@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CircleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from './alert'
 
 const meta = {
@@ -40,6 +41,26 @@ export const AllVariants: Story = {
           <AlertDescription>This is a {variant} alert message.</AlertDescription>
         </Alert>
       ))}
+    </div>
+  ),
+}
+
+export const WithIconAndLongText: Story = {
+  render: () => (
+    <div className="flex w-full max-w-sm flex-col gap-4">
+      {variants.map((variant) => (
+        <Alert key={variant} variant={variant}>
+          <CircleAlert />
+          <AlertTitle>A title that is longer than the line it starts on, in {variant}</AlertTitle>
+          <AlertDescription>
+            <p>Water the ferns before noon. The roses can wait until the evening.</p>
+          </AlertDescription>
+        </Alert>
+      ))}
+      <Alert variant="destructive">
+        <CircleAlert />
+        <AlertDescription>Only a description.</AlertDescription>
+      </Alert>
     </div>
   ),
 }

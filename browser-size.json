@@ -1,28 +1,28 @@
 {
   "charts.js": {
-    "raw": 451855,
-    "gzip": 127781,
-    "brotli": 106059
+    "raw": 453119,
+    "gzip": 128039,
+    "brotli": 106504
   },
   "core.js": {
-    "raw": 414707,
-    "gzip": 137273,
-    "brotli": 114230
+    "raw": 420154,
+    "gzip": 139848,
+    "brotli": 116583
   },
   "index.css": {
-    "raw": 112427,
-    "gzip": 17464,
-    "brotli": 14385
+    "raw": 149441,
+    "gzip": 22351,
+    "brotli": 18365
   },
   "markdown.js": {
-    "raw": 103821,
-    "gzip": 34489,
-    "brotli": 29574
+    "raw": 103786,
+    "gzip": 34468,
+    "brotli": 29551
   },
   "shared.js": {
-    "raw": 32483,
-    "gzip": 10923,
-    "brotli": 9564
+    "raw": 34377,
+    "gzip": 11446,
+    "brotli": 10064
   },
   "fonts": {
     "files": 6,

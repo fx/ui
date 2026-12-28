@@ -20,6 +20,8 @@ import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
 import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import * as React from 'react'
+import { insetFocus } from '@/lib/focus'
+import { cn } from '@/lib/utils'
 import { Prose, type ProseProps } from './prose'
 
 /**
@@ -462,7 +464,7 @@ function renderTable({ align, children: [head, ...body] }: Table, context: Conte
       aria-label="Table"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: Safari's keyboard does not scroll it otherwise
       tabIndex={0}
-      className="my-6 overflow-x-auto outline-ring/50 -outline-offset-3 wrap-normal focus-visible:outline-3 [&>table]:my-0"
+      className={cn('my-4 overflow-x-auto wrap-normal [&>table]:my-0', insetFocus)}
     >
       <table>
         <thead>{renderRow(head, 'th')}</thead>
