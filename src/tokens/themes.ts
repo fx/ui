@@ -2,10 +2,14 @@
  * The two visual themes, as data. Every token has a value for each theme in light and in dark.
  * Not yet used by `bun run tokens`: `colors` in `tokens.ts` still makes the published files.
  *
- * Every `--tx-*` value is meant to be one opaque colour. Where text is derived from it, the fill
- * is painted without its opacity, so that text stays readable; the same colour used as text or as
- * a line keeps its opacity. Everywhere else a translucent value mixes with what is behind it, and
- * its contrast is up to the host.
+ * Each `--tx-*` value is one concrete, opaque sRGB colour. `currentColor` and colours outside sRGB
+ * are not supported: `currentColor` resolves differently for a fill and for the text derived from
+ * it, and a colour outside sRGB is painted differently than it was measured.
+ *
+ * A translucent value loses its opacity where text is derived from it, in browsers that can derive
+ * it: in the bars that take `cursor`, and in `destructive`, which is one token and so is opaque as
+ * text and as a line too. Any other token that takes a role as text or as a line keeps the opacity,
+ * and its contrast is then up to the host.
  */
 
 import { type ColorToken, type HostRole, type HostRoleInfo, hostRoles, type Oklch } from './tokens'

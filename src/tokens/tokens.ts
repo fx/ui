@@ -56,8 +56,8 @@ export interface ColorToken {
    */
   readonly opaque?: true
   /**
-   * An `opaque` fill that takes the host's colour only where the browser can derive the text on it, because no
-   * fixed text colour reads on every host colour.
+   * An `opaque` fill that takes the host's colour only where the browser can derive the text on
+   * it, because no fixed text colour reads on every host colour.
    */
   readonly needsInk?: true
   /**

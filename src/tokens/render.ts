@@ -61,7 +61,7 @@ function inks(palettes: readonly Colors[]): Map<string, HostRole> {
   )
 }
 
-/** The variables that hold a role's colour without its opacity, below derived text, and that role. */
+/** The variables that hold a role's colour without its opacity, for derived text, and that role. */
 function bars(palettes: readonly Colors[]): Map<string, HostRole> {
   const tokens = palettes.flatMap(Object.values<ColorToken>).filter(({ opaque }) => opaque)
   return new Map(tokens.flatMap(({ role }) => (role ? [[`--bar-tx-${role}`, role]] : [])))
