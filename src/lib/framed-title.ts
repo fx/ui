@@ -52,6 +52,11 @@ function watch(title: HTMLElement): () => void {
   })
   changes.observe(body ?? title, { childList: true, subtree: true, characterData: true })
   changes.observe(framed, { attributeFilter: ['class', 'style'] })
+  // Its colour is that of the title too.
+  const header = title.closest('[data-frame-header]')
+  if (header && framed.contains(header)) {
+    changes.observe(header, { attributeFilter: ['class', 'style'] })
+  }
   changes.observe(title.ownerDocument.documentElement, { attributeFilter: ['data-fx-theme'] })
   watchSizes()
   // Before the first paint, together with all titles that appear at the same time.

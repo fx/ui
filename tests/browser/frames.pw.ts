@@ -143,6 +143,20 @@ test('moves a title into the flow and back when its text changes', async ({ page
   expect((await box(card)).height).toBe(before.height)
 })
 
+test('takes a title into the flow while its header has a colour of its own', async ({ page }) => {
+  const dialog = await openWindow(page, 'Rename')
+  const header = dialog.locator('[data-frame-header]')
+  await expectOnFrame(dialog)
+  await header.evaluate((node) => {
+    node.style.backgroundColor = 'rgb(200, 220, 240)'
+  })
+  await expectInside(dialog)
+  await header.evaluate((node) => {
+    node.style.backgroundColor = ''
+  })
+  await expectOnFrame(dialog)
+})
+
 test('does not go back and forth at any width', async ({ page }) => {
   const card = page.getByTestId('action')
   const heading = section(page, 'Plants before winter')
@@ -550,6 +564,9 @@ for (const pointer of ['fine', 'coarse']) {
         for (const name of [
           'Long dialog',
           'Short dialog',
+          'Described dialog',
+          'Untitled dialog',
+          'Hidden title dialog',
           'Long right sheet',
           'Long bottom sheet',
           'Short sheet',

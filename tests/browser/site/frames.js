@@ -109,6 +109,18 @@ function Closable() {
         h(Input, { 'aria-label': 'Name' }),
       ),
     ),
+    ...Object.entries({
+      'Described dialog': [h(DialogDescription, { key: 'text' }, 'A new name.')],
+      'Untitled dialog': [],
+      'Hidden title dialog': [h(DialogTitle, { key: 'title', className: 'sr-only' }, 'Name')],
+    }).map(([name, start]) =>
+      h(
+        Dialog,
+        { key: name },
+        h(DialogTrigger, { render: h(Button) }, name),
+        h(DialogContent, { 'aria-label': 'Name' }, ...start, h(Input, { 'aria-label': 'Name' })),
+      ),
+    ),
     h(
       Dialog,
       { key: 'short' },
