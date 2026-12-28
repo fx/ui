@@ -195,3 +195,33 @@ export const Default: Story = {
 export const LinkedComment: Story = {
   render: () => <SampleThread linked={5} />,
 }
+
+const [, firstComment, buildComment, linkedComment] = comments
+
+/** An outdated comment is dimmed, and the linked one is highlighted. */
+export const OutdatedAndLinked: Story = {
+  render: () => (
+    <div className="max-w-2xl">
+      <Thread aria-label="Comments">
+        {firstComment && (
+          <ThreadItem className="dimmed">
+            <SampleCommentCard comment={{ ...firstComment, footer: 'Outdated' }} />
+          </ThreadItem>
+        )}
+        <ThreadItem>
+          <ThreadExpander count={4} onExpand={() => {}} />
+        </ThreadItem>
+        {buildComment && (
+          <ThreadItem>
+            <SampleCommentCard comment={buildComment} />
+          </ThreadItem>
+        )}
+        {linkedComment && (
+          <ThreadItem>
+            <SampleCommentCard comment={linkedComment} highlighted />
+          </ThreadItem>
+        )}
+      </Thread>
+    </div>
+  ),
+}

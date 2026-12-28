@@ -75,3 +75,25 @@ export const Kinds: Story = {
     )
   },
 }
+
+/** The open list joins its filter. */
+export const OpenFilter: Story = {
+  render: () => {
+    const [view, setView] = useState<ResourceView>({ filters: { status: ['growing'] } })
+    return (
+      <div className="min-h-64">
+        <ResourceFilters
+          label="plants"
+          items={plants}
+          fields={kinds}
+          view={view}
+          onViewChange={setView}
+          search={false}
+        />
+      </div>
+    )
+  },
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>('[aria-haspopup]')?.click()
+  },
+}

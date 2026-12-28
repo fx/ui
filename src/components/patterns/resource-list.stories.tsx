@@ -151,3 +151,13 @@ export const Controlled: Story = {
     )
   },
 }
+
+/** Sorted by one column and filtered by another. */
+export const SortedAndFiltered: Story = {
+  args: {
+    defaultView: {
+      filters: { status: ['growing'] },
+      sort: { field: 'name', direction: 'desc' },
+    },
+  },
+}

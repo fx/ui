@@ -77,3 +77,16 @@ export const LongContent: Story = {
     ),
   },
 }
+
+export const Destructive: Story = {
+  args: {
+    open: true,
+    onOpenChange: () => {},
+    title: 'Remove the fern?',
+    description: 'Its notes and photos are removed too.',
+    onConfirm: () => {},
+    confirmLabel: 'Remove',
+    variant: 'destructive',
+    showCloseButton: true,
+  },
+}
