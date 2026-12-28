@@ -3354,6 +3354,7 @@ The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the
 - `bar` What `bar-highlight` and `bar-selected` share; use those.
 - `mark-start` The mark of what is selected or current, at its start edge.
 - `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
+- `dimmed` What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity.
 - `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.
 
 # Design tokens

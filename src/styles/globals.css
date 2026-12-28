@@ -104,6 +104,14 @@
   }
 }
 
+/* What belongs to an earlier view: all of its text is muted, which stays readable, unlike with less opacity. */
+@utility dimmed {
+  color: var(--muted-foreground);
+  --foreground: var(--muted-foreground);
+  --card-foreground: var(--muted-foreground);
+  --inset-foreground: var(--muted-foreground);
+}
+
 /*
  * Moves the fill 10% away from its text, so that the text never gets harder to read: towards white
  * if the fill is lighter than the text, else towards black. A relative colour reads one colour, so
