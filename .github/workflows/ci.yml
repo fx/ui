@@ -9,6 +9,7 @@ on:
       - '!**/*.md'
       # Generated, or the source of a generated file, so an edit must run the check below.
       - 'README.md'
+      - 'docs/manual/**'
       - 'docs/cells.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'
@@ -22,6 +23,7 @@ on:
       - '!**/*.md'
       # Generated, or the source of a generated file, so an edit must run the check below.
       - 'README.md'
+      - 'docs/manual/**'
       - 'docs/cells.md'
       - 'docs/tokens.md'
       - 'docs/utilities.md'

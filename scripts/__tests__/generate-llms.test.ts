@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { describeUtilities, readmeSection } from '../generate-llms'
+import { describeUtilities, markdownSection } from '../generate-llms'
 import { renderReference } from '../llms-reference'
 
 const src = join(import.meta.dirname, '../../src')
@@ -181,10 +181,10 @@ describe('describeUtilities', () => {
   })
 })
 
-describe('readmeSection', () => {
+describe('markdownSection', () => {
   const readme = [
     '## Garden',
-    'See [beds](#beds), [the tokens](docs/tokens.md#radius) and `[text](url)`.',
+    'See [beds](#beds), [the tokens](../tokens.md#radius) and `[text](url)`.',
     '### Beds',
     '```sh',
     '# no heading',
@@ -194,7 +194,7 @@ describe('readmeSection', () => {
   ].join('\n')
 
   it('takes a section with its parts, and links that work anywhere', () => {
-    expect(readmeSection(readme, 'Garden')).toBe(
+    expect(markdownSection(readme, 'Garden', 'docs/manual/garden.md')).toBe(
       [
         '## Garden',
         'See beds, [the tokens](https://github.com/fx/ui/blob/main/docs/tokens.md#radius) and `[text](url)`.',
@@ -204,11 +204,14 @@ describe('readmeSection', () => {
         '```',
       ].join('\n'),
     )
-    expect(readmeSection(readme, 'Beds')).toMatch(/^## Beds\n```sh\n# no heading\n```$/)
+    expect(markdownSection(readme, 'Beds', 'docs/manual/garden.md')).toMatch(
+      /^## Beds\n```sh\n# no heading\n```$/,
+    )
   })
 
   it('rewrites links from their text alone, and none in code', () => {
-    const section = (text: string) => readmeSection(`## Garden\n${text}`, 'Garden').slice(10)
+    const section = (text: string) =>
+      markdownSection(`## Garden\n${text}`, 'Garden', 'README.md').slice(10)
     const missing = 'https://github.com/fx/ui/blob/main/docs/missing.md'
     expect(section('[a](docs/missing.md)')).toBe(`[a](${missing})`)
     expect(section('[a](./docs/missing.md#b)')).toBe(`[a](${missing}#b)`)
@@ -220,12 +223,14 @@ describe('readmeSection', () => {
   })
 
   it('resolves links from the directory of the file', () => {
-    expect(readmeSection('# Pond\n[a](b.md) [c](../d.ts)', 'Pond', 'docs/')).toBe(
+    expect(markdownSection('# Pond\n[a](b.md) [c](../d.ts)', 'Pond', 'docs/pond.md')).toBe(
       '## Pond\n[a](https://github.com/fx/ui/blob/main/docs/b.md) [c](https://github.com/fx/ui/blob/main/d.ts)',
     )
   })
 
   it('fails when the section is missing', () => {
-    expect(() => readmeSection(readme, 'Pond')).toThrow('README.md has no section "Pond"')
+    expect(() => markdownSection(readme, 'Pond', 'docs/manual/garden.md')).toThrow(
+      'docs/manual/garden.md has no section "Pond"',
+    )
   })
 })

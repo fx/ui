@@ -48,7 +48,7 @@ The toaster MUST default to three visible notifications and a 5,000 ms timeout. 
 
 ## References
 
-[Browser overlay tests](../../../tests/browser/overlays.pw.ts) · [Component tests](../../../src/components/ui/__tests__/) · [Toast API](../../../README.md#toasts)
+[Browser overlay tests](../../../tests/browser/overlays.pw.ts) · [Component tests](../../../src/components/ui/__tests__/) · [Toast API](../../manual/components.md#toasts)
 
 ## Changelog
 

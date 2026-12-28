@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Compares llms.txt and README.md with the entries themselves. It does not use the generator,
-// so that a mistake there shows up here.
+// Checks the guide and compares the public reference and component inventory with the exports.
+// Independent of the generator, so a mistake there shows up here.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
@@ -83,6 +83,36 @@ describe.each(entries)('llms.txt on $path', ({ path, file }) => {
     const names = readExports(file).map(({ name }) => name)
     expect(names.length).toBeGreaterThan(0)
     expect(documentedNames(path).sort()).toEqual(names.sort())
+  })
+})
+
+describe('the guide in llms.txt', () => {
+  it('covers the setup, styling and component recipes', () => {
+    const titles = [...part('Guide').matchAll(/^## (.+)$/gm)].map(([, title]) => title)
+    expect(titles).toEqual([
+      'Installation',
+      'Setup',
+      'Composing with `render`',
+      'Themes',
+      'Light and dark',
+      'Following a host theme',
+      'Right to left',
+      'Without a bundler',
+      'Patterns',
+      'Charts',
+      'Markdown',
+      'Status colours',
+      'Tables',
+      'Collapsible',
+      'Combobox',
+      'Toasts',
+      'Confirmations and sheets',
+      'Toggle groups',
+      'Date ranges',
+      'Copy buttons',
+      'Links in text',
+      'Comment threads',
+    ])
   })
 })
 

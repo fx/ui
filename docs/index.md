@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [package guide](../README.md), the [browser modules](browser-modules.md)
+Start with the [manual](manual/index.md), the [browser modules](browser-modules.md)
 or the [tx plugin guide](cells.md). For a complete example, follow
 [Write a tx web face](web-faces.md).
 

@@ -1,4 +1,4 @@
-// Generates llms.txt: how to use the library, from README.md, a reference of all it exports, and the
+// Generates llms.txt: how to use the library, from docs/manual/, a reference of all it exports, and the
 // functions for tx plugins, from docs/cells.md and their types.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,30 +17,32 @@ const entries: readonly Entry[] = [
   ['@fx/ui/markdown', 'src/markdown.ts'],
 ]
 
-/** The sections of README.md that explain how to use the library. */
+/** Manual sections in the order they appear in the plain-text guide. */
 const guide = [
-  'Installation',
-  'Setup',
-  'Composing with `render`',
-  'Themes',
-  'Light and dark',
-  'Right to left',
-  'Without a bundler',
-  'Patterns',
-  'Charts',
-  'Markdown',
-  'Status colours',
-  'Tables',
-  'Collapsible',
-  'Combobox',
-  'Toasts',
-  'Confirmations and sheets',
-  'Toggle groups',
-  'Date ranges',
-  'Copy buttons',
-  'Links in text',
-  'Comment threads',
-]
+  ['getting-started.md', ['Installation', 'Setup']],
+  ['composition.md', ['Composing with `render`']],
+  ['theming.md', ['Themes', 'Light and dark', 'Following a host theme', 'Right to left']],
+  ['getting-started.md', ['Without a bundler']],
+  ['patterns.md', ['Patterns']],
+  ['charts.md', ['Charts']],
+  [
+    'components.md',
+    [
+      'Markdown',
+      'Status colours',
+      'Tables',
+      'Collapsible',
+      'Combobox',
+      'Toasts',
+      'Confirmations and sheets',
+      'Toggle groups',
+      'Date ranges',
+      'Copy buttons',
+      'Links in text',
+      'Comment threads',
+    ],
+  ],
+] as const
 
 const cells = 'Functions of the tx plugin `ui`'
 
@@ -58,6 +60,8 @@ It has these parts:
 
 More documentation:
 
+- [Manual](${repository}/docs/manual/index.md): installation, styling, recipes and migration
+- [Documentation site](https://ui.fx.gd/)
 - [Browser modules](${repository}/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
 - [Write a tx web face](${repository}/docs/web-faces.md): a page that \`tx web\` shows, step by step, with a list, a form, a board, a chart and Markdown
 - [Design tokens](${repository}/docs/tokens.md): their values in each theme, light and dark, and how they follow a host theme
@@ -83,9 +87,9 @@ Import each name from the path in the title of its part. A \`##\` title is one m
 const codeOrLink =
   /^```[\s\S]*?^```|(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)|\[((?:`[^`]*`|[^`\]])+)\]\(([^)\s]+)\)/gm
 
-/** A section of README.md, or of a file in another directory, up to the next heading of its level, with that heading as a `##`. */
-export function readmeSection(readme: string, title: string, directory = ''): string {
-  const lines = readme.split('\n')
+/** A Markdown section, up to the next heading of its level, with that heading as a `##`. */
+export function markdownSection(markdown: string, title: string, file: string): string {
+  const lines = markdown.split('\n')
   // A line that starts with # in a code block is no heading.
   let inCode = false
   const levels = lines.map((line) => {
@@ -95,7 +99,7 @@ export function readmeSection(readme: string, title: string, directory = ''): st
   const start = lines.findIndex(
     (line, index) => levels[index] && line.replace(/^#+ /, '') === title,
   )
-  if (start === -1) throw new Error(`README.md has no section "${title}"`)
+  if (start === -1) throw new Error(`${file} has no section "${title}"`)
   const level = levels[start] ?? 0
   const length = levels.slice(start + 1).findIndex((other) => other > 0 && other <= level)
   const end = length === -1 ? lines.length : start + 1 + length
@@ -109,7 +113,7 @@ export function readmeSection(readme: string, title: string, directory = ''): st
       if (!text || /^[a-z][a-z\d+.-]*:/i.test(target)) return match
       return target.startsWith('#')
         ? text
-        : `[${text}](${new URL(target, `${repository}/${directory}`)})`
+        : `[${text}](${new URL(target, `${repository}/${file}`)})`
     })
     .trim()
 }
@@ -188,7 +192,7 @@ function renderCells(): string {
   const types = readFileSync(join(root, 'src/cells/api.ts'), 'utf8')
   return [
     `# ${cells}`,
-    readmeSection(guide, 'Cells for tx plugins', 'docs/'),
+    markdownSection(guide, 'Cells for tx plugins', 'docs/cells.md'),
     '## Types of the functions',
     `\`\`\`ts\n${types}\`\`\``,
   ].join('\n\n')
@@ -196,10 +200,14 @@ function renderCells(): string {
 
 function render(): string {
   const { text, variantProps } = renderReference(entries)
-  const readme = readFileSync(join(root, 'README.md'), 'utf8')
+  const manual = guide.flatMap(([name, sections]) => {
+    const file = `docs/manual/${name}`
+    const markdown = readFileSync(join(root, file), 'utf8')
+    return sections.map((title) => markdownSection(markdown, title, file))
+  })
   return `${[
     introduction,
-    ...guide.map((title) => readmeSection(readme, title)),
+    ...manual,
     renderNotes(variantProps),
     text,
     renderCells(),
@@ -209,7 +217,7 @@ function render(): string {
 
 if (import.meta.main)
   writeOrCheck({
-    source: 'src/, README.md and docs/cells.md',
+    source: 'src/, docs/manual/ and docs/cells.md',
     command: 'bun run llms',
     outputs: [['llms.txt', render()]],
   })
