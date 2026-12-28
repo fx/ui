@@ -3,6 +3,7 @@ import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast
 import { type ThemeName, themeColors, themeNames } from '../../src/tokens/themes'
 import { textContrasts } from './contrast'
 import { test } from './fixtures'
+import { addCss, switchToPackageStyles } from './package-styles'
 
 type Mode = 'light' | 'dark'
 
@@ -482,3 +483,39 @@ test('keeps the text, the caret and the focus of a field while the theme changes
   await page.keyboard.type('-')
   await expect(notes).toHaveValue('W-ater the ferns')
 })
+
+for (const theme of themeNames) {
+  test(`keeps a dialog light beside a dark section with the package styles in ${theme}`, async ({
+    page,
+  }) => {
+    await open(page, '', theme)
+    const dialog = await openDialog(page)
+    const popup = await openSelect(dialog)
+    // With the popups open, so that their classes are in the stylesheet too.
+    await switchToPackageStyles(page)
+    await addCss(page, '* { transition: none !important }')
+    const section = page.locator('#painted')
+    await section.evaluate((node) => node.classList.add('dark'))
+
+    await expectSurface(dialog, 'popover', 'popover-foreground', 'light', theme)
+    await expectSurface(popup, 'popover', 'popover-foreground', 'light', theme)
+    await page.keyboard.press('Escape')
+    await expect(popup).toBeHidden()
+    await expectColour(
+      dialog.getByRole('combobox', { name: 'Size' }),
+      'background-color',
+      token('field', 'light', theme),
+    )
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    await expectSurface(section, 'background', 'foreground', 'dark', theme)
+    await expectComponents(section, 'dark', theme)
+    await expectComponents(page.locator('#plain'), 'light', theme)
+
+    // The class on the root turns the page and its popups dark.
+    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    await expectComponents(page.locator('#plain'), 'dark', theme)
+    await expectSurface(await openDialog(page), 'popover', 'popover-foreground', 'dark', theme)
+  })
+}

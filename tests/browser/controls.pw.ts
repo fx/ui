@@ -1,9 +1,8 @@
-import { join } from 'node:path'
 import { type Browser, expect, type Locator, type Page } from '@playwright/test'
-import { compile } from '@tailwindcss/node'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
 import { themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
+import { addCss, switchToPackageStyles } from './package-styles'
 
 /** Opens the page with the page's own `css` after the stylesheet of the library. */
 async function open(page: Page, { theme = 'webtui', mode = 'light', css = '' } = {}) {
@@ -22,14 +21,6 @@ async function open(page: Page, { theme = 'webtui', mode = 'light', css = '' } =
   // Colours fade from those that the page had before, a link's after those of the bar around it.
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
 }
-
-/** Adds rules after all others. The policy of the page refuses a `<style>`. */
-const addCss = (page: Page, css: string) =>
-  page.evaluate((text) => {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync(text)
-    document.adoptedStyleSheets.push(sheet)
-  }, css)
 
 async function size(element: Locator) {
   const box = await element.boundingBox()
@@ -284,22 +275,6 @@ for (const theme of themeNames) {
 async function luminance(page: Page, color: string) {
   const bytes = (await pixel(page, color)).slice(0, 3)
   return hexLuminance(`#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`)
-}
-
-/** The stylesheet of the npm package, with the classes that the page uses, in place of the other. */
-async function switchToPackageStyles(page: Page) {
-  const compiler = await compile('@import "./src/styles/globals.css";', {
-    base: join(import.meta.dirname, '../..'),
-    onDependency() {},
-  })
-  const classes = await page.evaluate(() =>
-    [...document.querySelectorAll('[class]')].flatMap((node) => [...node.classList]),
-  )
-  const css = compiler.build(classes).replace(/@font-face \{[^}]*\}/g, '')
-  await page.evaluate(() => {
-    for (const sheet of document.styleSheets) sheet.disabled = true
-  })
-  await addCss(page, css)
 }
 
 /** Opens the page with the package styles, as the browser stylesheet has no classes for bars. */
