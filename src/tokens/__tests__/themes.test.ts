@@ -410,8 +410,11 @@ requiredText.flat.push(...requiredText.webtui)
 
 const requiredEdges: Record<ThemeName, Pair[]> = {
   webtui: [
-    ...cross(['input', 'ring', 'primary'], fills),
-    ...cross(['input', 'primary', 'field-foreground'], ['track']),
+    ...cross(['input', 'ring', 'primary', 'destructive', ...bars], fills),
+    ...cross(['input', 'ring', 'primary', 'destructive', 'field-foreground'], ['track']),
+    ...cross(['popover-border'], [...grounds, 'field']),
+    // Inside a bar, its text colour also draws focus and the edges of controls.
+    ...bars.map((bar) => [`${bar}-foreground`, bar] as const),
     ...cross(
       [1, 2, 3, 4, 5].map((n) => `chart-${n}`),
       ['background', 'card', 'popover'],
@@ -421,10 +424,13 @@ const requiredEdges: Record<ThemeName, Pair[]> = {
       grounds,
     ),
   ],
-  flat: cross(['input', 'ring', 'selection-mark'], bars),
+  flat: [
+    ...cross(['input', 'ring', 'primary', 'destructive', 'selection-mark'], bars),
+    ...cross(['selection-mark'], fills),
+  ],
 }
-requiredEdges.flat.push(...requiredEdges.webtui, ...cross(['selection-mark'], fills))
-requiredEdges.webtui.push(...cross(bars, [...grounds, 'field']))
+// The tones of flat are fainter than 3:1 on purpose; `selection-mark` shows what is selected.
+requiredEdges.flat.push(...requiredEdges.webtui.filter(([name]) => !bars.includes(name)))
 
 describe('contrast', () => {
   it.each(themeNames)('has every pair that is drawn in the data of %s', (theme) => {
