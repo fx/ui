@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
+import { mergeClassName } from '@/lib/class-name'
 import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
@@ -50,12 +51,18 @@ function countParts(node: ReactNode): number {
   )
 }
 
+interface ElementProps {
+  /** A router's link can have a function. */
+  className?: Parameters<typeof mergeClassName>[0]
+  children?: ReactNode
+}
+
 /** Gives the element that a callback returns the shape for the children that it has in the end. */
 function shaped(element: ReactElement): ReactElement {
-  const { className, children } = element.props as { className?: string; children?: ReactNode }
+  const { className, children } = element.props as ElementProps
   if (className === undefined || countParts(children) !== 1) return element
-  return cloneElement(element as ReactElement<{ className: string }>, {
-    className: cn(iconOnly, className),
+  return cloneElement(element as ReactElement<ElementProps>, {
+    className: mergeClassName(className, iconOnly),
   })
 }
 

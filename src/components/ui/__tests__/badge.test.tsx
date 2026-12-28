@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { createRef } from 'react'
+import { createRef, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../badge'
 
@@ -171,6 +171,30 @@ describe('Badge', () => {
         </Badge>,
       )
       expect(screen.getByTitle('Done')).not.toHaveClass('has-[>svg]:aspect-square')
+    })
+
+    it('keeps a class name that is a function of the state', () => {
+      const Link = ({
+        className,
+        children,
+      }: {
+        className: (state: { current: boolean }) => string | undefined
+        children?: ReactNode
+      }) => <b className={className({ current: true })}>{children}</b>
+      render(
+        <Badge
+          render={({ className }) => (
+            <Link className={({ current }) => `${className} ${current ? 'font-bold' : ''}`}>
+              <svg aria-label="Done" />
+            </Link>
+          )}
+        />,
+      )
+      expect(screen.getByLabelText('Done').parentElement).toHaveClass(
+        'has-[>svg]:aspect-square',
+        'bg-primary',
+        'font-bold',
+      )
     })
   })
 })
