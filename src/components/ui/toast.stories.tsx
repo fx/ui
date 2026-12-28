@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useEffect } from 'react'
 import { Button } from './button'
 import { Toaster, toast } from './toast'
 
@@ -66,5 +67,29 @@ export const LongText: Story = {
       </Button>
       <Toaster {...args} />
     </>
+  ),
+}
+
+function OpenToasts() {
+  useEffect(() => {
+    toast({ id: 'saved', title: 'Saved', timeout: 0 })
+    toast({
+      id: 'removed',
+      title: 'Plant removed',
+      description: 'The fern is no longer in the greenhouse.',
+      timeout: 0,
+      action: { label: 'Undo', onClick: () => {} },
+    })
+    return () => toast.close()
+  }, [])
+  return null
+}
+
+export const Open: Story = {
+  render: (args) => (
+    <div className="min-h-64">
+      <OpenToasts />
+      <Toaster {...args} />
+    </div>
   ),
 }

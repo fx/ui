@@ -2,13 +2,13 @@ import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
-import { cn } from '@/lib/utils'
+import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { Button, buttonVariants } from './button'
-import { OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
+import { closable, OverlayCloseButton, ScrollRegion, useScrollRegion } from './overlay'
 
 const confirmDialogVariants = cva(
   [
-    'fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full translate-x-[-50%] translate-y-[-50%] flex-col gap-4 border bg-background p-6 shadow-lg duration-300 motion-reduce:transition-none',
+    'fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-3 rounded-lg border border-popover-border bg-popover p-3 text-ui text-popover-foreground duration-300 motion-reduce:transition-none',
     'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
     'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
   ].join(' '),
@@ -91,6 +91,9 @@ function ConfirmDialog({
         <BaseAlertDialog.Popup
           {...props}
           data-slot="confirm-dialog"
+          {...frame}
+          // Also while the button is gone, because it comes back when nothing is pending.
+          {...(showCloseButton && closable)}
           aria-describedby={describedBy}
           initialFocus={region.initialFocus}
           className={mergeClassName(className, confirmDialogVariants({ size }))}
@@ -103,22 +106,15 @@ function ConfirmDialog({
           >
             <div
               data-slot="confirm-dialog-header"
-              className={cn(
-                'flex flex-col gap-2 text-center sm:text-left',
-                showCloseButton && 'px-6 sm:pl-0',
-              )}
+              {...frameHeader}
+              className="flex min-w-0 flex-col gap-1"
             >
-              <BaseAlertDialog.Title
-                data-slot="confirm-dialog-title"
-                className="text-lg font-semibold"
-              >
-                {title}
-              </BaseAlertDialog.Title>
+              <ConfirmDialogTitle>{title}</ConfirmDialogTitle>
               {description != null && (
                 <BaseAlertDialog.Description
                   id={descriptionId}
                   data-slot="confirm-dialog-description"
-                  className="text-sm text-muted-foreground"
+                  className="text-ui text-muted-foreground"
                 >
                   {description}
                 </BaseAlertDialog.Description>
@@ -129,11 +125,11 @@ function ConfirmDialog({
           </ScrollRegion>
           <div
             data-slot="confirm-dialog-footer"
-            className="flex shrink-0 flex-col-reverse sm:flex-row sm:justify-end sm:gap-2"
+            className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end"
           >
             <BaseAlertDialog.Close
               data-slot="confirm-dialog-cancel"
-              className={cn(buttonVariants({ variant: 'outline' }), 'mt-2 sm:mt-0')}
+              className={buttonVariants({ variant: 'outline' })}
               disabled={pending}
             >
               {cancelLabel}
@@ -157,6 +153,20 @@ function ConfirmDialog({
   )
 }
 
+/** Its own component, because it is only mounted with the dialog. */
+function ConfirmDialogTitle({ children }: { children: React.ReactNode }) {
+  const framed = useFramedTitle(undefined)
+  return (
+    <BaseAlertDialog.Title
+      {...framed}
+      data-slot="confirm-dialog-title"
+      className="min-w-0 text-ui font-semibold wrap-break-word"
+    >
+      {children}
+    </BaseAlertDialog.Title>
+  )
+}
+
 function ConfirmDialogError(props: { id: string; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   // The user may have scrolled away from the end of the content, where the error appears.
@@ -169,7 +179,7 @@ function ConfirmDialogError(props: { id: string; children: React.ReactNode }) {
       ref={ref}
       role="alert"
       data-slot="confirm-dialog-error"
-      className="text-sm text-destructive"
+      className="text-ui text-destructive"
       {...props}
     />
   )

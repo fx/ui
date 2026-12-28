@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { type Plant, plantFields, plants } from './__tests__/story-plants'
 import { EmptyState } from './empty-state'
 import { Page, PageSection } from './page'
@@ -37,7 +38,7 @@ export const Default: Story = {
     children: (
       <>
         <PageSection title="Care">
-          <p className="text-sm">Water it twice a week and keep it out of the sun.</p>
+          <p>Water it twice a week and keep it out of the sun.</p>
         </PageSection>
         <PageSection
           title="Notes"
@@ -76,6 +77,47 @@ export const WithAreas: Story = {
       { label: 'Photos', href: '#fern/photos' },
       { label: 'History', href: '#fern/history' },
     ],
+  },
+}
+
+/** Titles of every length, with and without actions, and other panels in a section. */
+export const Sections: Story = {
+  args: {
+    title: 'The garden behind the old house, with everything that has to be done before winter',
+    actions: <Button>New task</Button>,
+    children: (
+      <>
+        <PageSection
+          title="Tasks"
+          actions={
+            <Button variant="outline" size="xs">
+              Add
+            </Button>
+          }
+        >
+          <p>Cut the roses.</p>
+        </PageSection>
+        <PageSection
+          title="Every plant that has to come into the greenhouse before the first frost of the year arrives"
+          description="Most of them are in pots."
+          actions={
+            <Button variant="outline" size="xs">
+              Move all
+            </Button>
+          }
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Lemon tree</CardTitle>
+            </CardHeader>
+            <CardContent>Carry it in with a friend.</CardContent>
+          </Card>
+        </PageSection>
+        <PageSection title="Plants">
+          <ResourceList<Plant> label="plants" items={plants} fields={plantFields} search={false} />
+        </PageSection>
+      </>
+    ),
   },
 }
 

@@ -1847,16 +1847,16 @@ test('wraps many areas in a width of 320', async ({ page }) => {
 test('keeps the focus on an area while the page changes', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/patterns.html?areas')
-  // Whether something around a link cuts off its ring, which is 3 pixels wide.
+  // Whether something around a link cuts off its outline, which is along its inner edge.
   const isClipped = (link: Locator) =>
     link.evaluate((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect()
-      if (left < 3 || top < 3 || right > innerWidth - 3) return true
+      if (left < 0 || top < 0 || right > innerWidth) return true
       for (let box = element.parentElement; box; box = box.parentElement) {
         if (getComputedStyle(box).overflowX === 'visible') continue
         const outer = box.getBoundingClientRect()
-        if (outer.left > left - 3 || outer.right < right + 3) return true
-        if (outer.top > top - 3 || outer.bottom < bottom + 3) return true
+        if (outer.left > left || outer.right < right) return true
+        if (outer.top > top || outer.bottom < bottom) return true
       }
       return false
     })
@@ -1864,7 +1864,7 @@ test('keeps the focus on an area while the page changes', async ({ page }) => {
   await garden.focus()
   // WebKit reaches links with Tab only if a setting says so.
   await page.keyboard.press('Shift')
-  await expect(garden).toHaveCSS('box-shadow', /3px/)
+  await expect(garden).toHaveCSS('outline-style', 'solid')
   expect(await isClipped(garden)).toBe(false)
 
   await tools.focus()
@@ -1875,7 +1875,7 @@ test('keeps the focus on an area while the page changes', async ({ page }) => {
   await expect(tools).toBeFocused()
   await expect(tools).toHaveAttribute('aria-current', 'true')
   await expect(garden).not.toHaveAttribute('aria-current')
-  await expect(tools).toHaveCSS('box-shadow', /3px/)
+  await expect(tools).toHaveCSS('outline-style', 'solid')
   expect(await isClipped(tools)).toBe(false)
 })
 

@@ -227,7 +227,7 @@ interface FormDialogFieldProps {
  * Keeps an error at the lower edge of the dialog while the end of a tall field is below it, also over
  * the 3px of padding there.
  */
-const atLowerEdge = 'sticky -bottom-[3px] z-10 bg-background'
+const atLowerEdge = 'sticky -bottom-[3px] z-10 bg-popover'
 
 /** Sets the value of an input or a textarea as if the user had typed it. */
 function enterValue(element: HTMLInputElement | HTMLTextAreaElement, value: unknown) {
@@ -297,7 +297,7 @@ function FormDialogField({
       nativeLabel={native}
       {...(!native && { render: <div /> })}
       data-slot="form-dialog-label"
-      className="text-sm leading-5 font-medium select-none wrap-anywhere data-disabled:opacity-50"
+      className="text-ui font-medium select-none wrap-anywhere data-disabled:opacity-50"
     >
       {label}
       {required && (
@@ -314,7 +314,7 @@ function FormDialogField({
         <Field.Description
           id={`${id}-description`}
           data-slot="form-dialog-field-description"
-          className="text-xs text-muted-foreground wrap-anywhere"
+          className="text-ui-sm text-muted-foreground wrap-anywhere"
         >
           <OutsideForm>{description}</OutsideForm>
         </Field.Description>
@@ -324,7 +324,7 @@ function FormDialogField({
           <Field.Error
             id={`${id}-error`}
             data-slot="form-dialog-field-error"
-            className={cn('text-xs text-destructive wrap-anywhere', !errorAction && atLowerEdge)}
+            className={cn('text-ui-sm text-destructive wrap-anywhere', !errorAction && atLowerEdge)}
             {...(innerError && { match: true, children: innerError })}
             {...(errorAction && {
               render: ({ children, ...props }, { dirty, transitionStatus }) => (
@@ -375,12 +375,12 @@ function FormDialogField({
       onFocusCapture={onFocusCapture}
       data-slot="form-dialog-field"
       // Holds the hidden inputs in place.
-      className={cn('relative min-w-0', type === 'checkbox' ? 'flex gap-2' : 'grid gap-1.5')}
+      className={cn('relative min-w-0', type === 'checkbox' ? 'flex gap-2' : 'grid gap-1')}
     >
       {type === 'checkbox' ? (
         <>
-          <span className="flex h-5 items-center">{control}</span>
-          <div className="grid min-w-0 gap-1">
+          <span className="flex h-[1.125rem] items-center">{control}</span>
+          <div className="grid min-w-0 gap-0.5">
             {heading}
             {notes}
           </div>
