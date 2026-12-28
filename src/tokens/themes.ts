@@ -1,6 +1,11 @@
 /**
  * The two visual themes, as data. Every token has a value for each theme in light and in dark.
  * Not yet used by `bun run tokens`: `colors` in `tokens.ts` still makes the published files.
+ *
+ * Every `--tx-*` value is meant to be one opaque colour. Where text is derived from it, the fill
+ * is painted without its opacity, so that text stays readable; the same colour used as text or as
+ * a line keeps its opacity. Everywhere else a translucent value mixes with what is behind it, and
+ * its contrast is up to the host.
  */
 
 import { type ColorToken, type HostRole, type HostRoleInfo, hostRoles, type Oklch } from './tokens'
@@ -66,6 +71,7 @@ const bar = (description: string, flat: Values): ThemeToken =>
         light: grey(0.244),
         dark: grey(0.87),
         role: 'cursor',
+        opaque: true,
         needsInk: true,
         edgeOn: FILLS,
         reason: BAR,
@@ -88,7 +94,7 @@ const barText = (description: string, fill: string, flat: Values & { reason: str
 const status = (
   description: string,
   surface: string,
-  host: Pick<ThemeColor, 'role' | 'reason'>,
+  host: Pick<ThemeColor, 'role' | 'opaque' | 'reason'>,
   { webtui, flat }: Record<ThemeName, Values>,
 ): ThemeToken =>
   token(
@@ -379,6 +385,7 @@ export const themeTokens: Readonly<Record<string, ThemeToken>> = {
     'destructive-surface',
     {
       role: 'danger',
+      opaque: true,
       reason:
         'Content whose state is bad. When the host gives `danger` no hue, errors look like ordinary text; that is its choice and is not compensated.',
     },

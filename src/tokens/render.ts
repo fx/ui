@@ -37,7 +37,10 @@ function fillRole(colors: Colors, token: ColorToken): HostRole | undefined {
 
 /** The token's own value, or the host's colour in its place. */
 function withHost(colors: Colors, token: ColorToken, own: string): string {
-  if (token.role) return `var(--${token.needsInk ? 'bar-' : ''}tx-${token.role}, ${own})`
+  if (token.role) {
+    const raw = `var(--tx-${token.role}, ${own})`
+    return token.opaque ? `var(--bar-tx-${token.role}, ${token.needsInk ? own : raw})` : raw
+  }
   const role = fillRole(colors, token)
   return role ? `var(--on-tx-${role}, ${own})` : own
 }
@@ -58,9 +61,9 @@ function inks(palettes: readonly Colors[]): Map<string, HostRole> {
   )
 }
 
-/** The variables that hold a role's colour only where its ink can be derived, and that role. */
+/** The variables that hold a role's colour without its opacity, below derived text, and that role. */
 function bars(palettes: readonly Colors[]): Map<string, HostRole> {
-  const tokens = palettes.flatMap(Object.values<ColorToken>).filter(({ needsInk }) => needsInk)
+  const tokens = palettes.flatMap(Object.values<ColorToken>).filter(({ opaque }) => opaque)
   return new Map(tokens.flatMap(({ role }) => (role ? [[`--bar-tx-${role}`, role]] : [])))
 }
 
@@ -81,7 +84,9 @@ export function legibleRules(palettes: readonly Colors[], published = false): st
     '@supports (color: color(from red xyz-d65 x y z)) {',
     '  :root,',
     '  .dark {',
-    ...[...bars(palettes)].map(([name, role]) => `    ${name}: var(--tx-${role});`),
+    ...[...bars(palettes)].map(
+      ([name, role]) => `    ${name}: color(from var(--tx-${role}) xyz-d65 x y z / 1);`,
+    ),
     ...[...inks(palettes)].flatMap(([name, role]) => [
       `    ${name}: color(`,
       `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${white})`,
