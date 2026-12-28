@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Leaf } from 'lucide-react'
 import { Button } from './button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 
@@ -36,6 +36,27 @@ export const OwnIndicator: Story = {
       </CollapsibleTrigger>
       <CollapsibleContent className="ps-3">Content</CollapsibleContent>
     </Collapsible>
+  ),
+}
+
+/** With `indicator`, the chevron stays beside an icon that is only decoration, or goes away. */
+export const WithDecoration: Story = {
+  render: (args) => (
+    <div className="flex flex-col items-start gap-2">
+      <Collapsible {...args}>
+        <CollapsibleTrigger indicator render={<Button variant="outline" />}>
+          <Leaf />
+          Fern
+        </CollapsibleTrigger>
+        <CollapsibleContent className="p-3">In the north bed</CollapsibleContent>
+      </Collapsible>
+      <Collapsible {...args}>
+        <CollapsibleTrigger indicator={false} render={<Button variant="outline" />}>
+          Without a chevron
+        </CollapsibleTrigger>
+        <CollapsibleContent className="p-3">Content</CollapsibleContent>
+      </Collapsible>
+    </div>
   ),
 }
 

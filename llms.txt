@@ -1720,9 +1720,11 @@ Base UI props: `defaultOpen?: boolean`, `disabled?: boolean`, `onOpenChange?: (o
 
 ### CollapsibleTrigger, CollapsibleTriggerProps
 
-Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron: turn that icon instead, such as with `in-data-panel-open:rotate-180`.
+Goes in `Collapsible`: the button that opens and closes it. A chevron after its content turns when it opens. With an `<svg>` of your own in the trigger there is no chevron, unless you set `indicator`: turn that icon instead, such as with `in-data-panel-open:rotate-180`.
 
 Extends Base UI `Collapsible.Trigger`.
+
+- `indicator?: boolean` Whether there is a chevron. By default there is one, unless the trigger has an `<svg>` of your own. Set it to `true` when that is decoration.
 
 Base UI props: `nativeButton?: boolean`
 

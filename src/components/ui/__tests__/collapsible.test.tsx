@@ -117,6 +117,26 @@ describe('CollapsibleTrigger indicator', () => {
     expect(trigger).toHaveClass('ps-2', 'cursor-pointer')
   })
 
+  it('follows `indicator` when it is set, else whether there is another icon', () => {
+    const trigger = (indicator?: { indicator: boolean }) => (
+      <Collapsible>
+        <CollapsibleTrigger {...indicator}>
+          <svg aria-hidden="true" /> Toggle
+        </CollapsibleTrigger>
+      </Collapsible>
+    )
+    const { rerender } = render(trigger())
+    const hidden = /collapsible-indicator\]\]:hidden/
+    expect(indicators()).toHaveLength(1)
+    expect(screen.getByRole('button').className).toMatch(hidden)
+    rerender(trigger({ indicator: true }))
+    expect(indicators()).toHaveLength(1)
+    expect(screen.getByRole('button').className).not.toMatch(hidden)
+    rerender(trigger({ indicator: false }))
+    expect(indicators()).toHaveLength(0)
+    expect(screen.getByRole('button')).not.toHaveAttribute('indicator')
+  })
+
   it('stays in the element that `render` gives', () => {
     render(
       <Collapsible>

@@ -153,6 +153,16 @@
   }
 }
 
+/* A finger needs more than a line of text. In this layer, so that any class of the page wins. */
+@media (pointer: coarse) {
+  @layer components {
+    :where([data-slot="collapsible-trigger"]) {
+      min-height: var(--control-md);
+      align-content: center;
+    }
+  }
+}
+
 /* Collapsible animations. tw-animate-css has keyframes named `collapsible-*`, which would replace ours. */
 @keyframes collapsible-panel-down {
   from {
