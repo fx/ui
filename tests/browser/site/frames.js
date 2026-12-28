@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -24,6 +25,7 @@ import {
   PageSection,
   Sheet,
   SheetContent,
+  SheetHeader,
   SheetTitle,
   SheetTrigger,
   Table,
@@ -131,6 +133,44 @@ function Closable() {
       { key: 'sheet' },
       h(SheetTrigger, { render: h(Button) }, 'Short sheet'),
       h(SheetContent, { side: 'bottom' }, h(SheetTitle, null, 'Name'), h('p', null, long)),
+    ),
+    h(
+      Dialog,
+      { key: 'footer' },
+      h(DialogTrigger, { render: h(Button) }, 'Footer dialog'),
+      h(
+        DialogContent,
+        { showCloseButton: false },
+        h(DialogHeader, null, h(DialogTitle, null, 'Name')),
+        h(Input, { 'aria-label': 'Name' }),
+        h(DialogFooter, { showCloseButton: true }),
+      ),
+    ),
+    ...['right', 'bottom'].flatMap((side) =>
+      [undefined, 'p-3'].map((className) =>
+        h(
+          Sheet,
+          { key: `${side} ${className}` },
+          h(SheetTrigger, { render: h(Button) }, `Flush ${side} ${className ? 'padded' : 'sheet'}`),
+          h(
+            SheetContent,
+            { side, flush: true },
+            h(SheetHeader, { className }, h(SheetTitle, null, 'Name')),
+            h(Input, { 'aria-label': 'Name' }),
+          ),
+        ),
+      ),
+    ),
+    h(
+      Sheet,
+      { key: 'flush title' },
+      h(SheetTrigger, { render: h(Button) }, 'Flush title sheet'),
+      h(
+        SheetContent,
+        { side: 'bottom', flush: true },
+        h(SheetTitle, null, 'Name'),
+        h(Input, { 'aria-label': 'Name' }),
+      ),
     ),
     h(Button, { key: 'ask', onClick: () => setAsking(true) }, 'Long question'),
     h(ConfirmDialog, {
@@ -274,6 +314,16 @@ function Garden() {
     h(TestCard, { name: 'cut', title: 'Fern', className: 'overflow-hidden' }),
     h('div', { className: 'overflow-auto' }, h(TestCard, { name: 'scrolled', title: 'Fern' })),
     h(TestCard, { name: 'ellipsis', title: long.repeat(3), titleClass: 'truncate' }),
+    h(TestCard, { name: 'clamped', title: long.repeat(3), titleClass: 'line-clamp-1' }),
+    h(TestCard, { name: 'limited', title: long.repeat(3), titleClass: 'max-h-5' }),
+    h(TestCard, { name: 'fill', title: 'Fern', header: { className: 'bg-muted' } }),
+    h(
+      'div',
+      { 'data-testid': 'scroller', className: 'overflow-auto', style: { height: 160 } },
+      h('p', { style: { height: 160 } }, 'Above'),
+      h(TestCard, { name: 'below', title: 'Fern' }),
+      h('p', { style: { height: 320 } }, 'Below'),
+    ),
     h(TestCard, { name: 'header', title: 'Fern', header: { className: 'overflow-hidden' } }),
     h(TestCard, { name: 'borderless', title: 'Fern', className: 'border-0' }),
     h(

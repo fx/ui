@@ -104,6 +104,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 
 // DialogFooter
 interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Draws the button in the corner of the dialog. For a `DialogContent` with none of its own. */
   showCloseButton?: boolean
 }
 
@@ -117,6 +118,7 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
+      {...(showCloseButton && closable)}
       className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     >

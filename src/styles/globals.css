@@ -174,7 +174,7 @@
    * The square that a close button takes in the corner: its size, 0.5rem to the edges and 0.5rem to
    * the text. The title and the text below it end before it, and what follows them starts below it.
    */
-  :where([data-closable]) {
+  :where([data-closable], [data-frame]:has(> [data-frame-body] [data-closable])) {
     --close-room: calc(var(--control-xs) + 1rem);
     > :where([data-frame-body]) {
       > :where([data-frame-title]),
@@ -184,12 +184,26 @@
       /* A minimum height would let a low window squeeze these. */
       > :where([data-frame-title]:not([data-on-frame])),
       > :where([data-frame-header]) > :where(:last-child:not([data-on-frame])) {
-        padding-bottom: max(0px, calc(var(--close-room) - 2rem - 1lh));
+        padding-bottom: max(0px, calc(var(--close-room) - 1.5rem - 1lh));
       }
       > :where([data-on-frame]),
       > :where([data-frame-header]) > :where([data-on-frame]:only-child) {
-        --title-room: calc(var(--close-room) - 2rem);
+        --title-room: calc(var(--close-room) - 1.5rem);
       }
+    }
+  }
+  /* Without the padding and the gap of the window, its header has to reach below the button by itself. */
+  :where([data-closable="flush"] > [data-frame-body]) {
+    > :where([data-frame-title]),
+    > :where([data-frame-header]) > :where(*) {
+      padding-inline-end: var(--close-room);
+    }
+    > :where([data-frame-header], [data-frame-title]:not([data-on-frame])) {
+      flex-shrink: 0;
+      min-height: var(--close-room);
+    }
+    > :where([data-on-frame]) {
+      --title-room: var(--close-room);
     }
   }
   :where([data-slot="card-action"]) {
@@ -209,7 +223,10 @@
     --card: var(--muted);
     --card-foreground: var(--foreground);
   }
-  /* There is no third tone, so a panel inside that one gets a line. `--border` is too faint on `--muted`. */
+  /*
+   * There is no third tone, so a panel inside that one gets a line. `--border` is too faint on
+   * `--muted`. A panel with a `.dark` of its own starts again at the first level, on purpose.
+   */
   :where(:root[data-fx-theme="flat"] [data-frame] [data-frame] > *) {
     --frame: color-mix(in oklab, currentColor 25%, transparent);
   }
@@ -250,7 +267,10 @@
     }
     /* The gap after a title without a text below it, less the room that the title does not take. */
     :where(
-        :is([data-frame], :not([data-closable]) > [data-frame-body])
+        :is(
+            [data-frame],
+            :not([data-closable], :has(> [data-frame-body] [data-closable])) > [data-frame-body]
+          )
           > :is(
             [data-on-frame],
             [data-frame-header]:not(.border-b):has([data-on-frame]):not(
