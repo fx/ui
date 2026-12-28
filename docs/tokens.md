@@ -216,7 +216,7 @@ The values below apply when the host sets no `--tx-*` variable. "Host role" is t
 | `--identity-8` | `oklch(0.52 0.13 345)` | `oklch(0.78 0.11 345)` | none | Tells people apart, which no role means. |
 | `--identity-8-foreground` | `oklch(0.985 0 0)` | `oklch(0.18 0 0)` | none | Follows `identity-8`, which takes no role. |
 | `--inset` | `oklch(0.936 0.009 232.4)` | `oklch(0.269 0.01 242.1)` | as `--muted` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
-| `--inset-foreground` | `oklch(0.253 0.023 238)` | `oklch(0.923 0.004 236.5)` | as `--foreground` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
+| `--inset-foreground` | `oklch(0.253 0.023 238)` | `oklch(0.923 0.004 236.5)` | as `--card-foreground` | What webtui draws on the ground of a panel, flat gives a tone of its own. |
 | `--field-muted` | `oklch(0.469 0.027 238.2)` | `oklch(0.742 0.016 241.9)` | as `--muted-foreground` | The value of `muted-foreground`, which an inverse bar replaces by its own text colour. |
 | `--field-destructive` | `oklch(0.471 0.169 27)` | `oklch(0.776 0.109 24)` | as `--destructive` | The value of `destructive`, which an inverse bar replaces by its own text colour. |
 

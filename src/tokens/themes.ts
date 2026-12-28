@@ -576,7 +576,7 @@ export const themeTokens: Readonly<Record<string, ThemeToken>> = {
   ),
   'inset-foreground': setIn(
     'Text on `inset`.',
-    { webtui: 'card-foreground', flat: 'foreground' },
+    { webtui: 'card-foreground', flat: 'card-foreground' },
     { on: ['inset'] },
   ),
   'field-muted': kept('muted-foreground', 'Placeholders on `field`.', { on: ['field'] }),

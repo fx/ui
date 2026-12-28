@@ -251,22 +251,30 @@ test('keeps controls readable in a card with its own colours', async ({ page }) 
   await expectReadableControls(section, 'light')
 })
 
-test("takes the page's own background and text colours", async ({ page }) => {
-  await open(
-    page,
-    ':root { color-scheme: dark; --tx-background: #102030; --tx-foreground: #ffeedd; --tx-content: #abcdef; --tx-danger: #800000 }',
-  )
-  const main = page.getByRole('main')
-  const card = main.locator('[data-slot=card]')
-  await expectColour(page.locator('body'), 'background-color', '#102030')
-  await expectColour(page.locator('body'), 'color', '#ffeedd')
-  await expectColour(card, 'background-color', token('card', 'dark'))
-  await expectColour(card, 'color', '#abcdef')
-  await expectColour(button(main, 'Delete'), 'background-color', opaque('#800000'))
-  const dialog = await openDialog(page)
-  await expectColour(dialog, 'background-color', token('popover', 'dark'))
-  await expectColour(dialog, 'color', '#abcdef')
-})
+for (const theme of themeNames)
+  test(`takes the page's own background and text colours in ${theme}`, async ({ page }) => {
+    await open(
+      page,
+      ':root { color-scheme: dark; --tx-background: #102030; --tx-foreground: #ffeedd; --tx-content: #abcdef; --tx-danger: #800000 }',
+      theme,
+    )
+    const main = page.getByRole('main')
+    const card = main.locator('[data-slot=card]')
+    await expectColour(page.locator('body'), 'background-color', '#102030')
+    await expectColour(page.locator('body'), 'color', '#ffeedd')
+    await expectColour(card, 'background-color', token('card', 'dark', theme))
+    await expectColour(card, 'color', '#abcdef')
+    // Panels in panels, and what is set into them, have the text colour of a panel too.
+    const outer = page.locator('#in-card [data-slot=card]').first()
+    await expectColour(outer.locator('[data-slot=card]'), 'color', '#abcdef')
+    for (const part of [main, outer])
+      for (const slot of ['command-block', 'text-block'])
+        await expectColour(part.locator(`[data-slot=${slot}]`), 'color', '#abcdef')
+    await expectColour(button(main, 'Delete'), 'background-color', opaque('#800000'))
+    const dialog = await openDialog(page)
+    await expectColour(dialog, 'background-color', token('popover', 'dark', theme))
+    await expectColour(dialog, 'color', '#abcdef')
+  })
 
 test('takes the content colour for page text without a foreground colour', async ({ page }) => {
   await open(page, ':root { color-scheme: dark; --tx-content: #abcdef }')

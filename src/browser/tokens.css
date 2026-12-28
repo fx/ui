@@ -190,7 +190,7 @@
     --identity-8: light-dark(oklch(0.52 0.13 345), oklch(0.78 0.11 345));
     --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --inset: var(--muted);
-    --inset-foreground: var(--foreground);
+    --inset-foreground: var(--card-foreground);
     --field-muted: var(--muted-foreground);
     --field-destructive: var(--destructive);
   }

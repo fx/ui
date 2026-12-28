@@ -236,7 +236,6 @@
    */
   :where(:root[data-fx-theme="flat"] [data-frame]:not([data-slot="board-lane"]) > *) {
     --card: var(--muted);
-    --card-foreground: var(--foreground);
   }
   /*
    * There is no third tone, so a panel inside that one gets a line. `--border` is too faint on
