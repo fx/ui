@@ -6,6 +6,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/preview.yml'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
