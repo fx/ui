@@ -8,18 +8,23 @@ const buttonVariants = cva(
   // The line of text, the padding and the border make the height, so more or larger text grows it.
   // An icon counts as a line.
   [
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border text-ui font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:my-[0.0625rem] [&_svg:not([class*='size-'])]:size-4",
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border text-ui font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive forced-colors:aria-invalid:border-dashed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:my-[0.0625rem] [&_svg:not([class*='size-'])]:size-4",
     actionFocus,
   ],
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/90',
+        // The edge of an invalid button can have the colour of its fill: always when the fill is red, and
+        // on an inverse bar for both. A line between them shows it.
+        default:
+          'border-transparent bg-primary text-primary-foreground hover:bg-primary/90 aria-invalid:inset-ring aria-invalid:inset-ring-primary-foreground',
         destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive-hover',
+          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive-hover aria-invalid:inset-ring aria-invalid:inset-ring-destructive-foreground',
+        // On such a bar the edge of these two has the colour of the invalid one already.
         outline:
-          'border-input bg-field text-field-foreground hover:bg-accent hover:text-accent-foreground',
-        secondary: 'border-frame bg-secondary text-secondary-foreground hover:bg-secondary/80',
+          'border-input bg-field text-field-foreground hover:bg-accent hover:text-accent-foreground aria-invalid:inset-ring aria-invalid:inset-ring-field-destructive',
+        secondary:
+          'border-input bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-invalid:inset-ring aria-invalid:inset-ring-field-destructive',
         ghost: 'border-transparent hover:bg-accent hover:text-accent-foreground',
         link: 'border-transparent text-primary underline-offset-4 hover:underline',
       },

@@ -1266,19 +1266,21 @@ async function expectInView(control: Locator, { actions = false, ratio = 1 } = {
   // It appears a moment later.
   if (actions) parts.push(error.locator('xpath=following-sibling::*').getByRole('button'))
   for (const element of parts.slice(1)) await expect(element).toBeInViewport({ ratio: 1 })
-  // None is behind something else.
+  // None is behind something else, once the page has scrolled.
   for (const element of parts)
-    expect(
-      await element.evaluate(
-        (node, parts) => {
-          const { left, top, width, height } = node.getBoundingClientRect()
-          return parts.every((part) =>
-            node.contains(document.elementFromPoint(left + width / 2, top + height * part)),
-          )
-        },
-        ratio === 1 ? [0.1, 0.5, 0.9] : [0.9],
-      ),
-    ).toBe(true)
+    await expect
+      .poll(() =>
+        element.evaluate(
+          (node, parts) => {
+            const { left, top, width, height } = node.getBoundingClientRect()
+            return parts.every((part) =>
+              node.contains(document.elementFromPoint(left + width / 2, top + height * part)),
+            )
+          },
+          ratio === 1 ? [0.1, 0.5, 0.9] : [0.9],
+        ),
+      )
+      .toBe(true)
 }
 
 for (const actions of [false, true])

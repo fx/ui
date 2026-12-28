@@ -8,14 +8,15 @@ import { cn } from '@/lib/utils'
 
 const switchVariants = cva(
   [
-    "peer relative inline-flex shrink-0 cursor-pointer items-center rounded-sm border border-input bg-track p-0.5 transition-colors data-[checked]:border-primary data-[checked]:bg-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:content-['']",
+    'peer relative inline-flex shrink-0 cursor-pointer items-center rounded-sm border border-input bg-track p-0.5 transition-colors data-[checked]:border-primary data-[checked]:bg-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+    'aria-invalid:border-field-destructive aria-invalid:data-[checked]:border-field-destructive forced-colors:aria-invalid:border-dashed',
     actionFocus,
   ],
   {
     variants: {
       size: {
-        default: 'h-5 w-9 pointer-coarse:after:-inset-[0.6875rem]',
-        sm: 'h-4 w-7 pointer-coarse:after:-inset-[0.8125rem]',
+        default: 'h-5 w-9',
+        sm: 'h-4 w-7',
       },
     },
     defaultVariants: {

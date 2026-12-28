@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { join } from 'node:path'
+import { type Browser, expect, type Locator, type Page } from '@playwright/test'
+import { compile } from '@tailwindcss/node'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
 import { themeNames } from '../../src/tokens/themes'
 import { test } from './fixtures'
@@ -20,6 +22,14 @@ async function open(page: Page, { theme = 'webtui', mode = 'light', css = '' } =
   // Colours fade from those that the page had before, a link's after those of the bar around it.
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
 }
+
+/** Adds rules after all others. The policy of the page refuses a `<style>`. */
+const addCss = (page: Page, css: string) =>
+  page.evaluate((text) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(text)
+    document.adoptedStyleSheets.push(sheet)
+  }, css)
 
 async function size(element: Locator) {
   const box = await element.boundingBox()
@@ -49,53 +59,108 @@ for (const theme of themeNames) {
   })
 }
 
+/** Does `check` with a fine pointer, and with a coarse one where the browser has it. */
+async function withBothPointers(
+  { browser, browserName }: { browser: Browser; browserName: string },
+  check: (page: Page, coarse: boolean) => Promise<void>,
+) {
+  // Firefox cannot emulate a coarse pointer.
+  for (const coarse of browserName === 'firefox' ? [false] : [false, true]) {
+    const context = await browser.newContext({
+      ...(coarse && { isMobile: true, hasTouch: true }),
+      viewport: { width: 1000, height: 900 },
+    })
+    const page = await context.newPage()
+    await open(page)
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(coarse)
+    await check(page, coarse)
+    await context.close()
+  }
+}
+
 test('makes every control 40px high for a coarse pointer', async ({ browser, browserName }) => {
   test.skip(browserName === 'firefox', 'Firefox cannot emulate a coarse pointer.')
-  const context = await browser.newContext({
-    isMobile: true,
-    hasTouch: true,
-    viewport: { width: 1000, height: 900 },
+  await withBothPointers({ browser, browserName }, async (page, coarse) => {
+    if (!coarse) return
+    for (const name of Object.keys(fine)) {
+      for (const height of await heights(page, name)) expect(height, name).toBe(40)
+    }
+    for (const square of await page.locator('[data-square]').all())
+      expect(await size(square)).toEqual({ width: 40, height: 40 })
+    // A phone zooms into a field with smaller text.
+    await expect(page.getByRole('textbox', { name: 'Invalid' })).toHaveCSS('font-size', '16px')
   })
-  const page = await context.newPage()
-  await open(page)
-  test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)))
-  for (const name of Object.keys(fine)) {
-    for (const height of await heights(page, name)) expect(height, name).toBe(40)
-  }
-  for (const square of await page.locator('[data-square]').all())
-    expect(await size(square)).toEqual({ width: 40, height: 40 })
-
-  // The box and the switch stay small, but react to a touch around them.
-  for (const control of [
-    page.getByRole('checkbox', { name: 'Checkbox' }),
-    page.getByRole('switch', { name: 'Switch', exact: true }),
-    page.getByRole('switch', { name: 'Small switch' }),
-  ]) {
-    await control.scrollIntoViewIfNeeded()
-    const box = await control.boundingBox()
-    if (!box) throw new Error('The control is not visible')
-    expect(box.height).toBeLessThan(21)
-    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    const hit = (dy: number) =>
-      control.evaluate((node, [x, y]) => node.contains(document.elementFromPoint(x, y)), [
-        middle.x,
-        middle.y + dy,
-      ] as const)
-    expect(await hit(-19)).toBe(true)
-    expect(await hit(19)).toBe(true)
-    await page.touchscreen.tap(middle.x, middle.y + 18)
-    await expect(control).toBeChecked()
-  }
-  // A phone zooms into a field with smaller text.
-  await expect(page.getByRole('textbox', { name: 'Invalid' })).toHaveCSS('font-size', '16px')
-  await context.close()
 })
 
-test('lets plain CSS of the page set a height, and grows with text', async ({ page }) => {
-  await open(page, {
-    css: '.tall { height: 20px } .narrow { width: 90px } .wraps { white-space: normal }',
+test('leaves every point of a small control to that control', async ({ browser, browserName }) => {
+  await withBothPointers({ browser, browserName }, async (page) => {
+    const controls = page.locator('[data-stacked]')
+    await controls.first().scrollIntoViewIfNeeded()
+    expect(await controls.count()).toBe(6)
+    // From the upper to the lower edge, also of the thumb of a slider, which is higher than its track.
+    const misses = await controls.evaluateAll((elements) =>
+      elements.flatMap((element) =>
+        [element, ...element.querySelectorAll('[data-slot=slider-thumb]')].flatMap((part) => {
+          const { left, top, width, height } = part.getBoundingClientRect()
+          return [0.05, 0.5, 0.95]
+            .map((share) => document.elementFromPoint(left + width / 2, top + height * share))
+            .filter((hit) => !element.contains(hit))
+            .map((hit) => `${element.getAttribute('data-stacked')}: ${hit?.outerHTML}`)
+        }),
+      ),
+    )
+    expect(misses).toEqual([])
+    for (const role of ['checkbox', 'switch'] as const) {
+      const pair = page.locator('#stack').getByRole(role)
+      await pair.first().click()
+      await expect(pair.first()).toBeChecked()
+      await expect(pair.last()).not.toBeChecked()
+    }
   })
-  expect((await size(page.getByRole('button', { name: 'Tall' }))).height).toBe(20)
+})
+
+test('gives a field of any type the height of a button', async ({ browser, browserName }) => {
+  await withBothPointers({ browser, browserName }, async (page, coarse) => {
+    const fields = page.locator('#types input:not(#large)')
+    const found = async () =>
+      Object.fromEntries(
+        await fields.evaluateAll((nodes) =>
+          nodes.map((node) => [
+            node.getAttribute('type'),
+            Math.round(node.getBoundingClientRect().height * 10) / 10,
+          ]),
+        ),
+      )
+    const all = (height: number) =>
+      Object.fromEntries(
+        ['text', 'search', 'number', 'date', 'time', 'datetime-local', 'file'].map((type) => [
+          type,
+          height,
+        ]),
+      )
+    expect(await found()).toEqual(all(coarse ? 40 : 28))
+
+    // Larger text alone, as when a browser zooms only the text: 18px or 24px of line become 48px.
+    await addCss(page, '#types input { font-size: 32px; line-height: 48px }')
+    expect(await found()).toEqual(all(coarse ? 64 : 58))
+  })
+})
+
+test('grows a field with a class for larger text', async ({ page }) => {
+  await open(page)
+  expect((await size(page.locator('#large'))).height).toBe(28 - 18 + 32)
+})
+
+test('lets plain CSS of the page set a height', async ({ browser, browserName }) => {
+  await withBothPointers({ browser, browserName }, async (page) => {
+    await addCss(page, '.tall, #large { height: 24px }')
+    expect((await size(page.getByRole('button', { name: 'Tall' }))).height).toBe(24)
+    expect((await size(page.locator('#large'))).height).toBe(24)
+  })
+})
+
+test('grows with a label on more lines and with the text of the root', async ({ page }) => {
+  await open(page, { css: '.narrow { width: 90px } .wraps { white-space: normal }' })
   const wrapping = page.getByRole('button', { name: 'Water the ferns now' })
   expect((await size(wrapping)).height).toBeGreaterThanOrEqual(28 + 18)
   expect(await wrapping.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
@@ -145,7 +210,7 @@ for (const theme of themeNames) {
     test(`keeps what is on a selected bar readable in ${theme} ${mode}`, async ({ page }) => {
       await open(page, { theme, mode })
       const found = await textContrasts(page.locator('#bar'))
-      expect(found.length).toBeGreaterThan(14)
+      expect(found.length).toBeGreaterThan(15)
       expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
     })
   }
@@ -171,12 +236,14 @@ test('takes the bar of webtui from the host, with black or white on it', async (
   const fill = await bar.evaluate((node) => getComputedStyle(node).backgroundColor)
   expect(await pixel(page, fill)).toEqual([212, 212, 212, 255])
   const found = await textContrasts(bar)
-  const onBar = found.filter(({ text }) => ['Secondary', 'Bad', 'success', 'Fern'].includes(text))
-  expect(onBar.map(({ color }) => color)).toEqual(['#000000', '#000000', '#000000', '#000000'])
+  const onBar = found.filter(({ text }) =>
+    ['Secondary', 'Bad', 'success', 'Fern', 'Nested'].includes(text),
+  )
+  expect(onBar.map(({ color }) => color)).toEqual(Array(5).fill('#000000'))
   expect(found.filter(({ ratio }) => ratio < 4.5)).toEqual([])
 
   // A focus outline inside the bar would vanish in the colour that the bar has too.
-  const link = bar.getByRole('link')
+  const link = bar.getByRole('link', { name: 'Fern' })
   await page.keyboard.press('Tab')
   await link.focus()
   await expect(link).toHaveCSS('outline-style', 'solid')
@@ -193,3 +260,188 @@ test('marks a pressed toggle in forced colours, which remove the bar', async ({ 
       .evaluate((node) => getComputedStyle(node, '::before').borderBottomWidth)
   expect(await mark('Pressed')).toBe('2px')
 })
+
+for (const theme of themeNames) {
+  for (const mode of ['light', 'dark']) {
+    test(`draws the edge of secondary actions in ${theme} ${mode}`, async ({ page }) => {
+      await open(page, { theme, mode })
+      const hex = async (element: Locator, property: 'borderTopColor' | 'backgroundColor') => {
+        const color = await element.evaluate((node, name) => getComputedStyle(node)[name], property)
+        const bytes = (await pixel(page, color)).slice(0, 3)
+        return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
+      }
+      const ground = await hex(page.locator('body'), 'backgroundColor')
+      for (const name of ['Secondary action', 'Outline action']) {
+        const edge = await hex(page.getByRole('button', { name }), 'borderTopColor')
+        const ratio = contrastRatio(hexLuminance(edge), hexLuminance(ground))
+        expect(ratio, name).toBeGreaterThanOrEqual(3)
+      }
+    })
+  }
+}
+
+/** The luminance of an opaque colour. */
+async function luminance(page: Page, color: string) {
+  const bytes = (await pixel(page, color)).slice(0, 3)
+  return hexLuminance(`#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`)
+}
+
+/** The stylesheet of the npm package, with the classes that the page uses, in place of the other. */
+async function switchToPackageStyles(page: Page) {
+  const compiler = await compile('@import "./src/styles/globals.css";', {
+    base: join(import.meta.dirname, '../..'),
+    onDependency() {},
+  })
+  const classes = await page.evaluate(() =>
+    [...document.querySelectorAll('[class]')].flatMap((node) => [...node.classList]),
+  )
+  const css = compiler.build(classes).replace(/@font-face \{[^}]*\}/g, '')
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) sheet.disabled = true
+  })
+  await addCss(page, css)
+}
+
+for (const theme of themeNames) {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`tells an invalid button apart on a bar in ${theme} ${mode}`, async ({ page }) => {
+      await open(page, { theme })
+      await switchToPackageStyles(page)
+      await addCss(page, '* { transition: none !important }')
+      await page.evaluate(
+        (dark) => document.documentElement.classList.toggle('dark', dark),
+        mode === 'dark',
+      )
+      for (const bar of ['bar-highlight', 'bar-selected']) {
+        const looks = await page.locator(`[data-bar=${bar}] > *`).evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { borderTopColor, boxShadow, backgroundColor } = getComputedStyle(button)
+            const line = /(\w+\([^()]+\)) 0px 0px 0px 1px inset/.exec(boxShadow)
+            const kind = button.getAttribute('data-variant')
+            return {
+              kind,
+              look: borderTopColor + boxShadow,
+              line: line?.[1],
+              fill: backgroundColor,
+            }
+          }),
+        )
+        expect(looks).toHaveLength(12)
+        const same = looks.filter(({ look }, index) => index % 2 && look === looks[index - 1]?.look)
+        expect(same, bar).toEqual([])
+        // The edge can have the colour of the fill or of the bar, so the line has to show on the fill.
+        for (const { kind, line, fill } of looks.filter((_, index) => index % 2)) {
+          if (kind === 'ghost' || kind === 'link') continue
+          const [first, second] = [await luminance(page, `${line}`), await luminance(page, fill)]
+          expect(contrastRatio(first, second), `${kind} on ${bar}`).toBeGreaterThanOrEqual(3)
+        }
+      }
+    })
+  }
+}
+
+test('follows a muted colour that a section sets', async ({ page }) => {
+  await open(page, { css: 'main { --muted-foreground: #123456 }' })
+  const description = page.locator('#plain-alert [data-slot=alert-description]')
+  await expect(description).toHaveCSS('color', 'rgb(18, 52, 86)')
+})
+
+test('gives the text of a status alert its colour, or that of the caller', async ({ page }) => {
+  await open(page)
+  const color = (selector: string) =>
+    page.locator(selector).evaluate((node) => getComputedStyle(node).color)
+  const description = '[data-slot=alert-description]'
+  expect(await color(`#alert ${description}`)).toBe(await color('#alert'))
+  expect(await color(`#own-colour ${description}`)).toBe(await color('#info'))
+  expect(await color('#info')).not.toBe(await color('#own-colour'))
+})
+
+test('makes a badge square for an icon alone', async ({ page }) => {
+  await open(page)
+  const sizes = (kind: string) =>
+    page.locator(`[data-badge=${kind}]`).evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { width, height } = node.getBoundingClientRect()
+        return [Math.round(width), Math.round(height)] as const
+      }),
+    )
+  expect(await sizes('icon')).toEqual(Array(4).fill([20, 20]))
+  const texts = await sizes('text')
+  expect(texts).toHaveLength(4)
+  expect(new Set(texts.map(String)).size).toBe(1)
+  for (const [width, height] of texts) {
+    expect(height).toBe(20)
+    expect(width).toBeGreaterThan(60)
+  }
+})
+
+/** Where a control shows its edge and its focus, if that is not the control itself. */
+const parts: Record<string, { edge: string; outline: string; focus: string }> = {
+  slider: {
+    edge: '[data-slot=slider-track]',
+    outline: '[data-slot=slider-thumb]',
+    focus: 'input',
+  },
+}
+
+for (const kind of [
+  'input',
+  'date',
+  'textarea',
+  'checkbox',
+  'button',
+  'destructive button',
+  'switch',
+  'switch that is on',
+  'slider',
+]) {
+  for (const forced of [true, false]) {
+    test(`tells an invalid ${kind} apart in ${forced ? 'forced' : 'its own'} colours`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.emulateMedia({
+        forcedColors: forced ? 'active' : 'none',
+        reducedMotion: 'reduce',
+      })
+      await open(page)
+      const control = (state: string) => page.locator(`[data-kind="${kind} ${state}"]`)
+      const part = (state: string, name: 'edge' | 'outline' | 'focus') =>
+        parts[kind] ? control(state).locator(parts[kind][name]) : control(state)
+      const look = async (state: string) => ({
+        edge: await part(state, 'edge').evaluate((node) => getComputedStyle(node).borderTopStyle),
+        outline: await part(state, 'outline').evaluate(
+          (node) => getComputedStyle(node).outlineStyle,
+        ),
+      })
+      const picture = async (state: string) => {
+        await control(state).scrollIntoViewIfNeeded()
+        const box = await control(state).boundingBox()
+        if (!box) throw new Error('The control is not visible')
+        const { x, y, width, height } = box
+        const clip = { x: x - 6, y: y - 6, width: width + 12, height: height + 12 }
+        const image = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' })
+        return image.toString('base64')
+      }
+      const edge = forced ? 'dashed' : 'solid'
+      await page.keyboard.press('Tab')
+      const pictures: Record<string, string> = {}
+      for (const focused of [false, true]) {
+        const outline = focused ? 'solid' : 'none'
+        for (const state of ['valid', 'twin', 'invalid']) {
+          if (focused) await part(state, 'focus').focus()
+          await expect
+            .poll(() => look(state))
+            .toEqual({ edge: state === 'invalid' ? edge : 'solid', outline })
+          // Only Chromium draws with forced colours here.
+          if (browserName === 'chromium') pictures[state] = await picture(state)
+        }
+        if (browserName !== 'chromium') continue
+        expect(pictures.twin === pictures.valid, 'the same picture for the same state').toBe(true)
+        expect(pictures.invalid === pictures.valid, 'the same picture when invalid').toBe(false)
+      }
+      // The outline leaves a gap, so that the dashes stay visible inside it.
+      if (forced) await expect(part('invalid', 'outline')).toHaveCSS('outline-offset', '2px')
+    })
+  }
+}

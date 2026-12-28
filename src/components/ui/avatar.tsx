@@ -22,8 +22,8 @@ const avatarVariants = cva(
         8: 'bg-identity-8 text-identity-8-foreground',
       },
       size: {
-        sm: 'size-5 text-[0.625rem] [&_svg]:size-3',
-        md: 'size-7 text-xs [&_svg]:size-4',
+        sm: 'size-5 text-[0.625rem] [:where(&_svg)]:size-3',
+        md: 'size-7 text-xs [:where(&_svg)]:size-4',
       },
     },
     defaultVariants: {
