@@ -78,7 +78,7 @@ function TooltipContent({
           data-slot="tooltip-content"
           className={mergeClassName(
             className,
-            'relative z-[60] max-w-80 rounded-md bg-primary px-2 py-1 text-ui-sm wrap-anywhere text-primary-foreground text-balance transition-all duration-200 motion-reduce:transition-none',
+            'relative z-[60] max-w-80 rounded-md border border-primary bg-primary px-[calc(0.5rem-1px)] py-[calc(0.25rem-1px)] text-ui-sm wrap-anywhere text-primary-foreground text-balance transition-all duration-200 motion-reduce:transition-none',
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           )}

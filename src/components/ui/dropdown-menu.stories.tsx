@@ -1,3 +1,4 @@
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-react'
 import * as React from 'react'
@@ -184,7 +185,7 @@ function RightToLeft({ children }: { children: React.ReactNode }) {
     document.documentElement.dir = 'rtl'
     return () => document.documentElement.removeAttribute('dir')
   }, [])
-  return children
+  return <DirectionProvider direction="rtl">{children}</DirectionProvider>
 }
 
 export const OpenRightToLeft: Story = {

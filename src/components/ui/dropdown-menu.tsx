@@ -1,3 +1,4 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronRight, Circle } from 'lucide-react'
@@ -211,7 +212,10 @@ function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTML
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn('ms-auto text-ui-sm text-muted-foreground', className)}
+      className={cn(
+        'ms-auto shrink-0 text-ui-sm whitespace-nowrap text-muted-foreground',
+        className,
+      )}
       {...props}
     />
   )
@@ -239,6 +243,8 @@ function DropdownMenuSubTrigger({
   children,
   ...props
 }: DropdownMenuSubTriggerProps) {
+  // Base UI places the submenu and reads the arrow keys by this, not by the direction of the page.
+  const direction = useDirection()
   return (
     <BaseMenu.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
@@ -252,7 +258,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRight className="ms-auto rtl:rotate-180" />
+      <ChevronRight className={cn('ms-auto', direction === 'rtl' && 'rotate-180')} />
     </BaseMenu.SubmenuTrigger>
   )
 }

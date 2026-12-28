@@ -19,6 +19,13 @@ const portalClasses = 'fixed inset-0 z-[60] pointer-events-none! [&>*]:pointer-e
 const popupArrow =
   'size-2 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=top]:-bottom-[5px] data-[side=top]:border-r data-[side=top]:border-b data-[side=left]:-right-[5px] data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-[5px] data-[side=right]:border-b data-[side=right]:border-l'
 
+/**
+ * For a popup that takes the focus itself. Two pixels, as its edge can have the colour of the focus
+ * already.
+ */
+const popupFocus =
+  'outline-ring -outline-offset-2 focus-visible:outline-2 forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3'
+
 type InitialFocus = React.ComponentPropsWithRef<typeof BaseDialog.Popup>['initialFocus']
 
 // Rounding can make content that fits measure one pixel taller than its container.
@@ -122,6 +129,7 @@ export {
   inheritedLayout,
   OverlayCloseButton,
   popupArrow,
+  popupFocus,
   portalClasses,
   ScrollRegion,
   useScrollRegion,

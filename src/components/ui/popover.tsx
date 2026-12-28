@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import { mergeClassName } from '@/lib/class-name'
 import { cn } from '@/lib/utils'
-import { popupArrow, portalClasses } from './overlay'
+import { popupArrow, popupFocus, portalClasses } from './overlay'
 
 const PopoverAnchorContext = React.createContext<{
   anchor: HTMLElement | null
@@ -74,7 +74,8 @@ function PopoverContent({
           data-slot="popover-content"
           className={mergeClassName(
             className,
-            'relative z-[60] w-72 rounded-lg border border-popover-border bg-popover p-3 text-ui text-popover-foreground outline-none transition-all duration-200 motion-reduce:transition-none',
+            'relative z-[60] w-72 rounded-lg border border-popover-border bg-popover p-3 text-ui text-popover-foreground transition-all duration-200 motion-reduce:transition-none',
+            popupFocus,
             'data-[starting-style]:opacity-0 data-[starting-style]:scale-95',
             'data-[ending-style]:opacity-0 data-[ending-style]:scale-95',
           )}

@@ -14,6 +14,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -28,6 +31,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@fx/ui'
 import { createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -39,6 +45,7 @@ const className = query.get('class') ?? undefined
 const labels = {
   short: ['Fern', 'Ivy', 'Rose'],
   long: ['Fern', 'A climbing rose that flowers twice a year if someone cuts it back in the summer'],
+  word: ['Fern', 'Taumatawhakatangihangakoauauotamatea'.repeat(3)],
   many: Array.from({ length: 60 }, (_, index) => `Plant ${index + 1}`),
 }
 const items = labels[query.get('items') ?? 'short']
@@ -142,6 +149,16 @@ const kinds = {
         h(DropdownMenuSubContent, null, h(DropdownMenuItem, null, 'Balcony')),
       ),
     ),
+  'menu with long labels': () =>
+    h(
+      Menu,
+      { trigger: textTrigger('outline') },
+      h(DropdownMenuLabel, null, items[1]),
+      h(DropdownMenuItem, null, icon, items[1], h(DropdownMenuShortcut, null, 'Ctrl K')),
+      h(DropdownMenuCheckboxItem, null, items[1]),
+      h(DropdownMenuRadioGroup, null, h(DropdownMenuRadioItem, { value: 'long' }, items[1])),
+      h(DropdownMenuSub, null, h(DropdownMenuSubTrigger, null, items[1])),
+    ),
   'menu with every item': () =>
     h(
       Menu,
@@ -176,6 +193,13 @@ const kinds = {
   'dropdown of several': () =>
     h(PlantCombobox, { variant: 'dropdown', multiple: true, defaultValue: ['Ivy'] }),
   filter: () => h(Filters),
+  tooltip: () =>
+    h(
+      Tooltip,
+      { open: true },
+      h(TooltipTrigger, { 'aria-label': 'Plant', ...textTrigger('outline') }),
+      h(TooltipContent, null, 'Once a week'),
+    ),
   popover: () =>
     h(
       Popover,

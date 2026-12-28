@@ -1,6 +1,7 @@
 // Internal parts that the lists share: the frame around trigger and list, the rows and their boxes.
 import { Check } from 'lucide-react'
 import * as React from 'react'
+import { popupFocus } from './overlay'
 
 /**
  * For the trigger. While the list is at its edge, `useJoinedList` sets `data-joined` on both to the
@@ -16,7 +17,8 @@ export const joinedTrigger =
 export const listPositioner = 'min-w-(--list-width,var(--anchor-width))'
 
 /**
- * For the popup. A long label makes the list wider than its trigger, up to 24rem, before it wraps.
+ * For the popup. A long label makes the list wider than its trigger, up to 24rem, before it wraps:
+ * longer lines are hard to read, even where the screen has room for them.
  * A joined list takes the edge of its trigger. A corner beyond the trigger stays round. The popup
  * shows a focus of its own only while no option is highlighted.
  */
@@ -26,16 +28,17 @@ export const listPopup = [
   'data-[align=center]:mx-auto data-[align=end]:ms-auto',
   'data-[joined=bottom]:rounded-ss-none data-[joined=bottom]:not-data-wider:rounded-se-none',
   'data-[joined=top]:rounded-es-none data-[joined=top]:not-data-wider:rounded-ee-none',
-  'outline-ring -outline-offset-1 focus-visible:outline-1 has-data-highlighted:focus-visible:outline-none forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3',
+  popupFocus,
+  'has-data-highlighted:focus-visible:outline-none',
 ]
 
 /** The fade of a menu. It must not move or scale, as the list belongs to the edge of its trigger. */
 export const listFade =
   'transition-opacity duration-100 motion-reduce:transition-none data-[starting-style]:opacity-0 data-[ending-style]:opacity-0'
 
-/** For an option, with one of `optionSizes`. */
+/** For an option, with one of `optionSizes`. A word longer than the list breaks, also in bare text. */
 export const option =
-  "group/option relative flex cursor-default items-center gap-2 rounded-sm outline-none select-none data-[highlighted]:bar-highlight forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "group/option relative flex cursor-default items-center gap-2 rounded-sm wrap-anywhere outline-none select-none data-[highlighted]:bar-highlight forced-colors:data-[highlighted]:outline-solid forced-colors:data-[highlighted]:outline-3 forced-colors:data-[highlighted]:-outline-offset-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 /** The padding of a control leaves room for its edge, which an option does not have. */
 export const optionSizes = {
@@ -43,7 +46,7 @@ export const optionSizes = {
   xs: 'px-1.5 py-[calc(var(--control-pad-xs)+1px)] text-ui-sm',
 }
 
-export const listLabel = 'px-2 py-1 text-ui-sm font-medium text-muted-foreground'
+export const listLabel = 'px-2 py-1 text-ui-sm font-medium wrap-anywhere text-muted-foreground'
 
 export const listSeparator = '-mx-1 my-1 h-px bg-border'
 
@@ -84,6 +87,20 @@ function showsText(element: HTMLElement): boolean {
   return false
 }
 
+/** The popup in its positioner, where Base UI can put guards for the focus before it. */
+function findPopup(positioner: HTMLElement): HTMLElement | undefined {
+  const popup = positioner.querySelector(':scope > :not([data-base-ui-focus-guard])')
+  return popup instanceof HTMLElement ? popup : undefined
+}
+
+/**
+ * Whether the caller made the popup narrower than the trigger. A list that has yet to follow a
+ * trigger that grew is not: it still fills its positioner.
+ */
+function isNarrower(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLElement): boolean {
+  return popup.offsetWidth < Math.min(trigger.offsetWidth, positioner.offsetWidth) - 1
+}
+
 /** The side of the trigger that the list is on, if the two have the same start edge there. */
 function joinedSide(positioner: HTMLElement, popup: HTMLElement, trigger: HTMLElement) {
   const { side } = positioner.dataset
@@ -110,7 +127,8 @@ interface JoinedListOptions {
 
 /**
  * Joins a list with its trigger into one frame, for as long as they are really next to each other
- * with the same start edge: the viewport can move the list to the other side or along the trigger.
+ * with the same start edge: the viewport can move the list to the other side or along the trigger. A
+ * list that the caller made narrower than the trigger stands apart.
  * Takes the place of `ref` and `sideOffset` of the positioner, and marks trigger and popup with
  * `data-joined`.
  */
@@ -118,16 +136,21 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
   const positionerRef = React.useRef<HTMLElement>(null)
 
   const joins = React.useCallback(
-    (trigger: HTMLElement | undefined) => joined && !(icon && trigger && !showsText(trigger)),
+    (positioner: HTMLElement | null) => {
+      const trigger = positioner ? findTrigger(positioner) : undefined
+      if (!joined || !positioner || !trigger) return joined
+      const popup = findPopup(positioner)
+      if (popup && isNarrower(positioner, popup, trigger)) return false
+      return !icon || showsText(trigger)
+    },
     [joined, icon],
   )
 
   const ref = React.useCallback(
     (positioner: HTMLElement | null) => {
-      // Base UI can put guards for the focus before the popup.
-      const popup = positioner?.querySelector(':scope > :not([data-base-ui-focus-guard])')
-      if (!positioner || !(popup instanceof HTMLElement)) return
+      if (!positioner) return
       positionerRef.current = positioner
+      let popup: HTMLElement | undefined
       let trigger: HTMLElement | undefined
       let wasOpen = false
       let frame = 0
@@ -146,17 +169,34 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
         wasOpen = open
       }
 
+      const sizes =
+        typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => update())
+
+      // A `render` of the caller can replace the element of the popup while it is open.
+      const followPopup = () => {
+        const next = findPopup(positioner)
+        if (next === popup) return
+        if (popup) {
+          sizes?.unobserve(popup)
+          popup.removeAttribute('data-joined')
+          popup.removeAttribute('data-wider')
+        }
+        popup = next
+        if (popup) sizes?.observe(popup)
+      }
+
       const update = () => {
+        followPopup()
         const open = positioner.hasAttribute('data-open')
         followWidth(open)
-        const next = open ? findTrigger(positioner) : undefined
+        const next = open && popup ? findTrigger(positioner) : undefined
         if (next !== trigger) {
           trigger?.removeAttribute('data-joined')
           trigger = next
         }
         // A closing list keeps its look while it fades.
-        if (!trigger) return
-        const side = joins(trigger) ? joinedSide(positioner, popup, trigger) : undefined
+        if (!trigger || !popup) return
+        const side = joins(positioner) ? joinedSide(positioner, popup, trigger) : undefined
         for (const part of [trigger, popup]) {
           if (side) part.dataset.joined = side
           else delete part.dataset.joined
@@ -164,12 +204,11 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
         popup.toggleAttribute('data-wider', popup.offsetWidth > trigger.offsetWidth + 1)
       }
 
-      const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
-      sizes?.observe(popup)
       // Base UI writes each new place into these, and the size of the trigger. The callback runs before
       // the next paint.
       const places = new MutationObserver(update)
       places.observe(positioner, {
+        childList: true,
         attributeFilter: ['style', 'data-side', 'data-open', 'data-closed'],
       })
       update()
@@ -185,10 +224,7 @@ export function useJoinedList({ joined = true, icon = false }: JoinedListOptions
   )
 
   /** A joined list lies on the edge of the trigger, so that there is one line between them. */
-  const sideOffset = () => {
-    const positioner = positionerRef.current
-    return joins(positioner ? findTrigger(positioner) : undefined) ? -1 : 4
-  }
+  const sideOffset = () => (joins(positionerRef.current) ? -1 : 4)
 
   return { ref, sideOffset }
 }

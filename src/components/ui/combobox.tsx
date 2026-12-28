@@ -40,10 +40,11 @@ const iconVariants = cva('shrink-0', { variants: { size: { default: 'size-4', xs
 const boxVariants = cva(
   [
     'relative items-center rounded-md border border-input bg-field text-field-foreground transition-colors',
-    // As `fieldFocus`, for a box around the field. Next to its list, the common frame is enough.
-    'outline-ring focus-within:border-ring focus-within:outline-1 data-joined:focus-within:outline-none forced-colors:focus-within:outline-3',
+    // As `fieldFocus`, for a box around the field. With an option highlighted in the list next to it,
+    // the common frame is enough.
+    'outline-ring focus-within:border-ring focus-within:outline-1 data-joined:has-[[aria-activedescendant]]:focus-within:outline-none forced-colors:focus-within:outline-3',
     joinedTrigger,
-    'has-[[data-slot=combobox-input][aria-invalid=true]]:border-field-destructive has-[[data-slot=combobox-input][aria-invalid=true]]:focus-within:outline-2 has-[[data-slot=combobox-input][aria-invalid=true]]:data-joined:focus-within:outline-none',
+    'has-[[data-slot=combobox-input][aria-invalid=true]]:border-field-destructive has-[[data-slot=combobox-input][aria-invalid=true]]:focus-within:outline-2 has-[[data-slot=combobox-input][aria-invalid=true]]:data-joined:has-[[aria-activedescendant]]:focus-within:outline-none',
     // Without pointer events, a press on the box cannot open the list of a disabled input.
     'has-[[data-slot=combobox-input]:disabled]:pointer-events-none has-[[data-slot=combobox-input]:disabled]:opacity-50',
   ],

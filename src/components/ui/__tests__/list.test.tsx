@@ -1,3 +1,4 @@
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +16,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../dropdown-menu'
 import {
@@ -133,6 +137,22 @@ describe('a joined list', () => {
     await vi.waitFor(() => expect(trigger).not.toHaveAttribute('data-joined'))
   })
 
+  it('follows a popup that another element replaces', async () => {
+    placeAll()
+    const user = userEvent.setup()
+    const { rerender } = render(<PlantSelect />)
+    await user.click(screen.getByRole('combobox'))
+    await vi.waitFor(() => expect(joined()).toHaveLength(2))
+    const old = document.querySelector('[data-slot=select-content]')
+    rerender(<PlantSelect content={{ render: <section /> }} />)
+    const current = document.querySelector('[data-slot=select-content]')
+    expect(current?.localName).toBe('section')
+    expect(current).not.toBe(old)
+    await vi.waitFor(() => expect(current).toHaveAttribute('data-joined'))
+    expect(old).not.toHaveAttribute('data-joined')
+    expect(joined()).toHaveLength(2)
+  })
+
   it('marks nothing when the list starts elsewhere', async () => {
     placeAll({ left: 20 })
     render(<PlantCombobox multiple={false} />)
@@ -167,5 +187,47 @@ describe('a joined list', () => {
     )
     await screen.findByRole('menuitem')
     expect(joined()).toHaveLength(0)
+  })
+})
+
+describe('the direction of a submenu', () => {
+  function PlantMenu() {
+    return (
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Plant</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>Move to</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Balcony</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+
+  it.each([
+    [undefined, '{ArrowRight}', false],
+    ['ltr', '{ArrowRight}', false],
+    ['rtl', '{ArrowLeft}', true],
+  ] as const)('is that of the provider, %s: key %s', async (direction, key, turned) => {
+    const user = userEvent.setup()
+    render(
+      direction ? (
+        <DirectionProvider direction={direction}>
+          <PlantMenu />
+        </DirectionProvider>
+      ) : (
+        <PlantMenu />
+      ),
+    )
+    const trigger = await screen.findByRole('menuitem', { name: 'Move to' })
+    const chevron = trigger.querySelector('svg')
+    if (turned) expect(chevron).toHaveClass('rotate-180')
+    else expect(chevron?.getAttribute('class')).not.toContain('rotate')
+    trigger.focus()
+    await user.keyboard(key)
+    expect(await screen.findByRole('menuitem', { name: 'Balcony' })).toBeInTheDocument()
   })
 })

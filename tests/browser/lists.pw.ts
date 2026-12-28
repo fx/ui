@@ -507,6 +507,102 @@ test('outlines a popup that has the focus only until an option is highlighted', 
   await expect(control).toHaveCSS('border-top-color', edge)
 })
 
+const outline = (element: Locator) =>
+  element.evaluate((node) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(node)
+    return outlineStyle === 'solid' ? outlineWidth : 'none'
+  })
+
+for (const [forcedColors, field, surface] of [
+  ['none', '1px', '2px'],
+  ['active', '3px', '3px'],
+] as const) {
+  test(`shows the focus while no option is highlighted, forced colours ${forcedColors}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors })
+    for (const kind of ['combobox', 'combobox of several']) {
+      await visit(page, { kind })
+      await trigger(page).focus()
+      await page.keyboard.type('nothing like this')
+      await expect(page.getByText('No results found.')).toBeVisible()
+      const control = page.locator('[data-slot=combobox-anchor]')
+      await expect(control).toHaveAttribute('data-joined', 'bottom')
+      await expect.poll(() => outline(control)).toBe(field)
+    }
+
+    await visit(page, { kind: 'popover' })
+    await trigger(page).press('Enter')
+    await expect(popup(page)).toBeFocused()
+    await expect.poll(() => outline(popup(page))).toBe(surface)
+  })
+}
+
+test('draws one edge around a tooltip and its arrow', async ({ page }) => {
+  await visit(page, { kind: 'tooltip' })
+  const tooltip = page.locator('[data-slot=tooltip-content]')
+  await expect(tooltip).toBeVisible()
+  for (const forcedColors of ['none', 'active'] as const) {
+    await page.emulateMedia({ forcedColors })
+    const [body, arrow] = await Promise.all(
+      [tooltip, page.locator('[data-slot=tooltip-arrow]')].map((part) =>
+        part.evaluate((node) => {
+          const { borderBottomWidth, borderBottomStyle, borderBottomColor } = getComputedStyle(node)
+          return [borderBottomWidth, borderBottomStyle, borderBottomColor]
+        }),
+      ),
+    )
+    expect(body?.slice(0, 2)).toEqual(['1px', 'solid'])
+    expect(arrow).toEqual(body)
+  }
+})
+
+for (const kind of ['menu with long labels', 'select', 'select of several', 'combobox', 'dropdown'])
+  test(`breaks a long word in a label: ${kind}`, async ({ page }) => {
+    await open(page, { kind, items: 'word' })
+    const cut = await popup(page).evaluate((list) =>
+      [list, ...list.querySelectorAll('*')]
+        .filter((node) => node.scrollWidth > node.clientWidth && node.clientWidth > 1)
+        .map((node) => node.textContent),
+    )
+    expect(cut).toEqual([])
+    const { list } = await measure(page)
+    expect(list.width).toBeLessThanOrEqual(384)
+    const shortcut = page.locator('[data-slot=dropdown-menu-shortcut]')
+    if (await shortcut.count()) expect(await height(shortcut)).toBeLessThanOrEqual(18)
+  })
+
+for (const kind of ['menu', 'select', 'combobox', 'dropdown'])
+  test(`does not join a list that the page made narrower than its trigger: ${kind}`, async ({
+    page,
+  }) => {
+    for (const dir of [undefined, 'rtl'] as const) {
+      await open(page, { kind, class: 'narrow', ...(dir && { dir }) }, 'flat')
+      const { box, list } = await expectApart(page, 'flat')
+      expect(list.width).toBe(128)
+      expect(list.top - box.bottom).toBeCloseTo(4, 0)
+      const start = dir ? 'right' : 'left'
+      expect(Math.abs(list[start] - box[start])).toBeLessThanOrEqual(0.5)
+    }
+  })
+
+test('points and opens a submenu to the same side without a direction from the page', async ({
+  page,
+}) => {
+  await visit(page, { kind: 'menu with a submenu', dir: 'rtl' })
+  await trigger(page).press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  const submenu = page.locator('[data-slot=dropdown-menu-sub-content]')
+  await expect(submenu).toHaveAttribute('data-side', 'inline-end')
+  const [menu, sub] = [await popup(page).boundingBox(), await submenu.boundingBox()]
+  expect(sub?.x).toBeGreaterThan(menu?.x ?? 0)
+  await expect(page.locator('[data-slot=dropdown-menu-sub-trigger] svg')).toHaveCSS(
+    'rotate',
+    'none',
+  )
+})
+
 /** In hundredths of a pixel, as browsers compute with fractions. */
 const height = async (element: Locator) =>
   Math.round(((await element.boundingBox())?.height ?? 0) * 100) / 100
