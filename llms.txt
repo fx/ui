@@ -2719,7 +2719,7 @@ Re-exported from `recharts`, which documents them.
 
 ### ChartContainer, ChartContainerProps
 
-Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`.
+Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot or pie edge whose colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
 
 Extends `<div>`, without `ref`.
 
