@@ -131,7 +131,7 @@ async function measure(element: Locator): Promise<{ fill: string; ratio: number 
   return { fill, ratio: contrastRatio(hexLuminance(text), hexLuminance(fill)) }
 }
 
-async function expectReadableControls(scope: Locator, mode: Mode) {
+async function expectReadableControls(scope: Locator, mode: Mode, theme?: ThemeName) {
   for (const control of controls(scope)) {
     expect((await measure(control)).ratio).toBeGreaterThanOrEqual(4.5)
     await control.hover()
@@ -139,7 +139,7 @@ async function expectReadableControls(scope: Locator, mode: Mode) {
   }
   const toggle = button(scope, 'Outline toggle')
   await toggle.click()
-  await expectSurface(toggle, 'selected', 'selected-foreground', mode)
+  await expectSurface(toggle, 'selected', 'selected-foreground', mode, theme)
 }
 
 async function openSelect(scope: Locator): Promise<Locator> {
@@ -206,31 +206,40 @@ for (const { theme, name, css, dark = false, system = 'light', mode } of themeNa
   })
 }
 
-for (const [root, nested] of [
-  ['light', 'dark'],
-  ['dark', 'light'],
-] as const) {
-  test(`draws ${nested} components in a ${nested} section of a ${root} page`, async ({ page }) => {
-    await open(page, `:root { color-scheme: ${root} } #plain, #painted { color-scheme: ${nested} }`)
+for (const { theme, root, nested } of themeNames.flatMap((theme) => [
+  { theme, root: 'light', nested: 'dark' } as const,
+  { theme, root: 'dark', nested: 'light' } as const,
+])) {
+  test(`draws ${nested} components in a ${nested} section of a ${root} page in ${theme}`, async ({
+    page,
+  }) => {
+    const css = `:root { color-scheme: ${root} } #plain, #painted { color-scheme: ${nested} }`
+    await open(page, css, theme)
     const plain = page.locator('#plain')
     const painted = page.locator('#painted')
     for (const section of [plain, painted]) {
-      await expectComponents(section, nested)
+      await expectComponents(section, nested, theme)
       await expect(dateField(section)).toHaveCSS('color-scheme', nested)
     }
 
     for (const control of [...controls(plain), ...controls(painted)]) {
-      await expectColour(control, 'color', token('foreground', nested))
+      await expectColour(control, 'color', token('foreground', nested, theme))
     }
-    await expectReadableControls(plain, nested)
+    await expectReadableControls(plain, nested, theme)
 
     // Inherited text keeps the colour computed outside the section, unless the section sets it.
-    await expectColour(plain.locator('legend'), 'color', token('foreground', root))
-    await expectColour(painted.locator('legend'), 'color', token('foreground', nested))
-    await expectSurface(painted, 'background', 'foreground', nested)
+    await expectColour(plain.locator('legend'), 'color', token('foreground', root, theme))
+    await expectColour(painted.locator('legend'), 'color', token('foreground', nested, theme))
+    await expectSurface(painted, 'background', 'foreground', nested, theme)
 
     // A popup is drawn in the body, so it follows the root.
-    await expectSurface(await openSelect(painted), 'popover', 'popover-foreground', root)
+    await expectSurface(await openSelect(painted), 'popover', 'popover-foreground', root, theme)
+    // When the whole page changes, so does the open list.
+    await page.evaluate((scheme) => {
+      document.documentElement.style.colorScheme = scheme
+    }, nested)
+    const popup = page.locator('[data-slot=select-content]')
+    await expectSurface(popup, 'popover', 'popover-foreground', nested, theme)
   })
 }
 

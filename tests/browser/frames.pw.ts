@@ -165,6 +165,15 @@ test('compares the same page in both themes', async ({ page }) => {
   const current = page.getByRole('link', { name: 'Plants', exact: true })
   const style = (element: Locator, name: string) =>
     element.evaluate((node, property) => getComputedStyle(node).getPropertyValue(property), name)
+  const row = page.getByRole('row', { name: 'Olive' })
+  const mark = () =>
+    row
+      .getByRole('cell')
+      .evaluate((cell) => getComputedStyle(cell, '::before').borderInlineStartColor)
+  await button(page, 'More').click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  const isClear = /\/ 0\)|, 0\)$/
   for (const scheme of ['light', 'dark']) {
     await page.evaluate((value) => {
       document.documentElement.style.colorScheme = value
@@ -173,14 +182,17 @@ test('compares the same page in both themes', async ({ page }) => {
     await expectOnFrame(card)
     await expectOnFrame(section(page, 'Tasks'))
     await expect(card).toHaveCSS('border-top-left-radius', '0px')
-    expect(await style(card, 'border-top-color')).not.toMatch(/\/ 0\)|, 0\)$/)
+    expect(await style(card, 'border-top-color')).not.toMatch(isClear)
     const bar = await style(current, 'background-color')
+    await expect(row).toHaveCSS('background-color', bar)
+    expect(await mark()).toMatch(isClear)
+    await expect(menu).toHaveCSS('border-bottom-left-radius', '0px')
 
     await setTheme(page, 'flat')
     await expectInside(card)
     await expectInside(section(page, 'Tasks'))
     await expect(card).toHaveCSS('border-top-left-radius', '4px')
-    expect(await style(card, 'border-top-color')).toMatch(/\/ 0\)|, 0\)$/)
+    expect(await style(card, 'border-top-color')).toMatch(isClear)
     expect(await style(card, 'background-color')).not.toBe(
       await style(page.locator('body'), 'background-color'),
     )
@@ -190,6 +202,10 @@ test('compares the same page in both themes', async ({ page }) => {
     )
     expect(await style(current, 'background-color')).not.toBe(bar)
     await expect(current).toHaveAttribute('aria-current', 'page')
+    await expect(row).toHaveCSS('background-color', await style(current, 'background-color'))
+    expect(await mark()).not.toMatch(isClear)
+    await expect(menu).toHaveCSS('border-bottom-left-radius', '4px')
+    expect(await style(menu, 'border-bottom-color')).not.toMatch(isClear)
   }
 })
 

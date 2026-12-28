@@ -13,6 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   FormDialog,
   Input,
   Page,
@@ -21,6 +25,10 @@ import {
   SheetContent,
   SheetTitle,
   SheetTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
 } from '@fx/ui'
 import { createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -115,6 +123,17 @@ function Garden() {
       PageSection,
       { title: 'Plants before winter', actions: h(Button, null, 'Move all') },
       h(TestCard, { name: 'nested', title: 'Lemon tree' }),
+      h(
+        Table,
+        null,
+        h(TableBody, null, h(TableRow, { 'aria-selected': true }, h(TableCell, null, 'Olive'))),
+      ),
+      h(
+        DropdownMenu,
+        { modal: false },
+        h(DropdownMenuTrigger, { render: h(Button) }, 'More'),
+        h(DropdownMenuContent, null, h(DropdownMenuItem, null, 'Water')),
+      ),
     ),
     h(TestCard, { name: 'short', title: 'Fern' }),
     h(TestCard, { name: 'action', title: 'A title for some of the width', action: 'Move' }),

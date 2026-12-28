@@ -166,18 +166,73 @@ for (const { theme, mode } of combinations) {
   })
 }
 
-test('keeps the colour that a page gives a series when the mode changes', async ({ page }) => {
-  await open(page, 'flat', 'light')
-  const marks = page.locator('#chart .recharts-bar-rectangle path')
-  const fills = () => marks.evaluateAll((all) => all.map((mark) => getComputedStyle(mark).fill))
-  const expected = async (mode: Mode) => [
-    ...(await Promise.all([1, 2, 3, 4, 5].map((n) => token(page, `chart-${n}`, 'flat', mode)))),
-    'rgb(200, 0, 100)',
-  ]
-  expect(await fills()).toEqual(await expected('light'))
-  await setLook(page, 'flat', 'dark')
-  expect(await fills()).toEqual(await expected('dark'))
-})
+const roles = { success: 'positive', warning: 'caution', destructive: 'danger' } as const
+
+for (const { theme, mode } of combinations) {
+  test(`takes the colour of each status from its host role in ${theme} ${mode}`, async ({
+    page,
+  }) => {
+    await open(page, theme, mode)
+    const statuses = ['success', 'warning', 'info', 'destructive'] as const
+    /** The text and the fill of the badge and the alert of each status, as the screen shows them. */
+    const looks = () =>
+      page.locator('#statuses').evaluate((scope) => {
+        const context = document.createElement('canvas').getContext('2d')
+        if (!context) throw new Error('No canvas')
+        const painted = (color: string) => {
+          context.fillStyle = color
+          context.fillRect(0, 0, 1, 1)
+          return [...context.getImageData(0, 0, 1, 1).data].join()
+        }
+        return [...scope.children].map((group) =>
+          [...group.children].map((element) => {
+            const { color, backgroundColor } = getComputedStyle(element)
+            return { color: painted(color), backgroundColor: painted(backgroundColor) }
+          }),
+        )
+      })
+    const own = (await looks()).map(([badge]) => badge ?? expect.fail())
+    for (const name of statuses) {
+      const badge = page.locator(`#statuses [data-status=${name}] [data-slot=badge]`)
+      await expect(badge).toHaveCSS('color', await token(page, name, theme, mode))
+      const surface = await token(page, `${name}-surface`, theme, mode)
+      await expect(badge).toHaveCSS('background-color', surface)
+    }
+    // The badge and the alert of a status are the same pair.
+    expect(await looks()).toEqual(own.map((pair) => [pair, pair]))
+    await expectReadable(page.locator('#statuses'), 12)
+
+    for (const [status, role] of Object.entries(roles)) {
+      await page.evaluate((name) => {
+        document.documentElement.style.setProperty(name, 'rgb(1, 2, 3)')
+      }, `--tx-${role}`)
+      await settle(page)
+      const expected = own.map((pair, index) =>
+        statuses[index] === status ? { ...pair, color: '1,2,3,255' } : pair,
+      )
+      expect(await looks(), role).toEqual(expected.map((pair) => [pair, pair]))
+      await page.evaluate((name) => {
+        document.documentElement.style.removeProperty(name)
+      }, `--tx-${role}`)
+    }
+  })
+}
+
+for (const theme of themeNames)
+  test(`keeps the colour that a page gives a series when the mode changes in ${theme}`, async ({
+    page,
+  }) => {
+    await open(page, theme, 'light')
+    const marks = page.locator('#chart .recharts-bar-rectangle path')
+    const fills = () => marks.evaluateAll((all) => all.map((mark) => getComputedStyle(mark).fill))
+    const expected = async (mode: Mode) => [
+      ...(await Promise.all([1, 2, 3, 4, 5].map((n) => token(page, `chart-${n}`, theme, mode)))),
+      'rgb(200, 0, 100)',
+    ]
+    expect(await fills()).toEqual(await expected('light'))
+    await setLook(page, theme, 'dark')
+    expect(await fills()).toEqual(await expected('dark'))
+  })
 
 test('leaves data in the default colours of Recharts as it is', async ({ page }) => {
   await open(page, 'flat', 'dark')

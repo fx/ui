@@ -1,5 +1,8 @@
 // Tables, disclosure, prose and charts, to look at in each theme and mode.
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
   Checkbox,
@@ -178,6 +181,20 @@ const same = h(
   ),
 )
 
+const variants = ['success', 'warning', 'info', 'destructive']
+const statuses = h(
+  'div',
+  { id: 'statuses' },
+  variants.map((variant) =>
+    h(
+      'div',
+      { key: variant, 'data-status': variant },
+      h(Badge, { variant }, variant),
+      h(Alert, { variant }, h(AlertTitle, null, variant), h(AlertDescription, null, 'Look at it')),
+    ),
+  ),
+)
+
 const triggers = h(
   'div',
   { id: 'triggers' },
@@ -202,6 +219,7 @@ const page = h(
   compact,
   chart,
   same,
+  statuses,
   triggers,
   comment,
   h(CommandBlock, { id: 'command', label: 'Quick Start', commands: ['make all'] }),
