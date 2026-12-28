@@ -31,8 +31,8 @@ const thumbVariants = cva(
   {
     variants: {
       size: {
-        default: 'size-3.5 data-[checked]:translate-x-4',
-        sm: 'size-2.5 data-[checked]:translate-x-3',
+        default: 'size-3.5 data-[checked]:translate-x-4 rtl:data-[checked]:-translate-x-4',
+        sm: 'size-2.5 data-[checked]:translate-x-3 rtl:data-[checked]:-translate-x-3',
       },
     },
     defaultVariants: {

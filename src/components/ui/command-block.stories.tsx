@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Card, CardContent, CardHeader, CardTitle } from './card'
 import { CommandBlock } from './command-block'
 
 const meta = {
@@ -39,4 +40,19 @@ export const LongCommands: Story = {
       </div>
     ),
   ],
+}
+
+/** On a card, with a label and without one. */
+export const OnCard: Story = {
+  render: (args) => (
+    <Card>
+      <CardHeader>
+        <CardTitle>Set up the garden</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <CommandBlock {...args} />
+        <CommandBlock commands={['npm test']} label="" />
+      </CardContent>
+    </Card>
+  ),
 }

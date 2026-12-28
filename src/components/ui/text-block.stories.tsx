@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Card, CardContent, CardHeader, CardTitle } from './card'
 import { TextBlock } from './text-block'
 
 const plant = {
@@ -49,4 +50,19 @@ export const LongLines: Story = {
       </div>
     ),
   ],
+}
+
+/** On a card, with a label and without one. */
+export const OnCard: Story = {
+  render: (args) => (
+    <Card>
+      <CardHeader>
+        <CardTitle>North bed</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <TextBlock {...args} />
+        <TextBlock text="Watered on Monday" label="" />
+      </CardContent>
+    </Card>
+  ),
 }

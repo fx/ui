@@ -78,15 +78,29 @@ const textTrigger = (variant) => ({
   children: 'Plant',
 })
 
-function PlantSelect({ content, trigger, ...props }) {
+function IconSelect({ value }) {
+  return h(
+    Select,
+    { defaultValue: 'Ivy' },
+    h(
+      SelectTrigger,
+      { 'aria-label': 'Plant', style: { width: 'fit-content' } },
+      icon,
+      value && h(SelectValue, value),
+    ),
+    h(
+      SelectContent,
+      null,
+      items.map((name) => h(SelectItem, { key: name, value: name }, name)),
+    ),
+  )
+}
+
+function PlantSelect({ content, trigger, placeholder = 'Plant', ...props }) {
   return h(
     Select,
     props,
-    h(
-      SelectTrigger,
-      { 'aria-label': 'Plant', ...trigger },
-      h(SelectValue, { placeholder: 'Plant' }),
-    ),
+    h(SelectTrigger, { 'aria-label': 'Plant', ...trigger }, h(SelectValue, { placeholder })),
     h(
       SelectContent,
       { className, ...content },
@@ -188,6 +202,19 @@ const kinds = {
       ),
     ),
   select: () => h(PlantSelect),
+  'icon select': () => h(IconSelect),
+  'icon select with a hidden value': () => h(IconSelect, { value: { className: 'sr-only' } }),
+  'icon dropdown': () =>
+    h(PlantCombobox, {
+      variant: 'dropdown',
+      input: {
+        className: 'w-auto',
+        render: h(Button, { variant: 'ghost', size: 'icon' }, icon),
+      },
+    }),
+  'select without a value': () => h(PlantSelect, { placeholder: '' }),
+  'dropdown without a value': () =>
+    h(PlantCombobox, { variant: 'dropdown', input: { placeholder: '' } }),
   'select of several': () => h(PlantSelect, { multiple: true, defaultValue: ['Ivy'] }),
   'select as wide as its values': () =>
     h(PlantSelect, { multiple: true, trigger: { style: { width: 'fit-content' } } }),

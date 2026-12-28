@@ -49,7 +49,7 @@ function DropdownMenuContent({
   children,
   ...props
 }: React.ComponentPropsWithRef<typeof BaseMenu.Popup>) {
-  const joinedList = useJoinedList({ icon: true })
+  const joinedList = useJoinedList()
   return (
     <BaseMenu.Portal className={portalClasses}>
       <BaseMenu.Positioner align="start" className={listPositioner} {...joinedList}>
