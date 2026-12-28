@@ -21,7 +21,7 @@ describe('Alert', () => {
 
   it('applies default variant', () => {
     render(<Alert>Default</Alert>)
-    expect(screen.getByRole('alert').className).toContain('bg-card')
+    expect(screen.getByRole('alert')).toHaveClass('border-frame', 'bg-card')
   })
 
   it.each([

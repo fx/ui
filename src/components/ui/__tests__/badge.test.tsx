@@ -52,7 +52,7 @@ describe('Badge', () => {
 
   it('applies outline variant', () => {
     render(<Badge variant="outline">Outline</Badge>)
-    expect(screen.getByText('Outline').className).toContain('text-foreground')
+    expect(screen.getByText('Outline')).toHaveClass('border-input', 'text-foreground')
   })
 
   it('applies ghost variant', () => {
