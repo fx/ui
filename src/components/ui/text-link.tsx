@@ -1,4 +1,5 @@
 import { useRender } from '@base-ui/react/use-render'
+import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
 type TextLinkProps = useRender.ComponentProps<'a'>
@@ -15,7 +16,8 @@ function TextLink({ className, render, ref, ...props }: TextLinkProps) {
     props: {
       'data-slot': 'text-link',
       className: cn(
-        'underline decoration-muted-foreground underline-offset-4 ring-ring/50 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:outline-1 focus-visible:outline-ring/50',
+        'underline decoration-muted-foreground underline-offset-4 transition-colors hover:decoration-current',
+        actionFocus,
         className,
       ),
       ...props,

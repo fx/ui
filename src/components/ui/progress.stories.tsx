@@ -24,3 +24,13 @@ export const Customized: Story = {
     indicatorClassName: 'bg-foreground',
   },
 }
+
+export const Values: Story = {
+  render: () => (
+    <div className="flex w-64 flex-col gap-4">
+      {[0, 3, 50, 97, 100].map((value) => (
+        <Progress key={value} value={value} aria-label={`${value} percent`} />
+      ))}
+    </div>
+  ),
+}

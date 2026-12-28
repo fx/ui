@@ -28,9 +28,26 @@ describe('Badge', () => {
     expect(screen.getByText('Secondary').className).toContain('bg-secondary')
   })
 
-  it('applies destructive variant', () => {
-    render(<Badge variant="destructive">Error</Badge>)
-    expect(screen.getByText('Error').className).toContain('bg-destructive')
+  it.each([
+    'destructive',
+    'success',
+    'warning',
+    'info',
+  ] as const)('draws %s as a status, with a surface and a text of its own', (variant) => {
+    render(<Badge variant={variant}>Status</Badge>)
+    expect(screen.getByText('Status')).toHaveClass(`bg-${variant}-surface`, `text-${variant}`)
+  })
+
+  it('takes other colours for a status from the caller', () => {
+    render(
+      <Badge variant="success" className="bg-card text-info">
+        Watered
+      </Badge>,
+    )
+    const badge = screen.getByText('Watered')
+    expect(badge).toHaveClass('bg-card', 'text-info')
+    expect(badge).not.toHaveClass('bg-success-surface')
+    expect(badge).not.toHaveClass('text-success')
   })
 
   it('applies outline variant', () => {
@@ -60,7 +77,7 @@ describe('Badge', () => {
     it('applies variant classes to the given element', () => {
       render(<Badge variant="destructive" render={<a href="/delete">Delete</a>} />)
       const link = screen.getByRole('link')
-      expect(link.className).toContain('bg-destructive')
+      expect(link).toHaveClass('bg-destructive-surface')
     })
 
     it('keeps data-slot', () => {
@@ -85,6 +102,16 @@ describe('Badge', () => {
       )
       const badge = screen.getByTestId('icon-badge')
       expect(badge.className).toContain('aspect-square')
+    })
+
+    it('leaves an icon beside a text alone', () => {
+      render(
+        <Badge>
+          <svg />
+          Watered
+        </Badge>,
+      )
+      expect(screen.getByText('Watered').className).not.toContain('aspect-square')
     })
   })
 })

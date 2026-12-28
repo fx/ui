@@ -67,6 +67,15 @@ export const Disabled: Story = {
   args: { disabled: true },
 }
 
+export const Extremes: Story = {
+  render: () => (
+    <div className="flex w-72 flex-col gap-4">
+      <Slider aria-label="Nothing" defaultValue={0} />
+      <Slider aria-label="Everything" defaultValue={100} />
+    </div>
+  ),
+}
+
 export const Vertical: Story = {
   args: { orientation: 'vertical' },
 }

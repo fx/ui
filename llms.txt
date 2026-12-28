@@ -1571,7 +1571,7 @@ Extends `<div>`.
 
 ### AlertTitle, AlertTitleProps
 
-Goes in `Alert`, above the description: a title of one line.
+Goes in `Alert`, above the description: a short title.
 
 Extends `<div>`.
 
@@ -1614,7 +1614,7 @@ A small label, such as a status or a count. Pass `render` to make it a link.
 
 Extends `<span>`, or the element in `render`.
 
-- `variant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost' = 'default'`
+- `variant?: 'default' | 'secondary' | 'destructive' | 'success' | 'warning' | 'info' | 'outline' | 'ghost' = 'default'`
 
 ### badgeVariants
 

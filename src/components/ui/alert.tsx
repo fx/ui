@@ -3,18 +3,19 @@ import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const alertVariants = cva(
-  'relative w-full border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',
+  // An icon stands in the first line of text.
+  'relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border p-3 text-ui has-[>svg]:grid-cols-[1rem_1fr] has-[>svg]:gap-x-2 [&>svg]:my-[0.0625rem] [&>svg]:size-4 [&>svg]:text-current',
   {
     variants: {
       variant: {
-        default: 'bg-card text-foreground',
+        default: 'border-border bg-card text-card-foreground',
         destructive:
-          'text-destructive bg-card [&>svg]:text-destructive *:data-[slot=alert-description]:text-destructive/90',
+          'border-frame bg-destructive-surface text-destructive *:data-[slot=alert-description]:text-destructive',
         success:
-          'text-emerald-600 bg-card border-emerald-600/20 [&>svg]:text-emerald-600 *:data-[slot=alert-description]:text-emerald-600/90',
+          'border-frame bg-success-surface text-success *:data-[slot=alert-description]:text-success',
         warning:
-          'text-amber-600 bg-card border-amber-600/20 [&>svg]:text-amber-600 *:data-[slot=alert-description]:text-amber-600/90',
-        info: 'text-blue-600 bg-card border-blue-600/20 [&>svg]:text-blue-600 *:data-[slot=alert-description]:text-blue-600/90',
+          'border-frame bg-warning-surface text-warning *:data-[slot=alert-description]:text-warning',
+        info: 'border-frame bg-info-surface text-info *:data-[slot=alert-description]:text-info',
       },
     },
     defaultVariants: {
@@ -49,13 +50,13 @@ interface AlertTitleProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
 }
 
-/** Goes in `Alert`, above the description: a title of one line. */
+/** Goes in `Alert`, above the description: a short title. */
 function AlertTitle({ className, ref, ...props }: AlertTitleProps) {
   return (
     <div
       ref={ref}
       data-slot="alert-title"
-      className={cn('col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight', className)}
+      className={cn('col-start-2 min-w-0 font-medium', className)}
       {...props}
     />
   )
@@ -71,7 +72,7 @@ function AlertDescription({ className, ref, ...props }: AlertDescriptionProps) {
     <div
       ref={ref}
       data-slot="alert-description"
-      className={cn('text-muted-foreground col-start-2 text-sm [&_p]:leading-relaxed', className)}
+      className={cn('col-start-2 min-w-0 text-ui text-muted-foreground', className)}
       {...props}
     />
   )

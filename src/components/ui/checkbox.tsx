@@ -3,6 +3,7 @@ import { Check, Minus } from 'lucide-react'
 import type * as React from 'react'
 import { useCallback, useState } from 'react'
 import { mergeClassName } from '@/lib/class-name'
+import { actionFocus } from '@/lib/focus'
 
 interface CheckboxProps extends React.ComponentPropsWithRef<typeof BaseCheckbox.Root> {}
 
@@ -41,12 +42,14 @@ function Checkbox({
       onCheckedChange={handleCheckedChange}
       className={mergeClassName(
         className,
-        'peer flex size-4 shrink-0 items-center justify-center border border-input transition-colors outline-none',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3',
-        'aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
-        'data-[checked]:bg-primary data-[checked]:border-primary data-[checked]:text-primary-foreground',
-        'data-[indeterminate]:bg-primary data-[indeterminate]:border-primary data-[indeterminate]:text-primary-foreground',
-        'disabled:pointer-events-none disabled:opacity-50',
+        'peer relative flex size-4 shrink-0 items-center justify-center rounded-sm border border-input bg-field text-field-foreground transition-colors',
+        // The box keeps its size, but a finger can touch 40px around it.
+        "pointer-coarse:after:absolute pointer-coarse:after:-inset-[0.8125rem] pointer-coarse:after:content-['']",
+        actionFocus,
+        'data-[checked]:border-primary data-[checked]:bg-primary data-[checked]:text-primary-foreground',
+        'data-[indeterminate]:border-primary data-[indeterminate]:bg-primary data-[indeterminate]:text-primary-foreground',
+        'aria-invalid:border-field-destructive aria-invalid:data-[checked]:border-field-destructive aria-invalid:data-[indeterminate]:border-field-destructive',
+        'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       )}
       {...props}
     >

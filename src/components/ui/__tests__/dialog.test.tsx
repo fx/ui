@@ -505,7 +505,7 @@ describe('Dialog', () => {
     )
     const close = screen.getByRole('button', { name: 'Close' })
     expect(close).toHaveAttribute('data-slot', 'dialog-close')
-    expect(close).toHaveClass('absolute', 'size-6', 'bg-background', 'hover:bg-accent')
+    expect(close).toHaveClass('absolute', 'size-(--control-xs)', 'bg-background', 'hover:bg-accent')
   })
 
   it('DialogFooter does not render close button by default', async () => {

@@ -168,7 +168,7 @@ const parts: Record<string, Part> = {
     slot: 'input',
     ui: (className) => <Input className={className} />,
     keeps: 'w-full',
-    replaces: ['h-9', 'h-7'],
+    replaces: ['h-(--control-md)', 'h-7'],
   },
   Checkbox: {
     slot: 'checkbox',

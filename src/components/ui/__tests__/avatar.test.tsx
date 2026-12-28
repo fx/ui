@@ -42,15 +42,15 @@ describe('Avatar', () => {
   it('defaults to the neutral tone and md size', () => {
     render(<Avatar label="Ada Lovelace" />)
     const avatar = screen.getByRole('img')
-    expect(avatar.className).toContain('bg-muted')
+    expect(avatar.className).toContain('bg-secondary')
     expect(avatar.className).toContain('size-7')
   })
 
   it('applies the inverse tone', () => {
     render(<Avatar label="Ada Lovelace" tone="inverse" />)
     const avatar = screen.getByRole('img')
-    expect(avatar.className).toContain('bg-foreground')
-    expect(avatar.className).toContain('text-background')
+    expect(avatar.className).toContain('bg-field-foreground')
+    expect(avatar.className).toContain('text-field')
   })
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8] as const)('applies identity tone %i', (tone) => {

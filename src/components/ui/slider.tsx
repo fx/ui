@@ -60,11 +60,11 @@ function Slider<Value extends number | readonly number[] = number>({
       >
         <BaseSlider.Track
           data-slot="slider-track"
-          className="relative h-1.5 w-full overflow-hidden bg-muted data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5"
+          className="relative h-2 w-full overflow-hidden rounded-sm border border-input bg-track data-[orientation=vertical]:h-full data-[orientation=vertical]:w-2"
         >
           <BaseSlider.Indicator
             data-slot="slider-range"
-            className="bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+            className="bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none"
           />
         </BaseSlider.Track>
         {Array.from({ length: thumbCount }, (_, index) => (
@@ -79,7 +79,7 @@ function Slider<Value extends number | readonly number[] = number>({
             aria-describedby={props['aria-describedby']}
             getAriaLabel={getAriaLabel ?? null}
             getAriaValueText={getAriaValueText ?? null}
-            className="size-4 shrink-0 rounded-full border border-primary bg-background shadow-xs outline-none has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 forced-colors:has-[:focus-visible]:outline-solid forced-colors:has-[:focus-visible]:outline-3 data-[disabled]:pointer-events-none"
+            className="h-4 w-3 shrink-0 rounded-sm border border-transparent bg-primary outline-ring outline-offset-2 has-[:focus-visible]:outline-1 data-[disabled]:pointer-events-none data-[orientation=vertical]:h-3 data-[orientation=vertical]:w-4 forced-colors:has-[:focus-visible]:outline-3"
           />
         ))}
       </BaseSlider.Control>
