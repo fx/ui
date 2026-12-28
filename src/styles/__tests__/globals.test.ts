@@ -87,7 +87,7 @@ describe('globals.css', () => {
     expect(block).toContain('outline-offset: -1px;')
   })
 
-  it('replaces the text colours of Recharts in no layer, so that every other !important wins', async () => {
+  it('replaces the text colours of Recharts in no layer and without specificity, so that an !important class wins', async () => {
     const compiler = await compile('@import "./src/styles/globals.css";', {
       base: join(here, '../../..'),
       onDependency() {},
@@ -103,11 +103,14 @@ describe('globals.css', () => {
     expect(rule).toMatch(
       /^:where\(\[data-slot=chart\]\) :where\(.+\)\{fill:var\(--muted-foreground\)!important\}$/,
     )
-    // Exactly as browsers write the colours into the attribute.
-    expect(rule.match(/style\*="[^"]+"/g)).toEqual([
-      'style*="fill: rgb(102, 102, 102)"',
-      'style*="fill: rgb(204, 204, 204)"',
-      'style*="fill: rgb(128, 128, 128)"',
+    // Exactly as browsers write the colours into the attribute, and only for `fill` itself.
+    expect(rule.match(/style.="[^"]+"/g)).toEqual([
+      'style^="fill: rgb(102, 102, 102)"',
+      'style*="; fill: rgb(102, 102, 102)"',
+      'style^="fill: rgb(204, 204, 204)"',
+      'style*="; fill: rgb(204, 204, 204)"',
+      'style^="fill: rgb(128, 128, 128)"',
+      'style*="; fill: rgb(128, 128, 128)"',
     ])
   })
 

@@ -329,7 +329,7 @@ async function expectTextColours(page: Page, theme: ThemeName, mode: Mode) {
   await expect(texts).toHaveText(['North', 'South', 'Shed', 'Beds', 'Enough', '4', '6', '5'])
   for (const text of await texts.all()) await expect(text).toHaveCSS('fill', muted)
   await expect(page.locator('#texts .own-fill')).toHaveCount(3)
-  for (const by of ['fill', 'style', 'stroke', 'rule'])
+  for (const by of ['fill', 'style', 'property', 'stroke', 'rule'])
     await expect(page.locator(`#own-texts .by-${by}`)).toHaveCount(3)
   await expect(page.locator('#own-texts .by-label')).toHaveCount(1)
   const coloured = page.locator('#texts .own-fill, #own-texts svg text:not(.by-class)')

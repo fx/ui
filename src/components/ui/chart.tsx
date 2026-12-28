@@ -122,7 +122,7 @@ function LabelList({ className, ...props }: LabelListProps) {
         className,
       )}
       {...rest}
-      // Recharts from 3.11 on writes the `fill` here too, where it would win over every class.
+      // Recharts from 3.11 on writes the `fill` here too, where it would win over the classes.
       style={{ fill: '', ...style }}
     />
   )

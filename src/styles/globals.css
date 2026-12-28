@@ -375,18 +375,25 @@
 
 /*
  * Recharts from 3.11 on also writes its default text colours as inline styles, over which only
- * `!important` wins. In no layer and without specificity, so that every `!important` of a page wins
- * over this. The classes of the chart do the same for the attributes of earlier versions.
+ * `!important` wins. This is in no layer and has no specificity, so an `!important` rule of a page
+ * wins if it is in a layer, has any specificity or comes later. Only `fill` itself counts, not a
+ * property whose name ends in it. The classes of the chart do the same for the attributes of earlier
+ * versions.
  */
 :where([data-slot="chart"])
   :where(
-    .recharts-cartesian-axis-tick-value[style*="fill: rgb(102, 102, 102)"],
-    .recharts-polar-radius-axis-tick-value[style*="fill: rgb(204, 204, 204)"],
-    :is(
-        .recharts-polar-angle-axis-tick-value,
-        .recharts-label,
-        .recharts-pie-label-text
-      )[style*="fill: rgb(128, 128, 128)"]
+    .recharts-cartesian-axis-tick-value:is(
+        [style^="fill: rgb(102, 102, 102)"],
+        [style*="; fill: rgb(102, 102, 102)"]
+      ),
+    .recharts-polar-radius-axis-tick-value:is(
+        [style^="fill: rgb(204, 204, 204)"],
+        [style*="; fill: rgb(204, 204, 204)"]
+      ),
+    :is(.recharts-polar-angle-axis-tick-value, .recharts-label, .recharts-pie-label-text):is(
+        [style^="fill: rgb(128, 128, 128)"],
+        [style*="; fill: rgb(128, 128, 128)"]
+      )
   ) {
   /* biome-ignore lint/complexity/noImportantStyles: nothing else wins over an inline style. */
   fill: var(--muted-foreground) !important;

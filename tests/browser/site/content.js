@@ -312,6 +312,12 @@ const more = [
       [
         { tick: { className: 'by-fill', fill: 'rgb(200, 0, 100)' } },
         { tick: { className: 'by-style', style: { fill: 'rgb(200, 0, 100)' } } },
+        {
+          tick: {
+            className: 'by-property',
+            style: { '--axis-fill': 'rgb(102, 102, 102)', fill: 'rgb(200, 0, 100)' },
+          },
+        },
         { tick: { className: 'by-stroke' }, stroke: 'rgb(200, 0, 100)' },
         { tick: { className: 'by-rule' } },
         { tick: { className: 'by-class fill-primary!' } },
