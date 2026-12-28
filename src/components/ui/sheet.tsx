@@ -89,8 +89,7 @@ function SheetContent({
       />
       <BaseDialog.Popup
         data-slot="sheet-content"
-        // Only this side has a frame above its title.
-        {...(side === 'bottom' && frame)}
+        {...frame}
         initialFocus={region.initialFocus}
         className={mergeClassName(
           className,

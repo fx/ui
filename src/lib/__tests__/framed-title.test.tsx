@@ -53,21 +53,11 @@ describe('useFramedTitle', () => {
     render(element)
     const title = screen.getByText('Fern')
     expect(title).toHaveAttribute('data-frame-title')
-    expect(title).not.toHaveAttribute('data-in-flow')
+    // Nothing has been measured yet.
+    expect(title).not.toHaveAttribute('data-on-frame')
     let box = title.parentElement
     while (box?.matches('[data-frame-header], [data-frame-body]')) box = box.parentElement
     expect(box).toHaveAttribute('data-frame')
-  })
-
-  it('has no frame for a sheet at another side', () => {
-    render(
-      <Sheet defaultOpen>
-        <SheetContent side="right">
-          <SheetTitle>Fern</SheetTitle>
-        </SheetContent>
-      </Sheet>,
-    )
-    expect(screen.getByText('Fern').closest('[data-frame]')).toBeNull()
   })
 
   it('passes the element on to every kind of ref', () => {

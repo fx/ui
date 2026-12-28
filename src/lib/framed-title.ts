@@ -1,9 +1,9 @@
 import * as React from 'react'
 
 /*
- * The title of a framed group. In webtui the styles in `globals.css` set it into the top line of the
- * frame, if these attributes lead to it and nothing stands before it. A title that does not fit
- * there gets `data-in-flow`, which puts it into the frame, above the content.
+ * The title of a framed group. It stands in the flow of the group until a measurement shows that it
+ * fits into the top line of the frame. Then it gets `data-on-frame`, for which the styles of webtui
+ * in `globals.css` set it there.
  */
 
 /** For the element with the frame. */
@@ -36,43 +36,99 @@ export function useFramedTitle(ref: React.Ref<HTMLElement> | undefined) {
 function watch(title: HTMLElement): () => void {
   const framed = title.closest<HTMLElement>('[data-frame]')
   if (!framed || typeof ResizeObserver === 'undefined') return () => {}
-  const closest = title.closest<HTMLElement>('[data-frame-body]')
-  const body = closest && framed.contains(closest) ? closest : null
+  const body = bodyOf(title, framed)
 
-  let frameRequest = 0
   // In the next frame, because moving the title changes the sizes that are being reported.
-  const resizes = new ResizeObserver(() => {
-    cancelAnimationFrame(frameRequest)
-    frameRequest = requestAnimationFrame(() => place(title, framed, body))
-  })
+  const resizes = new ResizeObserver(() => placeSoon(title))
   // Reports the size of each element at once, and again whenever it changes.
-  const update = () => {
+  const watchSizes = () => {
     resizes.disconnect()
     for (const element of [framed, title, ...(body?.children ?? [])]) resizes.observe(element)
   }
-  // A title in the flow can get another text without another size.
-  const changes = new MutationObserver(update)
+  // None of these has to change a size: another text, another look of the frame, another theme.
+  const changes = new MutationObserver((records) => {
+    if (records.some(({ type }) => type === 'childList')) watchSizes()
+    placeSoon(title)
+  })
   changes.observe(body ?? title, { childList: true, subtree: true, characterData: true })
-  place(title, framed, body)
-  update()
+  changes.observe(framed, { attributeFilter: ['class', 'style'] })
+  changes.observe(title.ownerDocument.documentElement, { attributeFilter: ['data-fx-theme'] })
+  watchSizes()
+  // Before the first paint, together with all titles that appear at the same time.
+  waiting.add(title)
+  queueMicrotask(placeWaiting)
   return () => {
-    cancelAnimationFrame(frameRequest)
+    waiting.delete(title)
     changes.disconnect()
     resizes.disconnect()
   }
 }
 
-/**
- * Tries the title on the frame, always in the same way, so that the result does not depend on where
- * it was before.
- */
-function place(title: HTMLElement, framed: HTMLElement, body: HTMLElement | null) {
-  if (title.hasAttribute('data-in-flow')) title.removeAttribute('data-in-flow')
-  // Without the negative margin, the styles do not put it on the frame, as in flat.
-  if (!(Number.parseFloat(getComputedStyle(title).marginTop) < 0)) return
-  alignWithFrame(title, framed)
-  if (!fits(title, framed, body)) title.setAttribute('data-in-flow', '')
+/** What the title stands in, if nothing comes before it there. */
+function frameOf(title: HTMLElement): HTMLElement | null {
+  let box = title
+  while (!box.previousElementSibling && box.parentElement) {
+    box = box.parentElement
+    if (box.matches('[data-frame]')) return box
+    if (!box.matches('[data-frame-header], [data-frame-body]')) return null
+  }
+  return null
 }
+
+function bodyOf(title: HTMLElement, framed: HTMLElement): HTMLElement | null {
+  const body = title.closest<HTMLElement>('[data-frame-body]')
+  return body && framed.contains(body) ? body : null
+}
+
+const waiting = new Set<HTMLElement>()
+
+function placeSoon(title: HTMLElement) {
+  if (waiting.size === 0) requestAnimationFrame(placeWaiting)
+  waiting.add(title)
+}
+
+/**
+ * Tries all waiting titles on their frames, always in the same way, so that the result does not
+ * depend on where they were before. Writes and reads take turns for all of them at once, because
+ * each read after a write makes the browser lay out the page again.
+ */
+function placeWaiting() {
+  const frames = [...waiting].map((title) => {
+    const framed = frameOf(title)
+    // Content that is scrolled does not fit, and a trial would lose its position.
+    const free = framed && !bodyOf(title, framed)?.scrollTop
+    return [title, free ? framed : null] as const
+  })
+  waiting.clear()
+  let placed: [title: HTMLElement, framed: HTMLElement][] = []
+  for (const [title, framed] of frames) {
+    title.toggleAttribute('data-on-frame', framed !== null)
+    if (framed) placed.push([title, framed])
+  }
+
+  // Makes up for a padding that is not the one of the library.
+  const offsets = placed.map(([title, framed]) => (isRaised(title) ? distance(title, framed) : 0))
+  placed.forEach(([title], index) => {
+    const off = offsets[index] ?? 0
+    if (Math.abs(off) <= 0.5) return
+    const shift = Number.parseFloat(title.style.getPropertyValue('--title-shift')) || 0
+    title.style.setProperty('--title-shift', `${shift + off}px`)
+  })
+
+  // A title that goes back takes room, which can make the content of another frame scroll.
+  let before: number
+  do {
+    before = placed.length
+    const fitting = placed.map(([title, framed]) => fits(title, framed))
+    placed = placed.filter(([title], index) => {
+      if (!fitting[index]) title.removeAttribute('data-on-frame')
+      return fitting[index]
+    })
+  } while (placed.length < before)
+}
+
+/** Whether the styles put the title on the frame. Those of flat do not. */
+const isRaised = (title: HTMLElement) => Number.parseFloat(getComputedStyle(title).marginTop) < 0
 
 function lineHeight(title: HTMLElement): number {
   const { lineHeight, fontSize } = getComputedStyle(title)
@@ -90,20 +146,14 @@ function distance(title: HTMLElement, framed: HTMLElement): number {
   return top / scaleOf(framed) + lineHeight(title) / 2
 }
 
-/** Makes up for a padding that is not the one of the library. */
-function alignWithFrame(title: HTMLElement, framed: HTMLElement) {
-  const off = distance(title, framed)
-  if (Math.abs(off) <= 0.5) return
-  const shift = Number.parseFloat(title.style.getPropertyValue('--title-shift')) || 0
-  title.style.setProperty('--title-shift', `${shift + off}px`)
-}
-
-function fits(title: HTMLElement, framed: HTMLElement, body: HTMLElement | null): boolean {
+function fits(title: HTMLElement, framed: HTMLElement): boolean {
+  if (!isRaised(title)) return false
   // Another line than the one that the title covers, or none.
   if (framed.clientTop !== 1) return false
   // The caller has set the margin of the title.
   if (Math.abs(distance(title, framed)) > 1) return false
   if (title.offsetHeight > lineHeight(title) * 1.5) return false
+  if (title.scrollWidth > title.clientWidth + 1) return false
   // Something of the line has to stay on both sides.
   const [inner, outer] = [title.getBoundingClientRect(), framed.getBoundingClientRect()]
   const sides = [inner.left - outer.left, outer.right - inner.right]
@@ -112,23 +162,24 @@ function fits(title: HTMLElement, framed: HTMLElement, body: HTMLElement | null)
   if (/^(rgba|transparent)|\//.test(getComputedStyle(title).backgroundColor)) return false
   if (getComputedStyle(framed).backgroundImage !== 'none') return false
   // Content that scrolls would pass over the frame.
+  const body = bodyOf(title, framed)
   if (
     body &&
     (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1)
   ) {
     return false
   }
-  return !isCut(inner.top + 2, framed)
+  return !isCut(inner.top + 2, title)
 }
 
-/** Whether something cuts off what is at `top`, above the frame, however far it is scrolled. */
-function isCut(top: number, framed: HTMLElement): boolean {
-  const { body, documentElement } = framed.ownerDocument
-  for (let box: HTMLElement | null = framed; box && box !== body; box = box.parentElement) {
+/** Whether something around the title cuts off what is at `top`, however far it is scrolled. */
+function isCut(top: number, title: HTMLElement): boolean {
+  const { body, documentElement } = title.ownerDocument
+  for (let box = title.parentElement; box && box !== body; box = box.parentElement) {
     const { overflowY, position } = getComputedStyle(box)
     const start = box.getBoundingClientRect().top + box.clientTop - box.scrollTop
     if (overflowY !== 'visible' && top < start) return true
-    if (position === 'fixed') return false
+    if (position === 'fixed') return top < 0
   }
   return top < documentElement.getBoundingClientRect().top
 }
