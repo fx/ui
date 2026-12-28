@@ -113,5 +113,33 @@ describe('Badge', () => {
       )
       expect(screen.getByText('Watered').className).not.toContain('aspect-square')
     })
+
+    it('looks into fragments and into the given element', () => {
+      const both = (
+        <>
+          <svg />
+          Watered
+        </>
+      )
+      const squares = [
+        <Badge key="fragment">{both}</Badge>,
+        <Badge key="link" render={<a href="#watered">{both}</a>} />,
+        <Badge
+          key="icon"
+          render={
+            <a href="#icon">
+              <svg />
+            </a>
+          }
+        />,
+        <Badge key="own children" render={<strong />}>
+          <svg />
+        </Badge>,
+      ].map((badge) => {
+        const { container } = render(badge)
+        return container.firstElementChild?.classList.contains('has-[>svg]:aspect-square')
+      })
+      expect(squares).toEqual([false, false, true, true])
+    })
   })
 })

@@ -1,6 +1,6 @@
 import { useRender } from '@base-ui/react/use-render'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Children } from 'react'
+import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
@@ -28,24 +28,35 @@ const badgeVariants = cva(
   },
 )
 
-/** For one child, if that is an icon. CSS alone cannot tell it from an icon beside a text. */
+/** For a single part, if that is an icon. CSS alone cannot tell it from an icon beside a text. */
 const iconOnly = "has-[>svg]:aspect-square has-[>svg]:p-0.5 [&>svg:not([class*='size-'])]:size-3.5"
+
+/** The number of elements and texts, also of those in fragments. */
+function countParts(node: ReactNode): number {
+  return Children.toArray(node).reduce<number>(
+    (count, child) =>
+      count +
+      (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+        ? countParts(child.props.children)
+        : 1),
+    0,
+  )
+}
 
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
 
 /** A small label, such as a status or a count. Pass `render` to make it a link. */
 function Badge({ className, variant, render, ref, children, ...props }: BadgeProps) {
+  // The children of the given element come before those of the badge.
+  const given = isValidElement<{ children?: ReactNode }>(render) ? render.props : {}
+  const content = 'children' in given ? given.children : children
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
     props: {
       'data-slot': 'badge',
-      className: cn(
-        badgeVariants({ variant }),
-        Children.toArray(children).length === 1 && iconOnly,
-        className,
-      ),
+      className: cn(badgeVariants({ variant }), countParts(content) === 1 && iconOnly, className),
       children,
       ...props,
     },
