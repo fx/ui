@@ -108,7 +108,8 @@ are 24px for `xs`, 28px for `sm` and default, and 32px for `lg` where offered.
 Icon buttons are square at the corresponding size. On coarse pointers all built-in
 sizes of these controls and all list choices MUST offer at least 40px of target
 height, including compact variants. Allow growth for wrapping and text enlargement.
-Caller CSS sizing overrides take precedence over library sizing in both cases.
+Caller CSS sizing overrides take precedence over library sizing in both cases. The
+padding stays, so a caller that sets a height below it overrides the padding too.
 
 Library chrome uses solid surfaces, tracks, placeholders and hover states without
 decorative shadows or gradients. Disabled dimming and modal scrims remain possible.

@@ -8,7 +8,7 @@ const buttonVariants = cva(
   // The line of text, the padding and the border make the height, so more or larger text grows it.
   // An icon counts as a line.
   [
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border text-ui font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:my-[0.0625rem] [&_svg:not([class*='size-'])]:size-4",
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border text-ui font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive forced-colors:aria-invalid:border-dashed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:my-[0.0625rem] [&_svg:not([class*='size-'])]:size-4",
     actionFocus,
   ],
   {
@@ -19,7 +19,7 @@ const buttonVariants = cva(
           'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive-hover',
         outline:
           'border-input bg-field text-field-foreground hover:bg-accent hover:text-accent-foreground',
-        secondary: 'border-frame bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        secondary: 'border-input bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'border-transparent hover:bg-accent hover:text-accent-foreground',
         link: 'border-transparent text-primary underline-offset-4 hover:underline',
       },
