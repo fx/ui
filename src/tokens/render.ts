@@ -11,22 +11,24 @@ import {
   radiusScale,
 } from './tokens'
 
-type Mode = 'light' | 'dark'
+export type Mode = 'light' | 'dark'
+
+export type Colors = Readonly<Record<string, ColorToken>>
 
 /**
- * CSS for 1 when the relative luminance `y` is below 0.179, else 0. At 0.179,
- * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05: white and black read equally well.
- * A finite factor would leave a narrow ramp of unreadable greys around that point.
- * At exactly 0.179 the product is NaN, which CSS turns into 0.
+ * CSS for 1 when the relative luminance `y` is below the limit, else 0. The limit is where
+ * 1.05 / (y + 0.05) equals (y + 0.05) / 0.05, sqrt(1.05 * 0.05) - 0.05: white and black read
+ * equally well. A finite factor would leave a narrow ramp of unreadable greys around that point.
+ * At exactly the limit the product is NaN, which CSS turns into 0.
  */
-const WHITE_IF_DARK = 'clamp(0, (0.179 - y) * infinity, 1)'
+const whiteIfDark = (limit: number) => `clamp(0, (${limit} - y) * infinity, 1)`
 
-function oklch({ l, c, h, alpha }: Oklch): string {
+export function oklch({ l, c, h, alpha }: Oklch): string {
   return `oklch(${l} ${c} ${h}${alpha === undefined ? '' : ` / ${Math.round(alpha * 100)}%`})`
 }
 
 /** The role behind a token's `legibleOn` fill. */
-function fillRole(token: ColorToken): HostRole | undefined {
+function fillRole(colors: Colors, token: ColorToken): HostRole | undefined {
   if (token.legibleOn === undefined) return undefined
   const role = colors[token.legibleOn]?.role
   if (!role) throw new Error(`legibleOn: "${token.legibleOn}" takes no host role`)
@@ -34,36 +36,61 @@ function fillRole(token: ColorToken): HostRole | undefined {
 }
 
 /** The token's own value, or the host's colour in its place. */
-function withHost(token: ColorToken, own: string): string {
-  if (token.role) return `var(--tx-${token.role}, ${own})`
-  const role = fillRole(token)
+function withHost(colors: Colors, token: ColorToken, own: string): string {
+  if (token.role) {
+    const raw = `var(--tx-${token.role}, ${own})`
+    return token.opaque ? `var(--bar-tx-${token.role}, ${token.needsInk ? own : raw})` : raw
+  }
+  const role = fillRole(colors, token)
   return role ? `var(--on-tx-${role}, ${own})` : own
 }
 
-function colorDeclarations(mode: Mode): string[] {
+export function colorDeclarations(colors: Colors, mode: Mode): string[] {
   return Object.entries(colors).map(
-    ([name, token]) => `  --${name}: ${withHost(token, oklch(token[mode]))};`,
+    ([name, token]) => `  --${name}: ${withHost(colors, token, oklch(token[mode]))};`,
   )
 }
 
-/** The roles that have an `--on-tx-<role>` variable. */
-const legibleRoles = [...new Set(Object.values(colors).map(fillRole))].filter(
-  (role) => role !== undefined,
-)
+/** The variables that hold black or white for a role's colour, and that role. */
+function inks(palettes: readonly Colors[]): Map<string, HostRole> {
+  const roles = palettes.flatMap((colors) =>
+    Object.values(colors).map((token) => fillRole(colors, token)),
+  )
+  return new Map(
+    roles.filter((role) => role !== undefined).map((role) => [`--on-tx-${role}`, role]),
+  )
+}
+
+/** The variables that hold a role's colour without its opacity, for derived text, and that role. */
+function bars(palettes: readonly Colors[]): Map<string, HostRole> {
+  const tokens = palettes.flatMap(Object.values<ColorToken>).filter(({ opaque }) => opaque)
+  return new Map(tokens.flatMap(({ role }) => (role ? [[`--bar-tx-${role}`, role]] : [])))
+}
 
 /**
  * Black or white, whichever reads on the role's colour. While the role is unset
  * the variable is invalid, so a `var()` naming it uses its fallback.
+ *
+ * `published` keeps the form that `renderCss()` has always had, and goes away with it: a rounded
+ * limit, and no opacity, so that the text is as translucent as the host's colour.
  */
-function legibleRules(): string[] {
+export function legibleRules(palettes: readonly Colors[], published = false): string[] {
+  const white = whiteIfDark(published ? 0.179 : 0.1791288)
+  // Broken over lines the way Biome does, so that lint accepts the file.
+  const end = published
+    ? [`        ${white} calc(1.089 * ${white})`]
+    : [`        ${white}`, `        calc(1.089 * ${white}) /`, '      1']
   return [
     '@supports (color: color(from red xyz-d65 x y z)) {',
     '  :root,',
     '  .dark {',
-    ...legibleRoles.flatMap((role) => [
-      `    --on-tx-${role}: color(`,
-      `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${WHITE_IF_DARK})`,
-      `        ${WHITE_IF_DARK} calc(1.089 * ${WHITE_IF_DARK})`,
+    ...[...bars(palettes)].map(
+      ([name, role]) => `    ${name}: color(from var(--tx-${role}) xyz-d65 x y z / 1);`,
+    ),
+    ...[...inks(palettes)].flatMap(([name, role]) => [
+      `    ${name}: color(`,
+      `      from var(--tx-${role}) xyz-d65 calc(0.9505 * ${white})`,
+      ...end,
       '    );',
     ]),
     '  }',
@@ -76,11 +103,11 @@ function radiusStep(offsetPx: number): string {
   return `calc(var(--radius) ${offsetPx < 0 ? '-' : '+'} ${Math.abs(offsetPx)}px)`
 }
 
-function fontStack(families: readonly string[]): string {
+export function fontStack(families: readonly string[]): string {
   return families.map((name) => (name.includes(' ') ? `"${name}"` : name)).join(', ')
 }
 
-function animationValue({ keyframes, durationMs, easing }: AnimationToken): string {
+export function animationValue({ keyframes, durationMs, easing }: AnimationToken): string {
   return `${keyframes} ${durationMs / 1000}s ${easing}`
 }
 
@@ -89,16 +116,16 @@ export function renderCss(): string {
     '/* Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. */',
     '',
     ':root {',
-    ...colorDeclarations('light'),
+    ...colorDeclarations(colors, 'light'),
     `  --radius: ${radius.rem}rem;`,
     '}',
     '',
     '.dark {',
-    ...colorDeclarations('dark'),
+    ...colorDeclarations(colors, 'dark'),
     '}',
     '',
     '/* Black or white text, whichever reads on the host colour behind it. */',
-    ...legibleRules(),
+    ...legibleRules([colors], true),
     '',
     '@theme inline {',
     ...Object.keys(colors).map((name) => `  --color-${name}: var(--${name});`),
@@ -118,8 +145,8 @@ function lightDark(token: ColorToken): string {
   return light === dark ? light : `light-dark(${light}, ${dark})`
 }
 
-function browserColorValue(token: ColorToken): string {
-  const value = withHost(token, lightDark(token))
+function browserColorValue(colors: Colors, token: ColorToken): string {
+  const value = withHost(colors, token, lightDark(token))
   return token.canvas ? `var(--tx-${token.canvas}, ${value})` : value
 }
 
@@ -127,6 +154,21 @@ function browserColorValue(token: ColorToken): string {
 function wrapVar(line: string): string {
   if (line.length <= 100) return line
   return line.replace(/^( *)(.+?: var\()(.+?), (.+)\);$/, '$1$2\n$1  $3,\n$1  $4\n$1);')
+}
+
+/** Declarations for `color-scheme` to choose from, inside `@supports`. */
+export function browserDeclarations(colors: Colors): string[] {
+  return Object.entries(colors).map(([name, token]) =>
+    wrapVar(`    --${name}: ${browserColorValue(colors, token)};`),
+  )
+}
+
+/** Gives every colour the value of the parent element, inside `@supports`. */
+export function inheritDeclarations(palettes: readonly Colors[]): string[] {
+  const names = new Set(palettes.flatMap(Object.keys).map((name) => `--${name}`))
+  return [...names, ...bars(palettes).keys(), ...inks(palettes).keys()].map(
+    (name) => `    ${name}: inherit;`,
+  )
 }
 
 /** Overrides the colours of `renderCss()` in the browser stylesheet. */
@@ -137,15 +179,12 @@ export function renderBrowserCss(): string {
     '/* Colours follow `color-scheme`. Without light-dark(), the `dark` class still switches them. */',
     '@supports (color: light-dark(red, red)) {',
     '  :root {',
-    ...Object.entries(colors).map(([name, token]) =>
-      wrapVar(`    --${name}: ${browserColorValue(token)};`),
-    ),
+    ...browserDeclarations(colors),
     '  }',
     '',
     "  /* Undoes the `.dark` rules of globals.css, so that the root element's values apply here too. */",
     '  .dark:where(:not(:root)) {',
-    ...Object.keys(colors).map((name) => `    --${name}: inherit;`),
-    ...legibleRoles.map((role) => `    --on-tx-${role}: inherit;`),
+    ...inheritDeclarations([colors]),
     '  }',
     '}',
     '',
@@ -158,7 +197,7 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
 
 function hostCell(token: ColorToken): string {
   if (token.role) return `\`${token.role}\``
-  const role = fillRole(token)
+  const role = fillRole(colors, token)
   return role ? `legible on \`${role}\`` : 'none'
 }
 

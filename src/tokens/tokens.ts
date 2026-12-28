@@ -40,6 +40,8 @@ export interface ColorToken {
   readonly dark: Oklch
   /** For text: the surface tokens it is drawn on. */
   readonly on?: readonly string[]
+  /** For a line, mark or fill that must be seen: the tokens that lie beside it. */
+  readonly edgeOn?: readonly string[]
   /** Takes the host's colour for this role, and its own value when the host sets none. */
   readonly role?: HostRole
   /**
@@ -47,6 +49,17 @@ export interface ColorToken {
    * on the host's colour. Never set together with `role`.
    */
   readonly legibleOn?: string
+  /**
+   * A fill that text is derived from: paints the host's colour without its opacity, so that the
+   * text is on the colour it was chosen for. Browsers that cannot derive text take the colour as
+   * it is. Only together with `role`.
+   */
+  readonly opaque?: true
+  /**
+   * An `opaque` fill that takes the host's colour only where the browser can derive the text on
+   * it, because no fixed text colour reads on every host colour.
+   */
+  readonly needsInk?: true
   /**
    * In the browser stylesheet, takes the page's own `--tx-background` or
    * `--tx-foreground` before anything else. The two belong together.

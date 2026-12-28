@@ -84,9 +84,9 @@ Each top-level item is one PR. Keep preparatory work private to the implementati
 until the final integration. Regenerate affected outputs and run the checks above
 in each PR.
 
-- [ ] 1. Prepare palette data and rendering tests.
-  - [ ] Extend `src/tokens/tokens.ts` and `src/tokens/render.ts` for complete role sets, radii, focus, fills, tracks, status pairs, identities and chart colours. Keep existing public output until integration.
-  - [ ] Extend `src/tokens/__tests__/tokens.test.ts` with role parity, host fallback and contrast checks across the matrix. Include muted text on highlighted surfaces, essential edges, host cursor and inverse ink (including fallback), status role mappings and destructive foreground derivation. Record the rationale for each host mapping in the token data.
+- [x] 1. Prepare palette data and rendering tests.
+  - [x] Extend `src/tokens/tokens.ts` and `src/tokens/render.ts` for complete role sets, radii, focus, fills, tracks, status pairs, identities and chart colours. Keep existing public output until integration.
+  - [x] Add `src/tokens/__tests__/themes.test.ts` with role parity, host fallback and contrast checks across the matrix. Include muted text on highlighted surfaces, essential edges, host cursor and inverse ink (including fallback), status role mappings and destructive foreground derivation. Record the rationale for each host mapping in the token data.
 - [ ] 2. Integrate styles and release both themes together after task 1.
   - [ ] Wire `scripts/generate-tokens.ts`, `src/styles/globals.css` and `src/browser/index.css`. Audit dark utilities, nested package dark scopes, nested browser schemes and fallback output. Regenerate both token stylesheets and `docs/tokens.md` with `bun run tokens`.
   - [ ] Apply the visual and density rules throughout `src/components/ui/` and `src/components/patterns/`, including framed titles, disclosure, tables, code, comments, board, controls, focus and overlays. Check prose, Markdown, chart marks, labels and tooltips on each surface.
