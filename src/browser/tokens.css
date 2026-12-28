@@ -1,54 +1,188 @@
-/* Generated from src/tokens/tokens.ts by `bun run tokens`. Do not edit. */
+/* Generated from src/tokens by `bun run tokens`. Do not edit. */
 
 /* Colours follow `color-scheme`. Without light-dark(), the `dark` class still switches them. */
 @supports (color: light-dark(red, red)) {
   :root {
-    --background: var(--tx-background, light-dark(oklch(1 0 0), oklch(0.145 0 0)));
+    --background: var(--tx-background, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
     --foreground: var(
       --tx-foreground,
-      var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)))
+      var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)))
     );
-    --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-    --card-foreground: var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)));
-    --popover: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-    --popover-foreground: var(--tx-content, light-dark(oklch(0.145 0 0), oklch(0.985 0 0)));
-    --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
-    --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-    --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-    --secondary-foreground: var(--tx-content, light-dark(oklch(0.205 0 0), oklch(0.985 0 0)));
-    --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-    --muted-foreground: var(--tx-muted, light-dark(oklch(0.556 0 0), oklch(0.708 0 0)));
-    --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-    --accent-foreground: var(--tx-content, light-dark(oklch(0.205 0 0), oklch(0.985 0 0)));
-    --destructive: var(
-      --tx-danger,
-      light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216))
-    );
-    --destructive-foreground: var(--on-tx-danger, light-dark(oklch(0.985 0 0), oklch(0.145 0 0)));
-    --border: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%)));
-    --input: var(--tx-chrome, light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%)));
-    --ring: var(--tx-cursor, light-dark(oklch(0.708 0 0), oklch(0.556 0 0)));
-    --chart-1: light-dark(oklch(0.646 0.222 41.116), oklch(0.488 0.243 264.376));
-    --chart-2: light-dark(oklch(0.6 0.118 184.704), oklch(0.696 0.17 162.48));
-    --chart-3: light-dark(oklch(0.398 0.07 227.392), oklch(0.769 0.188 70.08));
-    --chart-4: light-dark(oklch(0.828 0.189 84.429), oklch(0.627 0.265 303.9));
-    --chart-5: light-dark(oklch(0.769 0.188 70.08), oklch(0.645 0.246 16.439));
+    --card: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --card-foreground: var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --popover: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --popover-foreground: var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --primary: light-dark(oklch(0.244 0 0), oklch(0.87 0 0));
+    --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --secondary: light-dark(oklch(0.925 0 0), oklch(0.285 0 0));
+    --secondary-foreground: var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --muted: light-dark(oklch(0.955 0 0), oklch(0.226 0 0));
+    --muted-foreground: var(--tx-muted, light-dark(oklch(0.475 0 0), oklch(0.686 0 0)));
+    --accent: light-dark(oklch(0.93 0 0), oklch(0.27 0 0));
+    --accent-foreground: var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --field: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --field-foreground: var(--tx-content, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --track: light-dark(oklch(0.858 0 0), oklch(0.35 0 0));
+    --highlight: var(--bar-tx-cursor, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --highlight-foreground: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --highlight-muted: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --highlight-destructive: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --selected: var(--bar-tx-cursor, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --selected-foreground: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --selected-muted: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --selected-destructive: var(--on-tx-cursor, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --selection-mark: oklch(0 0 0 / 0%);
+    --destructive: var(--tx-danger, light-dark(oklch(0.462 0.175 26.6), oklch(0.725 0.137 23.7)));
+    --destructive-foreground: var(--on-tx-danger, light-dark(oklch(0.985 0 0), oklch(0.18 0 0)));
+    --destructive-surface: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --success: var(--tx-positive, light-dark(oklch(0.443 0.107 149), oklch(0.759 0.102 153.1)));
+    --success-surface: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --warning: var(--tx-caution, light-dark(oklch(0.456 0.0994 69.1), oklch(0.775 0.1186 81.7)));
+    --warning-surface: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --info: light-dark(oklch(0.453 0.1 246.5), oklch(0.748 0.08 241.7));
+    --info-surface: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --border: var(--tx-chrome, light-dark(oklch(0.833 0 0), oklch(0.32 0 0)));
+    --frame: var(--tx-chrome, light-dark(oklch(0.65 0 0), oklch(0.428 0 0)));
+    --popover-border: var(--tx-chrome, light-dark(oklch(0.244 0 0), oklch(0.77 0 0)));
+    --input: var(--tx-chrome, light-dark(oklch(0.545 0 0), oklch(0.62 0 0)));
+    --ring: var(--tx-cursor, light-dark(oklch(0.244 0 0), oklch(0.87 0 0)));
+    --chart-1: light-dark(oklch(0.449 0.121 254.5), oklch(0.592 0.137 249));
+    --chart-2: light-dark(oklch(0.611 0.1434 53.3), oklch(0.767 0.131 63.9));
+    --chart-3: light-dark(oklch(0.594 0.108 175.2), oklch(0.744 0.1355 168.9));
+    --chart-4: light-dark(oklch(0.623 0.144 308.9), oklch(0.78 0.103 296.1));
+    --chart-5: light-dark(oklch(0.429 0.144 2.3), oklch(0.613 0.157 358.4));
     --identity-1: light-dark(oklch(0.52 0.13 25), oklch(0.78 0.11 25));
-    --identity-1-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
-    --identity-2: light-dark(oklch(0.52 0.13 70), oklch(0.78 0.11 70));
-    --identity-2-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-1-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-2: light-dark(oklch(0.52 0.11 70), oklch(0.78 0.11 70));
+    --identity-2-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --identity-3: light-dark(oklch(0.52 0.13 140), oklch(0.78 0.11 140));
-    --identity-3-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
-    --identity-4: light-dark(oklch(0.52 0.13 185), oklch(0.78 0.11 185));
-    --identity-4-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
-    --identity-5: light-dark(oklch(0.52 0.13 230), oklch(0.78 0.11 230));
-    --identity-5-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-3-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-4: light-dark(oklch(0.52 0.09 185), oklch(0.78 0.11 185));
+    --identity-4-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-5: light-dark(oklch(0.52 0.1 230), oklch(0.78 0.11 230));
+    --identity-5-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --identity-6: light-dark(oklch(0.52 0.13 265), oklch(0.78 0.11 265));
-    --identity-6-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-6-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --identity-7: light-dark(oklch(0.52 0.13 300), oklch(0.78 0.11 300));
-    --identity-7-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-7-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
     --identity-8: light-dark(oklch(0.52 0.13 345), oklch(0.78 0.11 345));
-    --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+    --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --field-muted: var(--muted-foreground);
+    --field-destructive: var(--destructive);
+  }
+
+  :root:where([data-fx-theme="flat"]) {
+    --background: var(
+      --tx-background,
+      light-dark(oklch(0.956 0.006 239.8), oklch(0.203 0.008 248.2))
+    );
+    --foreground: var(
+      --tx-foreground,
+      var(--tx-content, light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5)))
+    );
+    --card: light-dark(oklch(1 0 0), oklch(0.241 0.01 248.2));
+    --card-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --popover: light-dark(oklch(1 0 0), oklch(0.294 0.012 248.2));
+    --popover-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --primary: light-dark(oklch(0.451 0.0912 233.7), oklch(0.798 0.065 223.2));
+    --primary-foreground: light-dark(oklch(1 0 0), oklch(0.241 0.029 231.5));
+    --secondary: light-dark(oklch(0.91 0.014 233.8), oklch(0.344 0.016 244.7));
+    --secondary-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --muted: light-dark(oklch(0.936 0.009 232.4), oklch(0.269 0.01 242.1));
+    --muted-foreground: var(
+      --tx-muted,
+      light-dark(oklch(0.469 0.027 238.2), oklch(0.742 0.016 241.9))
+    );
+    --accent: light-dark(oklch(0.926 0.013 236.6), oklch(0.329 0.014 244.1));
+    --accent-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --field: light-dark(oklch(0.971 0.004 236.5), oklch(0.203 0.008 248.2));
+    --field-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --track: light-dark(oklch(0.866 0.016 233.1), oklch(0.358 0.017 241.4));
+    --highlight: light-dark(oklch(0.926 0.013 236.6), oklch(0.358 0.017 241.4));
+    --highlight-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.253 0.023 238), oklch(0.923 0.004 236.5))
+    );
+    --highlight-muted: var(
+      --tx-muted,
+      light-dark(oklch(0.469 0.027 238.2), oklch(0.742 0.016 241.9))
+    );
+    --highlight-destructive: var(
+      --tx-danger,
+      light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24))
+    );
+    --selected: light-dark(oklch(0.914 0.024 227.7), oklch(0.355 0.042 228.6));
+    --selected-foreground: var(
+      --tx-content,
+      light-dark(oklch(0.341 0.065 235.3), oklch(0.927 0.026 224.2))
+    );
+    --selected-muted: var(
+      --tx-muted,
+      light-dark(oklch(0.469 0.027 238.2), oklch(0.742 0.016 241.9))
+    );
+    --selected-destructive: var(
+      --tx-danger,
+      light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24))
+    );
+    --selection-mark: light-dark(oklch(0.451 0.0912 233.7), oklch(0.798 0.065 223.2));
+    --destructive: var(--tx-danger, light-dark(oklch(0.471 0.169 27), oklch(0.776 0.109 24)));
+    --destructive-foreground: var(
+      --on-tx-danger,
+      light-dark(oklch(1 0 0), oklch(0.203 0.008 248.2))
+    );
+    --destructive-surface: light-dark(oklch(0.937 0.025 23.6), oklch(0.295 0.044 15.7));
+    --success: var(--tx-positive, light-dark(oklch(0.436 0.096 152.3), oklch(0.786 0.093 153.1)));
+    --success-surface: light-dark(oklch(0.936 0.029 153.3), oklch(0.307 0.042 156.6));
+    --warning: var(--tx-caution, light-dark(oklch(0.448 0.0943 70.6), oklch(0.795 0.1095 81.3)));
+    --warning-surface: light-dark(oklch(0.944 0.043 84.6), oklch(0.31 0.041 80.6));
+    --info: light-dark(oklch(0.444 0.101 247.5), oklch(0.785 0.075 243.4));
+    --info-surface: light-dark(oklch(0.933 0.024 244.1), oklch(0.312 0.046 246.2));
+    --border: var(--tx-chrome, light-dark(oklch(0.889 0.013 236.6), oklch(0.352 0.014 244)));
+    --frame: oklch(0 0 0 / 0%);
+    --popover-border: var(
+      --tx-chrome,
+      light-dark(oklch(0.748 0.025 236.1), oklch(0.44 0.018 242.1))
+    );
+    --input: var(--tx-chrome, light-dark(oklch(0.554 0.029 232.1), oklch(0.634 0.018 239.3)));
+    --ring: var(--tx-cursor, light-dark(oklch(0.451 0.0912 233.7), oklch(0.798 0.065 223.2)));
+    --chart-1: light-dark(oklch(0.449 0.121 254.5), oklch(0.592 0.137 249));
+    --chart-2: light-dark(oklch(0.611 0.1434 53.3), oklch(0.767 0.131 63.9));
+    --chart-3: light-dark(oklch(0.594 0.108 175.2), oklch(0.744 0.1355 168.9));
+    --chart-4: light-dark(oklch(0.623 0.144 308.9), oklch(0.78 0.103 296.1));
+    --chart-5: light-dark(oklch(0.429 0.144 2.3), oklch(0.613 0.157 358.4));
+    --identity-1: light-dark(oklch(0.52 0.13 25), oklch(0.78 0.11 25));
+    --identity-1-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-2: light-dark(oklch(0.52 0.11 70), oklch(0.78 0.11 70));
+    --identity-2-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-3: light-dark(oklch(0.52 0.13 140), oklch(0.78 0.11 140));
+    --identity-3-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-4: light-dark(oklch(0.52 0.09 185), oklch(0.78 0.11 185));
+    --identity-4-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-5: light-dark(oklch(0.52 0.1 230), oklch(0.78 0.11 230));
+    --identity-5-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-6: light-dark(oklch(0.52 0.13 265), oklch(0.78 0.11 265));
+    --identity-6-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-7: light-dark(oklch(0.52 0.13 300), oklch(0.78 0.11 300));
+    --identity-7-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --identity-8: light-dark(oklch(0.52 0.13 345), oklch(0.78 0.11 345));
+    --identity-8-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
+    --field-muted: var(--muted-foreground);
+    --field-destructive: var(--destructive);
   }
 
   /* Undoes the `.dark` rules of globals.css, so that the root element's values apply here too. */
@@ -67,9 +201,30 @@
     --muted-foreground: inherit;
     --accent: inherit;
     --accent-foreground: inherit;
+    --field: inherit;
+    --field-foreground: inherit;
+    --track: inherit;
+    --highlight: inherit;
+    --highlight-foreground: inherit;
+    --highlight-muted: inherit;
+    --highlight-destructive: inherit;
+    --selected: inherit;
+    --selected-foreground: inherit;
+    --selected-muted: inherit;
+    --selected-destructive: inherit;
+    --selection-mark: inherit;
     --destructive: inherit;
     --destructive-foreground: inherit;
+    --destructive-surface: inherit;
+    --success: inherit;
+    --success-surface: inherit;
+    --warning: inherit;
+    --warning-surface: inherit;
+    --info: inherit;
+    --info-surface: inherit;
     --border: inherit;
+    --frame: inherit;
+    --popover-border: inherit;
     --input: inherit;
     --ring: inherit;
     --chart-1: inherit;
@@ -93,6 +248,10 @@
     --identity-7-foreground: inherit;
     --identity-8: inherit;
     --identity-8-foreground: inherit;
+    --field-muted: inherit;
+    --field-destructive: inherit;
+    --bar-tx-cursor: inherit;
+    --on-tx-cursor: inherit;
     --on-tx-danger: inherit;
   }
 }

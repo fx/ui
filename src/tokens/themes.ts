@@ -1,9 +1,6 @@
-/**
- * The two visual themes, as data. Every token has a value for each theme in light and in dark.
- * Not yet used by `bun run tokens`: `colors` in `tokens.ts` still makes the published files.
- */
+/** The two visual themes, as data. Every colour has a value for each theme in light and in dark. */
 
-import { type ColorToken, type HostRole, type HostRoleInfo, hostRoles, type Oklch } from './tokens'
+import type { ColorToken, Oklch } from './tokens'
 
 /** The values of `data-fx-theme` on the root element. Any other value means the first. */
 export const themeNames = ['webtui', 'flat'] as const
@@ -131,7 +128,7 @@ const identity = (n: number, hue: string, h: number, chroma: number) => {
   }
 }
 
-export const themeTokens: Readonly<Record<string, ThemeToken>> = {
+const ownTokens: Readonly<Record<string, ThemeToken>> = {
   background: {
     canvas: 'background',
     ...token(
@@ -500,7 +497,29 @@ export const themeTokens: Readonly<Record<string, ThemeToken>> = {
   ...identity(8, 'Pink', 345, 0.13),
 }
 
-/** The tokens of one theme, in the form of `colors` in `tokens.ts`. */
+/** A token that keeps the value of another one inside a bar, for what paints its own fill there. */
+const kept = (name: string, description: string, use: Partial<ThemeColor>): ThemeToken => {
+  const source = ownTokens[name]
+  if (!source) throw new Error(`Unknown token ${name}`)
+  const reason = `The value of \`${name}\`, which an inverse bar replaces by its own text colour.`
+  const values = ({ light, dark, role }: ThemeColor): ThemeColor => ({
+    light,
+    dark,
+    ...(role && { role }),
+    sameAs: name,
+    reason,
+    ...use,
+  })
+  return { description, webtui: values(source.webtui), flat: values(source.flat) }
+}
+
+export const themeTokens: Readonly<Record<string, ThemeToken>> = {
+  ...ownTokens,
+  'field-muted': kept('muted-foreground', 'Placeholders on `field`.', { on: ['field'] }),
+  'field-destructive': kept('destructive', 'The edge of an invalid field.', { edgeOn: ['field'] }),
+}
+
+/** The colours of one theme. */
 export function themeColors(theme: ThemeName): Readonly<Record<string, ColorToken>> {
   return Object.fromEntries(
     Object.entries(themeTokens).map(([name, { description, canvas, [theme]: values }]) => [
@@ -510,22 +529,13 @@ export function themeColors(theme: ThemeName): Readonly<Record<string, ColorToke
   )
 }
 
-const { positive, caution } = hostRoles
-
-/** The host roles once the themes are in use: status text takes two more of them. */
-export const themeHostRoles: Readonly<Record<HostRole, HostRoleInfo>> = {
-  ...hostRoles,
-  positive: { meaning: positive.meaning },
-  caution: { meaning: caution.meaning },
-}
-
-export const themeRadius = {
+export const radius = {
   description: 'Base corner radius. Every step below derives from it.',
   rem: { webtui: 0, flat: 0.25 },
 } satisfies { description: string; rem: Record<ThemeName, number> }
 
 /** Steps of the radius scale, as shares of the base radius, so that 0 keeps every corner square. */
-export const themeRadiusScale: Readonly<Record<string, { description: string; share: number }>> = {
+export const radiusScale: Readonly<Record<string, { description: string; share: number }>> = {
   'radius-sm': { description: 'Corners of the smallest elements.', share: 0.75 },
   'radius-md': { description: 'Corners of buttons and form controls.', share: 0.75 },
   'radius-lg': { description: 'The base radius itself, for panels.', share: 1 },

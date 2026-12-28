@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { contrastRatio, hexLuminance } from '../../src/tokens/__tests__/contrast'
-import { colors } from '../../src/tokens/tokens'
+import { themeColors } from '../../src/tokens/themes'
 import { test } from './fixtures'
 
 type Mode = 'light' | 'dark'
@@ -17,7 +17,7 @@ async function open(page: Page, css: string) {
 }
 
 function token(name: string, mode: Mode): string {
-  const value = colors[name]?.[mode]
+  const value = themeColors('webtui')[name]?.[mode]
   if (!value) throw new Error(`Unknown token ${name}`)
   return `oklch(${value.l} ${value.c} ${value.h} / ${value.alpha ?? 1})`
 }

@@ -19,6 +19,82 @@
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+}
+
+/* The bar behind a highlighted option of a list. See `bar`. */
+@utility bar-highlight {
+  --bar: var(--highlight);
+  --bar-ink: var(--highlight-foreground);
+  --bar-muted: var(--highlight-muted);
+  --bar-destructive: var(--highlight-destructive);
+  @apply bar;
+}
+/* The bar behind what is selected: the current page, an active tab, a pressed toggle, a row. See `bar`. */
+@utility bar-selected {
+  --bar: var(--selected);
+  --bar-ink: var(--selected-foreground);
+  --bar-muted: var(--selected-muted);
+  --bar-destructive: var(--selected-destructive);
+  @apply bar;
+}
+/*
+ * What `bar-highlight` and `bar-selected` share; use those. Text and icons inside follow the bar
+ * through the ordinary tokens. In webtui the bar is inverse, so there every status takes the ink of
+ * the bar, and controls on it swap their colours. The focus colour changes only for what is inside,
+ * because an outline around the bar itself lies on the surface outside. An outline along its inner
+ * edge needs `outline-current`.
+ */
+@utility bar {
+  background-color: var(--bar);
+  color: var(--bar-ink);
+  --foreground: var(--bar-ink);
+  --muted-foreground: var(--bar-muted);
+  --destructive: var(--bar-destructive);
+  :where(:root:not([data-fx-theme="flat"])) & {
+    --success: var(--bar-ink);
+    --warning: var(--bar-ink);
+    --info: var(--bar-ink);
+  }
+  :where(:root:not([data-fx-theme="flat"])) & > * {
+    --ring: var(--bar-ink);
+    --input: var(--bar-ink);
+    --primary: var(--bar-ink);
+    --primary-foreground: var(--bar);
+    --destructive-foreground: var(--bar);
+    --destructive-surface: var(--bar);
+    --success-surface: var(--bar);
+    --warning-surface: var(--bar);
+    --info-surface: var(--bar);
+  }
+}
+
+/*
+ * The mark of what is selected or current, at its start edge. The element needs `relative`. On a
+ * table row, put it on the first cell. Webtui has a clear mark, as the bar is enough there, but
+ * forced colours remove the bar and draw every border, so the mark shows there in both themes.
+ */
+@utility mark-start {
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 2px solid var(--selection-mark);
+    pointer-events: none;
+  }
+}
+/* Like `mark-start`, but at the bottom edge, for tabs and toggles. */
+@utility mark-bottom {
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: var(--radius);
+    bottom: 0;
+    border-bottom: 2px solid var(--selection-mark);
+    pointer-events: none;
   }
 }
 

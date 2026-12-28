@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
 import { describe, expect, it } from 'vitest'
 import packageJson from '../../../package.json'
-import { contrastRatio, oklchLuminance } from '../../tokens/__tests__/contrast'
-import type { Oklch } from '../../tokens/tokens'
 
 /**
  * `globals.css` and the `tokens.css` it imports are published and re-parsed inside the consumer's Tailwind
@@ -47,41 +45,6 @@ function ruleBlock(css: string, selector: string): string {
   if (start === -1) throw new Error(`Missing ${selector} block`)
   return css.slice(start, css.indexOf('}', start))
 }
-
-function oklchVar(block: string, name: string): Oklch {
-  const match = block.match(new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\);`))
-  if (!match) throw new Error(`Missing opaque oklch value for --${name}`)
-  return { l: Number(match[1]), c: Number(match[2]), h: Number(match[3]) }
-}
-
-function contrast(x: Oklch, y: Oklch): number {
-  return contrastRatio(oklchLuminance(x), oklchLuminance(y))
-}
-
-const identityTones = [1, 2, 3, 4, 5, 6, 7, 8]
-
-describe.each([
-  ['light', ':root'],
-  ['dark', '.dark'],
-])('identity tokens (%s)', (_, selector) => {
-  const block = ruleBlock(tokensCss, selector)
-
-  it('calibrates its contrast maths against known values', () => {
-    expect(contrast({ l: 1, c: 0, h: 0 }, { l: 0, c: 0, h: 0 })).toBeCloseTo(21, 1)
-  })
-
-  it.each(identityTones)('keeps identity-%i foreground text at 4.5:1 or more', (tone) => {
-    const fill = oklchVar(block, `identity-${tone}`)
-    const text = oklchVar(block, `identity-${tone}-foreground`)
-    expect(contrast(fill, text)).toBeGreaterThanOrEqual(4.5)
-  })
-
-  it.each(identityTones)('keeps identity-%i at 3:1 or more against the card', (tone) => {
-    expect(
-      contrast(oklchVar(block, `identity-${tone}`), oklchVar(block, 'card')),
-    ).toBeGreaterThanOrEqual(3)
-  })
-})
 
 describe('globals.css', () => {
   it('registers imported theme tokens, typography, and animations in Tailwind', async () => {

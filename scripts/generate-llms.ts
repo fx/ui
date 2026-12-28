@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { utilityGroups } from '../src/browser/utilities'
-import { animations, colors, fonts, radius, radiusScale } from '../src/tokens/tokens'
+import { controlSizes, radius, radiusScale, themeTokens } from '../src/tokens/themes'
+import { animations, fonts, textSizes } from '../src/tokens/tokens'
 import { writeOrCheck } from './generated-files'
 import { type Entry, type Reference, renderReference } from './llms-reference'
 
@@ -144,15 +145,27 @@ function renderStyles(): string {
       : []),
     '# Design tokens',
     '',
-    'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.',
+    'Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together. Each colour has a light and a dark value in both themes, `webtui` and `flat`.',
     '',
     '## Colours',
     '',
-    ...describeTokens(colors),
+    ...describeTokens(themeTokens),
     '',
     '## Radius',
     '',
     ...describeTokens({ radius, ...radiusScale }),
+    '',
+    '## Control sizes',
+    '',
+    ...describeTokens(
+      Object.fromEntries(
+        Object.entries(controlSizes.steps).map(([step, size]) => [`control-${step}`, size]),
+      ),
+    ),
+    '',
+    '## Text sizes',
+    '',
+    ...describeTokens(textSizes),
     '',
     '## Fonts',
     '',

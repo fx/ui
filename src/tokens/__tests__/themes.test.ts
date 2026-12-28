@@ -1,19 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { compile } from '@tailwindcss/node'
+import { transform } from 'lightningcss'
 import { describe, expect, it } from 'vitest'
-import { type Mode, oklch } from '../render'
-import { renderBrowserThemeCss, renderThemeCss } from '../render-themes'
+import { type Mode, oklch, renderBrowserCss, renderCss, renderDocs } from '../render'
 import {
   controlSizes,
+  radius,
+  radiusScale,
   type ThemeName,
   themeColors,
-  themeHostRoles,
   themeNames,
-  themeRadius,
   themeTokens,
 } from '../themes'
-import { colors as currentColors, type HostRole } from '../tokens'
+import { animations, fonts, type HostRole, hostRoles, textSizes } from '../tokens'
 import { type Browser, customProperty, inScheme, modernBrowser, parseRules } from './cascade'
 import { contrastRatio, hexLuminance, inSrgb, oklchHex, oklchLuminance } from './contrast'
 
@@ -21,7 +21,7 @@ const modes: Mode[] = ['light', 'dark']
 const combinations = themeNames.flatMap((theme) => modes.map((mode) => [theme, mode] as const))
 const palettes = { webtui: themeColors('webtui'), flat: themeColors('flat') }
 const names = Object.keys(themeTokens)
-const roles = Object.keys(themeHostRoles) as HostRole[]
+const roles = Object.keys(hostRoles) as HostRole[]
 
 function token(theme: ThemeName, name: string) {
   const found = palettes[theme][name]
@@ -33,8 +33,8 @@ const own = (theme: ThemeName, mode: Mode, name: string) => oklch(token(theme, n
 
 /** What each distribution gives a page. The browser stylesheet comes after that of the package. */
 const stylesheets = {
-  package: renderThemeCss(),
-  browser: renderThemeCss() + renderBrowserThemeCss(),
+  package: renderCss(),
+  browser: renderCss() + renderBrowserCss(),
 }
 type Distribution = keyof typeof stylesheets
 const distributions = Object.keys(stylesheets) as Distribution[]
@@ -97,6 +97,7 @@ type Page = ReturnType<typeof openPage>
 function luminance(value: string | undefined): number | undefined {
   if (value === undefined) throw new Error('The value is invalid')
   if (value.startsWith('#')) return hexLuminance(value)
+  if (value.startsWith('color(xyz-d65 ')) return Number(value.split(' ')[2])
   const channels = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)( \/ 0%)?\)$/)
   if (channels) {
     const [l = 0, c = 0, h = 0] = channels.slice(1, 4).map(Number)
@@ -106,7 +107,9 @@ function luminance(value: string | undefined): number | undefined {
   const step = 'clamp\\(0, \\(([\\d.]+) - y\\) \\* infinity, 1\\)'
   const scaled = (factor: string) => `calc\\(${factor} \\* ${step}\\)`
   const ink = value.match(
-    new RegExp(`^color\\(from (.+) xyz-d65 ${scaled('0\\.9505')} ${step} ${scaled('1\\.089')}\\)$`),
+    new RegExp(
+      `^color\\(from (.+) xyz-d65 ${scaled('0\\.9505')} ${step} ${scaled('1\\.089')} / 1\\)$`,
+    ),
   )
   const y = ink && luminance(ink[1])
   if (!ink || y === undefined) throw new Error(`Cannot read the colour ${value}`)
@@ -146,9 +149,28 @@ const bars = ['highlight', 'selected']
 const inks = ['foreground', 'muted', 'destructive']
 
 describe('theme data', () => {
-  it('gives both themes the same tokens, and keeps every token there is now', () => {
+  it('gives both themes the same tokens', () => {
     expect(Object.keys(palettes.flat)).toEqual(Object.keys(palettes.webtui))
-    expect(names).toEqual(expect.arrayContaining(Object.keys(currentColors)))
+  })
+
+  it('has every token in the documentation, with its description and values', () => {
+    const docs = renderDocs()
+    const described = {
+      ...themeTokens,
+      radius,
+      ...radiusScale,
+      ...textSizes,
+      ...fonts,
+      ...animations,
+    }
+    for (const [name, { description }] of Object.entries(described)) {
+      expect(description, name).not.toBe('')
+      expect(docs).toContain(`\`--${name}\``)
+      expect(docs).toContain(description)
+    }
+    for (const [theme, mode] of combinations)
+      for (const name of names)
+        if (token(theme, name)[mode].alpha !== 0) expect(docs).toContain(own(theme, mode, name))
   })
 
   it.each(themeNames)('describes every token of %s and refers only to existing ones', (theme) => {
@@ -161,6 +183,7 @@ describe('theme data', () => {
         role,
         legibleOn,
         needsInk,
+        sameAs,
       } = token(theme, name)
       expect(description, name).not.toBe('')
       expect(reason, name).not.toBe('')
@@ -171,6 +194,11 @@ describe('theme data', () => {
         expect(token(theme, legibleOn).role, name).toBeDefined()
       }
       if (needsInk) expect(role, name).toBeDefined()
+      if (sameAs !== undefined) {
+        const { light, dark, role: sourceRole } = token(theme, sameAs)
+        expect(token(theme, name), name).toMatchObject({ light, dark })
+        expect(role, name).toBe(sourceRole)
+      }
     }
   })
 
@@ -191,7 +219,10 @@ describe('theme data', () => {
 
   it('keeps webtui grey, apart from states, identities and charts', () => {
     const hued = names.filter((name) => modes.some((mode) => token('webtui', name)[mode].c > 0))
-    expect(hued.filter((name) => !/^(chart|identity)-\d$/.test(name))).toEqual(statuses)
+    expect(hued.filter((name) => !/^(chart|identity)-\d$/.test(name))).toEqual([
+      ...statuses,
+      'field-destructive',
+    ])
   })
 
   it('accounts for every host role: a token takes it, or it says why none does', () => {
@@ -199,7 +230,7 @@ describe('theme data', () => {
       const taken = themeNames.some((theme) =>
         names.some((name) => token(theme, name).role === role),
       )
-      expect(themeHostRoles[role].unused !== undefined, role).toBe(!taken)
+      expect(hostRoles[role].unused !== undefined, role).toBe(!taken)
     }
   })
 })
@@ -208,7 +239,7 @@ describe.each(distributions)('theme selection (%s)', (distribution) => {
   it.each(combinations)('gives %s in %s all its own colours', (theme, mode) => {
     const page = openPage({ theme, mode, distribution })
     for (const name of names) expect(page.value(name), name).toBe(own(theme, mode, name))
-    expect(page.value('radius')).toBe(`${themeRadius.rem[theme]}rem`)
+    expect(page.value('radius')).toBe(`${radius.rem[theme]}rem`)
   })
 
   // Not `Flat`: jsdom ignores case in every attribute selector, browsers only in some.
@@ -249,6 +280,13 @@ describe.each(distributions)('theme selection (%s)', (distribution) => {
     expect(page.value('input')).toBe('#444444')
   })
 
+  it('keeps the text of fields where something inside the page changes the tokens', () => {
+    const css = ':root { --muted-foreground: #111111; } section { --muted-foreground: #222222; }'
+    const page = openPage({ distribution, css })
+    expect(page.value('muted-foreground', page.text)).toBe('#222222')
+    expect(page.value('field-muted', page.text)).toBe('#111111')
+  })
+
   it('has only selectors as specific as one class', () => {
     for (const { selector } of parsed[distribution]) {
       for (const part of selector.split(/,(?![^(]*\))/))
@@ -275,12 +313,12 @@ const hostTokens: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
       'accent-foreground',
       'field-foreground',
     ],
-    muted: ['muted-foreground'],
+    muted: ['muted-foreground', 'field-muted'],
     chrome: ['border', 'frame', 'popover-border', 'input'],
     cursor: ['highlight', 'selected', 'ring'],
     positive: ['success'],
     caution: ['warning'],
-    danger: ['destructive'],
+    danger: ['destructive', 'field-destructive'],
   },
   flat: {
     content: [
@@ -293,12 +331,12 @@ const hostTokens: Record<ThemeName, Partial<Record<HostRole, string[]>>> = {
       'highlight-foreground',
       'selected-foreground',
     ],
-    muted: ['muted-foreground', 'highlight-muted', 'selected-muted'],
+    muted: ['muted-foreground', 'highlight-muted', 'selected-muted', 'field-muted'],
     chrome: ['border', 'popover-border', 'input'],
     cursor: ['ring'],
     positive: ['success'],
     caution: ['warning'],
-    danger: ['destructive', 'highlight-destructive', 'selected-destructive'],
+    danger: ['destructive', 'highlight-destructive', 'selected-destructive', 'field-destructive'],
   },
 }
 /** The text that is black or white on a host colour. */
@@ -398,6 +436,7 @@ const requiredText: Record<ThemeName, Pair[]> = {
       statuses.map((name) => `${name}-surface`),
     ),
     ...statuses.map((name) => [name, `${name}-surface`] as const),
+    ['field-muted', 'field'],
     ...bars.flatMap((bar) => inks.map((ink) => [`${bar}-${ink}`, bar] as const)),
     ...['card', 'popover', 'primary', 'secondary', 'accent', 'field', 'destructive'].map(
       (name) => [`${name}-foreground`, name] as const,
@@ -412,6 +451,7 @@ const requiredEdges: Record<ThemeName, Pair[]> = {
   webtui: [
     ...cross(['input', 'ring', 'primary'], fills),
     ...cross(['input', 'primary', 'field-foreground'], ['track']),
+    ['field-destructive', 'field'],
     ...cross(
       [1, 2, 3, 4, 5].map((n) => `chart-${n}`),
       ['background', 'card', 'popover'],
@@ -457,6 +497,23 @@ describe('contrast with a host theme', () => {
     }
   })
 
+  // Around the luminance where black and white read equally well.
+  it.each([
+    0.178, 0.17912, 0.1791287, 0.1791288, 0.1791289, 0.17914, 0.18,
+  ])('picks the better of black and white for a luminance of %d', (y) => {
+    const page = openPage({ host: { danger: `color(xyz-d65 ${0.9505 * y} ${y} ${1.089 * y})` } })
+    const ink = luminance(page.value('destructive-foreground'))
+    expect([0, 1]).toContain(ink)
+    const ratio = contrastRatio(ink ?? 0.5, y)
+    expect(ratio).toBeCloseTo(Math.max(contrastRatio(0, y), contrastRatio(1, y)), 4)
+  })
+
+  it('derives an opaque text colour, also from a fill that is not', () => {
+    const page = openPage({ host: { cursor: '#d4d4d480', danger: '#80000080' } })
+    for (const name of ['highlight-foreground', 'destructive-foreground'])
+      expect(page.value(name), name).toMatch(/^color\(from #\w{8} xyz-d65 .+ \/ 1\)$/)
+  })
+
   it('turns the text on a light host bar black', () => {
     const host = { cursor: '#d4d4d4', content: '#d4d4d4', muted: '#8a8a8a', danger: '#fb5c3d' }
     const page = openPage({ mode: 'dark', host })
@@ -488,6 +545,97 @@ describe('contrast with a host theme', () => {
   })
 })
 
+describe('inside a bar', async () => {
+  /** What the class `name` of globals.css does to the tokens, without nested rules. */
+  const barRules = async (name: string) => {
+    const base = join(import.meta.dirname, '../../..')
+    const compiler = await compile('@import "./src/styles/globals.css";', {
+      base,
+      onDependency() {},
+    })
+    const { code } = transform({
+      filename: 'bar.css',
+      code: Buffer.from(compiler.build([name])),
+      targets: { chrome: 100 << 16 },
+    })
+    const rules = [...code.toString().matchAll(/^ *([^{}\n]*\.bar-[^{}\n]*) \{([^{}]*)\}/gm)]
+    return rules
+      .map(
+        ([, selector, body = '']) => `${selector} {${body.match(/--[\w-]+: [^;]+;/g)?.join(' ')}}`,
+      )
+      .join('\n')
+  }
+  const css = {
+    highlight: await barRules('bar-highlight'),
+    selected: await barRules('bar-selected'),
+  }
+  const hosts = [
+    {},
+    { cursor: '#d4d4d4', content: '#d4d4d4', muted: '#8a8a8a', danger: '#fb5c3d' },
+    { cursor: '#203040' },
+    { cursor: '#808080', positive: '#6ed892', caution: '#f7d710' },
+  ]
+  const cases = (['highlight', 'selected'] as const).flatMap((bar) =>
+    combinations.map(([theme, mode]) => [bar, theme, mode] as const),
+  )
+
+  /** A page whose section is the bar, and the contrast of two tokens on what is in the section. */
+  const openBar = (bar: keyof typeof css, options: PageOptions) => {
+    const page = openPage({ ...options, css: css[bar] })
+    page.section.classList.add(`bar-${bar}`)
+    const value = (name: string, element: Element = page.text) => page.value(name, element)
+    const ratio = (first: string, second: string) => {
+      const [x = 0, y = 0] = [luminance(value(first)), luminance(value(second))]
+      return contrastRatio(x, y)
+    }
+    return { ...page, value, ratio }
+  }
+
+  it.each(
+    cases,
+  )('keeps text, lines and controls apart from a %s bar of %s %s', (bar, theme, mode) => {
+    // The roles of a host are colours for a dark page, or replace the bar of webtui only.
+    for (const host of theme === 'webtui' && mode === 'dark' ? hosts : [{}]) {
+      const { ratio } = openBar(bar, { theme, mode, host })
+      const inkPairs = ['foreground', 'muted-foreground', 'primary', ...statuses].map(
+        (name) => [name, bar] as const,
+      )
+      const ownPairs = [
+        ['primary-foreground', 'primary'],
+        ['destructive-foreground', 'destructive'],
+        ['field-foreground', 'field'],
+        ['secondary-foreground', 'secondary'],
+        ...statuses.map((name) => [name, `${name}-surface`] as const),
+      ] as const
+      for (const [text, fill] of [...inkPairs, ...ownPairs])
+        expect(ratio(text, fill), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
+      for (const edge of ['ring', 'input']) expect(ratio(edge, bar), edge).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('takes one ink for every text in webtui, and keeps colours of statuses in flat', () => {
+    const inkOf = (theme: ThemeName) => {
+      const { value } = openBar('selected', { theme })
+      const ink = value('selected-foreground')
+      return ['muted-foreground', ...statuses].filter((name) => value(name) === ink)
+    }
+    expect(inkOf('webtui')).toEqual(['muted-foreground', ...statuses])
+    expect(inkOf('flat')).toEqual([])
+  })
+
+  it('leaves the focus colour of the bar itself, whose outline is outside', () => {
+    const { value, section } = openBar('selected', { mode: 'dark' })
+    expect(value('ring', section)).toBe(own('webtui', 'dark', 'ring'))
+    expect(value('ring')).toBe(own('webtui', 'dark', 'selected-foreground'))
+  })
+
+  it('leaves the placeholder and the error edge of a field in it', () => {
+    const { value } = openBar('highlight', {})
+    expect(value('field-muted')).toBe(own('webtui', 'light', 'muted-foreground'))
+    expect(value('field-destructive')).toBe(own('webtui', 'light', 'destructive'))
+  })
+})
+
 describe('sizes', () => {
   const css = stylesheets.package
   /** Pixels of a length in rem, px or `calc()` at the default text size. */
@@ -513,6 +661,15 @@ describe('sizes', () => {
     }
   })
 
+  it('makes typed text larger for a coarse pointer only', () => {
+    const size = (coarsePointer: boolean) => {
+      const page = openPage({ browser: { coarsePointer } })
+      return [pixels(page.value('text-entry-size')), pixels(page.value('text-entry-line'))]
+    }
+    expect(size(false)).toEqual([13, 18])
+    expect(size(true)).toEqual([16, 24])
+  })
+
   it('keeps every corner at 0 in webtui and at 3 or 4 pixels in flat', () => {
     const shares = [
       ...css.matchAll(/--radius-\w+: (?:calc\(var\(--radius\) \* ([\d.]+)\)|var\(--radius\));/g),
@@ -532,9 +689,10 @@ describe('Tailwind', () => {
       base,
       onDependency() {},
     })
-    const css = compiler.build([...names.map((name) => `bg-${name}`), 'rounded-md'])
+    const css = compiler.build([...names.map((name) => `bg-${name}`), 'rounded-md', 'text-ui'])
     for (const name of names) expect(css, name).toContain(`background-color: var(--${name})`)
     expect(css).toContain('border-radius: calc(var(--radius) * 0.75)')
+    expect(css).toMatch(/font-size: 0\.8125rem;\s+line-height: var\(--tw-leading, 1\.125rem\)/)
   })
 
   it('finds the keyframes that the animations name', () => {

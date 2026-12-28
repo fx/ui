@@ -906,7 +906,7 @@ Import each name from the path in the title of its part. A `##` title is one mod
 - `EventDetails` is an object of Base UI about the change. It has the `reason` and the `event`. In `onOpenChange`, `onValueChange` and the like, its `cancel()` stops the component from changing its own state.
 - `Focus` is what takes the focus when a popup opens or closes: a ref, `false` for no change, `true` for the default, or a function that returns an element or a boolean.
 - `= value` after a type is the default.
-- These props choose a variant and also take `null`, for none of its classes unless the component says otherwise. Leave one out for the default. `Alert`: `variant`; `Badge`: `variant`; `Button`: `variant`, `size`; `ConfirmDialog`: `size`; `CopyButton`: `variant`, `size`; `DropdownMenuItem`: `variant`, `inset`; `SelectTrigger`: `size`; `SheetContent`: `side`; `Switch`: `size`; `Toggle`: `variant`, `size`; `ToggleGroup`: `variant`, `size`; `ToggleGroupItem`: `variant`, `size`.
+- These props choose a variant and also take `null`, for none of its classes unless the component says otherwise. Leave one out for the default. `Alert`: `variant`; `Badge`: `variant`; `Button`: `size`, `variant`; `ConfirmDialog`: `size`; `CopyButton`: `size`, `variant`; `DropdownMenuItem`: `inset`, `variant`; `SelectTrigger`: `size`; `SheetContent`: `side`; `Switch`: `size`; `Toggle`: `size`, `variant`; `ToggleGroup`: `size`, `variant`; `ToggleGroupItem`: `size`, `variant`.
 
 # Exports of @fx/ui
 
@@ -1628,8 +1628,8 @@ A button component built on Base UI's Button primitive. Renders another element 
 
 Extends Base UI `Button`.
 
-- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'default'`
 - `size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg' = 'default'`
+- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'default'`
 
 Base UI props: `focusableWhenDisabled?: boolean`, `nativeButton?: boolean`
 
@@ -1952,8 +1952,8 @@ An icon button that copies `text`, and shows for a moment if that worked.
 
 Extends `Button`, without `children`, `dangerouslySetInnerHTML`, `onClick`, `aria-label`, `render`, `nativeButton`.
 
-- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'ghost'`
 - `size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg' = 'icon'`
+- `variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' = 'ghost'`
 - `text: string`
 - `copy?: (text: string) => void | Promise<void>` Copies the text instead of the browser's clipboard. A throw or rejection shows as a failure.
 
@@ -2091,8 +2091,8 @@ Goes in `DropdownMenuContent`: an action, for its `onClick`. By default the menu
 
 Extends Base UI `Menu.Item`.
 
-- `variant?: 'default' | 'destructive' = 'default'`
 - `inset?: boolean = false`
+- `variant?: 'default' | 'destructive' = 'default'`
 
 Base UI props: `closeOnClick?: boolean`, `disabled?: boolean`, `label?: string`, `nativeButton?: boolean`
 
@@ -2643,8 +2643,8 @@ A button that is either pressed or not.
 
 Extends Base UI `Toggle`.
 
-- `variant?: 'default' | 'outline' = 'default'`
 - `size?: 'default' | 'sm' | 'lg' = 'default'`
+- `variant?: 'default' | 'outline' = 'default'`
 
 Base UI props: `defaultPressed?: boolean`, `disabled?: boolean`, `nativeButton?: boolean`, `onPressedChange?: (pressed: boolean, eventDetails: EventDetails) => void`, `pressed?: boolean`, `value?: string`
 
@@ -2660,8 +2660,8 @@ Toggles that belong together. The value is always an array, also when only one c
 
 Type parameters: `<Value extends string>`. Extends Base UI `ToggleGroup`.
 
-- `variant?: 'default' | 'outline' = 'default'`
 - `size?: 'default' | 'sm' | 'lg' = 'default'`
+- `variant?: 'default' | 'outline' = 'default'`
 
 Base UI props: `defaultValue?: readonly Value[]`, `disabled?: boolean`, `loopFocus?: boolean`, `multiple?: boolean`, `onValueChange?: (groupValue: Value[], eventDetails: EventDetails) => void`, `orientation?: 'horizontal' | 'vertical'`, `value?: readonly Value[]`
 
@@ -3342,39 +3342,65 @@ With the npm package, Tailwind CSS makes every class that your code uses. The st
 - Padding and margin: `{p,px,py,pt,pr,pb,pl}-{0,1,2,3,4,6,8}`, `{m,mx,my,mt,mr,mb,ml}-{0,1,2,3,4,6,8,auto}`
 - Size: `{w,h}-{full,auto,fit}`, `min-{w,h}-0`, `min-h-dvh`, `max-w-{xs,sm,md,lg,xl,2xl,4xl,6xl,full,prose}`
 - Overflow and position: `overflow-{auto,hidden,x-auto,y-auto}`, `{relative,absolute,sticky}`, `inset-0`, `top-0`
-- Text: `text-{xs,sm,base,lg,xl,2xl}`, `text-{left,center,right}`, `font-{normal,medium,semibold,bold}`, `font-mono`, `tabular-nums`, `truncate`, `whitespace-{nowrap,pre-wrap}`, `break-words`
-- Colour: `text-{foreground,muted-foreground,destructive}`, `bg-{background,card,muted}`
+- Text: `text-{ui,ui-sm,xs,sm,base,lg,xl,2xl}`, `text-{left,center,right}`, `font-{normal,medium,semibold,bold}`, `font-mono`, `tabular-nums`, `truncate`, `whitespace-{nowrap,pre-wrap}`, `break-words`
+- Colour: `text-{foreground,muted-foreground,destructive,success,warning,info}`, `bg-{background,card,muted}`, `bg-{destructive,success,warning,info}-surface`
 - Border: `border`, `border-{t,r,b,l}`, `divide-y`
 - Breakpoints: `{sm,md,lg}:{block,flex,grid,hidden,flex-row,flex-col}`, `{sm,md,lg}:grid-cols-{1,2,3,4,5,6,12}`, `{sm,md,lg}:col-span-{1,2,3,4,5,6,12,full}`
 
 The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the classes below. The stylesheet of the browser modules does not have them for certain.
 
+- `bar-highlight` The bar behind a highlighted option of a list.
+- `bar-selected` The bar behind what is selected: the current page, an active tab, a pressed toggle, a row.
+- `bar` What `bar-highlight` and `bar-selected` share; use those.
+- `mark-start` The mark of what is selected or current, at its start edge.
+- `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
 - `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.
 
 # Design tokens
 
-Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together.
+Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, `--radius-md` is `rounded-md`, `--font-mono` is `font-mono`. Override the colours and `--radius` in your own `:root` and `.dark` rules after the library stylesheet, a fill and its `-foreground` together. Each colour has a light and a dark value in both themes, `webtui` and `flat`.
 
 ## Colours
 
 - `--background` The page behind everything.
 - `--foreground` Default text.
-- `--card` Cards, alerts and other raised panels.
+- `--card` Cards, sections and other panels.
 - `--card-foreground` Text on `card`.
-- `--popover` Popovers, menus and select lists.
+- `--popover` Popovers, menus, dialogs and select lists.
 - `--popover-foreground` Text on `popover`.
-- `--primary` Fill of the main action and of checked controls.
+- `--primary` The main action, links and the filled part of checked controls, sliders and progress bars.
 - `--primary-foreground` Text on `primary`.
-- `--secondary` Fill of less prominent actions and badges.
+- `--secondary` Fill of neutral badges and other quiet labels.
 - `--secondary-foreground` Text on `secondary`.
-- `--muted` Quiet background for tracks, code blocks and table footers.
+- `--muted` Inset surface: code blocks, table heads and footers.
 - `--muted-foreground` Secondary text: descriptions, placeholders, captions.
-- `--accent` Background of the hovered or highlighted item.
+- `--accent` Background of a hovered item.
 - `--accent-foreground` Text on `accent`.
+- `--field` Fill of form fields and of secondary actions.
+- `--field-foreground` Text on `field`, and the thumb on `track`.
+- `--track` The unfilled part of a switch, slider or progress bar.
+- `--highlight` The highlighted option of a list.
+- `--highlight-foreground` Text on `highlight`.
+- `--highlight-muted` Secondary text and shortcuts on `highlight`.
+- `--highlight-destructive` Destructive labels on `highlight`.
+- `--selected` The current page, active tab, pressed toggle or selected row.
+- `--selected-foreground` Text on `selected`.
+- `--selected-muted` Secondary text on `selected`.
+- `--selected-destructive` Destructive labels on `selected`.
+- `--selection-mark` The mark beside a selected or current item. Clear where the bar already shows it.
 - `--destructive` Errors and destructive actions, as text and as a fill.
 - `--destructive-foreground` Text on `destructive`.
-- `--border` Borders and dividers.
-- `--input` Borders of form controls, and the track of an unchecked switch.
+- `--destructive-surface` Behind `destructive` text in badges and messages.
+- `--success` Text for a good state.
+- `--success-surface` Behind `success` text in badges and messages.
+- `--warning` Text for a state that needs attention.
+- `--warning-surface` Behind `warning` text in badges and messages.
+- `--info` Text for neutral information.
+- `--info-surface` Behind `info` text in badges and messages.
+- `--border` Dividers. Decorative, so it can be faint.
+- `--frame` The edge around panels. Decorative, and clear where the fill sets a panel apart.
+- `--popover-border` The edge around menus, dialogs and other floating surfaces.
+- `--input` The edge of form controls. On an inverse bar, use the text colour of the bar instead.
 - `--ring` Focus indicator.
 - `--chart-1` First chart series.
 - `--chart-2` Second chart series.
@@ -3397,14 +3423,29 @@ Each token is a CSS variable. Tailwind classes use them: `--card` is `bg-card`, 
 - `--identity-7-foreground` Text on `identity-7`.
 - `--identity-8` Pink accent for a person or other identity.
 - `--identity-8-foreground` Text on `identity-8`.
+- `--field-muted` Placeholders on `field`.
+- `--field-destructive` The edge of an invalid field.
 
 ## Radius
 
-- `--radius` Base corner radius. Square by default; every step below derives from it.
+- `--radius` Base corner radius. Every step below derives from it.
 - `--radius-sm` Corners of the smallest elements.
 - `--radius-md` Corners of buttons and form controls.
-- `--radius-lg` The base radius itself.
+- `--radius-lg` The base radius itself, for panels.
 - `--radius-xl` Corners of the largest panels.
+
+## Control sizes
+
+- `--control-xs` The smallest controls.
+- `--control-sm` Small controls.
+- `--control-md` Controls of the default size.
+- `--control-lg` Large controls.
+
+## Text sizes
+
+- `--text-ui` Interface text.
+- `--text-ui-sm` Captions, labels and the smallest controls.
+- `--text-entry` Text that is typed. Larger for a coarse pointer, because phones zoom into a field with smaller text.
 
 ## Fonts
 

@@ -1,5 +1,10 @@
 import { type ClassValue, clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+/** Knows the font sizes in `src/tokens/tokens.ts`. Without them `text-ui` would pass for a colour. */
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: ['ui', 'ui-sm', 'entry'] } },
+})
 
 /** Joins class names as `clsx` does. Of Tailwind classes that conflict, the last one stays. */
 export function cn(...inputs: ClassValue[]) {
