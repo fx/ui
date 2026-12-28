@@ -150,8 +150,8 @@ async function openSelect(scope: Locator): Promise<Locator> {
   return popup
 }
 
-async function openDialog(page: Page): Promise<Locator> {
-  await button(page.getByRole('main'), 'Open').click()
+async function openDialog(page: Page, scope = page.getByRole('main')): Promise<Locator> {
+  await button(scope, 'Open').click()
   const dialog = page.getByRole('dialog', { name: 'Dialog' })
   await expect(dialog).toBeVisible()
   return dialog
@@ -485,18 +485,19 @@ test('keeps the text, the caret and the focus of a field while the theme changes
 })
 
 for (const theme of themeNames) {
-  test(`keeps a dialog light beside a dark section with the package styles in ${theme}`, async ({
+  test(`opens a light dialog from a dark section with the package styles in ${theme}`, async ({
     page,
   }) => {
     await open(page, '', theme)
-    const dialog = await openDialog(page)
+    const section = page.locator('#painted')
+    await section.evaluate((node) => node.classList.add('dark'))
+    const dialog = await openDialog(page, section)
     const popup = await openSelect(dialog)
     // With the popups open, so that their classes are in the stylesheet too.
     await switchToPackageStyles(page)
     await addCss(page, '* { transition: none !important }')
-    const section = page.locator('#painted')
-    await section.evaluate((node) => node.classList.add('dark'))
 
+    // Both are in the body, which is light.
     await expectSurface(dialog, 'popover', 'popover-foreground', 'light', theme)
     await expectSurface(popup, 'popover', 'popover-foreground', 'light', theme)
     await page.keyboard.press('Escape')
