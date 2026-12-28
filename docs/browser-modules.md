@@ -117,7 +117,19 @@ It takes [untrusted text](../README.md#markdown) and also works where the policy
 
 ## Styles
 
-The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours and `--radius` in your own `:root` rule. Load your stylesheet after `index.css`, because the later of two `:root` rules wins.
+The stylesheet has the rules the components need and a fixed set of [utility classes](utilities.md) for your own markup. Any other utility class has no effect; write a rule in your own stylesheet instead. The [design tokens](tokens.md) are CSS variables, and you can override the colours, the control sizes and `--radius` in your own `:root` rule. Load your stylesheet after `index.css`, because the later of two `:root` rules wins.
+
+## Themes
+
+The stylesheet has two visual themes. `webtui` is the default, and an attribute on the root element of your page selects `flat`:
+
+```html
+<html lang="en" data-fx-theme="flat">
+```
+
+It works only on that element, and any other value means `webtui`. Set it in the HTML, or in a script in the `<head>`, so that it is there before the first paint. To switch later, change `document.documentElement.dataset.fxTheme`. Whatever is open, typed or focused stays. The [README](../README.md#themes) shows both, and how to override a token for one theme only.
+
+The theme does not depend on light and dark, which follow the colour scheme of the page, as described next.
 
 ## Colour scheme
 
@@ -129,13 +141,13 @@ The colours follow the `color-scheme` of your page. The stylesheet never sets it
 }
 ```
 
-To switch themes, set `color-scheme` on the root element. A theme button can do it like the one below. It reads the value from your stylesheet, so set `color-scheme` there and not only in a `<meta>` tag, which the computed style does not show.
+To switch between light and dark, set `color-scheme` on the root element. A button can do it like the one below. It reads the value from your stylesheet, so set `color-scheme` there and not only in a `<meta>` tag, which the computed style does not show.
 
 ```js
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
-themeButton.addEventListener('click', () => {
+modeButton.addEventListener('click', () => {
   const scheme = getComputedStyle(root).colorScheme
   // With both schemes, the system decides
   const dark = scheme.includes('dark') && (!scheme.includes('light') || systemDark.matches)
@@ -162,9 +174,9 @@ To override a colour for both schemes, use `light-dark()` instead of a `.dark` r
 
 Without the `@supports` rule, browsers that do not know `light-dark()` would lose the colour.
 
-The page background and text take `--tx-background` and `--tx-foreground` when your page sets them on the root element. Set both together with a matching `color-scheme`, because the other colours still follow that. Everything drawn with `background` takes the background too, such as dialogs, sheets, toasts and outline buttons. Without `--tx-foreground`, the text takes `--tx-content`; the other `--tx-*` variables work as described under [Host theme](tokens.md#host-theme).
+The page background and text take `--tx-background` and `--tx-foreground` when your page sets them on the root element. Set both together with a matching `color-scheme`, because the other colours still follow that. Your own markup with the class `bg-background` takes the background too. Panels, dialogs, menus and fields keep the surfaces of the theme: set `--card`, `--popover` and `--field` for those. Without `--tx-foreground`, the text takes `--tx-content`; the other `--tx-*` variables work as described under [Host theme](tokens.md#host-theme).
 
-A `--tx-*` variable with a fixed colour, such as `#eee`, keeps it when `color-scheme` changes; a `light-dark()` value follows the change. Where a host around the page, or the page itself, sets fixed colours, switching themes also means setting those variables again on the root element: the ones for text and lines too, not only the background.
+A `--tx-*` variable with a fixed colour, such as `#eee`, keeps it when `color-scheme` changes; a `light-dark()` value follows the change. Where a host around the page, or the page itself, sets fixed colours, switching between light and dark also means setting those variables again on the root element: the ones for text, lines and states too, not only the background.
 
 An element inside the page can have its own `color-scheme`, with three limits:
 

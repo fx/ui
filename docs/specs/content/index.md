@@ -17,7 +17,7 @@ Parts accepting `render` MUST use the supplied element in place of the default. 
 
 ### Structure
 
-Cards MUST allow independent header, action, content and footer parts. The title alone supplies no heading level. Separators default to horizontal. Tables preserve native caption, head, body, footer, row and cell semantics in a scrollable wrapper.
+Cards MUST allow independent header, action, content and footer parts. The title alone supplies no heading level. Separators default to horizontal. Tables preserve native caption, head, body, footer, row and cell semantics in a scrollable wrapper. A row with `aria-selected`, a true or named `aria-current`, or `data-state="selected"` is drawn as selected.
 
 #### Scenario: Fit a wide table
 
@@ -25,7 +25,7 @@ Cards MUST allow independent header, action, content and footer parts. The title
 
 ### Feedback
 
-An alert MUST default to the alert role and support default, destructive, success, warning and info variants. Badges support default, secondary, destructive, outline and ghost. Skeletons take their size from the caller. Progress defaults to zero and clamps numeric input to the range 0–100.
+An alert MUST default to the alert role. Alerts and badges support default, destructive, success, warning and info variants, with [the same colours](../themes/index.md#semantic-colours) for the same status. Badges also support secondary, outline and ghost. Skeletons take their size from the caller. Progress defaults to zero and clamps numeric input to the range 0–100.
 
 #### Scenario: Cap a measurement
 
@@ -75,3 +75,4 @@ The timestamp helpers MUST return `Never` for zero or absent timestamps. `format
 | Date | Change | Document |
 | --- | --- | --- |
 | 2026-12-27 | Documented the shipped behaviour in 2.6.0 | — |
+| 2026-12-28 | Status variants of badges, and rows drawn as selected | [0001](../../changes/0001-ui-themes.md) |

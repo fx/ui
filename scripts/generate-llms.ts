@@ -22,11 +22,16 @@ const guide = [
   'Installation',
   'Setup',
   'Composing with `render`',
+  'Themes',
   'Light and dark',
+  'Right to left',
   'Without a bundler',
   'Patterns',
   'Charts',
   'Markdown',
+  'Status colours',
+  'Tables',
+  'Collapsible',
   'Combobox',
   'Toasts',
   'Confirmations and sheets',
@@ -55,7 +60,7 @@ More documentation:
 
 - [Browser modules](${repository}/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
 - [Write a tx web face](${repository}/docs/web-faces.md): a page that \`tx web\` shows, step by step, with a list, a form, a board, a chart and Markdown
-- [Design tokens](${repository}/docs/tokens.md): their values in both themes, and how they follow a host theme
+- [Design tokens](${repository}/docs/tokens.md): their values in each theme, light and dark, and how they follow a host theme
 - [Utility classes](${repository}/docs/utilities.md): those in the browser stylesheet
 - [Base UI](https://base-ui.com/react/overview/quick-start): the primitives, with every prop explained
 
