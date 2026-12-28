@@ -191,6 +191,27 @@ export const LaneGoesAway: Story = {
   },
 }
 
+/** A label that needs more than one line stands in its lane, not on the frame. */
+export const LongLaneLabel: Story = {
+  render: (args) => (
+    <Board
+      {...args}
+      fields={args.fields.map((field) =>
+        field.id === args.laneField && field.options
+          ? {
+              ...field,
+              options: field.options.map((option) =>
+                option.value === 'growing'
+                  ? { ...option, label: 'Growing, and in need of water every other day' }
+                  : option,
+              ),
+            }
+          : field,
+      )}
+    />
+  ),
+}
+
 /** Without `onMove`, the cards stay where they are. */
 export const ReadOnly: Story = {
   render: ({ onMove: _, ...args }) => <Board {...args} />,

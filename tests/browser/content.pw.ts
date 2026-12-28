@@ -23,7 +23,8 @@ async function setLook(page: Page, theme: ThemeName, mode: Mode) {
 const settle = (page: Page) =>
   page.evaluate(async () => {
     getComputedStyle(document.body).color
-    await Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {})))
+    const running = document.getAnimations().filter((one) => one instanceof CSSTransition)
+    await Promise.all(running.map(({ finished }) => finished.catch(() => {})))
   })
 
 async function open(page: Page, theme: ThemeName = 'webtui', mode: Mode = 'light') {
@@ -290,6 +291,112 @@ test('shows the chevron of a disclosure as asked', async ({ page }) => {
   await expect(chevron('With icon')).toBeHidden()
   await expect(chevron('Both icons')).toBeVisible()
   await expect(chevron('No indicator')).toHaveCount(0)
+})
+
+const boxOf = async (element: Locator) => (await element.boundingBox()) ?? expect.fail()
+const middleOf = async (element: Locator) => {
+  const { y, height } = await boxOf(element)
+  return y + height / 2
+}
+const parts = (lane: Locator) => ({
+  title: lane.locator('[data-frame-title]'),
+  count: lane.locator('[data-slot=board-lane-count]'),
+})
+
+for (const { theme, mode } of combinations)
+  test(`titles the lanes of a board in ${theme} ${mode}`, async ({ page }) => {
+    // Wide enough for three lanes, whose last label still needs two lines.
+    await page.setViewportSize({ width: 1000, height: 900 })
+    await open(page, theme, mode)
+    const onFrame = async (element: Locator, lane: Locator) =>
+      expect(async () => {
+        const off = (await middleOf(element)) - (await boxOf(lane)).y
+        if (theme === 'webtui') expect(Math.abs(off)).toBeLessThanOrEqual(1)
+        else expect(off).toBeCloseTo(18, 0)
+      }).toPass({ timeout: 5000 })
+    for (const id of ['lanes', 'nested-lanes', 'pending-lanes']) {
+      const lanes = await page.locator(`#${id} [data-slot=board-lane]`).all()
+      expect(lanes).toHaveLength(3)
+      const top = (await boxOf(lanes[0] ?? expect.fail())).y
+      for (const [index, lane] of lanes.entries()) {
+        expect((await boxOf(lane)).y).toBe(top)
+        const { title, count } = parts(lane)
+        await expect(count).toHaveText(id === 'pending-lanes' ? '' : `${[2, 1, 0][index]}`)
+        if (id === 'lanes' && index === 2) continue
+        await onFrame(title, lane)
+        if (id === 'pending-lanes') continue
+        await onFrame(count, lane)
+        // The line shows between the two, which hide it behind them.
+        const [start, end] = [await boxOf(title), await boxOf(count)]
+        expect(end.x - start.x - start.width).toBeGreaterThan(24)
+        expect((await textContrasts(lane)).every(({ ratio }) => ratio >= 4.5)).toBe(true)
+        if (theme === 'webtui') {
+          const fill = await token(page, 'card', theme, mode)
+          for (const text of [title, count]) await expect(text).toHaveCSS('background-color', fill)
+        }
+        // The first card is clear of both.
+        const card = lane.locator('[data-slot=board-card]').first()
+        if (await card.count())
+          expect((await boxOf(card)).y - start.y - start.height).toBeGreaterThanOrEqual(6)
+      }
+    }
+
+    // A label of two lines stands in the lane, with its count beside it.
+    const long = page.locator('#lanes [data-slot=board-lane]').last()
+    const { title, count } = parts(long)
+    await expect(title).not.toHaveAttribute('data-on-frame')
+    const [lane, text, number] = [await boxOf(long), await boxOf(title), await boxOf(count)]
+    expect(text.height).toBeGreaterThan(30)
+    expect(text.y - lane.y).toBeGreaterThan(5)
+    expect(number.y).toBeCloseTo(text.y, 0)
+    expect(number.x).toBeGreaterThanOrEqual(text.x + text.width)
+
+    // Cards keep their tone, also where a panel in a panel would get another one.
+    const card = page.locator('#lanes [data-slot=board-card]').first()
+    await expect(card).toHaveCSS('background-color', await token(page, 'card', theme, mode))
+  })
+
+test('cuts off nothing of the title of a lane', async ({ page }) => {
+  await open(page)
+  const lanes = page.locator('#lanes [data-slot=board-lanes]')
+  const { title } = parts(lanes.locator('[data-slot=board-lane]').first())
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = value
+    }, size)
+    await expect(title).toHaveAttribute('data-on-frame')
+    expect((await boxOf(title)).y).toBeGreaterThanOrEqual((await boxOf(lanes)).y)
+    expect(await lanes.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0)
+  }
+})
+
+test('keeps the title of a lane above the sign of where a card lands', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 })
+  await open(page)
+  const lanes = page.locator('#lanes [data-slot=board-lane]')
+  await lanes.first().locator('[data-slot=board-card]').first().hover()
+  await page.mouse.down()
+  const target = lanes.nth(1)
+  await target.hover({ position: { x: 100, y: 60 } })
+  await target.hover({ position: { x: 110, y: 70 } })
+  await expect(target.locator('[data-slot=board-landing]')).toBeVisible()
+  const { title, count } = parts(target)
+  await expect(title).toHaveAttribute('data-on-frame')
+  // The sign lets the pointer through, so give it one to find out what is on top.
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('[data-slot=board-landing] { pointer-events: auto !important }')
+    document.adoptedStyleSheets = [sheet]
+  })
+  for (const text of [title, count]) {
+    const { x, y, width, height } = await boxOf(text)
+    const top = await page.evaluate(
+      ([left, up]) => document.elementFromPoint(left, up)?.outerHTML,
+      [x + width / 2, y + height / 2] as const,
+    )
+    expect(top).toBe(await text.evaluate((node) => node.outerHTML))
+  }
+  await page.mouse.up()
 })
 
 test('lets a class of the page colour a selected row', async ({ page }) => {

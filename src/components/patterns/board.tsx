@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { insetFocus } from '@/lib/focus'
+import { frame, frameHeader, useFramedTitle } from '@/lib/framed-title'
 import { cn } from '@/lib/utils'
 import { findCard, type Lane, type LaneTotal, type OnMove, useMoves } from './board-moves'
 import { EmptyState } from './empty-state'
@@ -348,19 +349,27 @@ function BoardLane({
   ...props
 }: BoardLaneProps) {
   const labelId = React.useId()
+  const framed = useFramedTitle(undefined)
   return (
     <div
       data-slot="board-lane"
+      {...frame}
       // Its padding leaves room for the focus rings, which the scrolling would clip. It is below the
       // focus outline of the board, which it would cover otherwise.
       className="relative -z-1 flex min-w-64 flex-1 flex-col gap-2 rounded-lg border border-frame bg-inset p-2 text-inset-foreground"
       {...props}
     >
-      <div className="flex items-baseline justify-between gap-2 px-1 text-ui">
-        <span id={labelId} className="min-w-0 font-medium wrap-anywhere">
+      {/* Both can lie on the frame, and then also on the sign of a landing. */}
+      <div {...frameHeader} className="flex items-baseline justify-between gap-2 px-1 text-ui">
+        <span {...framed} id={labelId} className="relative z-1 min-w-0 font-medium wrap-anywhere">
           {label}
         </span>
-        <span className="shrink-0 text-muted-foreground tabular-nums">{count}</span>
+        <span
+          data-slot="board-lane-count"
+          className="relative z-1 shrink-0 text-muted-foreground tabular-nums"
+        >
+          {count}
+        </span>
       </div>
       {pending ? (
         <div aria-hidden="true" className="flex flex-col gap-2">
