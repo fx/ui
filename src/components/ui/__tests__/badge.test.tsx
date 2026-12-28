@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../badge'
 
@@ -140,6 +141,36 @@ describe('Badge', () => {
         return container.firstElementChild?.classList.contains('has-[>svg]:aspect-square')
       })
       expect(squares).toEqual([false, false, true, true])
+    })
+
+    it('looks at the element that a callback returns, and keeps its ref and props', () => {
+      const ref = createRef<HTMLElement>()
+      const { rerender } = render(
+        <Badge
+          ref={ref}
+          render={(props) => (
+            <strong {...props} title="Done">
+              <svg />
+            </strong>
+          )}
+        >
+          Watered
+        </Badge>,
+      )
+      expect(ref.current).toBe(screen.getByTitle('Done'))
+      expect(ref.current).toHaveClass('has-[>svg]:aspect-square', 'bg-primary')
+      rerender(
+        <Badge
+          render={({ children, ...props }) => (
+            <strong {...props} title="Done">
+              {children} Watered
+            </strong>
+          )}
+        >
+          <svg />
+        </Badge>,
+      )
+      expect(screen.getByTitle('Done')).not.toHaveClass('has-[>svg]:aspect-square')
     })
   })
 })

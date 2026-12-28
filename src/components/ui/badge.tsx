@@ -1,6 +1,13 @@
 import { useRender } from '@base-ui/react/use-render'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Children, Fragment, isValidElement, type ReactNode } from 'react'
+import {
+  Children,
+  cloneElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { actionFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
@@ -43,6 +50,15 @@ function countParts(node: ReactNode): number {
   )
 }
 
+/** Gives the element that a callback returns the shape for the children that it has in the end. */
+function shaped(element: ReactElement): ReactElement {
+  const { className, children } = element.props as { className?: string; children?: ReactNode }
+  if (className === undefined || countParts(children) !== 1) return element
+  return cloneElement(element as ReactElement<{ className: string }>, {
+    className: cn(iconOnly, className),
+  })
+}
+
 interface BadgeProps extends useRender.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
 
 /** A small label, such as a status or a count. Pass `render` to make it a link. */
@@ -52,11 +68,15 @@ function Badge({ className, variant, render, ref, children, ...props }: BadgePro
   const content = 'children' in given ? given.children : children
   return useRender({
     defaultTagName: 'span',
-    render,
+    render: typeof render === 'function' ? (...args) => shaped(render(...args)) : render,
     ref,
     props: {
       'data-slot': 'badge',
-      className: cn(badgeVariants({ variant }), countParts(content) === 1 && iconOnly, className),
+      className: cn(
+        badgeVariants({ variant }),
+        typeof render !== 'function' && countParts(content) === 1 && iconOnly,
+        className,
+      ),
       children,
       ...props,
     },
