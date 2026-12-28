@@ -55,6 +55,9 @@
 @utility bar {
   background-color: var(--bar);
   color: var(--bar-ink);
+  --off-bar-foreground: var(--field-foreground);
+  --off-bar-muted: var(--field-muted);
+  --off-bar-destructive: var(--field-destructive);
   --foreground: var(--bar-ink);
   --muted-foreground: var(--bar-muted);
   --destructive: var(--bar-destructive);
@@ -75,6 +78,16 @@
     --info-surface: var(--bar);
     --selection-mark: var(--bar-ink);
   }
+}
+
+/*
+ * For what paints a surface of its own, such as `bg-card`: inside a bar, its texts take their colours
+ * from outside the bar again. Elsewhere it changes nothing.
+ */
+@utility own-surface {
+  --foreground: var(--off-bar-foreground, inherit);
+  --muted-foreground: var(--off-bar-muted, inherit);
+  --destructive: var(--off-bar-destructive, inherit);
 }
 
 /*

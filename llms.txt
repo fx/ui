@@ -3352,6 +3352,7 @@ The stylesheet of the npm package, `@fx/ui/styles/globals.css`, also defines the
 - `bar-highlight` The bar behind a highlighted option of a list.
 - `bar-selected` The bar behind what is selected: the current page, an active tab, a pressed toggle, a row.
 - `bar` What `bar-highlight` and `bar-selected` share; use those.
+- `own-surface` For what paints a surface of its own, such as `bg-card`: inside a bar, its texts take their colours from outside the bar again.
 - `mark-start` The mark of what is selected or current, at its start edge.
 - `mark-bottom` Like `mark-start`, but at the bottom edge, for tabs and toggles.
 - `bg-destructive-hover` Moves the fill 10% away from its text, so that the text never gets harder to read: towards white if the fill is lighter than the text, else towards black.

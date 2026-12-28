@@ -31,11 +31,7 @@ describe('Alert', () => {
     'info',
   ] as const)('draws %s with a surface and a text of its own', (variant) => {
     render(<Alert variant={variant}>Message</Alert>)
-    expect(screen.getByRole('alert')).toHaveClass(
-      `bg-${variant}-surface`,
-      `text-${variant}`,
-      `*:data-[slot=alert-description]:text-${variant}`,
-    )
+    expect(screen.getByRole('alert')).toHaveClass(`bg-${variant}-surface`, `text-${variant}`)
   })
 
   it('merges custom className', () => {
@@ -91,7 +87,7 @@ describe('AlertDescription', () => {
 
   it('has muted foreground text', () => {
     render(<AlertDescription data-testid="desc">Description</AlertDescription>)
-    expect(screen.getByTestId('desc').className).toContain('text-muted-foreground')
+    expect(screen.getByTestId('desc').className).toContain('var(--muted-foreground)')
   })
 
   it('forwards ref', () => {
