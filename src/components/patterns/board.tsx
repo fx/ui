@@ -245,7 +245,7 @@ function Board<Item extends ResourceItem>({
           aria-busy={loading}
           // Without controls in it, not every browser lets the keyboard scroll it.
           tabIndex={hasMenus || hasLinks ? undefined : 0}
-          className={cn('flex gap-3 overflow-x-auto', insetFocus, dimmed)}
+          className={cn('isolate flex gap-3 overflow-x-auto', insetFocus, dimmed)}
           onDragEnd={endDrag}
         >
           {lanes.map((lane) => (
@@ -351,8 +351,9 @@ function BoardLane({
   return (
     <div
       data-slot="board-lane"
-      // Its padding leaves room for the focus rings, which the scrolling would clip.
-      className="relative flex min-w-64 flex-1 flex-col gap-2 rounded-lg border border-frame bg-inset p-2 text-inset-foreground"
+      // Its padding leaves room for the focus rings, which the scrolling would clip. It is below the
+      // focus outline of the board, which it would cover otherwise.
+      className="relative -z-1 flex min-w-64 flex-1 flex-col gap-2 rounded-lg border border-frame bg-inset p-2 text-inset-foreground"
       {...props}
     >
       <div className="flex items-baseline justify-between gap-2 px-1 text-ui">
