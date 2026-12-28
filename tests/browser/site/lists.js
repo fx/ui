@@ -204,6 +204,7 @@ const kinds = {
   select: () => h(PlantSelect),
   'icon select': () => h(IconSelect),
   'icon select with a hidden value': () => h(IconSelect, { value: { className: 'sr-only' } }),
+  'icon select without its value': () => h(IconSelect, { value: { hidden: true } }),
   'icon dropdown': () =>
     h(PlantCombobox, {
       variant: 'dropdown',

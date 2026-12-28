@@ -260,6 +260,7 @@ for (const theme of themeNames) {
     'icon with a hidden text',
     'icon select',
     'icon select with a hidden value',
+    'icon select without its value',
     'icon dropdown',
   ]) {
     test(`opens a list apart from an ${kind} in ${theme}`, async ({ page }) => {

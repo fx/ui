@@ -91,14 +91,16 @@ function showsText(element: HTMLElement): boolean {
 /**
  * Whether the trigger is an icon, whose list stands apart. Missing text alone does not tell: a text
  * field, or the part that shows the value, joins its list also while it is empty. A value that is
- * out of the flow is for screen readers only.
+ * hidden does not, nor one out of the flow, which is for screen readers only.
  */
 function isIcon(trigger: HTMLElement): boolean {
   if (showsText(trigger)) return false
   const parts = trigger.querySelectorAll(
     'input, [data-slot=select-value], [data-slot=combobox-value]',
   )
-  return [...parts].every((part) => getComputedStyle(part).position === 'absolute')
+  return [...parts].every(
+    (part) => part.getClientRects().length === 0 || getComputedStyle(part).position === 'absolute',
+  )
 }
 
 /** The popup in its positioner, where Base UI can put guards for the focus before it. */
