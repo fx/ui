@@ -129,6 +129,120 @@
   }
 }
 
+/*
+ * Titles in frames, for the attributes of `framed-title.ts`. A utility of the caller wins over all of it.
+ * Webtui sets a title into the top line of its frame when nothing stands before it. It leaves the
+ * title in the flow when `data-in-flow` says that it does not fit there.
+ */
+@layer components {
+  :where([data-frame-body]) {
+    overflow-y: auto;
+  }
+  /* Keeps the title and the text below it clear of the close button in the corner. */
+  :where(
+      :has(> [data-slot$="-close"]) > [data-frame-body] > [data-frame-title],
+      :has(> [data-slot$="-close"]) > [data-frame-body] > [data-frame-header] > *
+    ) {
+    padding-inline-end: 1.75rem;
+  }
+  :where([data-slot="card-action"]) {
+    grid-row: 1 / span 2;
+  }
+  :where([data-slot="card-header"]:not(:has(> [data-slot="card-description"]))) {
+    > :where([data-slot="card-action"]) {
+      grid-row: 1;
+    }
+  }
+
+  /* Without a line around it, a panel in a panel needs another tone. */
+  :where(:root[data-fx-theme="flat"] :is([data-frame], [data-slot="sheet-content"]) > *) {
+    --card: var(--muted);
+    --card-foreground: var(--foreground);
+  }
+  :where([data-slot="empty-state"]) {
+    border-color: var(--frame);
+    background-color: var(--card);
+  }
+  :where([data-slot="page-section"] > [data-slot="empty-state"]) {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  :where(:root:not([data-fx-theme="flat"])) {
+    :where(
+        [data-frame],
+        [data-frame] > [data-frame-body],
+        [data-frame] > [data-frame-header]:first-child,
+        [data-frame] > [data-frame-header]:first-child > [data-frame-header]:first-child,
+        [data-frame] > [data-frame-body] > [data-frame-header]:first-child
+      )
+      > :where([data-frame-title]:first-child:not([data-in-flow])) {
+      position: relative;
+      isolation: isolate;
+      width: fit-content;
+      margin-inline: -0.25rem;
+      padding-inline: 0.25rem;
+      /* Up by the padding, the line and half of the text. In all, a single line takes no height. */
+      margin-top: calc(-0.75rem - 1px - 0.5lh - var(--title-shift, 0px));
+      margin-bottom: calc(0.75rem + 1px - 0.5lh + var(--title-shift, 0px));
+      background-color: inherit;
+      background-clip: text;
+      /* Covers the line from below, so that the upper half of the text is on what is around a panel. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: var(--title-cover) 0 0;
+        z-index: -1;
+        background-color: inherit;
+      }
+    }
+    :where([data-frame-header]:has([data-frame-title]:first-child:not([data-in-flow]))) {
+      background-color: inherit;
+    }
+    /* On the frame, the title is not beside the actions. */
+    :where([data-frame-header]) > :where([data-frame-header], [data-frame-title]) {
+      align-self: flex-start;
+    }
+    :where([data-frame-header]) > :where([data-in-flow]) {
+      align-self: auto;
+    }
+    :where([data-frame]) {
+      --title-cover: 50%;
+    }
+    /* Around a window there can be anything, also another text. */
+    :where([data-frame-body]) {
+      --title-cover: 0;
+      background-color: inherit;
+    }
+    /* Nothing scrolls while the title is on the frame. */
+    :where(
+        [data-frame]
+          > [data-frame-body]:has(
+            > [data-frame-title]:first-child:not([data-in-flow]),
+            > [data-frame-header]:first-child > [data-frame-title]:first-child:not([data-in-flow])
+          )
+      ) {
+      overflow: visible;
+    }
+    /* Room for a title that is above its frame, inside another frame. */
+    :where([data-frame] * + [data-frame]:has([data-frame-title]:first-child:not([data-in-flow]))) {
+      margin-top: 0.375rem;
+    }
+    /* The gap after a title without a text below it, less the room that the title does not take. */
+    :where(
+        :is([data-frame], [data-frame-body])
+          > [data-frame-header]:not(.border-b):has(
+            [data-frame-title]:first-child:not([data-in-flow])
+          ):not(:has(:not([data-frame-header], [data-frame-title], [data-frame-title] *))),
+        [data-frame] > [data-frame-title]:first-child:not([data-in-flow]),
+        [data-frame] > [data-frame-body] > [data-frame-title]:first-child:not([data-in-flow])
+      )
+      + * {
+      margin-top: -0.5rem;
+    }
+  }
+}
+
 /* Collapsible animations. tw-animate-css has keyframes named `collapsible-*`, which would replace ours. */
 @keyframes collapsible-panel-down {
   from {
