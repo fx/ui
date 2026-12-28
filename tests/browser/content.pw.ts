@@ -58,7 +58,7 @@ async function expectReadable(scope: Locator, atLeast: number) {
 for (const { theme, mode } of combinations) {
   test(`draws a selected row as a bar in ${theme} ${mode}`, async ({ page }) => {
     await open(page, theme, mode)
-    for (const id of ['state', 'aria']) {
+    for (const id of ['state', 'aria', 'current']) {
       const row = page.locator(`#${id}`)
       const fill = await token(page, 'selected', theme, mode)
       await expect(row).toHaveCSS('background-color', fill)
@@ -87,6 +87,8 @@ for (const { theme, mode } of combinations) {
       await row.getByRole('cell', { name: 'North bed' }).hover()
       await expect(row).toHaveCSS('background-color', fill)
     }
+
+    await expect(page.locator('#not-current')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 
     const plain = page.locator('#plain')
     await plain.getByRole('cell', { name: 'North bed' }).hover()
@@ -125,13 +127,42 @@ for (const { theme, mode } of combinations) {
     await expectReadable(chart.locator('[data-slot=chart-tooltip-content]'), 12)
     await expectReadable(chart.locator('[data-slot=chart-legend-content]'), 6)
     await expect(chart.locator('[data-slot=chart-tooltip-content]')).toHaveCSS('box-shadow', 'none')
-    for (const text of await chart.locator('svg text').all())
+    const labels = chart.locator('svg text')
+    await expect(labels).toHaveText(['July', '0', '3', '6', '9', '12'])
+    for (const text of await labels.all()) {
+      await expect(text).toBeVisible()
       expect(await paintContrast(text, 'fill')).toBeGreaterThanOrEqual(4.5)
+    }
+    await expect(chart.locator('.recharts-cartesian-axis-line')).toHaveCount(2)
+    await expect(chart.locator('.recharts-cartesian-axis-tick-line')).toHaveCount(6)
+    for (const line of await chart.locator('.recharts-cartesian-axis line').all()) {
+      expect(await paintContrast(line, 'stroke')).toBeGreaterThanOrEqual(3)
+      for (const [name, value] of [
+        ['stroke-width', '1px'],
+        ['stroke-opacity', '1'],
+        ['opacity', '1'],
+        ['visibility', 'visible'],
+        ['display', 'inline'],
+      ] as const)
+        await expect(line).toHaveCSS(name, value)
+    }
     const marks = await chart.locator('.recharts-bar-rectangle path').all()
     expect(marks).toHaveLength(6)
     // Not the last one, whose colour is that of the page.
     for (const mark of marks.slice(0, 5))
       expect(await paintContrast(mark, 'fill')).toBeGreaterThanOrEqual(3)
+
+    // Each swatch of the tooltip has the colour of its series.
+    const swatches = await chart.locator('[data-slot=chart-tooltip-content] [style]').all()
+    expect(swatches).toHaveLength(6)
+    for (const [index, swatch] of swatches.entries()) {
+      const fill = await marks[index]?.evaluate((mark) => getComputedStyle(mark).fill)
+      await expect(swatch).toHaveCSS('background-color', fill ?? '')
+      const { width, height } = (await swatch.boundingBox()) ?? expect.fail()
+      expect([width, height]).toEqual([10, 10])
+      if (index < 5)
+        expect(await paintContrast(swatch, 'background-color')).toBeGreaterThanOrEqual(3)
+    }
   })
 }
 
@@ -148,6 +179,65 @@ test('keeps the colour that a page gives a series when the mode changes', async 
   expect(await fills()).toEqual(await expected('dark'))
 })
 
+test('leaves data in the default colours of Recharts as it is', async ({ page }) => {
+  await open(page, 'flat', 'dark')
+  const chart = page.locator('#same')
+  const [white, dark, light] = ['rgb(255, 255, 255)', 'rgb(102, 102, 102)', 'rgb(204, 204, 204)']
+  await expect(chart.locator('.recharts-area-area')).toHaveCSS('fill', white)
+  await expect(chart.locator('.recharts-area-curve')).toHaveCSS('stroke', dark)
+  const strokes = chart.locator('.recharts-line-curve')
+  await expect(strokes).toHaveCount(3)
+  for (const [index, stroke] of [dark, white, light].entries())
+    await expect(strokes.nth(index)).toHaveCSS('stroke', stroke)
+
+  const background = await token(page, 'background', 'flat', 'dark')
+  const dots = async (selector: string, fill: string, stroke: string) => {
+    const all = await chart.locator(`${selector} .recharts-dot`).all()
+    expect(all).toHaveLength(2)
+    for (const dot of all) {
+      await expect(dot).toHaveCSS('fill', fill)
+      await expect(dot).toHaveCSS('stroke', stroke)
+    }
+  }
+  await dots('.recharts-area-dots', white, dark)
+  // The fill of these is the default, for which the theme has its own.
+  const lines = (index: number) => `:nth-match(.recharts-line-dots, ${index})`
+  await dots(lines(1), background, dark)
+  await dots(lines(2), background, white)
+  await dots(lines(3), dark, dark)
+
+  await expect(chart.locator('#dark-text')).toHaveCSS('fill', dark)
+  await expect(chart.locator('#grey-text')).toHaveCSS('fill', 'rgb(128, 128, 128)')
+  await expect(chart.locator('.recharts-active-dot .recharts-dot').first()).toHaveCSS(
+    'stroke',
+    'rgba(0, 0, 0, 0)',
+  )
+})
+
+test('marks a selected or current row in forced colours, which remove the bar', async ({
+  page,
+}) => {
+  await open(page)
+  await page.emulateMedia({ forcedColors: 'active' })
+  const mark = (id: string) =>
+    page.locator(`#${id} > :first-child`).evaluate((cell) => {
+      const { borderLeftWidth, content } = getComputedStyle(cell, '::before')
+      return content === 'none' ? 'none' : borderLeftWidth
+    })
+  for (const id of ['state', 'aria', 'current']) expect(await mark(id)).toBe('2px')
+  for (const id of ['plain', 'not-current']) expect(await mark(id)).toBe('none')
+})
+
+test('shows the chevron of a disclosure as asked', async ({ page }) => {
+  await open(page)
+  const chevron = (name: string) =>
+    page.getByRole('button', { name, exact: true }).locator('[data-slot=collapsible-indicator]')
+  await expect(chevron('Plain trigger')).toBeVisible()
+  await expect(chevron('With icon')).toBeHidden()
+  await expect(chevron('Both icons')).toBeVisible()
+  await expect(chevron('No indicator')).toHaveCount(0)
+})
+
 test('lets a class of the page colour a selected row', async ({ page }) => {
   await open(page)
   await page.evaluate(() => {
@@ -159,8 +249,28 @@ test('lets a class of the page colour a selected row', async ({ page }) => {
   await expect(page.locator('#own')).toHaveCSS('color', 'rgb(18, 52, 86)')
 })
 
+for (const { theme, mode } of combinations)
+  test(`draws a line between rows in ${theme} ${mode}`, async ({ page }) => {
+    await open(page, theme, mode)
+    const row = page.locator('#plain')
+    await expect(row).toHaveCSS('border-bottom-width', '1px')
+    await expect(row).toHaveCSS('border-bottom-style', 'solid')
+    await expect(row).toHaveCSS('border-bottom-color', await token(page, 'border', theme, mode))
+    expect(await paintContrast(row, 'border-bottom-color')).toBeGreaterThan(1.2)
+  })
+
 test('gives rows and code the density of the library', async ({ page }) => {
   await open(page)
+  for (const block of [page.locator('#command pre'), page.locator('#log pre')]) {
+    await expect(block).toHaveCSS('font-size', '13px')
+    await expect(block).toHaveCSS('line-height', '18px')
+    await expect(block).toHaveCSS('height', '36px')
+  }
+  const code = page.locator('#page pre')
+  await expect(code).toHaveCSS('font-size', '13px')
+  await expect(code).toHaveCSS('line-height', /^18\.(2|19)\d*px$/)
+  await expect(code).toHaveCSS('padding-top', '8px')
+  await expect(code).toHaveCSS('padding-bottom', '8px')
   const next = page.locator('#next')
   await expect(next).toHaveCSS('height', '28px')
   await expect(next.getByRole('cell')).toHaveCSS('font-size', '13px')
@@ -219,6 +329,9 @@ test.describe('with a coarse pointer', () => {
     await open(page)
     const trigger = page.getByRole('button', { name: 'Fern', exact: true })
     await expect(trigger).toHaveCSS('height', '40px')
+    await expect(page.getByRole('button', { name: 'Plain trigger' })).toHaveCSS('height', '40px')
+    const own = await page.getByRole('button', { name: 'Own height' }).boundingBox()
+    expect(own?.height).toBeLessThan(24)
     await page.goto('/resource-list.html')
     const sort = page.locator('#ids thead button').first()
     await expect(sort).toBeVisible()

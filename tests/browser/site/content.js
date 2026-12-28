@@ -19,15 +19,19 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextBlock,
   TextLink,
   Toggle,
 } from '@fx/ui'
 import {
+  Area,
   Bar,
   BarChart,
   ChartContainer,
   ChartLegend,
   ChartTooltip,
+  ComposedChart,
+  Line,
   XAxis,
   YAxis,
 } from '@fx/ui/charts'
@@ -58,6 +62,8 @@ const selection = h(
     row('plain'),
     row('state', { 'data-state': 'selected' }),
     row('aria', { 'aria-selected': true }),
+    row('current', { 'aria-current': 'page' }),
+    row('not-current', { 'aria-current': false }),
     row('own', { 'data-state': 'selected', className: 'own-row' }),
   ),
 )
@@ -143,6 +149,45 @@ const chart = h(
   ),
 )
 
+// Series and a text in the very colours that Recharts gives its own parts.
+const same = h(
+  ChartContainer,
+  { id: 'same', className: 'h-64 w-96', config: {} },
+  h(
+    ComposedChart,
+    {
+      data: [
+        { month: 'July', fill: 1, line: 4, white: 6, dots: 8 },
+        { month: 'August', fill: 2, line: 5, white: 7, dots: 9 },
+      ],
+    },
+    h(XAxis, { dataKey: 'month' }),
+    h(YAxis),
+    h(ChartTooltip, { defaultIndex: 0 }),
+    h(Area, { dataKey: 'fill', fill: '#fff', stroke: '#666', dot: true, isAnimationActive: false }),
+    h(Line, { dataKey: 'line', stroke: '#666', isAnimationActive: false }),
+    h(Line, { dataKey: 'white', stroke: '#fff', isAnimationActive: false }),
+    h(Line, {
+      dataKey: 'dots',
+      stroke: '#ccc',
+      dot: { fill: '#666', stroke: '#666' },
+      isAnimationActive: false,
+    }),
+    h('text', { id: 'dark-text', x: 90, y: 20, fill: '#666' }, 'Frost'),
+    h('text', { id: 'grey-text', x: 190, y: 20, fill: '#808080' }, 'Rain'),
+  ),
+)
+
+const triggers = h(
+  'div',
+  { id: 'triggers' },
+  h(Collapsible, null, h(CollapsibleTrigger, null, 'Plain trigger')),
+  h(Collapsible, null, h(CollapsibleTrigger, { className: 'min-h-0' }, 'Own height')),
+  h(Collapsible, null, h(CollapsibleTrigger, null, icon, 'With icon')),
+  h(Collapsible, null, h(CollapsibleTrigger, { indicator: true }, icon, 'Both icons')),
+  h(Collapsible, null, h(CollapsibleTrigger, { indicator: false }, 'No indicator')),
+)
+
 const comment = h(
   Comment,
   { id: 'comment', accent: 3 },
@@ -156,8 +201,11 @@ const page = h(
   selection,
   compact,
   chart,
+  same,
+  triggers,
   comment,
   h(CommandBlock, { id: 'command', label: 'Quick Start', commands: ['make all'] }),
+  h(TextBlock, { id: 'log', label: 'Log', text: 'watered' }),
   h(
     ClampedContent,
     { id: 'clamped', maxHeight: '4rem' },

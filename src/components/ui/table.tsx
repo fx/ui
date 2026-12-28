@@ -75,7 +75,7 @@ interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
 
 /**
  * Goes in `TableHeader`, `TableBody` or `TableFooter`: a row of `TableHead` or `TableCell`. With
- * `aria-selected` or `data-state="selected"` it is drawn as selected.
+ * `aria-selected`, `aria-current` or `data-state="selected"` it is drawn as selected.
  */
 function TableRow({ className, ref, ...props }: TableRowProps) {
   return (
@@ -85,6 +85,7 @@ function TableRow({ className, ref, ...props }: TableRowProps) {
       className={cn(
         'border-b border-border last:border-b-0 hover:bg-accent',
         'aria-selected:bar-selected data-[state=selected]:bar-selected aria-selected:[&>:first-child]:mark-start data-[state=selected]:[&>:first-child]:mark-start',
+        'aria-[current]:not-aria-[current=false]:bar-selected aria-[current]:not-aria-[current=false]:[&>:first-child]:mark-start',
         className,
       )}
       {...props}

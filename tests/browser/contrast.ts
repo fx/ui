@@ -38,7 +38,13 @@ export async function textContrasts(scope: Locator): Promise<{ text: string; rat
 /** The contrast of one painted property of an element, such as its edge, with all fills behind it. */
 export async function paintContrast(
   element: Locator,
-  property: 'color' | 'fill' | 'stroke' | 'background-color' | 'border-left-color',
+  property:
+    | 'color'
+    | 'fill'
+    | 'stroke'
+    | 'background-color'
+    | 'border-left-color'
+    | 'border-bottom-color',
   pseudo?: string,
 ): Promise<number> {
   const [color, behind] = await element.evaluate(

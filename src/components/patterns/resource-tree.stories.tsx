@@ -136,6 +136,16 @@ const deepGarden = kinds.reduceRight<Place[]>(
 /** Ten levels. In a narrow place the steps get smaller. */
 export const Deep: Story = { args: { items: deepGarden, defaultOpen: kinds } }
 
+/** The buttons point the other way until they are open. */
+export const RightToLeft: Story = {
+  args: { defaultOpen: ['north'] },
+  render: (args) => (
+    <div dir="rtl">
+      <ResourceTree {...args} />
+    </div>
+  ),
+}
+
 /** What grows, at any depth, and what it is in. */
 const onlyGrowingOf = (all: Place[]): Place[] =>
   all.flatMap((place) => {

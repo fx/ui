@@ -144,7 +144,11 @@
  * layer, so that a cell can be `sticky` instead.
  */
 @layer components {
-  [data-slot="table-row"]:is([data-state="selected"], [aria-selected="true"]) {
+  [data-slot="table-row"]:is(
+      [data-state="selected"],
+      [aria-selected="true"],
+      [aria-current]:not([aria-current="false"])
+    ) {
     --row-mark: var(--selection-mark);
     & > :first-child {
       position: relative;
@@ -265,6 +269,16 @@
       )
       + * {
       margin-top: -0.5rem;
+    }
+  }
+}
+
+/* A finger needs more than a line of text. In this layer, so that any class of the page wins. */
+@media (pointer: coarse) {
+  @layer components {
+    :where([data-slot="collapsible-trigger"]) {
+      min-height: var(--control-md);
+      align-content: center;
     }
   }
 }

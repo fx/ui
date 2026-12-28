@@ -110,6 +110,26 @@ export const Selected: Story = {
   ),
 }
 
+/** `aria-current` on the row of what the page shows. */
+export const Current: Story = {
+  render: () => (
+    <Table>
+      {head}
+      <TableBody>
+        {plants.map(({ name, bed, height }, index) => (
+          <TableRow key={name} aria-current={index === 1 ? 'page' : undefined}>
+            <TableCell>
+              <TextLink href="#plant">{name}</TextLink>
+            </TableCell>
+            <TableCell>{bed}</TableCell>
+            <TableCell className="text-right tabular-nums">{height}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+}
+
 /** The content opens in the row, below its button. */
 export const WithDisclosure: Story = {
   render: () => (

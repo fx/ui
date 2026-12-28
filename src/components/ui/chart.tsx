@@ -34,7 +34,8 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * Goes around a Recharts chart. Its `config` has the labels for the tooltip and legend, and each
- * `color` in it becomes a CSS variable, `--color-<key>`.
+ * `color` in it becomes a CSS variable, `--color-<key>`. An axis, grid, label, dot or pie edge whose
+ * colour is exactly the default of Recharts counts as one without a colour, and gets that of the theme.
  */
 function ChartContainer({ className, children, config, style, ...props }: ChartContainerProps) {
   const id = React.useId()
@@ -52,20 +53,25 @@ function ChartContainer({ className, children, config, style, ...props }: ChartC
         data-chart={id}
         className={cn(
           'flex aspect-video justify-center text-ui-sm',
-          // The colours that Recharts itself gives texts, axes and dots. Those of the page stay.
-          '[&_text[fill="#666"]]:fill-muted-foreground',
-          '[&_text[fill="#808080"]]:fill-muted-foreground',
-          '[&_[stroke="#666"]]:stroke-input',
-          '[&_.recharts-dot[fill="#fff"]]:fill-background',
+          // Only parts that Recharts itself colours, so that data keeps the colours of the page.
+          '[&_.recharts-cartesian-axis-tick-value[fill="#666"]]:fill-muted-foreground',
+          '[&_.recharts-polar-angle-axis-tick-value[fill="#808080"]]:fill-muted-foreground',
+          '[&_.recharts-polar-radius-axis-tick-value[fill="#ccc"]]:fill-muted-foreground',
+          '[&_.recharts-label[fill="#808080"]]:fill-muted-foreground',
+          '[&_.recharts-cartesian-axis-line[stroke="#666"]]:stroke-input',
+          '[&_.recharts-cartesian-axis-tick-line[stroke="#666"]]:stroke-input',
+          '[&_.recharts-polar-radius-axis-line[stroke="#ccc"]]:stroke-input',
+          '[&_.recharts-line-dot[fill="#fff"]]:fill-background',
+          '[&_.recharts-reference-dot-dot[fill="#fff"]]:fill-background',
           '[&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border',
-          '[&_.recharts-dot[stroke="#fff"]]:stroke-transparent',
+          '[&_.recharts-active-dot_.recharts-dot[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-layer]:outline-none',
           '[&_.recharts-polar-grid_[stroke="#ccc"]]:stroke-border',
           '[&_.recharts-radial-bar-background-sector]:fill-muted',
           '[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted',
           '[&_.recharts-reference-line_[stroke="#ccc"]]:stroke-border',
-          '[&_.recharts-sector[stroke="#fff"]]:stroke-transparent',
+          '[&_.recharts-pie-sector_.recharts-sector[stroke="#fff"]]:stroke-transparent',
           '[&_.recharts-sector]:outline-none',
           '[&_.recharts-surface]:outline-ring [&_.recharts-surface]:focus-visible:outline-1 [&_.recharts-surface]:forced-colors:focus-visible:outline-3',
           className,
