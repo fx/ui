@@ -163,27 +163,33 @@
 
 /*
  * Prose takes every colour from the text around it, so that it fits any surface. The border of a quote
- * is mixed from its muted text, so it needs a higher share to look like the other lines.
+ * is mixed from its muted text, so it needs a higher share to look like the other lines. A code block
+ * has a frame in webtui and a fill in flat.
  */
 [data-slot="prose"] {
+  --prose-frame: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-body: currentColor;
   --tw-prose-headings: currentColor;
-  --tw-prose-lead: color-mix(in oklab, currentColor 70%, transparent);
+  --tw-prose-lead: color-mix(in oklab, currentColor 80%, transparent);
   --tw-prose-links: currentColor;
   --tw-prose-bold: currentColor;
-  --tw-prose-counters: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-bullets: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-hr: color-mix(in oklab, currentColor 10%, transparent);
-  --tw-prose-quotes: color-mix(in oklab, currentColor 70%, transparent);
-  --tw-prose-quote-borders: color-mix(in oklab, currentColor 15%, transparent);
-  --tw-prose-captions: color-mix(in oklab, currentColor 70%, transparent);
+  --tw-prose-counters: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-bullets: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-hr: color-mix(in oklab, currentColor 25%, transparent);
+  --tw-prose-quotes: color-mix(in oklab, currentColor 80%, transparent);
+  --tw-prose-quote-borders: color-mix(in oklab, currentColor 50%, transparent);
+  --tw-prose-captions: color-mix(in oklab, currentColor 80%, transparent);
   --tw-prose-kbd: currentColor;
-  --tw-prose-kbd-shadows: color-mix(in oklab, currentColor 10%, transparent);
+  --tw-prose-kbd-shadows: color-mix(in oklab, currentColor 40%, transparent);
   --tw-prose-code: currentColor;
   --tw-prose-pre-code: currentColor;
+  --tw-prose-pre-bg: color-mix(in oklab, currentColor 0%, transparent);
+  --tw-prose-th-borders: color-mix(in oklab, currentColor 40%, transparent);
+  --tw-prose-td-borders: color-mix(in oklab, currentColor 25%, transparent);
+}
+:where(:root[data-fx-theme="flat"]) [data-slot="prose"] {
+  --prose-frame: transparent;
   --tw-prose-pre-bg: color-mix(in oklab, currentColor 8%, transparent);
-  --tw-prose-th-borders: color-mix(in oklab, currentColor 10%, transparent);
-  --tw-prose-td-borders: color-mix(in oklab, currentColor 10%, transparent);
 }
 
 /* Muted text inside muted text is not muted again. */
