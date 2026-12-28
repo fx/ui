@@ -1057,7 +1057,7 @@ Version 3.0 has a new look, and no way back to the old one: choose between [two 
 - `Card`, `Dialog`, `ConfirmDialog` and `Sheet` have 12px of padding instead of 24px, and `Popover` 12px instead of 16px. Change what counts on it, such as `-mx-6` for content from edge to edge, to `-mx-3`.
 - Rows of tables and lists are 28px high. Tables have lines between rows, not between columns.
 
-**Titles.** In webtui, a short title that stands first in a `Card`, `PageSection`, `Dialog`, `ConfirmDialog`, `FormDialog` or a `Sheet` at the bottom stands in the top line of the frame. It stays inside where it does not fit, and where something cuts off what is above the frame, such as `overflow-hidden`. The titles of dialogs are at the start on phones too, not in the middle.
+**Titles.** In webtui, a short title that stands first in a `Card`, `PageSection`, `Dialog`, `ConfirmDialog`, `FormDialog` or a `Sheet` at the bottom stands in the top line of the frame. The components measure in the browser whether it fits. It stays inside where it does not, and where something cuts off what is above the frame, such as `overflow-hidden`. The titles of dialogs are at the start on phones too, not in the middle.
 
 **Page sections.** `PageSection` is a panel now. Remove a `Card` that you put around it or directly into it for a frame, or remove the panel with `className="border-0 bg-transparent p-0"`.
 
@@ -1068,7 +1068,7 @@ Version 3.0 has a new look, and no way back to the old one: choose between [two 
 - With several values, and in `DropdownMenuCheckboxItem`, each option has a box in front of its text instead of a check mark.
 - `ComboboxInput` with `variant="dropdown"` has a visible edge.
 
-**CollapsibleTrigger** has a chevron, unless it has an `<svg>` of its own. If it shows its state in another way, such as with a character, set `indicator={false}`.
+**CollapsibleTrigger** has a chevron, unless it has an `<svg>` of its own. If it shows its state in another way, such as with a character, set `indicator={false}`. Put the content into the trigger and not into its `render` element, whose children replace it and the chevron: `<CollapsibleTrigger render={<Button />}>Notes</CollapsibleTrigger>`.
 
 **Badges and alerts.** `Badge` has the new variants `success`, `warning` and `info`, and `destructive` is a red text on a quiet surface instead of a red fill. The status colours of `Alert` are tokens now, so a class such as `text-emerald-600` for a match can become `text-success`. `AlertTitle` wraps instead of cutting after one line.
 
@@ -1081,7 +1081,7 @@ Version 3.0 has a new look, and no way back to the old one: choose between [two 
 - `ClampedContent` cuts at a dashed line instead of a fade. `fadeFrom` is the colour of the strip below it.
 - Outdated items in patterns have muted text instead of being half transparent.
 - The labels of `CommandBlock` and `TextBlock` keep their case instead of being in capitals.
-- Axes, grids and labels of a chart that have exactly the default colour of Recharts get that of the theme.
+- Axes, grids, labels and backgrounds of a chart that have exactly the default colour of Recharts get that of the theme. The `LabelList` of `@fx/ui/charts` has the text colour of the theme if you give it no `fill`.
 
 ## Development
 

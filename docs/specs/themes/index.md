@@ -75,11 +75,13 @@ The built-in styles MUST distinguish the themes by structure as well as colour.
 | Status labels and messages | Emphasis in text on neutral ground | Tinted surface and contrasting text |
 
 Webtui keeps ordinary chrome monochrome. Semantic states, identities and data
-visualisations retain their own colours. A title that cannot fit on a frame moves
-into the normal flow. So does one that the panel or something around it would cut
-off, and one whose panel has no opaque fill. A sheet has its title on the frame only
-at the bottom of the screen. Descriptions, icons, actions and accessible names remain
-intact.
+visualisations retain their own colours. A title stands in the normal flow until a
+measurement in the browser shows that it fits on the frame, and returns when it no
+longer does. It stays in the flow if the panel or something around it would cut it
+off, and if the panel has no opaque fill. A sheet has its title on the frame only at
+the bottom of the screen. Descriptions, icons, actions and accessible names remain
+intact. In flat, a panel in a panel has another tone, and one inside that a quiet
+edge, as there is no third tone.
 
 Webtui inverse bars MUST use a dedicated fill and foreground pair. Where the
 foreground can be derived, a host's `--tx-cursor` supplies the bar and the more
@@ -192,8 +194,9 @@ theme colours. Hosts supplying text check it against the documented surface
 in each mode and override the surface token too if needed to reach 4.5:1.
 
 Chart defaults MUST supply five series colours for each mode, preserve explicit
-series overrides and keep labels, legends and tooltips readable. An axis, grid line
-or label in exactly the default colour of Recharts counts as one without a colour.
+series overrides and keep labels, legends and tooltips readable. An axis, grid line,
+label, dot, bar background, tooltip cursor or pie edge in exactly the default colour
+of Recharts counts as one without a colour.
 Hosts use labels, markers or patterns where colour alone would identify a series.
 
 #### Scenario: Inspect status and data

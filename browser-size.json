@@ -1,18 +1,18 @@
 {
   "charts.js": {
-    "raw": 452532,
-    "gzip": 127900,
-    "brotli": 106233
+    "raw": 453119,
+    "gzip": 128039,
+    "brotli": 106504
   },
   "core.js": {
-    "raw": 418585,
-    "gzip": 139358,
-    "brotli": 116160
+    "raw": 419478,
+    "gzip": 139708,
+    "brotli": 116456
   },
   "index.css": {
-    "raw": 144795,
-    "gzip": 21809,
-    "brotli": 17851
+    "raw": 146910,
+    "gzip": 22093,
+    "brotli": 18096
   },
   "markdown.js": {
     "raw": 103786,
