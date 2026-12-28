@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { insetFocus } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 import { CopyButton, type CopyButtonProps } from './copy-button'
 
@@ -38,7 +39,7 @@ function TextBlock({ text, label, copy, className, ...props }: TextBlockProps) {
     <div
       data-slot="text-block"
       className={cn(
-        'flex min-w-0 flex-col border border-border bg-card text-card-foreground',
+        'flex min-w-0 flex-col rounded-lg border border-frame bg-inset text-inset-foreground',
         className,
       )}
       {...props}
@@ -46,7 +47,7 @@ function TextBlock({ text, label, copy, className, ...props }: TextBlockProps) {
       {label && (
         <div
           id={labelId}
-          className="shrink-0 border-b border-border px-4 py-2 text-xs uppercase tracking-widest text-muted-foreground"
+          className="shrink-0 border-b border-border px-3 py-1 text-ui-sm text-muted-foreground"
         >
           {label}
         </div>
@@ -60,19 +61,19 @@ function TextBlock({ text, label, copy, className, ...props }: TextBlockProps) {
           aria-labelledby={label ? labelId : undefined}
           // Safari's keyboard does not scroll it otherwise. With -1 it keeps the focus that it has.
           tabIndex={overflows ? 0 : -1}
-          className="min-w-0 flex-1 overflow-auto text-sm leading-6 outline-none ring-ring/50 ring-inset focus-visible:ring-[3px] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-3 forced-colors:focus-visible:-outline-offset-3"
+          className={cn('min-w-0 flex-1 overflow-auto text-ui', insetFocus)}
         >
-          {/* As wide as the longest line, so that the padding after it scrolls too. */}
-          <code ref={codeRef} className="block w-fit min-w-full px-4 py-3">
+          {/* As wide as the longest line, so that the padding after it scrolls too. One line is as high
+              as the button beside it. */}
+          <code
+            ref={codeRef}
+            className="block w-fit min-w-full px-3 py-[calc((var(--control-md)-1.125rem)/2+0.25rem)]"
+          >
             {text}
           </code>
         </pre>
-        <div className="shrink-0 p-2">
-          <CopyButton
-            text={text}
-            copy={copy}
-            className="opacity-60 transition-opacity hover:opacity-100"
-          />
+        <div className="shrink-0 p-1">
+          <CopyButton text={text} copy={copy} className="text-muted-foreground" />
         </div>
       </div>
     </div>
