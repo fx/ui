@@ -20,11 +20,13 @@ or the [tx plugin guide](cells.md). For a complete example, follow
 | [Resource views](specs/resources/index.md) | Pages, field values, list views, trees and load states | active |
 | [Styling and colour modes](specs/styling/index.md) | Token overrides, host roles and light and dark mode selection | active |
 | [Threads and timelines](specs/threads/index.md) | Author identity, clipping, folding and linked replies | active |
+| [UI themes](specs/themes/index.md) | Proposed visual themes and independent colour modes | active |
 
 ## Changes
 
 | # | Change | Spec | Status | Depends On |
 |---|--------|------|--------|------------|
+| 0001 | [Ship two UI themes](changes/0001-ui-themes.md) | [UI themes](specs/themes/index.md) | draft | — |
 
 ## References
 
