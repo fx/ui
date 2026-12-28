@@ -45,7 +45,7 @@ describe('ChartContainer', () => {
       onDependency() {},
     })
     const css = compiler.build([...screen.getByTestId('chart').classList])
-    expect(css.match(/stroke="#ccc"/g)).toHaveLength(4)
+    expect(css.match(/stroke="#ccc"/g)).toHaveLength(5)
     expect(css.match(/stroke="#fff"/g)).toHaveLength(2)
     expect(css).not.toMatch(/stroke=#[a-f0-9]+\]/)
   })

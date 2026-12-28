@@ -8,8 +8,18 @@ import {
   ChartLegend,
   ChartTooltip,
   ChartTooltipContent,
+  LabelList,
   Line,
   LineChart,
+  Pie,
+  PieChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  RadialBar,
+  RadialBarChart,
   XAxis,
   YAxis,
 } from '../../charts'
@@ -97,6 +107,54 @@ export const FiveSeries: Story = {
         ))}
       </LineChart>
     </ChartContainer>
+  ),
+}
+
+/** Labels without a colour of their own are readable on a bar and above it. */
+export const DataLabels: Story = {
+  render: () => (
+    <ChartContainer config={config} className="h-64 w-full">
+      <BarChart data={data} margin={{ top: 20 }}>
+        <XAxis dataKey="month" />
+        <Bar dataKey="desktop" fill="var(--color-desktop)" background isAnimationActive={false}>
+          <LabelList position="inside" />
+        </Bar>
+        <Bar dataKey="mobile" fill="var(--color-mobile)" isAnimationActive={false}>
+          <LabelList position="top" />
+        </Bar>
+      </BarChart>
+    </ChartContainer>
+  ),
+}
+
+export const Polar: Story = {
+  render: () => (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <ChartContainer config={config} className="h-56">
+        <RadarChart data={growth}>
+          <PolarGrid />
+          <PolarAngleAxis dataKey="month" />
+          <PolarRadiusAxis />
+          <Radar
+            dataKey="north"
+            fill="var(--chart-1)"
+            fillOpacity={0.3}
+            stroke="var(--chart-1)"
+            isAnimationActive={false}
+          />
+        </RadarChart>
+      </ChartContainer>
+      <ChartContainer config={config} className="h-56">
+        <RadialBarChart data={growth} innerRadius={30} outerRadius={100}>
+          <RadialBar dataKey="east" fill="var(--chart-3)" background isAnimationActive={false} />
+        </RadialBarChart>
+      </ChartContainer>
+      <ChartContainer config={config} className="h-56">
+        <PieChart>
+          <Pie data={growth} dataKey="south" outerRadius={60} label isAnimationActive={false} />
+        </PieChart>
+      </ChartContainer>
+    </div>
   ),
 }
 
