@@ -346,40 +346,50 @@ for (const theme of themeNames) {
   }
 }
 
-for (const theme of themeNames)
-  for (const mode of ['light', 'dark'] as const)
-    test(`tells the filled part from the rest on a bar in ${theme} ${mode}`, async ({ page }) => {
-      await openWithBars(page, theme, mode)
-      for (const bar of ['bar-highlight', 'bar-selected']) {
-        const row = page.locator(`[data-track-bar=${bar}]`)
-        const painted = async (selector: string, property: 'backgroundColor' | 'borderTopColor') =>
-          luminance(
-            page,
-            await row
-              .locator(selector)
-              .evaluate((node, name) => getComputedStyle(node)[name], property),
-          )
-        const behind = await luminance(
+for (const { theme, mode, host } of [
+  ...themeNames.flatMap((theme) => [
+    { theme, mode: 'light', host: '' } as const,
+    { theme, mode: 'dark', host: '' } as const,
+  ]),
+  { theme: 'webtui', mode: 'dark', host: '#d4d4d4' } as const,
+  { theme: 'webtui', mode: 'light', host: '#1f2a44' } as const,
+]) {
+  test(`tells the filled part from the rest on a bar in ${theme} ${mode}${host && ` with ${host} of the host`}`, async ({
+    page,
+  }) => {
+    await openWithBars(page, theme, mode)
+    if (host)
+      await page.evaluate((color) => {
+        document.documentElement.style.setProperty('--tx-cursor', color)
+      }, host)
+    for (const bar of ['bar-highlight', 'bar-selected']) {
+      const row = page.locator(`[data-track-bar=${bar}]`)
+      const painted = async (selector: string, property: 'backgroundColor' | 'borderTopColor') =>
+        luminance(
           page,
-          await row.evaluate((node) => getComputedStyle(node).backgroundColor),
+          await row
+            .locator(selector)
+            .evaluate((node, name) => getComputedStyle(node)[name], property),
         )
-        for (const [track, fill] of [
-          ['[data-slot=progress-track]', '[data-slot=progress-track] > *'],
-          ['[data-slot=slider-track]', '[data-slot=slider-track] > :not(input):first-child'],
-          ['[role=switch]', '[role=switch] > *'],
-        ] as const) {
-          const unfilled = await painted(track, 'backgroundColor')
-          const filled = await painted(fill, 'backgroundColor')
-          expect(contrastRatio(filled, unfilled), `${fill} on ${bar}`).toBeGreaterThanOrEqual(3)
-          // The bars of flat are pale tones, where the edge of the track shows it.
-          const shown = await painted(
-            track,
-            theme === 'flat' ? 'borderTopColor' : 'backgroundColor',
-          )
-          expect(contrastRatio(shown, behind), `${track} on ${bar}`).toBeGreaterThanOrEqual(3)
-        }
+      const behind = await luminance(
+        page,
+        await row.evaluate((node) => getComputedStyle(node).backgroundColor),
+      )
+      for (const [track, fill] of [
+        ['[data-slot=progress-track]', '[data-slot=progress-track] > *'],
+        ['[data-slot=slider-track]', '[data-slot=slider-track] > :not(input):first-child'],
+        ['[role=switch]', '[role=switch] > *'],
+      ] as const) {
+        const unfilled = await painted(track, 'backgroundColor')
+        const filled = await painted(fill, 'backgroundColor')
+        expect(contrastRatio(filled, unfilled), `${fill} on ${bar}`).toBeGreaterThanOrEqual(3)
+        // The bars of flat are pale tones, where the edge of the track shows it.
+        const shown = await painted(track, theme === 'flat' ? 'borderTopColor' : 'backgroundColor')
+        expect(contrastRatio(shown, behind), `${track} on ${bar}`).toBeGreaterThanOrEqual(3)
       }
-    })
+    }
+  })
+}
 
 test('follows a muted colour that a section sets', async ({ page }) => {
   await open(page, { css: 'main { --muted-foreground: #123456 }' })

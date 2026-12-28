@@ -243,7 +243,7 @@ const indicators = (element: Locator) =>
 for (const control of controls) {
   test(`shows the focus in forced colours: ${control.name}`, async ({ page, browserName }) => {
     // Tall enough for all of the page, but not for the content of the popups.
-    await page.setViewportSize({ width: 1000, height: 1400 })
+    await page.setViewportSize({ width: 1000, height: 1800 })
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await page.goto('/focus.html')
     await control.reach(page)
@@ -311,7 +311,7 @@ for (const theme of themeNames) {
         page,
         browserName,
       }) => {
-        await page.setViewportSize({ width: 1000, height: 1400 })
+        await page.setViewportSize({ width: 1000, height: 1800 })
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/focus.html')
         await page.evaluate(
