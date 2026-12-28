@@ -153,14 +153,18 @@ function fits(title: HTMLElement, framed: HTMLElement): boolean {
   // The caller has set the margin of the title.
   if (Math.abs(distance(title, framed)) > 1) return false
   if (title.offsetHeight > lineHeight(title) * 1.5) return false
+  // Neither may text be cut off: an ellipsis, or lines below the first.
   if (title.scrollWidth > title.clientWidth + 1) return false
+  if (title.scrollHeight > title.clientHeight + lineHeight(title) / 2) return false
   // Something of the line has to stay on both sides.
   const [inner, outer] = [title.getBoundingClientRect(), framed.getBoundingClientRect()]
   const sides = [inner.left - outer.left, outer.right - inner.right]
   if (Math.min(...sides) < 4 || Math.max(...sides) < 24) return false
   // Only an opaque colour covers the line. Browsers write `rgba()` or a slash for any other.
-  if (/^(rgba|transparent)|\//.test(getComputedStyle(title).backgroundColor)) return false
-  if (getComputedStyle(framed).backgroundImage !== 'none') return false
+  const { backgroundColor, backgroundImage } = getComputedStyle(framed)
+  if (/^(rgba|transparent)|\//.test(backgroundColor) || backgroundImage !== 'none') return false
+  // A header with a colour of its own would put that over the line.
+  if (getComputedStyle(title).backgroundColor !== backgroundColor) return false
   // Content that scrolls would pass over the frame.
   const body = bodyOf(title, framed)
   if (
@@ -172,11 +176,16 @@ function fits(title: HTMLElement, framed: HTMLElement): boolean {
   return !isCut(inner.top + 2, title)
 }
 
-/** Whether something around the title cuts off what is at `top`, however far it is scrolled. */
+/**
+ * Whether something around the title cuts off what is at `top`. It counts where that is before any
+ * scrolling, so that a title does not move when it is scrolled past an edge. Only a change of the
+ * frame, the title or the content measures again, not one of the styles further out.
+ */
 function isCut(top: number, title: HTMLElement): boolean {
   const { body, documentElement } = title.ownerDocument
   for (let box = title.parentElement; box && box !== body; box = box.parentElement) {
     const { overflowY, position } = getComputedStyle(box)
+    // The same as adding the scrolled distance to `top`.
     const start = box.getBoundingClientRect().top + box.clientTop - box.scrollTop
     if (overflowY !== 'visible' && top < start) return true
     if (position === 'fixed') return top < 0
