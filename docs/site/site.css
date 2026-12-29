@@ -193,7 +193,8 @@ main:focus {
   outline: none;
 }
 
-main > article > h1 {
+main > article > h1,
+main > article > .hero > h1 {
   margin: 0 0 0.65rem;
   font-size: clamp(2rem, 4vw, 3.4rem);
   line-height: 1.08;
@@ -218,7 +219,7 @@ main > article > section > h2 {
   border-bottom: 1px solid var(--border);
 }
 
-.hero h1 {
+main > article > .hero > h1 {
   font-size: clamp(3.35rem, 8vw, 7rem);
   letter-spacing: -0.09em;
 }
