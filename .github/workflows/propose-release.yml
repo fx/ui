@@ -1,0 +1,75 @@
+name: Propose Release
+
+on:
+  workflow_call:
+    inputs:
+      published_pr:
+        type: number
+    secrets:
+      app_id:
+        required: false
+      app_key:
+        required: false
+    outputs:
+      pr:
+        value: ${{ jobs.propose.outputs.pr }}
+      source:
+        value: ${{ jobs.propose.outputs.source }}
+
+permissions: {}
+
+jobs:
+  propose:
+    name: Update Release Pull Request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      APP_CONFIGURED: ${{ secrets.app_id != '' && secrets.app_key != '' }}
+    outputs:
+      pr: ${{ steps.head.outputs.pr }}
+      source: ${{ steps.head.outputs.source }}
+    steps:
+      - name: Mint a GitHub App token
+        if: env.APP_CONFIGURED == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.app_id }}
+          private-key: ${{ secrets.app_key }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      # release-please won't propose the next version while a merged release is pending.
+      - name: Mark the published pull request as tagged
+        if: inputs.published_pr != 0
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PR: ${{ inputs.published_pr }}
+        run: |
+          labels="repos/$GITHUB_REPOSITORY/issues/$PR/labels"
+          pending=$(gh api "$labels" --paginate --jq '.[] | select(.name == "autorelease: pending").name')
+          if [[ -n "$pending" ]]; then
+            gh api --method POST "$labels" -f 'labels[]=autorelease: tagged' >/dev/null
+            gh api --method DELETE "$labels/autorelease%3A%20pending"
+          fi
+
+      - name: Run release-please
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          # The publish job creates the release from the pinned, verified merge.
+          skip-github-release: true
+
+      - name: Find the open release pull request
+        id: head
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f "head=$GITHUB_REPOSITORY_OWNER:release-please--branches--main--components--ui" \
+            -f base=main -f state=open \
+            --jq '.[] | "pr=\(.number)\nsource=\(.head.sha)"' >> "$GITHUB_OUTPUT"

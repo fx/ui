@@ -12,7 +12,14 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { builtFiles, commitBuild, recordRelease } from '../release-build'
+import {
+  advanceRelease,
+  builtFiles,
+  commitBuild,
+  planRelease,
+  recordRelease,
+  verifyRelease,
+} from '../release-build'
 
 const root = join(import.meta.dirname, '../..')
 const manifestPath = '.tx/config.json'
@@ -54,6 +61,8 @@ beforeEach(() => {
   write('.gitignore', 'dist-browser/\n')
   write('.github/workflows/ci.yml', 'name: CI\n')
   write('.github/notes.txt', 'notes\n')
+  write('package.json', '{"name":"example","version":"1.0.0"}\n')
+  write('.release-please-manifest.json', '{".":"1.0.0"}\n')
   write('src/core.ts', 'export {}\n')
   write(entry, 'tx.provide({})\n')
   write(manifestPath, startManifest)
@@ -74,7 +83,9 @@ describe('commitBuild', () => {
       [
         '.github/notes.txt',
         '.gitignore',
+        '.release-please-manifest.json',
         manifestPath,
+        'package.json',
         entry,
         'src/core.ts',
         font,
@@ -242,18 +253,22 @@ describe('recordRelease', () => {
     expect(readManifest()).toBe(recorded)
   })
 
-  it.each([
-    { ref: '0'.repeat(40) },
-    { tx: '^4.0.0' },
-  ])('refuses a release that is recorded with %j', (difference) => {
+  it('replaces the entry when release preparation is repeated', () => {
+    commitBuild(repo, '1.9.0')
+    recordRelease(repo, '1.9.0')
     commitBuild(repo, '2.0.0')
     recordRelease(repo, '2.0.0')
-    const manifest = JSON.parse(readManifest())
-    Object.assign(manifest.versions[0], difference)
-    write(manifestPath, JSON.stringify(manifest))
-    const recorded = readManifest()
-    expect(() => recordRelease(repo, '2.0.0')).toThrow('is already recorded differently')
-    expect(readManifest()).toBe(recorded)
+    const original = git('rev-parse', 'v2.0.0')
+    git('update-ref', 'refs/heads/release-builds/2.0.0', original)
+    git('tag', '--delete', 'v2.0.0')
+    commitSource('source changed')
+    commitBuild(repo, '2.0.0')
+    recordRelease(repo, '2.0.0')
+    expect(JSON.parse(readManifest()).versions).toEqual([
+      { version: '2.0.0', ref: git('rev-parse', 'v2.0.0'), tx: '^3.4.0' },
+      { version: '1.9.0', ref: git('rev-parse', 'v1.9.0'), tx: '^3.4.0' },
+    ])
+    expect(git('merge-base', original, 'v2.0.0')).toBe(original)
   })
 
   it('refuses a pre-release and a version without a tag', () => {
@@ -264,6 +279,126 @@ describe('recordRelease', () => {
     expect(() => recordRelease(repo, '2.0.0-rc.1')).toThrow('is a pre-release')
     expect(() => recordRelease(repo, '2.1.0')).toThrow('v2.1.0')
     expect(readManifest()).toBe(recorded)
+  })
+})
+
+describe('the prepared release', () => {
+  const version = '2.0.0'
+  const candidate = 'refs/heads/release-builds/2.0.0'
+  function bumpVersion() {
+    write('package.json', '{"name":"example","version":"2.0.0"}\n')
+    write('.release-please-manifest.json', '{".":"2.0.0"}\n')
+    return commitSource('chore: release 2.0.0')
+  }
+  function prepare() {
+    commitBuild(repo, version)
+    recordRelease(repo, version)
+    const build = git('rev-parse', `v${version}`)
+    git('update-ref', candidate, build)
+    git('tag', '--delete', `v${version}`)
+    commitSource('ci: prepare the release')
+    return build
+  }
+
+  it('publishes the rebuilt candidate and recovers a failed tag without writing to main', () => {
+    // The bare remote lives inside the git directory so it cannot enter a commit.
+    const remote = join(repo, '.git', 'remote.git')
+    git('init', '--bare', '--initial-branch=main', remote)
+    git('remote', 'add', 'origin', remote)
+    git('push', 'origin', 'main')
+    git('switch', '-c', 'release')
+    bumpVersion()
+    const stale = prepare()
+    git('push', 'origin', 'release', candidate)
+
+    git('switch', 'main')
+    write('src/core.ts', 'export const released = true\n')
+    commitSource('main advanced')
+    git('push', 'origin', 'main')
+    commitBuild(repo, '2.0.0-rc.1')
+    git('push', 'origin', 'refs/tags/v2.0.0-rc.1')
+    expect(git('merge-base', stale, 'v2.0.0-rc.1')).toBe(stale)
+
+    // Check the exact tree GitHub would present for a merge at this point.
+    git('switch', 'release')
+    git('merge', '--no-edit', 'main')
+    expect(() => verifyRelease(repo, version)).toThrow('out of date')
+    git('reset', '--hard', 'main')
+    bumpVersion()
+    git('push', '--force', 'origin', 'release')
+    expect(() => verifyRelease(repo, version)).toThrow('exactly one entry')
+    const rebuilt = prepare()
+    expect(git('merge-base', rebuilt, 'v2.0.0-rc.1')).toBe(git('rev-parse', 'v2.0.0-rc.1'))
+    git('push', '--atomic', 'origin', 'release', candidate)
+    const prepared = git('rev-parse', 'release')
+
+    git('switch', 'main')
+    commitBuild(repo, '2.0.0-rc.2')
+    const rc = git('rev-parse', 'v2.0.0-rc.2')
+    git('switch', 'release')
+    expect(() => verifyRelease(repo, version)).toThrow('does not follow refs/tags/v2.0.0-rc.2')
+    expect(advanceRelease(repo, version)).toBe(true)
+    const build = git('rev-parse', 'v2.0.0')
+    expect(git('rev-parse', `${build}^{tree}`)).toBe(git('rev-parse', `${rebuilt}^{tree}`))
+    expect(git('merge-base', build, rc)).toBe(rc)
+    git('tag', '--delete', 'v2.0.0')
+    git('update-ref', candidate, build)
+    commitSource('ci: advance the release build')
+    const publish = (expected: string) =>
+      git(
+        'push',
+        '--atomic',
+        `--force-with-lease=refs/heads/release:${expected}`,
+        'origin',
+        'release',
+        candidate,
+        'refs/tags/v2.0.0-rc.2',
+      )
+    expect(() => publish(rebuilt)).toThrow()
+    expect(git('ls-remote', 'origin', 'refs/tags/v2.0.0-rc.2')).toBe('')
+    expect(git('ls-remote', 'origin', candidate).split('\t')[0]).toBe(rebuilt)
+    publish(prepared)
+    expect(verifyRelease(repo, version)).toBe(build)
+
+    git('switch', 'main')
+    git('merge', '--squash', 'release')
+    const source = commitSource('chore: release 2.0.0')
+    git('push', 'origin', 'main')
+    expect(planRelease(repo)).toEqual({ source, version, build })
+    git('tag', 'ui-v2.0.0', source)
+    git('push', 'origin', 'refs/tags/ui-v2.0.0')
+
+    // A run failed after the source tag. More commits on main and a later RC
+    // do not change which tree and build a new run must publish.
+    write('src/core.ts', 'export const released = false\n')
+    const later = commitSource('next change')
+    git('push', 'origin', 'main')
+    commitBuild(repo, '2.1.0-rc.1')
+    git('push', 'origin', 'refs/tags/v2.1.0-rc.1')
+    expect(git('merge-base', build, 'v2.1.0-rc.1')).toBe(build)
+    expect(planRelease(repo)).toEqual({ source, version, build })
+    git('tag', 'v2.0.0', build)
+    git('push', 'origin', 'refs/tags/v2.0.0')
+    expect(planRelease(repo)).toEqual({ source, version })
+    expect(git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0]).toBe(later)
+    expect(git('ls-remote', 'origin', candidate).split('\t')[0]).toBe(build)
+    expect(git('ls-remote', 'origin', 'refs/tags/v2.0.0').split('\t')[0]).toBe(build)
+  })
+
+  it('refuses a merged version with a stale or missing manifest entry', () => {
+    bumpVersion()
+    expect(() => planRelease(repo)).toThrow('exactly one entry')
+    prepare()
+    write('src/core.ts', 'changed after preparing\n')
+    const merged = commitSource('squash with additional source')
+    expect(() => verifyRelease(repo, version, merged)).toThrow('out of date')
+  })
+
+  it('requires an advertised build even when the object exists locally', () => {
+    bumpVersion()
+    prepare()
+    git('update-ref', '-d', candidate)
+    expect(() => verifyRelease(repo, version)).toThrow('not reachable')
   })
 })
 

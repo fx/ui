@@ -1,0 +1,289 @@
+name: Build Browser Release
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+      pull_request:
+        type: number
+      source:
+        type: string
+    secrets:
+      app_id:
+        required: false
+      app_key:
+        required: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PR: ${{ inputs.pull_request || '' }}
+      HEAD_SHA: ${{ inputs.source }}
+      PRERELEASE: ${{ inputs.version }}
+    outputs:
+      version: ${{ steps.input.outputs.version }}
+      base: ${{ steps.bundle.outputs.base }}
+      pr: ${{ steps.bundle.outputs.pr }}
+      head: ${{ steps.bundle.outputs.head }}
+      stable: ${{ steps.bundle.outputs.stable }}
+    steps:
+      - name: Check the branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo '::error::Run this workflow on the main branch.'
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source || 'main' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+
+      - name: Select the build source
+        id: input
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ -n "$PR" ]]; then
+            # An event for a branch head already superseded or merged needs no build.
+            current=$(gh pr view "$PR" --json state,headRefOid --jq 'select(.state == "OPEN") | .headRefOid')
+            if [[ "$current" != "$HEAD_SHA" ]]; then exit 0; fi
+            base=$(git rev-parse origin/main)
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git merge --no-edit "$base"
+            version=$(jq -er '.["."]' .release-please-manifest.json)
+            if bun scripts/release-build.ts verify "$version" >/dev/null 2>&1; then exit 0; fi
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          else
+            version=$PRERELEASE
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+              echo '::error::Enter a pre-release version, such as 2.0.0-rc.1.'
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.input.outputs.version != ''
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        if: steps.input.outputs.version != ''
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        if: steps.input.outputs.version != ''
+        run: bun run build:browser
+
+      - name: Check sizes and type declarations
+        if: steps.input.outputs.version != ''
+        run: |
+          bun run size:check
+          bun run test:browser-types
+
+      - name: Commit the build
+        if: steps.input.outputs.version != ''
+        env:
+          VERSION: ${{ steps.input.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bun scripts/release-build.ts commit "$VERSION"
+          rm -r dist-browser
+          git archive "v$VERSION" dist-browser | tar -x
+
+      - name: Build React and install browsers
+        if: steps.input.outputs.version != ''
+        run: |
+          bun run build:react
+          bunx playwright install --with-deps chromium firefox webkit
+
+      # The test command leaves the files extracted from the build commit in place.
+      - name: Test the committed files in browsers
+        if: steps.input.outputs.version != ''
+        run: bunx playwright test --config tests/browser/playwright.config.ts
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Bundle the tested build and release manifest
+        if: steps.input.outputs.version != ''
+        id: bundle
+        env:
+          VERSION: ${{ steps.input.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="refs/tags/v$VERSION"
+          refs=("$tag")
+          base=$(git rev-parse origin/main)
+          pr=$PR
+          head=$HEAD_SHA
+          stable=$VERSION
+          if [[ -n "$pr" ]]; then
+            bun scripts/release-build.ts record "$stable"
+          else
+            # An open, tested stable candidate must follow a newly tagged RC.
+            pulls=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f "head=$GITHUB_REPOSITORY_OWNER:release-please--branches--main--components--ui" \
+              -f base=main -f state=open)
+            read -r open_pr open_head <<< "$(jq -r '.[] | [.number, .head.sha] | @tsv' <<< "$pulls")"
+            if [[ -n "$open_pr" ]]; then
+              git switch --detach "$open_head"
+              if git merge --no-edit "$base"; then
+                stable=$(jq -er '.["."]' .release-please-manifest.json)
+                advanced=$(bun scripts/release-build.ts advance "$stable")
+                if [[ "$advanced" == true ]]; then
+                  pr=$open_pr
+                  head=$open_head
+                  refs+=("refs/tags/v$stable")
+                fi
+              else
+                git merge --abort
+              fi
+            fi
+          fi
+          if [[ -n "$pr" ]]; then
+            git add .tx/config.json
+            git commit --message "ci: prepare browser release $stable"
+            git branch prepared-release
+            refs+=(refs/heads/prepared-release)
+            echo "pr=$pr" >> "$GITHUB_OUTPUT"
+            echo "head=$head" >> "$GITHUB_OUTPUT"
+            echo "stable=$stable" >> "$GITHUB_OUTPUT"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          mapfile -t existing_tags < <(git for-each-ref --format='%(refname)' refs/tags |
+            grep -Fxv -e "$tag" -e "refs/tags/v$stable")
+          git bundle create "$RUNNER_TEMP/build.bundle" "${refs[@]}" --not --remotes=origin "${existing_tags[@]}"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.input.outputs.version != ''
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/build.bundle
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  # This job transfers the tested Git objects. It runs no code from the checkout.
+  push:
+    name: Push Tested Build
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      PR: ${{ needs.build.outputs.pr }}
+      HEAD_SHA: ${{ needs.build.outputs.head }}
+      BASE_SHA: ${{ needs.build.outputs.base }}
+      VERSION: ${{ needs.build.outputs.version }}
+      STABLE: ${{ needs.build.outputs.stable }}
+      APP_CONFIGURED: ${{ secrets.app_id != '' && secrets.app_key != '' }}
+      RELEASE_BRANCH: release-please--branches--main--components--ui
+    steps:
+      - name: Mint a token to update the release branch and trigger CI
+        id: app-token
+        if: env.PR != '' && env.APP_CONFIGURED == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.app_id }}
+          private-key: ${{ secrets.app_key }}
+          permission-contents: write
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}
+
+      - name: Transfer the tested build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="refs/tags/v$VERSION"
+          bundle="$RUNNER_TEMP/build.bundle"
+          is_rc=false
+          if [[ "$VERSION" == *-* ]]; then
+            is_rc=true
+            rc=$(git bundle list-heads "$bundle" "$tag" | cut -d ' ' -f 1)
+            if current=$(git rev-parse --verify --quiet "$tag"); then
+              test "$current" = "$rc"
+              exit 0
+            fi
+          fi
+
+          if [[ "$(git rev-parse origin/main)" != "$BASE_SHA" ]]; then
+            echo 'Main advanced during the build.'
+            # Main pushes schedule preparation again. Dispatch a pre-release again
+            # to build from the new main.
+            if "$is_rc"; then exit 1; else exit 0; fi
+          fi
+          if [[ -z "$PR" ]]; then
+            git fetch --no-tags "$bundle" "$tag:$tag"
+            git push origin "$tag"
+            exit 0
+          fi
+
+          current=$(gh pr view "$PR" --json state,headRefOid,headRefName --jq \
+            'select(.state == "OPEN") | .headRefName + ":" + .headRefOid')
+          if [[ "$current" != "$RELEASE_BRANCH:$HEAD_SHA" ]]; then
+            if "$is_rc"; then exit 1; else exit 0; fi
+          fi
+
+          sources=("refs/tags/v$STABLE:refs/tags/candidate-build" refs/heads/prepared-release:refs/heads/prepared-release)
+          if "$is_rc"; then sources+=("$tag:$tag"); fi
+          git fetch --no-tags "$bundle" "${sources[@]}"
+          expected_tree=$(git merge-tree --write-tree "$BASE_SHA" "$HEAD_SHA")
+          test "$(git rev-parse 'prepared-release^^{tree}')" = "$expected_tree"
+          test "$(git diff --name-only "$expected_tree" prepared-release)" = '.tx/config.json'
+          git merge-base --is-ancestor "$HEAD_SHA" prepared-release
+          git merge-base --is-ancestor "$BASE_SHA" prepared-release
+
+          build=$(git rev-parse refs/tags/candidate-build)
+          build_source=$(git rev-list --parents -1 "$build" | awk '{print $NF}')
+          test "$(git rev-parse "$build_source^{tree}")" = "$expected_tree"
+          test -z "$(git ls-tree "$build" .github/workflows)"
+          test -z "$(git diff --name-only "$expected_tree" "$build" -- . ':!.github/workflows' ':!.tx/config.json' ':!dist-browser')"
+          git show "prepared-release:.tx/config.json" |
+            jq -e --arg version "$STABLE" --arg build "$build" \
+              '[.versions[] | select(.version == $version)] | length == 1 and .[0].ref == $build'
+
+          release_ref="refs/heads/$RELEASE_BRANCH"
+          build_ref="refs/heads/release-builds/$STABLE"
+          updates=("$build:$build_ref" "prepared-release:$release_ref")
+          if "$is_rc"; then
+            git merge-base --is-ancestor "$tag" "$build"
+            prior=$(git show "$expected_tree:.tx/config.json" |
+              jq -er --arg version "$STABLE" '.versions[] | select(.version == $version).ref')
+            test "$(git rev-parse "$build^{tree}")" = "$(git rev-parse "$prior^{tree}")"
+            updates+=("$tag")
+          fi
+          # The lease prevents a late job from resurrecting a deleted PR branch.
+          git push --atomic --force-with-lease="$release_ref:$HEAD_SHA" origin "${updates[@]}"

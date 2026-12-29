@@ -22,7 +22,7 @@ All documentation, comments, and commit messages must be written as if for a pub
 ```sh
 bun install              # Install dependencies
 bun run build            # Build library (ESM + CJS + types + CSS)
-bun run test             # Run all tests (2761 tests across 87 suites)
+bun run test             # Run all tests (2764 tests across 87 suites)
 bun run test -- button   # Run tests matching "button"
 bun run lint             # Lint with Biome
 bun run lint:fix         # Lint and auto-fix
@@ -50,7 +50,7 @@ bun run build-storybook  # Build static Storybook
 
 **Browser build:** `scripts/build-browser.ts` builds `src/core.ts`, `src/charts.ts` and `src/markdown.ts` as browser modules with Base UI bundled and only React external, plus one stylesheet from `src/browser/index.css`. `src/browser/utilities.ts` lists the utility classes the stylesheet always has. Commit `browser-size.json` when a size changes. Components must work under a strict content security policy: no inline `<style>` elements. Playwright tests are `tests/browser/*.pw.ts`; see `docs/browser-modules.md`. `docs/web-faces.md` is a guide whose code `scripts/test-browser-types.mjs` follows: a line with only a path in backticks names the file of the code blocks after it, and a `diff` block edits that file.
 
-**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`, and `scripts/release-build.ts` makes the commit behind each `v<version>` tag, which has `dist-browser/`. The plugin `ui` also has an `entry`, `src/cells/index.ts`, which tx runs from the source. release-please tags the source commit `ui-v<version>`. Workflows make both; never tag a version by hand. See `docs/releasing.md`.
+**Releases:** `main` never has built files. `.tx/config.json` offers the browser build as the tx plugins `ui`, `ui-charts` and `ui-markdown`. Before a Release Please pull request merges, the workflow tests a build on `release-builds/<version>` and records its commit hash in that pull request. After merge, **Release** verifies the source, publishes the npm package and pushes `ui-v<version>` at the source and `v<version>` at the prepared build. Re-run **Release** to recover a failed publication. Use **Build Tag** for pre-releases. The plugin `ui` also has an `entry`, `src/cells/index.ts`, which tx runs from the source. See `docs/releasing.md`.
 
 **Barrel export:** `src/core.ts` exports everything except the charts and `Markdown`. `src/charts.ts` exports the charts together with the Recharts parts to use inside them, and `src/markdown.ts` exports `Markdown`, whose parser is large. The npm package and the browser build share the lists. `recharts` is an optional peer dependency, so only the chart module may import it, and only `markdown.tsx` may import the parser. Every public component, type, and variant function must be exported from one of the three lists.
 

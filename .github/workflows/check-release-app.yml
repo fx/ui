@@ -1,0 +1,26 @@
+name: Check Release App
+
+on:
+  workflow_call:
+    secrets:
+      app_id:
+        required: true
+      app_key:
+        required: true
+
+permissions: {}
+
+jobs:
+  check:
+    name: Verify App Installation
+    runs-on: ubuntu-latest
+    steps:
+      # Both values are passed as secrets so their values stay masked.
+      - name: Mint a GitHub App token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.app_id }}
+          private-key: ${{ secrets.app_key }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
