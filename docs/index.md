@@ -28,6 +28,7 @@ or the [tx plugin guide](cells.md). For a complete example, follow
 |---|--------|------|--------|------------|
 | 0001 | [Ship two UI themes](changes/0001-ui-themes.md) | [UI themes](specs/themes/index.md) | complete | — |
 | 0002 | [Documentation site foundation](changes/0002-documentation-site.md) | — | complete | — |
+| 0003 | [Component catalog and example screens](changes/0003-documentation-catalog.md) | — | complete | [0002](changes/0002-documentation-site.md) |
 
 ## References
 

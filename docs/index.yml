@@ -69,3 +69,9 @@ changes:
     description: Publish the manual and interactive examples on a documentation site
     status: complete
     depends_on: []
+  - id: "0003"
+    name: documentation-catalog
+    path: changes/0003-documentation-catalog.md
+    description: Document public components, patterns and complete example screens
+    status: complete
+    depends_on: ["0002"]

@@ -24,6 +24,7 @@ jobs:
           bun-version: '1.3.10'
       - run: bun install --frozen-lockfile
       - run: bunx --no-install biome check docs/site
+      - run: bun docs/site/check-catalog.ts
       - run: bunx --no-install tsc -p docs/site/tsconfig.json
       - run: bunx --no-install vite build --config docs/site/vite.config.ts
       - uses: actions/upload-pages-artifact@v4

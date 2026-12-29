@@ -11,5 +11,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["dist", "vite.config.ts"]
+  "exclude": ["dist", "vite.config.ts", "check-catalog.ts"]
 }
