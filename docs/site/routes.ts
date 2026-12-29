@@ -1,3 +1,9 @@
+import { contentPages } from './examples/catalog-content'
+import { formPages } from './examples/catalog-forms'
+import { patternPages } from './examples/catalog-patterns'
+import { initialPages } from './examples/initial-pages'
+import { screenPages } from './examples/screens'
+
 export interface PageLink {
   path: string
   title: string
@@ -91,34 +97,37 @@ export const manual = [
   },
 ] satisfies (PageLink & { file: string })[]
 
-export type Group = 'Components' | 'Patterns'
+type Group = 'Components' | 'Patterns' | 'Example screens'
 
-export const examples = [
-  {
-    path: '/components/button/',
-    title: 'Button',
-    description: 'Perform an action or submit a form',
-    group: 'Components',
-  },
-  {
-    path: '/components/dialog/',
-    title: 'Dialog',
-    description: 'Keep focus on a short task or decision',
-    group: 'Components',
-  },
-  {
-    path: '/components/charts/',
-    title: 'Charts',
-    description: 'Make data readable with themed Recharts series',
-    group: 'Components',
-  },
-  {
-    path: '/patterns/resource-list/',
-    title: 'ResourceList',
-    description: 'Show a searchable, filterable collection',
-    group: 'Patterns',
-  },
-] satisfies (PageLink & { group: Group })[]
+export interface ExampleLink extends PageLink {
+  group: Group
+  source: string
+  module?: string
+  exampleTitle?: string
+  props?: readonly (readonly [name: string, guidance: string])[]
+  accessibility: string
+  guide: string
+}
+
+function catalogGroup(
+  entries: readonly Omit<ExampleLink, 'group' | 'source'>[],
+  group: Group,
+  folder: string,
+): ExampleLink[] {
+  return entries.map((entry) => ({
+    ...entry,
+    group,
+    source: `./examples/${folder}/${entry.path.split('/').at(-2)}.tsx`,
+  }))
+}
+
+export const examples: readonly ExampleLink[] = [
+  ...initialPages,
+  ...catalogGroup(formPages, 'Components', 'catalog-forms'),
+  ...catalogGroup(contentPages, 'Components', 'catalog-content'),
+  ...catalogGroup(patternPages, 'Patterns', 'catalog-patterns'),
+  ...catalogGroup(screenPages, 'Example screens', 'screens'),
+]
 
 export const home = { path: '/', title: 'Home', description: 'React components and patterns' }
 export const reference = {
@@ -129,8 +138,14 @@ export const reference = {
 
 export const pages = [home, ...manual, ...examples]
 
+const groups: readonly Group[] = ['Components', 'Patterns', 'Example screens']
+
 export const navigation = [
   { title: 'Manual', links: manual },
-  { title: 'Components', links: examples.filter((item) => item.group === 'Components') },
-  { title: 'Patterns', links: examples.filter((item) => item.group === 'Patterns') },
+  ...groups.map((title) => ({
+    title,
+    links: examples
+      .filter((item) => item.group === title)
+      .sort((a, b) => a.title.localeCompare(b.title)),
+  })),
 ]

@@ -96,8 +96,8 @@ function Sidebar({ expanded }: { expanded: boolean }) {
         Home
       </a>
       {navigation.map(({ title, links }) => (
-        <section key={title}>
-          <h2>{title}</h2>
+        <details key={title} open={links.some(({ path }) => path === pathname)}>
+          <summary>{title}</summary>
           <ul>
             {links.map(({ path, title }) => (
               <li key={path}>
@@ -107,7 +107,7 @@ function Sidebar({ expanded }: { expanded: boolean }) {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
       <a href="/llms.txt">API reference</a>
     </nav>
@@ -139,6 +139,11 @@ function HomePage() {
           <Layers aria-hidden="true" />
           <strong>Patterns</strong>
           <span>Put components together to build screens.</span>
+        </a>
+        <a href="/examples/plant-directory/">
+          <Layers aria-hidden="true" />
+          <strong>Example screens</strong>
+          <span>See a directory, board, dashboard and discussion in use.</span>
         </a>
         <a href="/llms.txt">
           <Code2 aria-hidden="true" />
