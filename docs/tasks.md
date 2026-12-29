@@ -70,3 +70,4 @@ Catch-all task list for work not tracked in a specific [change document](changes
 - [x] Add a block for preformatted text, such as JSON or a log, that scrolls beside its copy button.
 - [x] Keep the texts of charts in the colours of the theme with Recharts 3.11 and later.
 - [x] Shorten the README, organise the user guides into a manual, and generate the plain-text API guide from it.
+- [x] Prepare the browser build before a release pull request merges and publish it from that merge.

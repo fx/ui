@@ -30,7 +30,27 @@ on:
       # Its code is type-checked.
       - 'docs/web-faces.md'
 
+permissions:
+  contents: read
+
 jobs:
+  release-build:
+    name: Verify Prepared Release
+    if: github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main--components--ui'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+
+      - name: Verify the tested build against the prospective merge
+        run: bun scripts/release-build.ts verify "$(jq -er '.["."]' .release-please-manifest.json)"
+
   ci:
     name: Lint, Test & Build
     runs-on: ubuntu-latest
@@ -38,6 +58,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -71,6 +93,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
