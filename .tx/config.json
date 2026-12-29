@@ -2,6 +2,11 @@
   "tx": "<0.0.0-0",
   "versions": [
     {
+      "version": "3.0.2",
+      "ref": "d67d8b33ed8699a09812722342b5652c05ddcd99",
+      "tx": "^3.4.0"
+    },
+    {
       "version": "3.0.1",
       "ref": "bc3a2fefe4c658b4fc984b9b95f51db807110cad",
       "tx": "^3.4.0"
