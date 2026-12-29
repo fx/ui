@@ -385,13 +385,30 @@ describe('the prepared release', () => {
     expect(git('ls-remote', 'origin', 'refs/tags/v2.0.0').split('\t')[0]).toBe(build)
   })
 
-  it('refuses a merged version with a stale or missing manifest entry', () => {
+  it('refuses an invalid merge and prepares the version again after its revert', () => {
+    git('tag', 'ui-v1.0.0')
+    git('tag', 'v1.0.0')
+    const previous = git('rev-parse', 'main')
+    git('switch', '-c', 'release')
     bumpVersion()
     expect(() => planRelease(repo)).toThrow('exactly one entry')
     prepare()
+    git('switch', 'main')
+    git('merge', '--squash', 'release')
     write('src/core.ts', 'changed after preparing\n')
     const merged = commitSource('squash with additional source')
-    expect(() => verifyRelease(repo, version, merged)).toThrow('out of date')
+    expect(() => planRelease(repo)).toThrow('out of date')
+    expect(git('tag', '--list', 'v2.0.0')).toBe('')
+
+    git('revert', '--no-edit', merged)
+    expect(planRelease(repo)).toEqual({ version: '1.0.0', source: previous })
+    git('switch', '-C', 'release', 'main')
+    bumpVersion()
+    const build = prepare()
+    git('switch', 'main')
+    git('merge', '--squash', 'release')
+    const source = commitSource('chore: release 2.0.0')
+    expect(planRelease(repo)).toEqual({ source, version, build })
   })
 
   it('requires an advertised build even when the object exists locally', () => {

@@ -23,7 +23,7 @@ It builds the current commit, tests the files in three browsers and pushes the t
 
 The **Release** workflow maintains one Release Please pull request. It builds the browser modules from the prospective merge and checks their sizes, declarations and behavior in three browsers. It then pushes the build commit to `release-builds/<version>` and records its full hash in the pull request's `.tx/config.json`. A change to the release source needs a fresh build. Keep the build branches available so tx can fetch the recorded commit as soon as the pull request merges.
 
-Wait for **Verify Prepared Release** and the other CI checks to pass on the latest revision before merging the pull request. The release App starts CI automatically. When the workflow uses GitHub's default token, a maintainer may have to approve the resulting CI run.
+After a push to `main`, wait for **Release** to prepare the pull request against the latest `main`. GitHub's checks can still show a result from the previous base until the pull request updates. Wait for **Verify Prepared Release** and the other CI checks to pass on the updated revision before merging. The release App starts CI automatically. When the workflow uses GitHub's default token, a maintainer may have to approve the resulting CI run.
 
 Merging that pull request brings the version entry to `main`. The **Release** workflow verifies that the merged source matches the prepared build, publishes the npm package to GitHub Packages, creates the GitHub release at `ui-v<version>`, and tags the same browser build commit as `v<version>`. Publication stops if the entry is missing or stale. The release pull request is the only change to `main`.
 
@@ -34,6 +34,8 @@ gh workflow run release.yml --ref main
 ```
 
 The workflow resumes the current release using the source commit that introduced the version and the browser build already recorded there.
+
+If **Verify Merged Release** rejects the merge because the pull request had a stale or missing build entry, revert that squash merge and remove the `autorelease: pending` label from the reverted pull request. Run **Release** to propose the version again from the updated `main`.
 
 ## The manifest on main
 
