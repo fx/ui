@@ -27,6 +27,7 @@ or the [tx plugin guide](cells.md). For a complete example, follow
 | # | Change | Spec | Status | Depends On |
 |---|--------|------|--------|------------|
 | 0001 | [Ship two UI themes](changes/0001-ui-themes.md) | [UI themes](specs/themes/index.md) | complete | — |
+| 0002 | [Documentation site foundation](changes/0002-documentation-site.md) | — | complete | — |
 
 ## References
 
