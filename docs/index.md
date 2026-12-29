@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [package guide](../README.md), the [browser modules](browser-modules.md)
+Start with the [manual](manual/index.md), the [browser modules](browser-modules.md)
 or the [tx plugin guide](cells.md). For a complete example, follow
 [Write a tx web face](web-faces.md).
 
@@ -27,6 +27,8 @@ or the [tx plugin guide](cells.md). For a complete example, follow
 | # | Change | Spec | Status | Depends On |
 |---|--------|------|--------|------------|
 | 0001 | [Ship two UI themes](changes/0001-ui-themes.md) | [UI themes](specs/themes/index.md) | complete | — |
+| 0002 | [Documentation site foundation](changes/0002-documentation-site.md) | — | complete | — |
+| 0003 | [Component catalog and example screens](changes/0003-documentation-catalog.md) | — | complete | [0002](changes/0002-documentation-site.md) |
 
 ## References
 

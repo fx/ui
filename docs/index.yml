@@ -63,3 +63,15 @@ changes:
     spec: themes
     status: complete
     depends_on: []
+  - id: "0002"
+    name: documentation-site
+    path: changes/0002-documentation-site.md
+    description: Publish the manual and interactive examples on a documentation site
+    status: complete
+    depends_on: []
+  - id: "0003"
+    name: documentation-catalog
+    path: changes/0003-documentation-catalog.md
+    description: Document public components, patterns and complete example screens
+    status: complete
+    depends_on: ["0002"]

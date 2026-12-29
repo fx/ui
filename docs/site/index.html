@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Explore @fx/ui React components, examples and guides." />
+    <title>@fx/ui</title>
+    <script>
+      let theme, mode
+      try {
+        theme = localStorage.getItem('fx-ui-theme')
+        mode = localStorage.getItem('fx-ui-mode')
+      } catch {}
+      document.documentElement.dataset.fxTheme = theme === 'flat' ? 'flat' : 'webtui'
+      document.documentElement.classList.toggle(
+        'dark',
+        mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches),
+      )
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Enable JavaScript for the live documentation, or read the <a href="/llms.txt">plain-text API reference</a>.</noscript>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>

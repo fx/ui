@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.2](https://github.com/fx/ui/compare/ui-v3.0.1...ui-v3.0.2) (2026-12-28)
+
+
+### Documentation
+
+* add a review rule for input nobody writes ([#101](https://github.com/fx/ui/issues/101)) ([b33f039](https://github.com/fx/ui/commit/b33f039b69e2892291e9f163fd50a58b4d0ee556))
+* move the user guide into a manual ([#102](https://github.com/fx/ui/issues/102)) ([fc38589](https://github.com/fx/ui/commit/fc38589285ced85a298d12b1938039a7bfb31159))
+
 ## [3.0.1](https://github.com/fx/ui/compare/ui-v3.0.0...ui-v3.0.1) (2026-12-28)
 
 

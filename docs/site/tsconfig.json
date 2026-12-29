@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@fx/ui": ["./src/index.ts"],
+      "@fx/ui/charts": ["./src/charts.ts"],
+      "@fx/ui/markdown": ["./src/markdown.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["dist", "vite.config.ts", "check-catalog.ts"]
+}

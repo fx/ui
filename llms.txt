@@ -14,6 +14,8 @@ It has these parts:
 
 More documentation:
 
+- [Manual](https://github.com/fx/ui/blob/main/docs/manual/index.md): installation, styling, recipes and migration
+- [Documentation site](https://ui.fx.gd/)
 - [Browser modules](https://github.com/fx/ui/blob/main/docs/browser-modules.md): the build for pages without a bundler. An import map gives its modules the import paths used here
 - [Write a tx web face](https://github.com/fx/ui/blob/main/docs/web-faces.md): a page that `tx web` shows, step by step, with a list, a form, a board, a chart and Markdown
 - [Design tokens](https://github.com/fx/ui/blob/main/docs/tokens.md): their values in each theme, light and dark, and how they follow a host theme
@@ -227,6 +229,28 @@ This script follows the system preference until the user makes a choice, and sto
 
 A button then calls `window.setMode('dark')`. The [browser stylesheet](https://github.com/fx/ui/blob/main/docs/browser-modules.md#colour-scheme) follows `color-scheme` instead of the class.
 
+## Following a host theme
+
+Colours of text and lines, and the bars of webtui, can come from the theme of the application around yours. The host sets a variable per role of the [tx theme](https://github.com/fx/tx/blob/main/docs/specs/theming/index.md); a role it leaves out keeps the value from this library. For example, a dark host, with the `dark` class on the root element:
+
+```css
+:root {
+  --tx-content: #d4d4d4; /* text */
+  --tx-muted: #9a9a9a; /* secondary text */
+  --tx-chrome: #8a8a8a; /* borders */
+  --tx-cursor: #d4d4d4; /* focus outline, and the bars of webtui */
+  --tx-positive: #98c379; /* good states */
+  --tx-caution: #e5c07b; /* states that need attention */
+  --tx-danger: #e06c75; /* errors and destructive actions */
+}
+```
+
+- Set them on the root element, or on the element that carries the `dark` class.
+- Backgrounds do not follow the host, except the destructive fill, the thumb of a switch and, in the webtui theme, the bars behind highlighted and selected items. Add the `dark` class to the root element when the host theme is dark, and leave it off when it is light.
+- Pick text colours that are readable on this library's surfaces, not only on the host's background. Status colours stand on surfaces of their own, such as `--success-surface`, which stay those of the theme.
+- Give each variable one opaque CSS colour, or do not set it. An empty or invalid value does not fall back.
+- Your own `:root` and `.dark` overrides still win.
+
 ## Right to left
 
 The components follow `dir="rtl"` of the page. Submenus and the arrow keys follow the `DirectionProvider` of Base UI instead, so wrap your app in it too. Add `@base-ui/react` to your dependencies, in the version that this package uses:
@@ -370,7 +394,7 @@ Screen readers get all of a cut text. For everyone else show it elsewhere, such 
 </Timeline>
 ```
 
-`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. `Markdown` does, so it fits as a `body`. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
+`author` is `{ id, name }` and can be left out; the `id` gives a colour that stays the same everywhere. An `id` is unique among the entries of its kind, also as text: not both `1` and `'1'`. Text wraps, and content that is wide by nature, such as a table, brings its own scrolling. [`Markdown`](https://github.com/fx/ui/blob/main/docs/manual/components.md#markdown) does, so it fits as a `body`. Times of the last week read like "2d ago", older ones as a date. `highlighted` draws a ring around a comment, such as one that a link points to. The children stay below the entries in every state, so a form there keeps its text while the entries load, fail or change.
 
 The `details` of an event stand below its text. The `replies` of a comment are comments too, so they can have replies of their own; each `id` is unique among the replies to the same comment. A button below the comment shows their number and folds them. They are open at first; `defaultFolded` on the comment hides them. A reply that is or becomes `highlighted` opens every comment it is in. Folded replies stay in the page, so a form in one keeps its text.
 

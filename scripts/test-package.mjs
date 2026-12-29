@@ -38,7 +38,7 @@ try {
     '--no-audit',
     '--no-fund',
   ])
-  for (const file of ['llms.txt', 'LICENSE'])
+  for (const file of ['README.md', 'llms.txt', 'LICENSE'])
     assert.equal(
       await readFile(join(destination, file), 'utf8'),
       await readFile(join(root, file), 'utf8'),
@@ -196,8 +196,8 @@ const config: charts.ChartConfig = { rain: { label: 'Rain' } }
 void [charts.BarChart, charts.ChartContainer, config]
 `,
   )
-  const readme = await readFile(join(root, 'README.md'), 'utf8')
-  const example = readme.match(/## Charts[\s\S]*?```tsx\n([\s\S]*?)```/)
+  const chartGuide = await readFile(join(root, 'docs/manual/charts.md'), 'utf8')
+  const example = chartGuide.match(/^# Charts[\s\S]*?```tsx\n([\s\S]*?)```/)
   assert.ok(example, 'Missing documented chart example')
   await writeFile(join(fixture, 'example.tsx'), example[1])
   await writeFile(
@@ -308,7 +308,10 @@ void [charts.BarChart, charts.ChartContainer, config]
   run(process.execPath, ['charts-cjs.cjs'], isolated)
 
   await mkdir(join(fixture, 'src'))
-  const recipe = readme.match(/### 1\. Create your app CSS entrypoint[\s\S]*?```css\n([\s\S]*?)```/)
+  const setupGuide = await readFile(join(root, 'docs/manual/getting-started.md'), 'utf8')
+  const recipe = setupGuide.match(
+    /### 1\. Create your app CSS entrypoint[\s\S]*?```css\n([\s\S]*?)```/,
+  )
   assert.ok(recipe, 'Missing documented CSS recipe')
   await writeFile(join(fixture, 'src/index.css'), recipe[1])
   await writeFile(

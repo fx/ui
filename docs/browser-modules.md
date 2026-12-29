@@ -113,7 +113,7 @@ import { Markdown } from '@fx/ui/markdown'
 createElement(Markdown, { size: 'sm' }, 'Keep it **moist**')
 ```
 
-It takes [untrusted text](../README.md#markdown) and also works where the policy has `require-trusted-types-for 'script'`. The policy above lets `images` show only pictures of your own server; add others to `img-src`.
+It takes [untrusted text](manual/components.md#markdown) and also works where the policy has `require-trusted-types-for 'script'`. The policy above lets `images` show only pictures of your own server; add others to `img-src`.
 
 ## Styles
 
@@ -127,7 +127,7 @@ The stylesheet has two visual themes. `webtui` is the default, and an attribute 
 <html lang="en" data-fx-theme="flat">
 ```
 
-It works only on that element, and any other value means `webtui`. Set it in the HTML, or in a script in the `<head>`, so that it is there before the first paint. To switch later, change `document.documentElement.dataset.fxTheme`. Whatever is open, typed or focused stays. The [README](../README.md#themes) shows both, and how to override a token for one theme only.
+It works only on that element, and any other value means `webtui`. Set it in the HTML, or in a script in the `<head>`, so that it is there before the first paint. To switch later, change `document.documentElement.dataset.fxTheme`. Whatever is open, typed or focused stays. The [theming guide](manual/theming.md#themes) shows both, and how to override a token for one theme only.
 
 The theme does not depend on light and dark, which follow the colour scheme of the page, as described next.
 
